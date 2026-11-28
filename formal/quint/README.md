@@ -1424,6 +1424,21 @@ cargo test --locked -p hoimin-cli --test run_e2e candidate_spool_stops_at_owned_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CandidateSpoolCapacityModel:o')
 ```
 
+## Shell worker payload capacity
+
+`shell_worker_write_capacity.qnt` follows two workers replacing files. Each
+worker measures after opening the destination for a rewrite. The next writer
+accounts for the first writer's pending charge while its file is still empty.
+`ignoresOutstandingStep` permits a second write that crosses the shared limit.
+Rust replays the cases with real file descriptors, including a failed write
+that leaves a partial file. Lean checks both capacity limits with pending
+writes and proves that settling a partial write cannot increase reserved usage.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_worker_payloads_hold_capacity_until_the_synchronous_write_returns
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkerWriteCapacityModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

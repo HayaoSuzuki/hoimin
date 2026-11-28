@@ -853,6 +853,7 @@ impl WorkspacePlan {
         }
 
         root.set_write_reserve(self.copy_reserve);
+        root.set_shared_write_budget(self.disk_budget.clone());
         Ok(WorkerWorkspace::from_materialized(
             temp.finish(),
             cleanup_wrapper,

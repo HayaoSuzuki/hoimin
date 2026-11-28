@@ -1,0 +1,161 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "input": {
+          "leftNew": {
+            "#bigint": "0"
+          },
+          "leftOld": {
+            "#bigint": "0"
+          },
+          "leftWritten": {
+            "#bigint": "0"
+          },
+          "other": {
+            "#bigint": "0"
+          },
+          "rightNew": {
+            "#bigint": "0"
+          },
+          "rightOld": {
+            "#bigint": "0"
+          }
+        },
+        "leftGranted": false,
+        "leftLength": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "100"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "rightGranted": false,
+        "rightLength": {
+          "#bigint": "0"
+        },
+        "visible": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "input": {
+          "leftNew": {
+            "#bigint": "35"
+          },
+          "leftOld": {
+            "#bigint": "20"
+          },
+          "leftWritten": {
+            "#bigint": "35"
+          },
+          "other": {
+            "#bigint": "45"
+          },
+          "rightNew": {
+            "#bigint": "30"
+          },
+          "rightOld": {
+            "#bigint": "20"
+          }
+        },
+        "leftGranted": false,
+        "leftLength": {
+          "#bigint": "20"
+        },
+        "limit": {
+          "#bigint": "100"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "rightGranted": false,
+        "rightLength": {
+          "#bigint": "20"
+        },
+        "visible": {
+          "#bigint": "85"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "input": {
+          "leftNew": {
+            "#bigint": "35"
+          },
+          "leftOld": {
+            "#bigint": "20"
+          },
+          "leftWritten": {
+            "#bigint": "35"
+          },
+          "other": {
+            "#bigint": "45"
+          },
+          "rightNew": {
+            "#bigint": "30"
+          },
+          "rightOld": {
+            "#bigint": "20"
+          }
+        },
+        "leftGranted": false,
+        "leftLength": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "100"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "rightGranted": false,
+        "rightLength": {
+          "#bigint": "20"
+        },
+        "visible": {
+          "#bigint": "65"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

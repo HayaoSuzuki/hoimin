@@ -4,6 +4,7 @@ use std::io::Write;
 use std::io::{self, Read};
 use std::num::NonZeroU64;
 use std::path::{Component, Path, PathBuf};
+use std::sync::Arc;
 
 use camino::{Utf8Path, Utf8PathBuf};
 #[cfg(unix)]
@@ -12,7 +13,7 @@ use cap_primitives::fs::FollowSymlinks;
 #[cfg(unix)]
 use cap_primitives::fs::OpenOptionsExt;
 
-use super::disk::{CopySpace, OwnedWriteBudget, SystemAvailableSpace};
+use super::disk::{CopySpace, DiskWriteBudget, OwnedWriteBudget, SystemAvailableSpace};
 use super::owned::owned_io;
 use super::{MAX_WORKER_TREE_DEPTH, WorkspaceError};
 #[cfg(unix)]
@@ -29,6 +30,9 @@ use crate::source_file::{WorkspaceRaceHook, install_workspace_race_hook};
 
 #[cfg(windows)]
 pub(crate) mod windows;
+
+#[cfg(test)]
+mod write_capacity_tests;
 
 #[cfg(any(windows, test))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -82,6 +86,7 @@ pub(crate) struct WorkerRoot {
     handle: Option<File>,
     write_reserve: Option<NonZeroU64>,
     write_budget: Option<OwnedWriteBudget>,
+    shared_write_budget: Option<Arc<DiskWriteBudget>>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -269,6 +274,7 @@ impl WorkerRoot {
             handle: Some(handle),
             write_reserve: None,
             write_budget: None,
+            shared_write_budget: None,
         })
     }
 
@@ -280,24 +286,40 @@ impl WorkerRoot {
         self.write_budget = budget;
     }
 
+    pub(super) fn set_shared_write_budget(&mut self, budget: Option<Arc<DiskWriteBudget>>) {
+        self.shared_write_budget = budget;
+    }
+
     /// Sample the destination after truncation so only space actually released is credited.
-    pub(super) fn admit_payload(
+    pub(super) fn with_admitted_payload<T>(
         &self,
-        file: &File,
+        file: &mut File,
         path: &Utf8Path,
         bytes: u64,
-    ) -> Result<(), WorkspaceError> {
-        if let Some(budget) = &self.write_budget {
-            // The Windows disk walker charges every directory entry for a linked file.
-            #[cfg(windows)]
-            let owned_bytes = bytes.saturating_mul(
+        write: impl FnOnce(&mut File) -> Result<T, WorkspaceError>,
+    ) -> Result<T, WorkspaceError> {
+        // The Windows disk walker charges every directory entry for a linked file.
+        #[cfg(windows)]
+        let owned_bytes = if self.write_budget.is_some() || self.shared_write_budget.is_some() {
+            bytes.saturating_mul(
                 crate::file_links::file_link_count(file)
                     .map_err(|error| WorkspaceError::io("inspect worker write links", path, error))?
                     .max(1),
-            );
-            #[cfg(unix)]
-            let owned_bytes = bytes;
+            )
+        } else {
+            bytes
+        };
+        #[cfg(unix)]
+        let owned_bytes = bytes;
+        if let Some(budget) = &self.write_budget {
             budget.admit(path, owned_bytes)?;
+        } else if let Some(budget) = &self.shared_write_budget {
+            let claim = budget.reserve_worker_payload(file, path, owned_bytes, bytes)?;
+            let result = write(file);
+            let settled = claim.complete();
+            let value = result?;
+            settled?;
+            return Ok(value);
         }
         if let Some(reserve) = self.write_reserve {
             let available = owned_io!(
@@ -307,7 +329,7 @@ impl WorkerRoot {
             .map_err(|error| WorkspaceError::io("measure worker write capacity", path, error))?;
             CopySpace { available, reserve }.check(bytes)?;
         }
-        Ok(())
+        write(file)
     }
 
     pub(crate) fn path(&self) -> &Utf8Path {
@@ -317,6 +339,7 @@ impl WorkerRoot {
     pub(crate) fn close(&mut self) {
         self.handle = None;
         self.write_budget = None;
+        self.shared_write_budget = None;
     }
 
     fn handle(&self) -> &File {
@@ -419,9 +442,10 @@ impl WorkerRoot {
         #[cfg(test)]
         parent_opened("write", path);
         Self::write_entry_with(&parent, &name, path, |file| {
-            self.admit_payload(file, path, contents.len() as u64)?;
-            owned_io!("worker.write.bytes", file.write_all(contents))
-                .map_err(|error| WorkspaceError::io("write worker file", path, error))
+            self.with_admitted_payload(file, path, contents.len() as u64, |file| {
+                owned_io!("worker.write.bytes", file.write_all(contents))
+                    .map_err(|error| WorkspaceError::io("write worker file", path, error))
+            })
         })
     }
 
@@ -1023,16 +1047,17 @@ impl WorkerRoot {
             None,
         )?;
         Self::write_entry_with(&parent, &name, path, |file| {
-            self.admit_payload(file, path, expected_size)?;
-            super::stream::chunks(reader, path, "read shared snapshot", |bytes| {
-                owned_io!("worker.restore.write", file.write_all(bytes))
-                    .map_err(|error| WorkspaceError::io("write worker file", path, error))
-            })?;
-            owned_io!(
-                "worker.restore.permissions",
-                file.set_permissions(permissions)
-            )
-            .map_err(|error| WorkspaceError::io("restore worker permissions", path, error))
+            self.with_admitted_payload(file, path, expected_size, |file| {
+                super::stream::chunks(reader, path, "read shared snapshot", |bytes| {
+                    owned_io!("worker.restore.write", file.write_all(bytes))
+                        .map_err(|error| WorkspaceError::io("write worker file", path, error))
+                })?;
+                owned_io!(
+                    "worker.restore.permissions",
+                    file.set_permissions(permissions)
+                )
+                .map_err(|error| WorkspaceError::io("restore worker permissions", path, error))
+            })
         })
     }
 

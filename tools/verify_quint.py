@@ -591,6 +591,15 @@ MODELS = (
         simulation_mutant_step="writeBeforeAdmissionStep",
     ),
     Model(
+        "shell_worker_write_capacity.qnt",
+        "ShellWorkerWriteCapacity",
+        "shell_worker_write_capacity",
+        scenarios=("bothFitStep", "pendingBlocksSecondStep", "firstRefusedStep", "partialWriteStep"),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="ignoresOutstandingStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

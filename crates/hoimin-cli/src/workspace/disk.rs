@@ -433,7 +433,13 @@ struct DiskWriteClaims {
 pub(crate) struct DiskWriteClaim {
     budget: Arc<DiskWriteBudget>,
     filesystem: FilesystemKey,
-    bytes: u64,
+    bytes: WriteBytes,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct WriteBytes {
+    owned: u64,
+    filesystem: u64,
 }
 
 impl DiskWriteBudget {
@@ -532,13 +538,60 @@ impl DiskWriteBudget {
         refresh: bool,
         available: impl FnOnce() -> io::Result<u64>,
     ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+        self.reserve_write(
+            path,
+            WriteBytes {
+                owned: additional,
+                filesystem: additional,
+            },
+            filesystem,
+            refresh,
+            available,
+        )
+    }
+
+    pub(super) fn reserve_worker_payload(
+        self: &Arc<Self>,
+        file: &std::fs::File,
+        path: &Utf8Path,
+        owned: u64,
+        payload: u64,
+    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+        let filesystem = SystemAvailableSpace::filesystem_at(file).map_err(|error| {
+            super::WorkspaceError::io("identify worker filesystem", path, error)
+        })?;
+        self.reserve_write(
+            path,
+            WriteBytes {
+                owned,
+                filesystem: payload,
+            },
+            filesystem,
+            true,
+            || {
+                crate::io_faults::checked_io!(
+                    "worker.reserve.measure",
+                    SystemAvailableSpace::available_at(file)
+                )
+            },
+        )
+    }
+
+    fn reserve_write(
+        self: &Arc<Self>,
+        path: &Utf8Path,
+        bytes: WriteBytes,
+        filesystem: FilesystemKey,
+        refresh: bool,
+        available: impl FnOnce() -> io::Result<u64>,
+    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
         let mut state = self
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
         let limit = self.policy.max_owned_bytes.get();
         let upper = if refresh { limit } else { state.upper_owned };
-        let planned = admit_owned_write(limit, upper, additional, || {
+        let planned = admit_owned_write(limit, upper, bytes.owned, || {
             crate::io_faults::checked_io!("disk.write.owned.measure", self.meter.measure())
                 .map(|reading| reading.owned_bytes.saturating_add(state.pending))
                 .map_err(|error| {
@@ -556,18 +609,18 @@ impl DiskWriteBudget {
             available,
             reserve: self.policy.min_free_bytes,
         }
-        .check(pending_on_filesystem.saturating_add(additional))?;
+        .check(pending_on_filesystem.saturating_add(bytes.filesystem))?;
         state.upper_owned = planned;
-        if additional != 0 {
-            state.pending += additional;
+        state.pending += bytes.owned;
+        if bytes.filesystem != 0 {
             state
                 .pending_by_filesystem
-                .insert(filesystem, pending_on_filesystem + additional);
+                .insert(filesystem, pending_on_filesystem + bytes.filesystem);
         }
         Ok(DiskWriteClaim {
             budget: Arc::clone(self),
             filesystem,
-            bytes: additional,
+            bytes,
         })
     }
 }
@@ -575,7 +628,7 @@ impl DiskWriteBudget {
 impl DiskWriteClaim {
     /// Release the pending charge once written bytes are visible and no writes remain in flight.
     pub(crate) fn complete(self) -> Result<(), super::WorkspaceError> {
-        if self.bytes == 0 {
+        if self.bytes.owned == 0 && self.bytes.filesystem == 0 {
             return Ok(());
         }
         let mut state = self
@@ -583,14 +636,16 @@ impl DiskWriteClaim {
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
-        state.pending -= self.bytes;
-        let remaining = state
-            .pending_by_filesystem
-            .get_mut(&self.filesystem)
-            .expect("an admitted write has a pending filesystem charge");
-        *remaining -= self.bytes;
-        if *remaining == 0 {
-            state.pending_by_filesystem.remove(&self.filesystem);
+        state.pending -= self.bytes.owned;
+        if self.bytes.filesystem != 0 {
+            let remaining = state
+                .pending_by_filesystem
+                .get_mut(&self.filesystem)
+                .expect("an admitted write has a pending filesystem charge");
+            *remaining -= self.bytes.filesystem;
+            if *remaining == 0 {
+                state.pending_by_filesystem.remove(&self.filesystem);
+            }
         }
         Ok(())
     }

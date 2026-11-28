@@ -675,6 +675,7 @@ jobs:
             HoiminOracle.CleanupReadyCapacityModel
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
+            HoiminOracle.ShellWorkerWriteCapacityModel
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReduceSpoolWriteBudgetModel

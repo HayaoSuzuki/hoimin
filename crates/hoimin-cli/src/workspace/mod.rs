@@ -2243,6 +2243,84 @@ mod task_tests {
         handler.close().unwrap();
     }
 
+    #[test]
+    fn managed_mutation_checks_owned_capacity_before_writing_replacement() {
+        use std::sync::Arc;
+
+        use super::{
+            DiskWriteBudget, ManagedRootCoordinator, ManagedRunRoot, OwnerKind,
+            measure_managed_roots,
+        };
+
+        let project = tempfile::tempdir().unwrap();
+        std::fs::create_dir(project.path().join("pkg")).unwrap();
+        std::fs::write(project.path().join("pkg/a.py"), b"original\n").unwrap();
+        let parent = tempfile::tempdir().unwrap();
+        let coordinator =
+            ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
+        let execution =
+            Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap());
+        let delivery =
+            Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicDelivery).unwrap());
+        let roots = [Arc::clone(&execution), Arc::clone(&delivery)];
+        let capacity = 2048;
+        let budget = DiskWriteBudget::for_managed_roots(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: capacity.try_into().unwrap(),
+                min_free_bytes: std::num::NonZeroU64::MIN,
+            },
+            roots.clone(),
+        );
+        let mut handler = WorkspaceHandler::new(
+            Utf8Path::from_path(project.path()).unwrap().to_owned(),
+            Vec::new(),
+            1,
+            CopyOptions::default(),
+        )
+        .with_managed_root(execution)
+        .with_copy_disk_budget(Arc::new(budget));
+        let completed = handler
+            .handle_preflight(Preflight { id: EffectId(1) })
+            .unwrap();
+        let mut ledger = BudgetLedger::new(RunBudgets {
+            memory: 1,
+            copy: completed.aggregate_logical_bytes,
+            processes: 1,
+        });
+        let grant = reserve_workspace_copy(&mut ledger, &completed).unwrap();
+        handler
+            .handle_create_worker(grant.create_worker(EffectId(2), 0).unwrap())
+            .unwrap();
+        let observed = measure_managed_roots(&roots).unwrap().owned_bytes;
+        let filler = usize::try_from(capacity - observed - 1).unwrap();
+        std::fs::write(delivery.path().join("late-file"), vec![0; filler]).unwrap();
+        let mut candidate = candidate(&handler);
+        candidate.replacement = "original_but_longer".into();
+        candidate.id = stable_mutant_id(&CandidateIdentity {
+            schema_version: CANDIDATE_SCHEMA_VERSION,
+            file_hash: candidate.file_hash.clone(),
+            path: candidate.path.clone(),
+            span: candidate.span,
+            operator: candidate.operator.clone(),
+            replacement: candidate.replacement.clone(),
+        })
+        .to_string();
+
+        let error = apply_request(
+            &mut handler,
+            ApplyMutation {
+                id: EffectId(3),
+                worker: 0,
+                candidate,
+            },
+            true,
+        )
+        .unwrap_err();
+        assert_eq!(error.failure.code(), hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+        assert!(measure_managed_roots(&roots).unwrap().owned_bytes < capacity);
+        handler.close().unwrap();
+    }
+
     #[rstest::rstest]
     #[case::false_1(false)]
     #[case::true_2(true)]

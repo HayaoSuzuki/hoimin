@@ -140,6 +140,7 @@ import HoiminOracle.ShellRootMarkerBudgetModel
 import HoiminOracle.CleanupReadyCapacityModel
 import HoiminOracle.ShellWorkspaceCopyCapacityModel
 import HoiminOracle.CandidateSpoolCapacityModel
+import HoiminOracle.ShellWorkerWriteCapacityModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel
