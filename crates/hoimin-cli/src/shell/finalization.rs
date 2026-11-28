@@ -89,6 +89,10 @@ impl ExecutionFinalization {
         lifecycle_safety_succeeded(&self.lifecycle) && self.measurement_quiescent()
     }
 
+    pub(super) fn inner_drains_pending(&self) -> bool {
+        self.snapshot().monitor_join == DiskComponentState::Pending
+    }
+
     fn measurement_quiescent(&self) -> bool {
         matches!(self.measurement, FinalMeasurement::Quiescent(_))
     }

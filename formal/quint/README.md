@@ -1481,6 +1481,23 @@ cargo test --locked -p hoimin-core -p hoimin-cli --lib cleanup_disk_stop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupDiskStopModel:o')
 ```
 
+## Final disk sample after draining
+
+`final_disk_sample.qnt` places the final policy sample after process and output
+drain and after the execution-root measurement. A threshold reached during
+that measurement enters the final report. The monitor must join before
+cleanup, and handling the stop does not repeat the drain or the capacity
+sample. The `missesLateReserveStep` control samples before capacity changes.
+
+The shell replays the healthy and late-reserve histories with a controlled
+meter and a pause in the execution-root measurement. Lean checks the cleanup
+admission evidence, preservation of the first stop, and the shutdown cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib final_disk_sample_observes_capacity_after_the_execution_scan
+(cd formal/HoiminOracle && lake build '+HoiminOracle.FinalDiskSampleModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

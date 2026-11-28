@@ -611,6 +611,14 @@ MODELS = (
         simulation_mutant_step="discardsCleanupSampleStep",
     ),
     Model(
+        "final_disk_sample.qnt",
+        "FinalDiskSample",
+        "final_disk_sample",
+        scenarios=("healthyStep", "lateReserveStep", "preservesEarlierStep", "unjoinedStep"),
+        scenario_steps=6,
+        simulation_mutant_step="missesLateReserveStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

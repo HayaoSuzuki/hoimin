@@ -3395,37 +3395,14 @@ async fn run_loop_context(
                     io_in_flight = 0;
                     disk_stop_drain_pending = false;
                 }
-                if matches!(effect, RunEffect::Cleanup(_)) && !finalization.safety_proven() {
+                let cleaning = matches!(effect, RunEffect::Cleanup(_));
+                if cleaning && finalization.inner_drains_pending() {
                     let monitor = disk_monitor
                         .as_ref()
                         .expect("disk monitor started before cleanup");
                     let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                         ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                     });
-                    match cleanup_budget.wait(monitor.sample_now()).await {
-                        Ok(Some(failure)) if !disk_stop_delivered => {
-                            effects.push_front(effect);
-                            cancellation.cancel();
-                            stop_signalled = true;
-                            disk_stop_delivered = true;
-                            let event =
-                                RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                            control.establish_event_shutdown_budget(
-                                &mut shutdown_budget,
-                                &event,
-                                deadline,
-                                tokio::time::Instant::now(),
-                                shutdown_grace,
-                            );
-                            priority_event = Some(event);
-                            break;
-                        }
-                        Ok(_) => {}
-                        Err(_) => finalization_errors.push(
-                            "disk.measurement.failed: final pre-clean sample exceeded the shutdown budget"
-                                .to_owned(),
-                        ),
-                    }
                     let remaining = cleanup_budget
                         .deadline()
                         .saturating_duration_since(tokio::time::Instant::now());
@@ -3490,9 +3467,29 @@ async fn run_loop_context(
                             "disk.measurement.failed: final execution measurement failed: {error}"
                         )),
                     }
+                    let policy_failure = if let Ok(failure) = cleanup_budget.wait(monitor.sample_now()).await {
+                        failure
+                    } else {
+                        finalization_errors.push(
+                            "disk.measurement.failed: final pre-clean sample exceeded the shutdown budget"
+                                .to_owned(),
+                        );
+                        None
+                    };
+                    if !disk_stop_delivered && policy_failure.is_some() {
+                        let observed_at = tokio::time::Instant::now();
+                        let failure_budget = ShutdownBudget::after_observation_with_grace(
+                            ShutdownCause::Failure, observed_at, shutdown_grace,
+                        );
+                        establish_shutdown_budget(&mut shutdown_budget, if failure_budget.deadline() < cleanup_budget.deadline() {
+                            failure_budget
+                        } else {
+                            cleanup_budget
+                        });
+                    }
                     #[cfg(test)]
                     control.observe_finalization_event("monitor_stopped");
-                    let remaining = cleanup_budget
+                    let remaining = shutdown_budget.unwrap_or(cleanup_budget)
                         .deadline()
                         .saturating_duration_since(tokio::time::Instant::now());
                     #[cfg(test)]
@@ -3513,27 +3510,39 @@ async fn run_loop_context(
                     if monitor_joined {
                         control.observe_finalization_event("monitor_joined");
                     }
-                    let safe = finalization.observe_inner_drains(DrainEvidence {
+                    finalization.observe_inner_drains(DrainEvidence {
                         process_reaped: process_drain.all_reaped,
                         output_drained: process_drain.output_drains_joined,
                         monitor_joined,
                     })?;
-                    if !safe {
-                        let id = effect.id();
-                        finalization.defer_without_attempt(
-                            context.spool_dir.execution_root.path().to_owned(),
-                        );
-                        serial_completion = Some(ShellCompletion::Serial(RunEvent::EffectFailed(
-                            EffectFailed::other(
-                                id,
-                                hoimin_core::WORKSPACE_CLEANUP_DEFERRED,
-                                CLEANUP_QUIESCENCE_UNPROVEN,
-                            ),
-                        )));
+                    if !disk_stop_delivered
+                        && let Some(failure) = disk_stop.borrow().clone().or(policy_failure)
+                    {
                         effects.push_front(effect);
+                        cancellation.cancel();
+                        stop_signalled = true;
+                        disk_stop_delivered = true;
+                        if tokio::time::Instant::now() >= deadline {
+                            establish_shutdown_budget(&mut shutdown_budget, cleanup_budget);
+                        }
+                        priority_event = Some(RunEvent::DiskStopRequested(DiskStopRequested { failure }));
                         break;
                     }
-
+                }
+                if cleaning && !finalization.safety_proven() {
+                    let id = effect.id();
+                    finalization.defer_without_attempt(
+                        context.spool_dir.execution_root.path().to_owned(),
+                    );
+                    serial_completion = Some(ShellCompletion::Serial(RunEvent::EffectFailed(
+                        EffectFailed::other(
+                            id,
+                            hoimin_core::WORKSPACE_CLEANUP_DEFERRED,
+                            CLEANUP_QUIESCENCE_UNPROVEN,
+                        ),
+                    )));
+                    effects.push_front(effect);
+                    break;
                 }
                 if is_disk_guarded_dispatch(&effect) {
                     let failure = disk_monitor
@@ -6589,6 +6598,79 @@ mod tests {
         assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
         assert_eq!(stop["owned_bytes"], 1200);
         assert_eq!(stop["available_bytes"], 1);
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/final_disk_sample_healthyStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/final_disk_sample_lateReserveStep_0.itf.json"))]
+    #[tokio::test]
+    async fn final_disk_sample_observes_capacity_after_the_execution_scan(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let crosses_during_scan = expected["input"]["crossesDuringScan"].as_bool().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let stop = Arc::new(AtomicBool::new(false));
+        let mut control = RunControl::with_disk_meter_and_interval(
+            SwitchingDiskMeter {
+                stop: Arc::clone(&stop),
+            },
+            Duration::from_secs(60),
+        );
+        let (hook, pause) = FinalMeasurementPause::new();
+        control.final_measurement_pause = Some(hook);
+        let writer = std::thread::spawn(move || {
+            pause.wait_until_entered().unwrap();
+            stop.store(crosses_during_scan, Ordering::Release);
+            pause.release().unwrap();
+        });
+        let observed = control.clone();
+        let stdout = CollectingWriter::default();
+        let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        writer.join().unwrap();
+
+        let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let disk = &report["summary"]["disk"];
+        if expected["stopReported"] == true {
+            assert_eq!(exit.unwrap(), 2);
+            assert_eq!(
+                disk["stop"]["code"],
+                hoimin_core::FILESYSTEM_RESERVE_REACHED
+            );
+            assert_eq!(disk["stop"]["available_bytes"], 1);
+        } else {
+            assert_eq!(exit.unwrap(), 0);
+            assert!(disk["stop"].is_null());
+        }
+        assert_eq!(
+            disk["sample_count"],
+            4 + crate::quint_itf::number(&expected["samples"])
+        );
+        let events = observed.finalization_events();
+        for event in [
+            "root_reaped",
+            "output_drained",
+            "monitor_joined",
+            "workspace_cleanup_requested_once",
+        ] {
+            assert_eq!(
+                events.iter().filter(|entry| **entry == event).count(),
+                1,
+                "{events:?}"
+            );
+        }
     }
 
     #[rstest::rstest]

@@ -678,6 +678,7 @@ jobs:
             HoiminOracle.ShellWorkerWriteCapacityModel
             HoiminOracle.ProjectedDiskStopModel
             HoiminOracle.CleanupDiskStopModel
+            HoiminOracle.FinalDiskSampleModel
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReduceSpoolWriteBudgetModel
