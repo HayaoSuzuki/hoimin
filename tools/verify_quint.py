@@ -543,6 +543,15 @@ MODELS = (
         simulation_mutant_step="unboundedReadStep",
     ),
     Model(
+        "shell_root_marker_budget.qnt",
+        "ShellRootMarkerBudget",
+        "shell_root_marker_budget",
+        scenarios=("admittedStep", "singleRootOnlyStep", "reserveBoundaryStep", "deliveryFailureStep"),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="executionOnlyBudgetStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

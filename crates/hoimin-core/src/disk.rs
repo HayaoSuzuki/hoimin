@@ -64,6 +64,10 @@ pub enum DiskFailureReason {
     WorkspaceSizeExceeded(DiskObservation),
     /// The filesystem reaches its configured free-space reserve.
     FilesystemReserveReached(DiskObservation),
+    /// A planned owned write would reach the limit before any bytes are written.
+    OwnedAdmissionRefused(String),
+    /// A planned write would reach the free-space reserve before any bytes are written.
+    FilesystemAdmissionRefused(String),
     /// Disk measurement fails with the supplied explanation.
     MeasurementFailed(String),
     /// Process drain fails with the supplied explanation.
@@ -75,8 +79,12 @@ impl DiskFailureReason {
     #[must_use]
     pub const fn kind(&self) -> DiskStopReason {
         match self {
-            Self::WorkspaceSizeExceeded(_) => DiskStopReason::WorkspaceSizeExceeded,
-            Self::FilesystemReserveReached(_) => DiskStopReason::FilesystemReserveReached,
+            Self::WorkspaceSizeExceeded(_) | Self::OwnedAdmissionRefused(_) => {
+                DiskStopReason::WorkspaceSizeExceeded
+            }
+            Self::FilesystemReserveReached(_) | Self::FilesystemAdmissionRefused(_) => {
+                DiskStopReason::FilesystemReserveReached
+            }
             Self::MeasurementFailed(_) => DiskStopReason::MeasurementFailed,
             Self::ProcessFailed(_) => DiskStopReason::ProcessFailed,
         }
@@ -92,12 +100,13 @@ impl DiskFailureReason {
                     value: *value,
                 }
             }
-            Self::MeasurementFailed(message) | Self::ProcessFailed(message) => {
-                DiskSecondary::Error {
-                    code: self.kind().code().into(),
-                    message: message.clone(),
-                }
-            }
+            Self::MeasurementFailed(message)
+            | Self::ProcessFailed(message)
+            | Self::OwnedAdmissionRefused(message)
+            | Self::FilesystemAdmissionRefused(message) => DiskSecondary::Error {
+                code: self.kind().code().into(),
+                message: message.clone(),
+            },
         }
     }
 }

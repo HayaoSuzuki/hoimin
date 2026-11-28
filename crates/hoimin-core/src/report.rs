@@ -1068,6 +1068,8 @@ impl From<crate::DiskFailure> for DiskStopReport {
                 (Some(value.owned_bytes), Some(value.available_bytes), None)
             }
             DiskFailureReason::MeasurementFailed(message)
+            | DiskFailureReason::OwnedAdmissionRefused(message)
+            | DiskFailureReason::FilesystemAdmissionRefused(message)
             | DiskFailureReason::ProcessFailed(message) => (None, None, Some(message)),
         };
         Self {

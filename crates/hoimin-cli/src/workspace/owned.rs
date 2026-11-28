@@ -519,7 +519,7 @@ mod tests {
         let error = ManagedRunRoot::create_with_hooks(
             &coordinator,
             OwnerKind::PublicExecution,
-            None,
+            super::RootMarkers::Deferred(None),
             &super::ALLOW_PUBLICATION,
             &|_| {
                 let staging_name =
@@ -652,7 +652,7 @@ mod tests {
         let error = ManagedRunRoot::create_with_hooks(
             &coordinator,
             OwnerKind::PublicExecution,
-            None,
+            super::RootMarkers::Deferred(None),
             &super::ALLOW_PUBLICATION,
             &|_| {
                 let staging_name =
@@ -3281,6 +3281,47 @@ struct LeaseMarker {
     owner: OwnerKind,
 }
 
+impl LeaseMarker {
+    fn new(run_id: String, owner: OwnerKind, path: &Utf8Path) -> Result<Self, WorkspaceError> {
+        let created_unix_seconds = owned_io!(
+            "lease.time",
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .map_err(std::io::Error::other)
+        )
+        .map_err(|error| WorkspaceError::io("read system time", path, error))?
+        .as_secs();
+        Ok(Self {
+            schema: LEASE_SCHEMA,
+            run_id,
+            created_unix_seconds,
+            owner,
+        })
+    }
+
+    fn json_bytes(&self, path: &Utf8Path) -> Result<u64, WorkspaceError> {
+        serde_json::to_vec(self)
+            .map(|bytes| bytes.len() as u64)
+            .map_err(|error| WorkspaceError::io("serialize run root markers", path, error))
+    }
+}
+
+pub(crate) struct AdmittedRootMarkers(LeaseMarker);
+
+enum RootMarkers {
+    Deferred(Option<super::disk::RunRootMarkerBudget>),
+    Admitted(AdmittedRootMarkers),
+}
+
+fn marker_available_space(dir: &cap_std::fs::Dir, path: &Utf8Path) -> Result<u64, WorkspaceError> {
+    owned_io!(
+        "root.markers.available",
+        dir.try_clone()
+            .and_then(|dir| super::disk::SystemAvailableSpace::available_at(&dir.into_std_file()))
+    )
+    .map_err(|error| WorkspaceError::io("measure run root capacity", path, error))
+}
+
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 struct CleanupReadyMarker {
@@ -4590,7 +4631,7 @@ struct StagingPublication<'a> {
     path: &'a Utf8Path,
     run_id: &'a str,
     owner: OwnerKind,
-    budget: Option<super::disk::RunRootMarkerBudget>,
+    markers: RootMarkers,
     dir: cap_std::fs::Dir,
     #[cfg(windows)]
     rename_handle: cap_std::fs::Dir,
@@ -4692,7 +4733,43 @@ impl ManagedRunRoot {
         Self::create_with_hooks(
             coordinator,
             owner,
-            budget,
+            RootMarkers::Deferred(budget),
+            &ALLOW_PUBLICATION,
+            &directory_identity,
+        )
+    }
+
+    pub(crate) fn admit_shell_markers(
+        coordinator: &ManagedRootCoordinator,
+        policy: hoimin_core::DiskPolicy,
+    ) -> Result<(AdmittedRootMarkers, AdmittedRootMarkers), WorkspaceError> {
+        use super::disk::RunRootMarkerBudget;
+
+        let prepare =
+            |owner| LeaseMarker::new(uuid::Uuid::new_v4().to_string(), owner, &coordinator.path);
+        let execution = prepare(OwnerKind::PublicExecution)?;
+        let delivery = prepare(OwnerKind::PublicDelivery)?;
+        let additional = RunRootMarkerBudget::pair_bytes(execution.json_bytes(&coordinator.path)?)
+            .saturating_add(RunRootMarkerBudget::pair_bytes(
+                delivery.json_bytes(&coordinator.path)?,
+            ));
+        RunRootMarkerBudget::unoccupied(policy).check_growth(additional, || {
+            marker_available_space(&coordinator.dir, &coordinator.path)
+        })?;
+        Ok((
+            AdmittedRootMarkers(execution),
+            AdmittedRootMarkers(delivery),
+        ))
+    }
+
+    pub(crate) fn create_with_admitted_markers(
+        coordinator: &ManagedRootCoordinator,
+        markers: AdmittedRootMarkers,
+    ) -> Result<Self, WorkspaceError> {
+        Self::create_with_hooks(
+            coordinator,
+            markers.0.owner,
+            RootMarkers::Admitted(markers),
             &ALLOW_PUBLICATION,
             &directory_identity,
         )
@@ -4704,13 +4781,19 @@ impl ManagedRunRoot {
         owner: OwnerKind,
         publish_hook: &impl Fn(PublishBoundary) -> Result<(), WorkspaceError>,
     ) -> Result<Self, WorkspaceError> {
-        Self::create_with_hooks(coordinator, owner, None, publish_hook, &directory_identity)
+        Self::create_with_hooks(
+            coordinator,
+            owner,
+            RootMarkers::Deferred(None),
+            publish_hook,
+            &directory_identity,
+        )
     }
 
     fn create_with_hooks(
         coordinator: &ManagedRootCoordinator,
         owner: OwnerKind,
-        budget: Option<super::disk::RunRootMarkerBudget>,
+        markers: RootMarkers,
         publish_hook: &impl Fn(PublishBoundary) -> Result<(), WorkspaceError>,
         created_identity: &impl Fn(&cap_std::fs::Dir) -> std::io::Result<(u64, u64)>,
     ) -> Result<Self, WorkspaceError> {
@@ -4718,7 +4801,10 @@ impl ManagedRunRoot {
             coordinator,
             std::time::Instant::now() + JANITOR_SELECTION_BUDGET,
         )?;
-        let run_id = uuid::Uuid::new_v4().to_string();
+        let run_id = match &markers {
+            RootMarkers::Deferred(_) => uuid::Uuid::new_v4().to_string(),
+            RootMarkers::Admitted(markers) => markers.0.run_id.clone(),
+        };
         let staging_name = format!("{STAGING_PREFIX}{run_id}");
         let staging_path = coordinator.path.join(&staging_name);
         let staging_dir = owned_io!(
@@ -4784,7 +4870,7 @@ impl ManagedRunRoot {
             path: &staging_path,
             run_id: &run_id,
             owner,
-            budget,
+            markers,
             #[cfg(unix)]
             dir: staging_dir,
             #[cfg(windows)]
@@ -4819,7 +4905,7 @@ impl ManagedRunRoot {
             path: staging_path,
             run_id,
             owner,
-            budget,
+            markers,
             dir: staging_dir,
             #[cfg(windows)]
             rename_handle,
@@ -4831,35 +4917,18 @@ impl ManagedRunRoot {
                 windows::RootMutationBarrier::create(run_id).map_err(|error| {
                     WorkspaceError::io("create managed-root mutation barrier", staging_path, error)
                 })?;
-            let marker = LeaseMarker {
-                schema: LEASE_SCHEMA,
-                run_id: run_id.to_owned(),
-                created_unix_seconds: owned_io!(
-                    "lease.time",
-                    SystemTime::now()
-                        .duration_since(UNIX_EPOCH)
-                        .map_err(std::io::Error::other)
-                )
-                .map_err(|error| WorkspaceError::io("read system time", staging_path, error))?
-                .as_secs(),
-                owner,
+            let marker = match markers {
+                RootMarkers::Admitted(markers) => markers.0,
+                RootMarkers::Deferred(budget) => {
+                    let marker = LeaseMarker::new(run_id.to_owned(), owner, staging_path)?;
+                    if let Some(budget) = budget {
+                        budget.check(marker.json_bytes(staging_path)?, || {
+                            marker_available_space(&staging_dir, staging_path)
+                        })?;
+                    }
+                    marker
+                }
             };
-            if let Some(budget) = budget {
-                let json = serde_json::to_vec(&marker).map_err(|error| {
-                    WorkspaceError::io("serialize run root markers", staging_path, error)
-                })?;
-                budget.check(json.len() as u64, || {
-                    owned_io!(
-                        "root.markers.available",
-                        staging_dir.try_clone().and_then(|dir| {
-                            super::disk::SystemAvailableSpace::available_at(&dir.into_std_file())
-                        })
-                    )
-                    .map_err(|error| {
-                        WorkspaceError::io("measure run root capacity", staging_path, error)
-                    })
-                })?;
-            }
             let lease_path = staging_path.join(LEASE_FILE);
             let mut lease = owned_io!(
                 "lease.create",

@@ -136,6 +136,7 @@ import HoiminOracle.ReduceTrialCertificationModel
 import HoiminOracle.ReduceSetupReportModel
 import HoiminOracle.ReduceCopyReserveModel
 import HoiminOracle.ReduceRootMarkerBudgetModel
+import HoiminOracle.ShellRootMarkerBudgetModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel

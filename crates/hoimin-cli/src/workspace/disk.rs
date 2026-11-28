@@ -316,6 +316,20 @@ pub(crate) struct RunRootMarkerBudget {
 }
 
 impl RunRootMarkerBudget {
+    pub(super) fn unoccupied(policy: hoimin_core::DiskPolicy) -> Self {
+        Self::from_owned(0, policy)
+    }
+
+    fn from_owned(owned: u64, policy: hoimin_core::DiskPolicy) -> Self {
+        Self {
+            owned: OwnedCopySpace {
+                owned,
+                limit: policy.max_owned_bytes.get(),
+            },
+            reserve: policy.min_free_bytes,
+        }
+    }
+
     pub(crate) fn measure(
         output: &RootCapability,
         policy: hoimin_core::DiskPolicy,
@@ -328,13 +342,12 @@ impl RunRootMarkerBudget {
         .map_err(|error| {
             super::WorkspaceError::io("measure owned output bytes", &output.display_path, error)
         })?;
-        Ok(Self {
-            owned: OwnedCopySpace {
-                owned: state.owned_bytes,
-                limit: policy.max_owned_bytes.get(),
-            },
-            reserve: policy.min_free_bytes,
-        })
+        Ok(Self::from_owned(state.owned_bytes, policy))
+    }
+
+    pub(super) fn pair_bytes(json_bytes: u64) -> u64 {
+        // The lease and heartbeat each append one newline to the same JSON.
+        json_bytes.saturating_add(1).saturating_mul(2)
     }
 
     pub(super) fn check(
@@ -342,8 +355,14 @@ impl RunRootMarkerBudget {
         json_bytes: u64,
         available: impl FnOnce() -> Result<u64, super::WorkspaceError>,
     ) -> Result<(), super::WorkspaceError> {
-        // The lease and heartbeat each append one newline to the same JSON.
-        let additional = json_bytes.saturating_add(1).saturating_mul(2);
+        self.check_growth(Self::pair_bytes(json_bytes), available)
+    }
+
+    pub(super) fn check_growth(
+        self,
+        additional: u64,
+        available: impl FnOnce() -> Result<u64, super::WorkspaceError>,
+    ) -> Result<(), super::WorkspaceError> {
         self.owned.check(additional)?;
         CopySpace {
             available: available()?,
@@ -1670,6 +1689,45 @@ mod tests {
         };
         assert_eq!(stage, expected["stage"]["tag"]);
         drop(pending);
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/shell_root_marker_budget_admittedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shell_root_marker_budget_singleRootOnlyStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shell_root_marker_budget_reserveBoundaryStep_0.itf.json"))]
+    fn quint_shell_marker_admission_charges_both_pairs(#[case] trace: &str) {
+        use super::RunRootMarkerBudget;
+        use crate::quint_itf::{number, states};
+        use crate::workspace::WorkspaceError;
+
+        let history = states(trace);
+        let sample = &history[1]["s"]["sample"];
+        let read = |field: &str| number(&sample[field]);
+        let budget = RunRootMarkerBudget::unoccupied(hoimin_core::DiskPolicy {
+            max_owned_bytes: read("limit").try_into().unwrap(),
+            min_free_bytes: read("reserve").try_into().unwrap(),
+        });
+        let bytes = RunRootMarkerBudget::pair_bytes(read("executionJson"))
+            + RunRootMarkerBudget::pair_bytes(read("deliveryJson"));
+
+        let result = budget.check_growth(bytes, || Ok(read("free")));
+
+        match result {
+            Ok(()) => assert_eq!(history[1]["s"]["phase"]["tag"], "Admitted"),
+            Err(WorkspaceError::OwnedWorkspaceLimit { planned, limit }) => {
+                assert_eq!(history[1]["s"]["phase"]["tag"], "Refused");
+                assert_eq!(planned, limit);
+            }
+            Err(WorkspaceError::CopyFilesystemReserve {
+                available,
+                reserve,
+                additional,
+            }) => {
+                assert_eq!(history[1]["s"]["phase"]["tag"], "Refused");
+                assert_eq!(available, reserve + additional);
+            }
+            Err(error) => panic!("unexpected marker admission error: {error}"),
+        }
     }
 
     #[rstest::rstest]

@@ -975,7 +975,7 @@ mod runtime_coverage {
                 control.cancel();
             }
         });
-        create_managed_shell_roots_controlled(parent, &boundary, Some(timing))
+        create_managed_shell_roots_controlled(parent, &boundary, Some(timing), None)
     }
 
     fn root_setup_residual(parent: &Utf8Path) -> Vec<OsString> {
@@ -1093,14 +1093,19 @@ mod runtime_coverage {
         let control = RunControl::new();
         let timing = PreparationToken::new(Duration::from_secs(30), control.clone());
         let _fault = owner_io_faults::Guard::arm(stage);
-        let error = create_roots_with_cancellation(parent, &control, None, &timing)
-            .err()
-            .unwrap();
+        let policy = DiskPolicy {
+            max_owned_bytes: u64::MAX.try_into().unwrap(),
+            min_free_bytes: 1.try_into().unwrap(),
+        };
+        let create = |timing| {
+            create_managed_shell_roots_controlled(parent, &|_| {}, Some(timing), Some(policy))
+        };
+        let error = create(&timing).err().unwrap();
         let creation_failed = matches!(error, PreparationError::Failed(message) if message.contains(&format!("injected shell owner operation: {stage:?}")));
         let roots_after_failure = root_setup_residual(parent);
         let retry_timing = PreparationToken::new(Duration::from_secs(30), control.clone());
         let (rollback, execution, delivery, execution_spool, delivery_spool, _) =
-            create_roots_with_cancellation(parent, &control, None, &retry_timing).unwrap();
+            create(&retry_timing).unwrap();
         drop((
             execution_spool,
             delivery_spool,

@@ -1,0 +1,85 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "delivery": {
+          "#bigint": "0"
+        },
+        "execution": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sample": {
+          "deliveryJson": {
+            "#bigint": "7"
+          },
+          "executionJson": {
+            "#bigint": "8"
+          },
+          "failDelivery": false,
+          "free": {
+            "#bigint": "135"
+          },
+          "limit": {
+            "#bigint": "35"
+          },
+          "reserve": {
+            "#bigint": "100"
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "delivery": {
+          "#bigint": "0"
+        },
+        "execution": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sample": {
+          "deliveryJson": {
+            "#bigint": "7"
+          },
+          "executionJson": {
+            "#bigint": "8"
+          },
+          "failDelivery": false,
+          "free": {
+            "#bigint": "134"
+          },
+          "limit": {
+            "#bigint": "35"
+          },
+          "reserve": {
+            "#bigint": "100"
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

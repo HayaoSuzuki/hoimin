@@ -90,7 +90,9 @@ impl Driver {
                         message: message.parse().unwrap(),
                         ..Evidence::default()
                     },
-                    other @ DiskFailureReason::ProcessFailed(_) => {
+                    other @ (DiskFailureReason::ProcessFailed(_)
+                    | DiskFailureReason::OwnedAdmissionRefused(_)
+                    | DiskFailureReason::FilesystemAdmissionRefused(_)) => {
                         panic!("unexpected primary {other:?}")
                     }
                 });

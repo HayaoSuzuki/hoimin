@@ -88,8 +88,9 @@ use crate::target::TargetHandler;
 use crate::workspace::{
     CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, FilesystemKey,
     ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
-    SpoolWriteBudget, WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
-    available_for_managed_roots, measure_managed_roots, truncate_diagnostic_detail,
+    SpoolWriteBudget, WorkspaceError, WorkspaceHandler, WorkspaceManifest, WorkspaceTask,
+    WorkspaceTaskCompletion, available_for_managed_roots, measure_managed_roots,
+    truncate_diagnostic_detail,
 };
 #[cfg(test)]
 use crate::workspace::{
@@ -1562,6 +1563,9 @@ fn prepare_shell_setup_sync_in(
     prepare_shell_setup_controlled(config, temporary_parent, boundary, None).map_err(|error| {
         match error {
             PreparationError::Failed(error) => error,
+            PreparationError::DiskAdmission(failure) => {
+                format!("{}: {:?}", failure.code(), failure.reason)
+            }
             PreparationError::Stopped(cause) => {
                 // This synchronous adapter passes timing=None: every check is
                 // Ok and owner I/O errors convert only to Failed. Keep the
@@ -1584,6 +1588,23 @@ fn preparation_check(timing: Option<&PreparationToken>) -> Result<(), Preparatio
     timing.map_or(Ok(()), PreparationToken::check)
 }
 
+fn marker_admission_error(error: &WorkspaceError) -> PreparationError {
+    let message = error.to_string();
+    let reason = match error {
+        WorkspaceError::OwnedWorkspaceLimit { .. } => {
+            hoimin_core::DiskFailureReason::OwnedAdmissionRefused(message)
+        }
+        WorkspaceError::CopyFilesystemReserve { .. } => {
+            hoimin_core::DiskFailureReason::FilesystemAdmissionRefused(message)
+        }
+        _ => return PreparationError::Failed(message),
+    };
+    PreparationError::DiskAdmission(hoimin_core::DiskFailure {
+        reason,
+        secondary: Vec::new(),
+    })
+}
+
 fn prepare_shell_setup_controlled(
     config: RunConfig,
     temporary_parent: &Utf8Path,
@@ -1592,7 +1613,12 @@ fn prepare_shell_setup_controlled(
 ) -> Result<PreparedShellSetup, PreparationError> {
     preparation_check(timing)?;
     let (rollback, execution_root, delivery_root, execution_spool, delivery_spool, startup_reclaim) =
-        create_managed_shell_roots_controlled(temporary_parent, &|_| {}, timing)?;
+        create_managed_shell_roots_controlled(
+            temporary_parent,
+            &|_| {},
+            timing,
+            Some(shell_disk_policy(&config)),
+        )?;
     boundary(ShellSetupBoundary::RootsCreated);
     preparation_check(timing)?;
     boundary(ShellSetupBoundary::DiskPolicyVerified);
@@ -1708,9 +1734,12 @@ fn create_managed_shell_roots_in(
     ),
     String,
 > {
-    create_managed_shell_roots_controlled(temporary_parent, boundary, None).map_err(|error| {
+    create_managed_shell_roots_controlled(temporary_parent, boundary, None, None).map_err(|error| {
         match error {
             PreparationError::Failed(error) => error,
+            PreparationError::DiskAdmission(failure) => {
+                format!("{}: {:?}", failure.code(), failure.reason)
+            }
             PreparationError::Stopped(cause) => {
                 // This synchronous adapter passes timing=None: every check is
                 // Ok and owner I/O errors convert only to Failed. Keep the
@@ -1737,6 +1766,7 @@ fn create_managed_shell_roots_controlled(
     temporary_parent: &Utf8Path,
     boundary: &impl Fn(ManagedRootSetupBoundary),
     timing: Option<&PreparationToken>,
+    policy: Option<DiskPolicy>,
 ) -> Result<
     (
         SetupRollback,
@@ -1766,11 +1796,24 @@ fn create_managed_shell_roots_controlled(
     #[cfg(test)]
     boundary(ManagedRootSetupBoundary::ReclaimFinished);
     preparation_check(timing)?;
+    let (execution_markers, delivery_markers) = match policy {
+        Some(policy) => {
+            let (execution, delivery) = ManagedRunRoot::admit_shell_markers(&coordinator, policy)
+                .map_err(|error| marker_admission_error(&error))?;
+            (Some(execution), Some(delivery))
+        }
+        None => (None, None),
+    };
+    preparation_check(timing)?;
+    let publish = |owner, markers| match markers {
+        Some(markers) => ManagedRunRoot::create_with_admitted_markers(&coordinator, markers),
+        None => ManagedRunRoot::create(&coordinator, owner),
+    };
     let execution_root = Arc::new(
         shell_owner_operation!(
             ExecutionRoot,
             temporary_parent,
-            ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
+            publish(OwnerKind::PublicExecution, execution_markers)
         )
         .map_err(|error| error.to_string())?,
     );
@@ -1782,7 +1825,7 @@ fn create_managed_shell_roots_controlled(
         shell_owner_operation!(
             DeliveryRoot,
             temporary_parent,
-            ManagedRunRoot::create(&coordinator, OwnerKind::PublicDelivery)
+            publish(OwnerKind::PublicDelivery, delivery_markers)
         )
         .map_err(|error| error.to_string())?,
     );
@@ -2954,6 +2997,11 @@ where
     .await
     {
         Ok(prepared) => prepared,
+        Err(PreparationError::DiskAdmission(failure)) => {
+            return timing
+                .report_disk_admission(verified.config, verified.selection, failure, stdout, stderr)
+                .await;
+        }
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
@@ -3028,6 +3076,11 @@ where
     .await
     {
         Ok(prepared) => prepared,
+        Err(PreparationError::DiskAdmission(failure)) => {
+            return timing
+                .report_disk_admission(config, candidate_selection, failure, stdout, stderr)
+                .await;
+        }
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
@@ -6494,8 +6547,19 @@ mod tests {
         assert_eq!(observed.max_process_tasks(), 0);
     }
 
+    #[rstest::rstest]
+    #[case::reserve(
+        "18446744073709551615B",
+        "18446744073709551615B",
+        hoimin_core::FILESYSTEM_RESERVE_REACHED
+    )]
+    #[case::aggregate("300B", "1B", hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
     #[tokio::test]
-    async fn real_initial_threshold_is_a_typed_stop_after_start_requested() {
+    async fn real_initial_threshold_is_a_typed_stop_after_start_requested(
+        #[case] max_owned: &str,
+        #[case] min_free: &str,
+        #[case] code: &str,
+    ) {
         let project = tempfile::tempdir().unwrap();
         std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
         let config = crate::cli::parse_config_from([
@@ -6505,8 +6569,10 @@ mod tests {
             project.path().as_os_str().to_owned(),
             OsString::from("--file"),
             OsString::from("target.py"),
+            OsString::from("--max-workspace-size"),
+            OsString::from(max_owned),
             OsString::from("--min-free-space"),
-            OsString::from("18446744073709551615B"),
+            OsString::from(min_free),
             OsString::from("--allow-best-effort-memory"),
             OsString::from("--"),
             OsString::from("unused-test-command"),
@@ -6523,9 +6589,64 @@ mod tests {
         assert_ne!(exit, 0);
         assert_eq!(observed.dispatched_effect_count(), 0);
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
-        assert_eq!(
-            report["summary"]["disk"]["stop"]["code"],
-            hoimin_core::FILESYSTEM_RESERVE_REACHED
+        let disk = &report["summary"]["disk"];
+        assert_eq!(disk["stop"]["code"], code);
+        assert!(disk["stop"]["owned_bytes"].is_null());
+        assert!(disk["stop"]["message"].is_string());
+        assert_eq!(disk["peak_owned_bytes"], 0);
+    }
+
+    #[rstest::rstest]
+    #[case::single_pair(65, 1, hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+    #[case::both_pairs(300, 1, hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+    #[case::reserve(u64::MAX, u64::MAX, hoimin_core::FILESYSTEM_RESERVE_REACHED)]
+    fn shell_admits_both_marker_pairs_before_opening_the_first_lease(
+        #[case] max_owned: u64,
+        #[case] min_free: u64,
+        #[case] code: &str,
+    ) {
+        let project = tempfile::tempdir().unwrap();
+        let managed = tempfile::tempdir().unwrap();
+        let parent = Utf8Path::from_path(managed.path()).unwrap();
+        std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
+        let config = crate::cli::parse_config_from(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--max-workspace-size".into(),
+            format!("{max_owned}B").into(),
+            "--min-free-space".into(),
+            format!("{min_free}B").into(),
+            "--".into(),
+            "unused-test-command".into(),
+        ])
+        .unwrap()
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let fault = crate::io_faults::arm("lease.create");
+
+        let stopped = prepare_shell_setup_controlled(config, parent, &|_| {}, None);
+
+        assert!(
+            !fault.triggered(),
+            "lease creation preceded startup capacity admission"
+        );
+        let error = stopped.err().expect("startup should be refused");
+        assert!(
+            matches!(error, PreparationError::DiskAdmission(ref failure) if failure.code() == code),
+            "{error:?}"
+        );
+        let namespace = parent.join("hoimin-workspaces-v2");
+        assert!(
+            std::fs::read_dir(namespace).unwrap().all(|entry| entry
+                .unwrap()
+                .file_type()
+                .unwrap()
+                .is_file())
         );
     }
 
@@ -8065,6 +8186,7 @@ mod tests {
                 }
             },
             Some(&timing),
+            None,
         );
         assert!(matches!(
             result,

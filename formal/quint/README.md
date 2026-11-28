@@ -1385,6 +1385,29 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
 ```
 
+## Shell startup root markers
+
+`shell_root_marker_budget.qnt` models startup for the execution and delivery
+roots. Admission reserves both leases and both heartbeats, including their
+newlines, before either root is published. The projected total must be below
+the owned-byte limit and leave strictly more than the free-space reserve.
+`executionOnlyBudgetStep` admits the first pair at a limit that excludes the
+combined write. The delivery failure scenario covers rollback after the first
+root has been published.
+
+Rust replays the admission boundaries and injects a fault at the first lease
+creation to verify that a refused startup never reaches that operation. A
+refusal keeps the normal JSON Lines start and terminal report without creating
+a managed root. The stop message identifies the projected capacity failure.
+Lean's `ShellRootMarkerBudgetModel` proves that every prefix of the four
+marker writes fits the sampled budget after admission.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shell_marker_admission_charges_both_pairs
+cargo test --locked -p hoimin-cli --lib shell_admits_both_marker_pairs_before_opening_the_first_lease
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellRootMarkerBudgetModel:o')
+```
+
 ## Reduce run root markers
 
 `reduce_root_marker_budget.qnt` covers admission before either the lease or
