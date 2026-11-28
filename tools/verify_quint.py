@@ -776,6 +776,20 @@ MODELS = (
         simulation_mutant_step="prematureReadyStep",
     ),
     Model(
+        "reduce_finalization_stop.qnt",
+        "ReduceFinalizationStop",
+        "reduce_finalization_stop",
+        scenarios=(
+            "capacityAndDrainStep",
+            "cancelAndCleanupStep",
+            "firstDrainStep",
+            "firstCleanupStep",
+            "bothFailStep",
+            "successStep",
+        ),
+        simulation_mutant_step="losesStopStep",
+    ),
+    Model(
         "reduce_workspace_preparation.qnt",
         "ReduceWorkspacePreparation",
         "reduce_workspace_preparation",

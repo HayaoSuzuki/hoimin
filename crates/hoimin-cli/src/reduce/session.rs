@@ -81,12 +81,10 @@ async fn run_with_interrupts(
         state.best = None;
         stop = Some(error);
     }
-    if let Err(error) = runner.finish_execution(stop.as_ref()).await {
-        stop = Some(error);
-    }
-    if let Err(error) = runner.close().await {
-        stop = Some(error);
-    }
+    let FinalizationStops {
+        primary: stop,
+        secondary: finalization_errors,
+    } = finish_runner(&mut runner, stop).await;
     let selected_ids: Vec<_> = input.candidates.iter().map(|m| &m.id).collect();
     let definitions:Vec<_>=input.sources.iter().flat_map(|s|s.definitions.definitions().iter().enumerate().map(|(i,d)|json!({"id":s.first_id+i as u64,"path":s.path,"name":d.name,"start":d.range.start,"end":d.range.end}))).collect();
     let source_hashes: Vec<_> = input
@@ -116,9 +114,49 @@ async fn run_with_interrupts(
         if let Some(error) = diff_error {
             report["diff_publication_error"] = json!(error);
         }
+        if !finalization_errors.is_empty() {
+            report["finalization_errors"] = json!(&finalization_errors);
+        }
         report
     })
     .await
+    .map_err(|error| append_finalization_diagnostics(error, finalization_errors))
+}
+
+fn append_finalization_diagnostics(mut error: Stop, finalization_errors: Vec<Stop>) -> Stop {
+    for failure in finalization_errors {
+        error.reason.push_str(" (finalization: ");
+        error.reason.push_str(&failure.reason);
+        error.reason.push(')');
+    }
+    error
+}
+
+pub(super) struct FinalizationStops {
+    pub(super) primary: Option<Stop>,
+    pub(super) secondary: Vec<Stop>,
+}
+
+impl FinalizationStops {
+    fn record(&mut self, result: Result<(), Stop>) {
+        if let Err(error) = result {
+            if self.primary.is_some() {
+                self.secondary.push(error);
+            } else {
+                self.primary = Some(error);
+            }
+        }
+    }
+}
+
+pub(super) async fn finish_runner(runner: &mut Runner, stop: Option<Stop>) -> FinalizationStops {
+    let mut stops = FinalizationStops {
+        primary: stop,
+        secondary: Vec::new(),
+    };
+    stops.record(runner.finish_execution(stops.primary.as_ref()).await);
+    stops.record(runner.close().await);
+    stops
 }
 
 pub(super) async fn publish_final_artifacts(
@@ -526,6 +564,62 @@ mod tests {
     use super::*;
     use crate::quint_itf::{number, states};
     use crate::workspace::{ManagedRootCoordinator, ManagedRunRoot, OwnerKind};
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_capacityAndDrainStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_cancelAndCleanupStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_firstDrainStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_firstCleanupStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_bothFailStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_finalization_stop_successStep_0.itf.json"))]
+    fn quint_reduce_finalization_keeps_the_primary_and_ordered_diagnostics(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let existing = |tag: &str| match tag {
+            "NoStop" => None,
+            "Capacity" => Some(Stop {
+                reason: tag.to_owned(),
+                exit_code: 4,
+            }),
+            "Cancelled" => Some(Stop {
+                reason: tag.to_owned(),
+                exit_code: 130,
+            }),
+            "DrainFailed" | "CleanupFailed" => Some(Stop::infrastructure(tag)),
+            unknown => panic!("unknown reduce stop {unknown}"),
+        };
+        let mut stops = FinalizationStops {
+            primary: existing(input["stop"]["tag"].as_str().unwrap()),
+            secondary: Vec::new(),
+        };
+        for (condition, kind) in [
+            ("drainFailed", "DrainFailed"),
+            ("cleanupFailed", "CleanupFailed"),
+        ] {
+            stops.record(if input[condition] == true {
+                Err(existing(kind).unwrap())
+            } else {
+                Ok(())
+            });
+        }
+        let primary = stops.primary.map(|stop| (stop.reason, stop.exit_code));
+        let expected_primary = existing(expected["primary"]["tag"].as_str().unwrap())
+            .map(|stop| (stop.reason, stop.exit_code));
+        let secondary: Vec<_> = stops
+            .secondary
+            .iter()
+            .map(|stop| stop.reason.as_str())
+            .collect();
+        let expected_secondary: Vec<_> = expected["secondary"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|stop| stop["tag"].as_str().unwrap())
+            .collect();
+        assert_eq!(primary, expected_primary);
+        assert_eq!(secondary, expected_secondary);
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_trial_certification_beforeStep_0.itf.json"))]

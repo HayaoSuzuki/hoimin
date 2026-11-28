@@ -1822,6 +1822,24 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_shutdown_requires_quiescenc
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceShutdownCleanupModel:o')
 ```
 
+## Reduce finalization stop evidence
+
+`reduce_finalization_stop.qnt` records an existing stop, process drain
+failure, and cleanup failure in observation order. The first available reason
+determines the exit code. `losesStopStep` replaces a capacity stop with a
+later drain failure. Lean proves that reporting retains the primary reason
+and every later diagnostic in order.
+
+Rust replays the six recorded scenarios and exercises the real runner with
+unproven process reaping and a failed cleanup marker. Reduce reports later
+failures in `finalization_errors`. If report publication fails, its returned
+diagnostic includes those failures.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_finalization_keeps_the_primary_and_ordered_diagnostics
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalizationStopModel:o')
+```
+
 ## Generated testing and fuzz
 
 Literal rstest histories extend to proptest command sequences (256 cases per

@@ -922,6 +922,50 @@ async fn successful_search_keeps_remaining_budget_for_cleanup(#[case] elapsed: u
     assert!(!runner.root.path().exists());
 }
 
+#[tokio::test]
+async fn reduce_shutdown_retains_the_stop_when_process_reaping_is_unproven() {
+    let (_project, _output, mut runner) = runner_fixture().await;
+    runner.process.inject_process_reap_failure();
+    let stop = Stop {
+        reason: hoimin_core::WORKSPACE_SIZE_EXCEEDED.to_owned(),
+        exit_code: 4,
+    };
+
+    let stops = super::super::session::finish_runner(&mut runner, Some(stop.clone())).await;
+    assert!(runner.root.path().exists());
+    runner.root.cleanup(Duration::from_secs(2));
+
+    let result = stops.primary.unwrap();
+    assert_eq!(result.exit_code, stop.exit_code);
+    assert_eq!(result.reason, stop.reason);
+    assert_eq!(stops.secondary.len(), 1);
+    assert_eq!(stops.secondary[0].exit_code, 3);
+    assert!(stops.secondary[0].reason.contains("all_reaped: false"));
+}
+
+#[tokio::test]
+async fn reduce_shutdown_retains_cancelled_status_when_cleanup_marker_fails() {
+    let (_project, _output, mut runner) = runner_fixture().await;
+    let fault = crate::io_faults::arm("ready.reserved.activate");
+
+    let stops =
+        super::super::session::finish_runner(&mut runner, Some(Stop::interrupt(Ok(())))).await;
+
+    assert!(fault.triggered());
+    drop(fault);
+    assert!(runner.root.path().exists());
+    runner.root.cleanup(Duration::from_secs(2));
+    let primary = stops.primary.unwrap();
+    assert_eq!(primary.exit_code, 130);
+    assert_eq!(primary.reason, "cancelled");
+    assert_eq!(stops.secondary.len(), 1);
+    assert!(
+        stops.secondary[0]
+            .reason
+            .contains("activate reserved cleanup marker")
+    );
+}
+
 #[rstest::rstest]
 #[case::normal_completion(60, false, 62)]
 #[case::failure_before_deadline(60, true, 2)]

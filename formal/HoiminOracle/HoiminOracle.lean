@@ -188,6 +188,7 @@ import HoiminOracle.ReduceDispatchDiskModel
 import HoiminOracle.ReduceDiskSampleDeadlineModel
 import HoiminOracle.ReduceWorkspacePreparationModel
 import HoiminOracle.ReduceShutdownCleanupModel
+import HoiminOracle.ReduceFinalizationStopModel
 import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel
 import HoiminOracle.WorkspaceIntegrityModel
