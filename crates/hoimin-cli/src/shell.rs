@@ -3515,8 +3515,13 @@ async fn run_loop_context(
                         output_drained: process_drain.output_drains_joined,
                         monitor_joined,
                     })?;
-                    if !disk_stop_delivered
-                        && let Some(failure) = disk_stop.borrow().clone().or(policy_failure)
+                    let final_failure = disk_stop.borrow().clone().or(policy_failure).map(|mut failure| {
+                        failure.prefer_observed_limit();
+                        failure
+                    });
+                    if let Some(failure) = final_failure
+                        && (!disk_stop_delivered || (state.disk_summary().stop.is_none()
+                            && failure.reason.is_capacity_observation()))
                     {
                         effects.push_front(effect);
                         cancellation.cancel();
@@ -4656,10 +4661,15 @@ async fn run_loop_context(
                     | RunEvent::DiskStopRequested(_)
             );
             let deadline_stop = matches!(event, RunEvent::DeadlineReached);
-            if let RunEvent::DiskStopRequested(stop) = &event {
-                finalization.record_disk_primary(&stop.failure.reason);
+            let proposed_disk_primary = if let RunEvent::DiskStopRequested(stop) = &mut event {
                 disk_stop_drain_pending = true;
-            }
+                if previous_phase == RunPhase::Cleaning {
+                    stop.failure.prefer_observed_limit();
+                }
+                state.disk_summary().stop.is_none().then(|| stop.failure.reason.clone())
+            } else {
+                None
+            };
             let failed = matches!(event, RunEvent::EffectFailed(_));
             let failed_primary = failed_event_primary(&event);
             if !external_stop
@@ -4719,6 +4729,9 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            if state.disk_summary().stop.is_some() && let Some(reason) = proposed_disk_primary {
+                finalization.record_disk_primary(&reason);
+            }
             #[cfg(test)]
             if final_output_completed {
                 control.observe_finalization_event("output_acknowledged");
@@ -6064,6 +6077,37 @@ mod tests {
         stop: Arc<AtomicBool>,
     }
 
+    struct RecoveringFinalDiskMeter {
+        mode: Arc<std::sync::atomic::AtomicU8>,
+        failed: std::sync::mpsc::Sender<()>,
+    }
+
+    impl DiskMeasurement for RecoveringFinalDiskMeter {
+        fn measure(&self) -> std::io::Result<MeterReading> {
+            if self
+                .mode
+                .compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                self.failed.send(()).unwrap();
+                return Err(std::io::Error::other("temporary cleanup sample error"));
+            }
+            Ok(MeterReading {
+                owned_bytes: 1200,
+                available_by_filesystem: BTreeMap::from([(
+                    FilesystemKey(7),
+                    if self.mode.load(Ordering::Acquire) == 2 {
+                        1
+                    } else {
+                        10_000
+                    },
+                )]),
+                conservative_entries: false,
+                elapsed: Duration::from_millis(1),
+            })
+        }
+    }
+
     impl DiskMeasurement for SwitchingDiskMeter {
         fn measure(&self) -> std::io::Result<MeterReading> {
             Ok(MeterReading {
@@ -6598,6 +6642,64 @@ mod tests {
         assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
         assert_eq!(stop["owned_bytes"], 1200);
         assert_eq!(stop["available_bytes"], 1);
+    }
+
+    #[tokio::test]
+    async fn a_failed_cleanup_sample_does_not_hide_a_later_measured_stop() {
+        use std::sync::atomic::AtomicU8;
+
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let mode = Arc::new(AtomicU8::new(0));
+        let (failed, reported_failure) = std::sync::mpsc::channel();
+        let mut control = RunControl::with_disk_meter_and_interval(
+            RecoveringFinalDiskMeter {
+                mode: Arc::clone(&mode),
+                failed,
+            },
+            Duration::from_millis(10),
+        );
+        let (hook, pause) = FinalMeasurementPause::new();
+        control.final_measurement_pause = Some(hook);
+        let observer = std::thread::spawn(move || {
+            pause.wait_until_entered().unwrap();
+            mode.store(1, Ordering::Release);
+            reported_failure
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+            pause.release().unwrap();
+        });
+        let stdout = CollectingWriter::default();
+        let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        observer.join().unwrap();
+
+        let document: serde_json::Value =
+            crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let stop = &document["summary"]["disk"]["stop"];
+        assert_eq!(exit.unwrap(), 2);
+        assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
+        assert_eq!(stop["owned_bytes"], 1200);
+        assert_eq!(stop["available_bytes"], 1);
+        let secondary: Vec<hoimin_core::DiskSecondary> =
+            serde_json::from_value(stop["secondary"].clone()).unwrap();
+        assert!(
+            secondary
+                .iter()
+                .any(|detail| detail.code() == hoimin_core::DISK_MEASUREMENT_FAILED),
+            "{secondary:?}"
+        );
     }
 
     #[rstest::rstest]

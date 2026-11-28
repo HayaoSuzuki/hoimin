@@ -627,6 +627,14 @@ MODELS = (
         simulation_mutant_step="trustsWeakExpiryStep",
     ),
     Model(
+        "cleanup_measurement_evidence.qnt",
+        "CleanupMeasurementEvidence",
+        "cleanup_measurement_evidence",
+        scenarios=("recoversStep", "errorOnlyStep", "existingErrorStep", "projectedStep", "twoMeasurementsStep"),
+        scenario_steps=4,
+        simulation_mutant_step="losesMeasurementStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

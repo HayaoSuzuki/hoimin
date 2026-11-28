@@ -145,6 +145,7 @@ import HoiminOracle.ProjectedDiskStopModel
 import HoiminOracle.CleanupDiskStopModel
 import HoiminOracle.FinalDiskSampleModel
 import HoiminOracle.SessionWorkerCloseModel
+import HoiminOracle.CleanupMeasurementEvidenceModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel

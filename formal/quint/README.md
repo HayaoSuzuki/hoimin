@@ -1513,6 +1513,26 @@ cargo test --locked -p hoimin-cli --lib final_disk_sample_observes_capacity_afte
 (cd formal/HoiminOracle && lake build '+HoiminOracle.FinalDiskSampleModel:o')
 ```
 
+## Capacity evidence after a failed cleanup sample
+
+`cleanup_measurement_evidence.qnt` covers a final sample that confirms a
+capacity violation after an earlier sample failed. Cleanup uses the first
+confirmed violation and retains the earlier error as secondary evidence.
+A stop already recorded for the run keeps precedence. The
+`losesMeasurementStep` control allows an earlier error to hide a later
+measured violation.
+
+The core replays the measurement batches through cleanup and reads the final
+run summary. The shell reproduces the failed sample and later reserve reading
+with the execution scan paused. Lean checks primary selection and retention
+of secondary evidence.
+
+```sh
+cargo test --locked -p hoimin-core --lib quint_cleanup_observation_retains_primary_and_secondary_evidence
+cargo test --locked -p hoimin-cli --lib a_failed_cleanup_sample_does_not_hide_a_later_measured_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupMeasurementEvidenceModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

@@ -1,0 +1,222 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "batchSecondary": {
+          "#set": []
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "first": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "later": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "recorded": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "normalized": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "batchSecondary": {
+          "#set": []
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "first": {
+            "tag": "SizeSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "later": {
+            "tag": "ReserveSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "recorded": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "normalized": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Earlier",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "batchSecondary": {
+          "#set": []
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "first": {
+            "tag": "SizeSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "later": {
+            "tag": "ReserveSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "recorded": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "normalized": {
+          "tag": "SizeSample",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "FirstSample",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "batchSecondary": {
+          "#set": [
+            {
+              "tag": "ReserveSample",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        },
+        "exitCode": {
+          "#bigint": "2"
+        },
+        "input": {
+          "first": {
+            "tag": "SizeSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "later": {
+            "tag": "ReserveSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "recorded": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "normalized": {
+          "tag": "SizeSample",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Reported",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "SizeSample",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

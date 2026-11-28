@@ -1625,14 +1625,13 @@ pub fn transition(
     {
         if state.phase == RunPhase::Cleaning
             && let RunEvent::DiskStopRequested(value) = event
-            && matches!(
-                value.failure.reason,
-                crate::DiskFailureReason::WorkspaceSizeExceeded(_)
-                    | crate::DiskFailureReason::FilesystemReserveReached(_)
-            )
         {
-            // The cleanup request retains its reservations and effect identity.
-            state.record_disk_stop(value.failure);
+            let mut failure = value.failure;
+            failure.prefer_observed_limit();
+            if failure.reason.is_capacity_observation() {
+                // The cleanup request retains its reservations and effect identity.
+                state.record_disk_stop(failure);
+            }
         }
         return Ok((state, Vec::new()));
     }

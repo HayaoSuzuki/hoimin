@@ -226,6 +226,85 @@ fn disk_stop() -> RunEvent {
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_measurement_evidence_recoversStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_measurement_evidence_errorOnlyStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_measurement_evidence_existingErrorStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_measurement_evidence_projectedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_measurement_evidence_twoMeasurementsStep_0.itf.json"))]
+fn quint_cleanup_observation_retains_primary_and_secondary_evidence(#[case] trace: &str) {
+    use crate::{DiskFailure, DiskFailureReason, DiskObservation, DiskStopRequested};
+
+    let history = quint::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let reason = |value: &serde_json::Value| {
+        let observation = |owned_bytes, available_bytes| DiskObservation {
+            owned_bytes,
+            available_bytes,
+            measured_in: Duration::from_millis(1),
+        };
+        Some(match value["tag"].as_str().unwrap() {
+            "ReadError" => DiskFailureReason::MeasurementFailed("temporary sample error".into()),
+            "ProjectedRefusal" => {
+                DiskFailureReason::OwnedAdmissionRefused("earlier projection".into())
+            }
+            "SizeSample" => DiskFailureReason::WorkspaceSizeExceeded(observation(4096, 10_000)),
+            "ReserveSample" => DiskFailureReason::FilesystemReserveReached(observation(1200, 1)),
+            "Absent" => return None,
+            label => panic!("unexpected evidence label {label}"),
+        })
+    };
+    let input = &expected["input"];
+    let failure = DiskFailure {
+        reason: reason(&input["first"]).unwrap(),
+        secondary: reason(&input["later"])
+            .map(|reason| reason.to_secondary())
+            .into_iter()
+            .collect(),
+    };
+    let mut normalized = failure.clone();
+    normalized.prefer_observed_limit();
+    assert_eq!(normalized.reason, reason(&expected["normalized"]).unwrap());
+    let secondary: Vec<_> = quint::set(&expected["batchSecondary"])
+        .iter()
+        .map(|value| reason(value).unwrap().to_secondary())
+        .collect();
+    assert_eq!(normalized.secondary, secondary);
+
+    let mut state = ready_state(vec!["a".into()], Vec::new(), 1);
+    if let Some(recorded) = reason(&input["recorded"]) {
+        state.record_disk_stop(DiskFailure {
+            reason: recorded,
+            secondary: Vec::new(),
+        });
+    }
+    let cleanup = state.cleanup_effects().unwrap();
+    state.register(&cleanup).unwrap();
+    let (state, produced) = transition(
+        state,
+        RunEvent::DiskStopRequested(DiskStopRequested { failure }),
+    )
+    .unwrap();
+    assert_eq!(produced, []);
+    let outputs = drain_outputs(state, cleanup, &[]);
+    let Some(OutputEvent::RunFinished(summary)) = outputs.last() else {
+        panic!("cleanup must finish with a run report");
+    };
+    assert_eq!(
+        u64::try_from(summary.exit_code).unwrap(),
+        quint::number(&expected["exitCode"])
+    );
+    let expected_stop: Option<crate::DiskStopReport> = reason(&expected["primary"]).map(|reason| {
+        let secondary = if input["recorded"]["tag"] == "Absent" {
+            secondary
+        } else {
+            Vec::new()
+        };
+        DiskFailure { reason, secondary }.into()
+    });
+    assert_eq!(summary.disk.stop, expected_stop);
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_onTimeStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_existingPrimaryStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_afterReportStep_0.itf.json"))]

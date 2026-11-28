@@ -54,6 +54,31 @@ impl DiskFailure {
     pub const fn code(&self) -> &'static str {
         self.reason.kind().code()
     }
+
+    /// Select the first confirmed limit violation in a cleanup batch and retain the other evidence.
+    pub fn prefer_observed_limit(&mut self) {
+        if self.reason.is_capacity_observation() {
+            return;
+        }
+        let Some(reason) = self.secondary.iter().find_map(|evidence| match evidence {
+            DiskSecondary::Observation {
+                reason: DiskStopReason::WorkspaceSizeExceeded,
+                value,
+            } => Some(DiskFailureReason::WorkspaceSizeExceeded(*value)),
+            DiskSecondary::Observation {
+                reason: DiskStopReason::FilesystemReserveReached,
+                value,
+            } => Some(DiskFailureReason::FilesystemReserveReached(*value)),
+            _ => None,
+        }) else {
+            return;
+        };
+        let observed = reason.to_secondary();
+        let previous = std::mem::replace(&mut self.reason, reason).to_secondary();
+        self.secondary
+            .retain(|evidence| evidence != &observed && evidence != &previous);
+        self.secondary.insert(0, previous);
+    }
 }
 
 /// Required evidence for each primary stop. Codes derive from the variant.
@@ -75,6 +100,14 @@ pub enum DiskFailureReason {
 }
 
 impl DiskFailureReason {
+    #[must_use]
+    pub const fn is_capacity_observation(&self) -> bool {
+        matches!(
+            self,
+            Self::WorkspaceSizeExceeded(_) | Self::FilesystemReserveReached(_)
+        )
+    }
+
     /// Returns the payload-free label used by secondary evidence and oracles.
     #[must_use]
     pub const fn kind(&self) -> DiskStopReason {
