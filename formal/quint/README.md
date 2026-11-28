@@ -1236,6 +1236,35 @@ cargo test --locked -p hoimin-cli --lib quint_reset_requires_exact_worker_length
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
 ```
 
+## Reduce worker owned-byte budget
+
+`reduce_owned_write_budget.qnt` starts with the owned-byte count returned by
+the disk monitor immediately before trial preparation. A write charges its
+whole payload against that running upper bound. When the projection reaches
+the limit, the worker checks the owned roots again after truncation or
+removal. A successful recheck credits the measured reduction and sets the
+new bound. A failed remeasurement or a projected total at or above the
+limit prevents the payload write. `unguardedStep` writes past the limit and
+violates the invariant.
+
+The model assumes that trial preparation supplies the only writes to those
+roots between samples. The dispatch gate measures all roots again before
+launch. Windows charges every live hard link because its meter counts file
+entries individually. Unix charges each file once. Lean's
+`ReduceOwnedWriteBudgetModel` proves the upper bound after a successful
+write, including a partial write, and the rejection at exact equality.
+
+Rust replays the six numeric histories and checks the count of scans. A
+runner regression verifies that an oversized payload leaves the truncated
+worker file empty. Its control replaces a larger old file and succeeds
+after a remeasurement confirms the reclaimed space.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_owned_write_budget_reuses_or_refreshes_the_bound
+cargo test --locked -p hoimin-cli --lib trial_remeasures_owned_bytes_after_reclaim_before_writing
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOwnedWriteBudgetModel:o')
+```
+
 ## Reduce worker write reserve
 
 `reduce_worker_write_reserve.qnt` models reopening a destination for

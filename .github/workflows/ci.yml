@@ -670,6 +670,7 @@ jobs:
             HoiminOracle.ReduceSetupReportModel
             HoiminOracle.ReduceCopyReserveModel
             HoiminOracle.ReduceWorkerWriteReserveModel
+            HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel

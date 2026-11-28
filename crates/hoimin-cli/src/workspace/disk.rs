@@ -268,6 +268,62 @@ pub(crate) struct DiskMeter<S> {
     space: S,
 }
 
+/// Bounds the owned bytes added by the serial writes of one trial.
+#[derive(Debug)]
+pub(crate) struct WorkerWriteBudget {
+    limit: NonZeroU64,
+    upper_owned: Mutex<u64>,
+    meter: DiskMeter<SystemAvailableSpace>,
+}
+
+impl WorkerWriteBudget {
+    pub(crate) fn new(
+        limit: NonZeroU64,
+        sampled_owned: u64,
+        meter: DiskMeter<SystemAvailableSpace>,
+    ) -> Self {
+        Self {
+            limit,
+            upper_owned: Mutex::new(sampled_owned),
+            meter,
+        }
+    }
+
+    pub(super) fn admit(&self, path: &Utf8Path, bytes: u64) -> Result<(), super::WorkspaceError> {
+        let mut upper_owned = self
+            .upper_owned
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        *upper_owned = admit_owned_write(self.limit.get(), *upper_owned, bytes, || {
+            crate::io_faults::checked_io!("worker.owned.measure", self.meter.measure())
+                .map(|reading| reading.owned_bytes)
+                .map_err(|error| {
+                    super::WorkspaceError::io("measure worker owned bytes", path, error)
+                })
+        })?;
+        Ok(())
+    }
+}
+
+fn admit_owned_write(
+    limit: u64,
+    upper_owned: u64,
+    bytes: u64,
+    refresh: impl FnOnce() -> Result<u64, super::WorkspaceError>,
+) -> Result<u64, super::WorkspaceError> {
+    let planned = upper_owned.saturating_add(bytes);
+    if planned < limit {
+        return Ok(planned);
+    }
+    // A replacement may have reclaimed space. Credit only a fresh walk of the owned roots.
+    let planned = refresh()?.saturating_add(bytes);
+    if planned < limit {
+        Ok(planned)
+    } else {
+        Err(super::WorkspaceError::OwnedWorkspaceLimit { planned, limit })
+    }
+}
+
 impl<S: AvailableSpace> DiskMeter<S> {
     pub(crate) fn new(roots: Vec<RootCapability>, space: S) -> Self {
         Self { roots, space }
@@ -369,7 +425,7 @@ pub(crate) struct FilesystemStats {
 }
 
 enum MonitorCommand {
-    Sample(tokio::sync::oneshot::Sender<Option<hoimin_core::DiskFailure>>),
+    Sample(tokio::sync::oneshot::Sender<Result<u64, hoimin_core::DiskFailure>>),
     Stop,
 }
 
@@ -502,13 +558,17 @@ impl DiskMonitor {
     }
 
     pub(crate) async fn sample_now(&self) -> Option<hoimin_core::DiskFailure> {
+        self.sample_owned_bytes_now().await.err()
+    }
+
+    pub(crate) async fn sample_owned_bytes_now(&self) -> Result<u64, hoimin_core::DiskFailure> {
         let (sender, receiver) = tokio::sync::oneshot::channel();
         if self.commands.send(MonitorCommand::Sample(sender)).is_err() {
-            return Some(measurement_failure("disk monitor thread is unavailable"));
+            return Err(measurement_failure("disk monitor thread is unavailable"));
         }
         receiver
             .await
-            .unwrap_or_else(|_| Some(measurement_failure("disk monitor sample was abandoned")))
+            .unwrap_or_else(|_| Err(measurement_failure("disk monitor sample was abandoned")))
     }
 
     pub(crate) fn stats(&self) -> DiskMonitorStats {
@@ -565,9 +625,8 @@ fn monitor_loop<M: DiskMeasurement>(
                 if response.is_closed() {
                     continue;
                 }
-                let failure =
-                    sample_meter(&meter, policy, &roots, &mut last_refresh, &stop, &stats);
-                let _ = response.send(failure);
+                let sample = sample_meter(&meter, policy, &roots, &mut last_refresh, &stop, &stats);
+                let _ = response.send(sample);
             }
             Ok(MonitorCommand::Stop) | Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {
@@ -588,7 +647,7 @@ fn sample_meter(
     last_refresh: &mut Option<Instant>,
     stop: &tokio::sync::watch::Sender<Option<hoimin_core::DiskFailure>>,
     stats: &Mutex<DiskMonitorStats>,
-) -> Option<hoimin_core::DiskFailure> {
+) -> Result<u64, hoimin_core::DiskFailure> {
     sample_meter_with_refresh_at(
         meter,
         policy,
@@ -614,23 +673,23 @@ fn sample_meter_with_refresh_at(
     stats: &Mutex<DiskMonitorStats>,
     now: Instant,
     refresh: &impl Fn() -> io::Result<()>,
-) -> Option<hoimin_core::DiskFailure> {
+) -> Result<u64, hoimin_core::DiskFailure> {
     let refresh_due = last_refresh.is_none_or(|value| {
         now.checked_duration_since(value)
             .is_none_or(|elapsed| elapsed >= Duration::from_secs(60))
     });
     if refresh_due {
         if let Err(error) = refresh() {
-            return Some(publish_stop(stop, measurement_failure(error.to_string())));
+            return Err(publish_stop(stop, measurement_failure(error.to_string())));
         }
         *last_refresh = Some(now);
     }
     let reading = match meter.measure() {
         Ok(reading) => reading,
-        Err(error) => return Some(publish_stop(stop, measurement_failure(error.to_string()))),
+        Err(error) => return Err(publish_stop(stop, measurement_failure(error.to_string()))),
     };
     let Some(available_bytes) = reading.available_by_filesystem.values().copied().min() else {
-        return Some(publish_stop(
+        return Err(publish_stop(
             stop,
             measurement_failure("disk measurement returned no filesystem capacity"),
         ));
@@ -660,8 +719,10 @@ fn sample_meter_with_refresh_at(
         available_bytes,
         measured_in: reading.elapsed,
     }) {
-        hoimin_core::DiskDecision::Continue => stop.borrow().clone(),
-        hoimin_core::DiskDecision::Stop(failure) => Some(publish_stop(stop, failure)),
+        hoimin_core::DiskDecision::Continue => {
+            stop.borrow().clone().map_or(Ok(reading.owned_bytes), Err)
+        }
+        hoimin_core::DiskDecision::Stop(failure) => Err(publish_stop(stop, failure)),
     }
 }
 
@@ -1230,6 +1291,58 @@ mod tests {
 
     use camino::Utf8Path;
 
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_fitsStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_reclaimedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_exactStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_overStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_accumulatesStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_measurementFailedStep_0.itf.json"))]
+    fn quint_reduce_owned_write_budget_reuses_or_refreshes_the_bound(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+        use crate::workspace::WorkspaceError;
+
+        let history = states(trace);
+        let mut bound = number(&history[1]["s"]["upper"]);
+        let mut scans = 0;
+        for transition in history[1..].windows(2) {
+            let prior = &transition[0]["s"];
+            let next = &transition[1]["s"];
+            let actual = number(&prior["owned"]) - number(&next["reclaimed"]);
+            let payload = number(&next["payload"]);
+            let exit = number(&next["exitCode"]);
+            let limit = number(&next["limit"]);
+
+            let result = super::admit_owned_write(limit, bound, payload, || {
+                scans += 1;
+                if exit == 3 {
+                    Err(WorkspaceError::io(
+                        "sample",
+                        Utf8Path::new("worker"),
+                        "injected failure",
+                    ))
+                } else {
+                    Ok(actual)
+                }
+            });
+
+            match result {
+                Ok(admitted) => {
+                    assert_eq!(exit, 0);
+                    bound = admitted;
+                }
+                Err(WorkspaceError::OwnedWorkspaceLimit { planned, .. }) => {
+                    assert_eq!(exit, 4);
+                    assert_eq!(planned, actual + payload);
+                }
+                Err(WorkspaceError::Io { .. }) => assert_eq!(exit, 3),
+                Err(error) => panic!("unexpected budget error: {error:?}"),
+            }
+            assert_eq!(bound, number(&next["upper"]));
+            assert_eq!(scans, number(&next["scans"]));
+        }
+    }
+
     use super::measure_owned_tree_with_hooks;
     use super::{
         AvailableSpace, DiskMeasurement, DiskMeter, DiskMonitor, FilesystemKey, MeterReading,
@@ -1725,7 +1838,7 @@ mod tests {
                     Ok(())
                 },
             )
-            .is_none()
+            .is_ok()
         );
         assert_eq!(refreshes.get(), 0);
 
@@ -1741,7 +1854,7 @@ mod tests {
                 Err(std::io::Error::other("heartbeat fsync failed"))
             },
         )
-        .expect("heartbeat failure must stop dispatch");
+        .expect_err("heartbeat failure must stop dispatch");
         assert_eq!(refreshes.get(), 1);
         assert_eq!(
             failure.reason.kind(),

@@ -58,7 +58,7 @@ impl Samples {
             max_owned_bytes: std::num::NonZeroU64::new(u64::MAX).unwrap(),
             min_free_bytes: std::num::NonZeroU64::new(500).unwrap(),
         };
-        sample_meter_with_refresh_at(
+        let _ = sample_meter_with_refresh_at(
             &meter,
             policy,
             &mut None,

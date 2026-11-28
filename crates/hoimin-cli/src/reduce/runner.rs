@@ -6,8 +6,8 @@ use super::{
 use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
-    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkspaceError,
-    WorkspaceHandler,
+    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkerWriteBudget,
+    WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -96,8 +96,9 @@ impl Stop {
 
     fn workspace_write(error: WorkspaceError) -> Self {
         match error {
-            reserve @ WorkspaceError::CopyFilesystemReserve { .. } => Self {
-                reason: format!("{} ({reserve})", reserve.code()),
+            disk @ (WorkspaceError::CopyFilesystemReserve { .. }
+            | WorkspaceError::OwnedWorkspaceLimit { .. }) => Self {
+                reason: format!("{} ({disk})", disk.code()),
                 exit_code: 4,
             },
             other => Self::infrastructure(other),
@@ -246,6 +247,48 @@ impl Runner {
             Ok(())
         }
     }
+
+    fn prepare_trial(
+        &mut self,
+        owned_bytes: u64,
+        files: &[(Utf8PathBuf, Vec<u8>)],
+        mutant: Option<&MutationCandidate>,
+    ) -> Result<(), Stop> {
+        let budget = WorkerWriteBudget::new(
+            self.config.limits.max_workspace_size,
+            owned_bytes,
+            self.disk_meter()?,
+        );
+        self.workspace
+            .worker_mut(0)
+            .ok_or_else(|| Stop::infrastructure("worker unavailable before reset"))?
+            .set_write_budget(Some(budget));
+        let result = (|| {
+            self.workspace
+                .handle_reset_worker(ResetWorker {
+                    id: EffectId(3),
+                    worker: 0,
+                })
+                .map_err(|error| Stop::workspace_effect(&error))?;
+            let worker = self
+                .workspace
+                .worker_mut(0)
+                .ok_or_else(|| Stop::infrastructure("worker unavailable after reset"))?;
+            for (path, bytes) in files {
+                worker.write(path, bytes).map_err(Stop::workspace_write)?;
+            }
+            if let Some(candidate) = mutant {
+                worker
+                    .apply_mutation(candidate)
+                    .map_err(Stop::workspace_write)?;
+            }
+            Ok(())
+        })();
+        if let Some(worker) = self.workspace.worker_mut(0) {
+            worker.set_write_budget(None);
+        }
+        result
+    }
     #[allow(
         clippy::too_many_lines,
         reason = "cancellation, output preservation and process admission form one lifecycle"
@@ -257,25 +300,8 @@ impl Runner {
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
-        self.check_dispatch_disk().await?;
-        self.workspace
-            .handle_reset_worker(ResetWorker {
-                id: EffectId(3),
-                worker: 0,
-            })
-            .map_err(|error| Stop::workspace_effect(&error))?;
-        let worker = self
-            .workspace
-            .worker_mut(0)
-            .ok_or_else(|| Stop::infrastructure("worker unavailable after reset"))?;
-        for (path, bytes) in files {
-            worker.write(path, bytes).map_err(Stop::workspace_write)?;
-        }
-        if let Some(candidate) = mutant {
-            worker
-                .apply_mutation(candidate)
-                .map_err(Stop::workspace_write)?;
-        }
+        let owned_bytes = self.check_dispatch_disk().await?;
+        self.prepare_trial(owned_bytes, files, mutant)?;
         let mut environment = self
             .workspace
             .command_environment(0, &self.inherited)
@@ -419,7 +445,7 @@ impl Runner {
             .map(|_| ())
             .map_err(|e| Stop::infrastructure(format!("{e:?}")))
     }
-    fn measure(&self) -> Result<crate::workspace::MeterReading, Stop> {
+    fn disk_meter(&self) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
         let mut roots = vec![
             self.artifacts
                 .capability(self.output.clone())
@@ -428,22 +454,23 @@ impl Runner {
         if !matches!(self.execution_root, ExecutionRootState::Removed) {
             roots.push(self.root.disk_capability().map_err(Stop::infrastructure)?);
         }
-        crate::io_faults::checked_io!(
-            "reduce.output.measure",
-            DiskMeter::new(roots, SystemAvailableSpace).measure()
-        )
-        .map_err(Stop::infrastructure)
+        Ok(DiskMeter::new(roots, SystemAvailableSpace))
     }
-    async fn check_live_disk(monitor: &DiskMonitor) -> Result<(), Stop> {
-        if let Some(failure) = monitor.sample_now().await {
-            return Err(Stop {
+    fn measure(&self) -> Result<crate::workspace::MeterReading, Stop> {
+        let meter = self.disk_meter()?;
+        crate::io_faults::checked_io!("reduce.output.measure", meter.measure())
+            .map_err(Stop::infrastructure)
+    }
+    async fn check_live_disk(monitor: &DiskMonitor) -> Result<u64, Stop> {
+        monitor
+            .sample_owned_bytes_now()
+            .await
+            .map_err(|failure| Stop {
                 reason: format!("disk: {failure:?}"),
                 exit_code: 4,
-            });
-        }
-        Ok(())
+            })
     }
-    async fn check_dispatch_disk(&mut self) -> Result<(), Stop> {
+    async fn check_dispatch_disk(&mut self) -> Result<u64, Stop> {
         self.check_deadline()?;
         tokio::select! {
             biased;

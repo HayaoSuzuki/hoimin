@@ -28,12 +28,13 @@ async fn runner_with_command(
 }
 
 async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::TempDir, Input) {
-    runner_input_with_reserve(command, 1).await
+    runner_input_with_disk_limits(command, 1, None).await
 }
 
-async fn runner_input_with_reserve(
+async fn runner_input_with_disk_limits(
     command: Vec<OsString>,
     reserve: u64,
+    max_owned_bytes: Option<u64>,
 ) -> (tempfile::TempDir, tempfile::TempDir, Input) {
     let project = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
@@ -52,8 +53,11 @@ async fn runner_input_with_reserve(
         "--allow-best-effort-memory".into(),
         "--min-free-space".into(),
         reserve.to_string().into(),
-        "--".into(),
     ];
+    if let Some(limit) = max_owned_bytes {
+        args.extend(["--max-workspace-size".into(), limit.to_string().into()]);
+    }
+    args.push("--".into());
     args.extend(command);
     assert_eq!(
         crate::run_with_writers(args, std::fs::File::create(&plan).unwrap(), std::io::sink()).await,
@@ -83,6 +87,79 @@ fn has_child_with_prefix(root: &camino::Utf8Path, prefix: &str) -> bool {
             .to_string_lossy()
             .starts_with(prefix)
     })
+}
+
+#[rstest::rstest]
+#[case::refused(false)]
+#[case::reclaims(true)]
+#[tokio::test]
+async fn trial_remeasures_owned_bytes_after_reclaim_before_writing(#[case] reclaims: bool) {
+    let limit = 8192;
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, output, input) =
+        runner_input_with_disk_limits(vec![python, "-c".into(), "pass".into()], 1, Some(limit))
+            .await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let mut runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        None,
+    )
+    .await
+    .unwrap();
+    let remaining = limit - runner.measure().unwrap().owned_bytes;
+    assert!(remaining >= 4096);
+    let worker = runner.workspace.worker_mut(0).unwrap();
+    let path = worker.root().join("checks.py");
+    if reclaims {
+        let old = vec![b'#'; usize::try_from(remaining - 1024).unwrap()];
+        worker.write("checks.py", &old).unwrap();
+    }
+    let scanned = crate::io_faults::arm_action("worker.owned.measure", 0, move || {
+        assert_eq!(std::fs::metadata(path)?.len(), 0);
+        Ok(())
+    });
+    let size = if reclaims { 4096 } else { limit };
+    let files = [(
+        Utf8PathBuf::from("checks.py"),
+        vec![b'#'; usize::try_from(size).unwrap()],
+    )];
+
+    let result = runner
+        .execute(0, &files, None, Duration::from_secs(5))
+        .await;
+    let contents = runner
+        .workspace
+        .worker(0)
+        .unwrap()
+        .read("checks.py")
+        .unwrap();
+    runner
+        .finish_execution(result.as_ref().err())
+        .await
+        .unwrap();
+    runner.close().await.unwrap();
+
+    assert!(scanned.triggered());
+    if reclaims {
+        result.unwrap();
+        assert_eq!(contents, files[0].1);
+    } else {
+        let stop = result.unwrap_err();
+        assert_eq!(stop.exit_code, 4, "{stop:?}");
+        assert!(stop.reason.contains(hoimin_core::WORKSPACE_SIZE_EXCEEDED));
+        assert!(
+            contents.is_empty(),
+            "wrote {} bytes before rejecting",
+            contents.len()
+        );
+    }
 }
 
 #[rstest::rstest]
@@ -175,7 +252,7 @@ async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: 
 #[tokio::test]
 async fn preparation_checks_reserve_before_writing_the_snapshot() {
     let (_project, output, input) =
-        runner_input_with_reserve(vec!["unused-test-command".into()], u64::MAX).await;
+        runner_input_with_disk_limits(vec!["unused-test-command".into()], u64::MAX, None).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let (observed, observation) = std::sync::mpsc::channel();
     let start = Instant::now();

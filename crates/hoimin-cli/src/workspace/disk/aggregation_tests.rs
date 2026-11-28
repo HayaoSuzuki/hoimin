@@ -133,7 +133,8 @@ fn check_meter_case(case: &MeterCase) {
         &stats,
         Instant::now(),
         &|| Ok(()),
-    );
+    )
+    .err();
     let stats = stats.into_inner().unwrap();
     assert_eq!(
         stats.minimum_available_bytes(),

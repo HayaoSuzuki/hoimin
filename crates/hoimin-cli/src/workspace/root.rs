@@ -12,7 +12,7 @@ use cap_primitives::fs::FollowSymlinks;
 #[cfg(unix)]
 use cap_primitives::fs::OpenOptionsExt;
 
-use super::disk::{CopySpace, SystemAvailableSpace};
+use super::disk::{CopySpace, SystemAvailableSpace, WorkerWriteBudget};
 use super::owned::owned_io;
 use super::{MAX_WORKER_TREE_DEPTH, WorkspaceError};
 #[cfg(unix)]
@@ -81,6 +81,7 @@ pub(crate) struct WorkerRoot {
     path: Utf8PathBuf,
     handle: Option<File>,
     write_reserve: Option<NonZeroU64>,
+    write_budget: Option<WorkerWriteBudget>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -267,11 +268,16 @@ impl WorkerRoot {
             path,
             handle: Some(handle),
             write_reserve: None,
+            write_budget: None,
         })
     }
 
     pub(super) fn set_write_reserve(&mut self, reserve: Option<NonZeroU64>) {
         self.write_reserve = reserve;
+    }
+
+    pub(super) fn set_write_budget(&mut self, budget: Option<WorkerWriteBudget>) {
+        self.write_budget = budget;
     }
 
     /// Sample the destination after truncation so only space actually released is credited.
@@ -281,6 +287,18 @@ impl WorkerRoot {
         path: &Utf8Path,
         bytes: u64,
     ) -> Result<(), WorkspaceError> {
+        if let Some(budget) = &self.write_budget {
+            // The Windows disk walker charges every directory entry for a linked file.
+            #[cfg(windows)]
+            let owned_bytes = bytes.saturating_mul(
+                crate::file_links::file_link_count(file)
+                    .map_err(|error| WorkspaceError::io("inspect worker write links", path, error))?
+                    .max(1),
+            );
+            #[cfg(unix)]
+            let owned_bytes = bytes;
+            budget.admit(path, owned_bytes)?;
+        }
         if let Some(reserve) = self.write_reserve {
             let available = owned_io!(
                 "worker.reserve.measure",
@@ -298,6 +316,7 @@ impl WorkerRoot {
 
     pub(crate) fn close(&mut self) {
         self.handle = None;
+        self.write_budget = None;
     }
 
     fn handle(&self) -> &File {

@@ -1,0 +1,467 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "90"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "90"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "80"
+        },
+        "payload": {
+          "#bigint": "20"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "30"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "80"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "80"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "80"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "3"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "80"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "80"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "4"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "80"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "80"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "5"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "85"
+        },
+        "payload": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "85"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "6"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "90"
+        },
+        "payload": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "90"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "7"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "90"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "90"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "90"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "90"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "9"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "95"
+        },
+        "payload": {
+          "#bigint": "5"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "95"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "10"
+        },
+        "exitCode": {
+          "#bigint": "4"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "95"
+        },
+        "payload": {
+          "#bigint": "25"
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "2"
+        },
+        "upper": {
+          "#bigint": "95"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

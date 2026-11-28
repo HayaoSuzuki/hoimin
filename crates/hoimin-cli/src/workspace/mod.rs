@@ -40,7 +40,7 @@ pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
     DiskMeter, DiskMonitor, FilesystemKey, MeterReading, RootCapability, SystemAvailableSpace,
-    available_for_managed_roots, measure_managed_roots,
+    WorkerWriteBudget, available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};
@@ -510,6 +510,10 @@ pub struct WorkerWorkspace {
 }
 
 impl WorkerWorkspace {
+    pub(crate) fn set_write_budget(&mut self, budget: Option<WorkerWriteBudget>) {
+        self.root.set_write_budget(budget);
+    }
+
     #[cfg(test)]
     pub(crate) fn set_test_write_reserve(&mut self, reserve: std::num::NonZeroU64) {
         self.root.set_write_reserve(Some(reserve));

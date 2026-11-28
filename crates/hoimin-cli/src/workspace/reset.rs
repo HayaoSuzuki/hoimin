@@ -20,6 +20,7 @@ impl WorkerWorkspace {
                 WorkspaceError::WorkspaceRestore { .. }
                     | WorkspaceError::TreeDepthExceeded { .. }
                     | WorkspaceError::CopyFilesystemReserve { .. }
+                    | WorkspaceError::OwnedWorkspaceLimit { .. }
             ) {
                 error
             } else {

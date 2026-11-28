@@ -430,6 +430,22 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_owned_write_budget.qnt",
+        "ReduceOwnedWriteBudget",
+        "reduce_owned_write_budget",
+        scenarios=(
+            "fitsStep",
+            "reclaimedStep",
+            "exactStep",
+            "overStep",
+            "accumulatesStep",
+            "measurementFailedStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="unguardedStep",
+    ),
+    Model(
         "reduce_worker_write_reserve.qnt",
         "ReduceWorkerWriteReserve",
         "reduce_worker_write_reserve",
