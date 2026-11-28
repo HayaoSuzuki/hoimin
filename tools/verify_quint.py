@@ -430,6 +430,22 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_artifact_capacity.qnt",
+        "ReduceArtifactCapacity",
+        "reduce_artifact_capacity",
+        scenarios=(
+            "headroomStep",
+            "exactOwnedStep",
+            "exactReserveStep",
+            "ownedOverflowStep",
+            "reserveOverflowStep",
+            "missingStep",
+        ),
+        scenario_steps=2,
+        simulation_only=True,
+        simulation_mutant_step="inclusiveStep",
+    ),
+    Model(
         "reduce_trial_certification.qnt",
         "ReduceTrialCertification",
         "reduce_trial_certification",

@@ -3,7 +3,7 @@
 use crate::workspace::MeterReading;
 use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, OpenOptions};
-use hoimin_core::{DiskPolicy, RunLimits};
+use hoimin_core::{DiskDecision, DiskObservation, DiskPolicy, RunLimits};
 use std::{io::Write, path::Path, sync::Arc};
 
 pub(super) fn disk_policy(limits: &RunLimits) -> DiskPolicy {
@@ -14,16 +14,25 @@ pub(super) fn disk_policy(limits: &RunLimits) -> DiskPolicy {
 }
 
 pub(super) fn fits_on_disk(reading: &MeterReading, policy: DiskPolicy, additional: u64) -> bool {
-    reading
-        .owned_bytes
-        .checked_add(additional)
-        .is_some_and(|total| total <= policy.max_owned_bytes.get())
-        && !reading.available_by_filesystem.is_empty()
-        && reading.available_by_filesystem.values().all(|available| {
-            available
-                .checked_sub(additional)
-                .is_some_and(|remaining| remaining >= policy.min_free_bytes.get())
-        })
+    let Some(owned_bytes) = reading.owned_bytes.checked_add(additional) else {
+        return false;
+    };
+    let Some(available_bytes) = reading
+        .available_by_filesystem
+        .values()
+        .min()
+        .and_then(|available| available.checked_sub(additional))
+    else {
+        return false;
+    };
+    matches!(
+        policy.evaluate(DiskObservation {
+            owned_bytes,
+            available_bytes,
+            measured_in: reading.elapsed
+        }),
+        DiskDecision::Continue
+    )
 }
 
 #[derive(Clone)]
@@ -92,6 +101,40 @@ impl Artifacts {
 mod tests {
     use super::*;
     use crate::quint_itf::{number, states};
+    use crate::workspace::FilesystemKey;
+    use std::time::Duration;
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_headroomStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_exactOwnedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_exactReserveStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_ownedOverflowStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_reserveOverflowStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_missingStep_0.itf.json"))]
+    fn quint_reduce_artifact_capacity_uses_live_disk_thresholds(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let reading = MeterReading {
+            owned_bytes: number(&expected["owned"]),
+            available_by_filesystem: expected["free"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .map(|(index, free)| (FilesystemKey(u64::try_from(index).unwrap()), number(free)))
+                .collect(),
+            conservative_entries: false,
+            elapsed: Duration::ZERO,
+        };
+        let policy = DiskPolicy {
+            max_owned_bytes: number(&expected["limit"]).try_into().unwrap(),
+            min_free_bytes: number(&expected["reserve"]).try_into().unwrap(),
+        };
+
+        let admitted = fits_on_disk(&reading, policy, number(&expected["additional"]));
+
+        assert_eq!(admitted, expected["fits"].as_bool().unwrap());
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_growStep_0.itf.json"))]

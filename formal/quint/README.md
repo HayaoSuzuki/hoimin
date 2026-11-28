@@ -1266,14 +1266,34 @@ limit, destination collisions, and rollback after a measurement error. The
 public CLI test forces preparation to exceed the workspace limit and checks
 that the saved free-space floor controls whether the stop goes to `report.json`
 or standard error. Lean's `ReduceSetupReportModel` proves preservation of the
-original exit code and existing destination, the conditions for publishing a
-report, and the inclusive capacity boundaries. Both models assume that a
-rejected report can be unlinked. Rust surfaces a failed unlink in the stop
-diagnostic.
+original exit code and existing destination. It also proves the conditions
+for publishing a report. Both models assume that a rejected report can be
+unlinked. Rust surfaces a failed unlink in the stop diagnostic.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_setup_report_preserves_the_stop
 cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
+## Reduce artifact capacity boundaries
+
+`reduce_artifact_capacity.qnt` projects the write into owned bytes and every
+measured filesystem's free space. Equality at either threshold is a stop,
+consistent with live disk monitoring. The named histories cover one byte
+of headroom, exact owned bytes, exact free-space reserve on a second
+filesystem, unsigned overflow, and missing measurements. `inclusiveStep`
+exposes the old owned-byte equality decision.
+
+Rust replays the histories through the admission helper used for setup
+reports, execution output, and final artifacts. Lean's
+`ReduceSetupReportModel` proves that the projected thresholds agree with the
+live policy, including exact-limit rejection. A public CLI reproduction
+found that the inclusive comparison wrote a 308-byte setup report under a
+308-byte workspace limit.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_capacity_uses_live_disk_thresholds
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
 ```
 

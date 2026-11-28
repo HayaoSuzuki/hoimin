@@ -1,3 +1,5 @@
+import HoiminOracle.ReduceDispatchDiskModel
+
 namespace HoiminOracle.ReduceSetupReport
 
 inductive RootEvidence
@@ -13,8 +15,8 @@ structure Outcome where
 /-- `owned` covers the output and every settled retained root. Nonempty `spaces`
 contains a reading for every filesystem that contains one of those roots. -/
 def fits (limit reserve owned additional : Nat) (spaces : List Nat) : Bool :=
-  decide (owned + additional ≤ limit) && !spaces.isEmpty &&
-    spaces.all (fun free => decide (reserve + additional ≤ free))
+  decide (owned + additional < limit) && !spaces.isEmpty &&
+    spaces.all (fun free => decide (reserve + additional < free))
 
 /-- A failed post-write measurement removes the exclusively created report. -/
 def publish (roots : RootEvidence) (exitCode : Nat) (existing before after : Bool) : Outcome :=
@@ -39,12 +41,27 @@ theorem publication_requires_both_checks (roots : RootEvidence) (exitCode : Nat)
 
 theorem fits_iff (limit reserve owned additional : Nat) (spaces : List Nat) :
     fits limit reserve owned additional spaces = true ↔
-      owned + additional ≤ limit ∧ spaces ≠ [] ∧
-        ∀ free ∈ spaces, reserve + additional ≤ free := by
+      owned + additional < limit ∧ spaces ≠ [] ∧
+        ∀ free ∈ spaces, reserve + additional < free := by
   simp [fits, Bool.and_eq_true, List.all_eq_true, and_assoc]
 
-theorem exact_limits_admit (reserve owned additional : Nat) :
-    fits (owned + additional) reserve owned additional [reserve + additional] = true := by
+theorem matches_live_policy_on_projected_reading (limit reserve owned additional free : Nat) :
+    fits limit reserve owned additional [free] = true ↔
+      ReduceDispatchDisk.permits ⟨limit, reserve⟩
+        (some ⟨owned + additional, free - additional⟩) = true := by
+  rw [ReduceDispatchDisk.sample_permits_iff]
+  simp [fits] <;> omega
+
+theorem rejects_exact_owned_limit (reserve owned additional : Nat) (spaces : List Nat) :
+    fits (owned + additional) reserve owned additional spaces = false := by
+  simp [fits]
+
+theorem rejects_exact_free_reserve (limit reserve owned additional : Nat) :
+    fits limit reserve owned additional [reserve + additional] = false := by
+  simp [fits]
+
+theorem one_byte_of_headroom_admits (reserve owned additional : Nat) :
+    fits (owned + additional + 1) reserve owned additional [reserve + additional + 1] = true := by
   simp [fits]
 
 example : fits 1024 1 8192 100 [4096] = false := by decide
