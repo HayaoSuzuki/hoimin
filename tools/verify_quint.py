@@ -362,6 +362,15 @@ MODELS = (
         scenario_steps=16,
     ),
     Model(
+        "reduce_plan_snapshot.qnt",
+        "ReducePlanSnapshot",
+        "reduce_plan_snapshot",
+        scenarios=("replacedStep", "removedStep"),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="reopenStep",
+    ),
+    Model(
         "resume_candidate.qnt",
         "ResumeCandidate",
         "resume_candidate",

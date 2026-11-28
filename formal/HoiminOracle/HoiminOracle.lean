@@ -157,6 +157,7 @@ import HoiminOracle.EnvironmentFingerprintModel
 import HoiminOracle.RelativePathModel
 import HoiminOracle.PlanRecordsModel
 import HoiminOracle.PlanVerifyModel
+import HoiminOracle.ReducePlanSnapshotModel
 import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel
 import HoiminOracle.WorkspaceIntegrityModel

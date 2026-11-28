@@ -708,6 +708,7 @@ jobs:
             HoiminOracle.PlanVerifyModel
             HoiminOracle.PlanVerifyCases
             PlanVerifyAuditMain
+            HoiminOracle.ReducePlanSnapshotModel
             HoiminOracle.PlanDiscoveryBudgetModel
             HoiminOracle.PlanDiscoveryBudgetCases
             PlanDiscoveryBudgetAuditMain

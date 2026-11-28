@@ -964,8 +964,7 @@ cargo test --locked -p hoimin-core --test machine quint_worker_grant
 
 ## Active workers and Quint Connect
 
-The registry checks thirty-four finite configurations, twenty-nine
-negative controls and 273 committed histories. `Workers` and `WorkersSession` add
+`Workers` and `WorkersSession` model
 two workers and two
 already-loaded candidates, reached only through public setup transitions.
 They cover apply, start acknowledgement, execution, persistence, finish
@@ -1038,6 +1037,36 @@ remain available:
 ```sh
 cargo clean
 cargo clean --manifest-path fuzz/Cargo.toml
+```
+
+## Reduce saved-plan snapshot
+
+`reduce_plan_snapshot.qnt` models one preparation starting with a valid plan at
+the supplied path. Capture, rediscovery, and handoff are separate transitions.
+The path can be replaced by a distinct plan or removed after capture. A failed
+validation has no handoff. The replacement and removal histories each reach
+handoff in four transitions. `reopenStep` violates `Safety` when handoff uses
+the replacement instead of the checked snapshot.
+
+The Rust replays use an internal rediscovery hook and real files. They compare
+the selected descriptors, normalized execution configuration, and BLAKE3 hash
+against the prepared snapshot specified by the ITF. Before the fix, replacing
+the path supplied the replacement hash alongside the original configuration,
+and removing the path caused preparation to fail. `plan::prepare_reduce_plan`
+now validates and returns data from one bounded manifest read. The replay starts
+after an initial plan is available and changes the path during rediscovery.
+Operating-system behavior during the initial file read is outside the model.
+
+Lean's `ReducePlanSnapshotModel` proves coherence for arbitrary lists of model
+events and shows that a rejected snapshot stays rejected. It retains examples
+for replacement, removal, and rejection, plus witnesses that detect reopening.
+The examples are checked by the kernel. Quint checks sampled histories and Rust
+checks the two controlled rediscovery schedules.
+
+```sh
+python tools/verify_quint.py --simulate-only
+cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path_changes
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
 ```
 
 ## Generated testing and fuzz

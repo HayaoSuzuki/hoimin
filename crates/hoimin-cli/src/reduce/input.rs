@@ -54,17 +54,32 @@ pub(super) fn rate(value: &str) -> Result<(u128, u128), String> {
 }
 
 impl Input {
+    pub async fn prepare(args: &ReduceArgs) -> Result<Self, String> {
+        Self::prepare_inner(
+            args,
+            #[cfg(test)]
+            None,
+        )
+        .await
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one preflight transaction validates selectors against the same immutable plan and source snapshots"
     )]
-    pub async fn prepare(args: &ReduceArgs) -> Result<Self, String> {
+    async fn prepare_inner(
+        args: &ReduceArgs,
+        #[cfg(test)] control: Option<crate::analyzer::DiscoveryControl>,
+    ) -> Result<Self, String> {
         let rate = rate(&args.min_reduction)?;
-        let verified = crate::plan::prepare_verify(&args.plan, &args.candidate)
-            .await
-            .map_err(|e| e.to_string())?;
-        let plan = crate::plan::read_for_review(&args.plan).map_err(|e| e.to_string())?;
-        let config = verified.config().clone();
+        let (plan, config) = crate::plan::prepare_reduce_plan(
+            &args.plan,
+            &args.candidate,
+            #[cfg(test)]
+            control,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
         let ids: BTreeSet<_> = args.candidate.iter().collect();
         let candidates = plan
             .manifest
@@ -254,5 +269,127 @@ impl Input {
             files.push((source.path.clone(), source.definitions.remove(&ids, &kept)?));
         }
         Ok((files, spans))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::analyzer::DiscoveryControl;
+    use crate::cli::{ParsedCommand, parse_from};
+    use std::{ffi::OsString, fs, sync::Arc};
+
+    async fn create_plan(
+        root: &std::path::Path,
+        source: &str,
+        command: &str,
+    ) -> crate::plan::PlanManifest {
+        let ParsedCommand::Plan(args) = parse_from([
+            OsString::from("hoimin"),
+            "plan".into(),
+            "--root".into(),
+            root.as_os_str().to_owned(),
+            "--file".into(),
+            source.into(),
+            "--operators".into(),
+            "integer_literal_neighbor".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+            "python".into(),
+            "-c".into(),
+            command.into(),
+        ])
+        .unwrap() else {
+            panic!("expected plan arguments");
+        };
+        let (config, discovery) = args.into_configs().unwrap();
+        crate::plan::create(config, discovery)
+            .await
+            .unwrap()
+            .manifest
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_plan_snapshot_replacedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_plan_snapshot_removedStep_0.itf.json"))]
+    #[tokio::test]
+    async fn quint_reduce_plan_snapshot_survives_path_changes(#[case] trace: &str) {
+        let project = tempfile::tempdir().unwrap();
+        let artifacts = Arc::new(tempfile::tempdir().unwrap());
+        let root = project.path().canonicalize().unwrap();
+        fs::write(root.join("original.py"), "value = 1\n").unwrap();
+        fs::write(root.join("replacement.py"), "value = 2\n").unwrap();
+        fs::write(root.join("checks.py"), "def test_value():\n    pass\n").unwrap();
+        let original = create_plan(&root, "original.py", "print('original')").await;
+        let replacement = create_plan(&root, "replacement.py", "print('replacement')").await;
+        let candidate = original.candidates[0].id.clone();
+        assert!(replacement.candidates.iter().all(|row| row.id != candidate));
+        let original_bytes = serde_json::to_vec(&original).unwrap();
+        let replacement_bytes = serde_json::to_vec(&replacement).unwrap();
+        let path = artifacts.path().join("plan.json");
+        fs::write(&path, &original_bytes).unwrap();
+
+        let history = crate::quint_itf::states(trace);
+        let last = &history.last().unwrap()["s"];
+        assert_eq!(last["phase"]["tag"], "Prepared");
+        let expected = match last["prepared"]["tag"].as_str().unwrap() {
+            "Original" => (&original, &original_bytes),
+            "Replacement" => (&replacement, &replacement_bytes),
+            snapshot => panic!("unexpected prepared snapshot {snapshot}"),
+        };
+        let expected_hash = blake3::hash(expected.1).to_hex();
+        let expected_config = expected
+            .0
+            .normalized_config
+            .clone()
+            .into_run_config(hoimin_core::OutputConfig::default())
+            .unwrap();
+        let expected_candidates: Vec<_> = expected
+            .0
+            .candidates
+            .iter()
+            .filter(|row| row.id == candidate)
+            .map(|row| row.candidate.clone())
+            .collect();
+        let changed = history
+            .windows(2)
+            .find(|pair| pair[0]["s"]["pathSnapshot"] != pair[1]["s"]["pathSnapshot"])
+            .map(|pair| &pair[1]["s"])
+            .expect("history must change the plan path");
+        assert_eq!(changed["phase"]["tag"], "Validating");
+        let change = changed["pathSnapshot"]["tag"].as_str().unwrap();
+        let path_at_discovery = path.clone();
+        let replacement_hash = blake3::hash(&replacement_bytes);
+        let removed = change == "Missing";
+        let change = change.to_owned();
+        let control =
+            DiscoveryControl::new(Arc::clone(&artifacts), move || match change.as_str() {
+                "Replacement" => fs::write(&path_at_discovery, &replacement_bytes).unwrap(),
+                "Missing" => fs::remove_file(&path_at_discovery).unwrap(),
+                snapshot => panic!("unexpected path snapshot {snapshot}"),
+            });
+
+        let args = ReduceArgs {
+            plan: path,
+            candidate: vec![candidate],
+            test: vec!["checks.py:test_value".to_owned()],
+            keep: Vec::new(),
+            total_timeout: "10s".to_owned(),
+            min_reduction: "5".to_owned(),
+            output: artifacts.path().join("reduced"),
+        };
+        let input = Input::prepare_inner(&args, Some(control)).await.unwrap();
+
+        if removed {
+            assert!(!args.plan.exists());
+        } else {
+            assert_eq!(
+                blake3::hash(&fs::read(&args.plan).unwrap()),
+                replacement_hash
+            );
+        }
+        assert_eq!(input.plan_hash, expected_hash.as_str());
+        assert_eq!(input.config, expected_config);
+        assert_eq!(input.candidates, expected_candidates);
     }
 }

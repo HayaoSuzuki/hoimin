@@ -1,0 +1,166 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pathSnapshot": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pathSnapshot": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pathSnapshot": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pathSnapshot": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pathSnapshot": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
