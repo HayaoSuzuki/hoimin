@@ -7,22 +7,132 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use camino::{Utf8Path, Utf8PathBuf};
-use hoimin_core::{DiskCleanupStatus, EffectId};
+use hoimin_core::{BudgetLedger, DiskCleanupStatus, EffectId, RunBudgets, reserve_workspace_copy};
 use serde::Deserialize;
 
 use super::{
-    PreflightLimits, ValidatedPreflightError, WorkspacePlan, reset_snapshot_write_metrics,
-    snapshot_write_metrics,
+    MaterializationPause, PreflightLimits, PreflightStorage, ValidatedPreflightError,
+    WorkspacePlan, reset_snapshot_write_metrics, snapshot_write_metrics,
 };
+use crate::quint_itf::{number, states};
 use crate::source_file::{WorkspaceRaceHook, install_workspace_race_hook};
 use crate::workspace::{
-    CopyOptions, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, WorkspaceError,
+    CopyOptions, DiskWriteBudget, ManagedRootCoordinator, ManagedRunRoot, OwnerKind,
+    WorkspaceError, measure_managed_roots,
 };
 
 const CORPUS: &str =
     include_str!("../../../../../formal/HoiminOracle/corpus/workspace-capacity.jsonl");
 const TARGET: &str = "target.py";
 const ADDED: &str = "added.py";
+
+#[rstest::rstest]
+#[case(include_str!("../../../../../formal/quint/traces/shell_workspace_copy_capacity_fitsStep_0.itf.json"))]
+#[case(include_str!("../../../../../formal/quint/traces/shell_workspace_copy_capacity_deliveryBoundaryStep_0.itf.json"))]
+#[case(include_str!("../../../../../formal/quint/traces/shell_workspace_copy_capacity_lateRejectsFirstStep_0.itf.json"))]
+#[case(include_str!("../../../../../formal/quint/traces/shell_workspace_copy_capacity_pendingBlocksSecondStep_0.itf.json"))]
+#[case(include_str!("../../../../../formal/quint/traces/shell_workspace_copy_capacity_zeroByteCopyStep_0.itf.json"))]
+fn quint_shell_workspace_copies_charge_live_and_pending_bytes(#[case] trace: &str) {
+    let history = states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let input = &expected["input"];
+    let write = |path, field: &str| {
+        fs::write(
+            path,
+            vec![b'#'; usize::try_from(number(&input[field])).unwrap()],
+        )
+        .unwrap();
+    };
+    let project = tempfile::tempdir().unwrap();
+    let source = Utf8Path::from_path(project.path()).unwrap();
+    write(source.join(TARGET), "bytes");
+    let parent = tempfile::tempdir().unwrap();
+    let coordinator =
+        ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
+    let execution =
+        Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap());
+    let delivery =
+        Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicDelivery).unwrap());
+    let roots = [Arc::clone(&execution), Arc::clone(&delivery)];
+    let owned = || measure_managed_roots(&roots).unwrap().owned_bytes;
+    let startup_bytes = owned();
+    write(execution.path().join("setup"), "execution");
+    write(delivery.path().join("setup"), "delivery");
+    let max_owned = startup_bytes + number(&expected["limit"]);
+    let budget = Arc::new(DiskWriteBudget::for_managed_roots(
+        hoimin_core::DiskPolicy {
+            max_owned_bytes: max_owned.try_into().unwrap(),
+            min_free_bytes: 1.try_into().unwrap(),
+        },
+        roots.clone(),
+    ));
+    let before = inventory(&execution);
+    let plan = WorkspacePlan::preflight_with_storage(
+        source,
+        EffectId(1),
+        2,
+        CopyOptions::default(),
+        Some(Arc::clone(&execution)),
+        (
+            PreflightLimits::default(),
+            PreflightStorage {
+                reserve: None,
+                budget: Some(budget),
+            },
+        ),
+        |_, _| Ok::<_, Infallible>(()),
+    );
+    if expected["snapshot"] == false {
+        assert!(matches!(
+            plan,
+            Err(ValidatedPreflightError::Workspace(
+                WorkspaceError::OwnedWorkspaceLimit { .. }
+            ))
+        ));
+        assert_eq!(inventory(&execution), before);
+        assert_eq!(owned() - startup_bytes, number(&expected["visible"]));
+        return;
+    }
+    let (pause, mut control) = MaterializationPause::new(0);
+    let plan = plan.unwrap().with_materialization_pause(Some(pause));
+    write(delivery.path().join("late"), "lateDelivery");
+    let completed = plan.completed();
+    let mut ledger = BudgetLedger::new(RunBudgets {
+        memory: 1,
+        copy: completed.aggregate_logical_bytes,
+        processes: 1,
+    });
+    let grant = reserve_workspace_copy(&mut ledger, &completed).unwrap();
+    let first_request = grant.create_worker(EffectId(2), 0).unwrap();
+    let second_request = grant.create_worker(EffectId(3), 1).unwrap();
+    if expected["first"] == false {
+        let before = inventory(&execution);
+        assert!(matches!(
+            plan.create_worker(&first_request),
+            Err(WorkspaceError::OwnedWorkspaceLimit { .. })
+        ));
+        assert_eq!(inventory(&execution), before);
+        assert_eq!(owned() - startup_bytes, number(&expected["visible"]));
+        return;
+    }
+    let (_first, _second) = std::thread::scope(|scope| {
+        let first = scope.spawn(|| plan.create_worker(&first_request));
+        let release = control.release_guard();
+        control.wait_until_entered(Duration::from_secs(5)).unwrap();
+        assert_eq!(plan.observed_copy_bytes(), 0);
+        let second = plan.create_worker(&second_request);
+        drop(release);
+        let first = first.join().unwrap().unwrap();
+        let second = match second {
+            Ok(worker) => Some(worker),
+            Err(WorkspaceError::OwnedWorkspaceLimit { .. }) => None,
+            Err(error) => panic!("second worker failed: {error}"),
+        };
+        assert_eq!(second.is_some(), expected["second"].as_bool().unwrap());
+        (first, second)
+    });
+    assert_eq!(owned() - startup_bytes, number(&expected["visible"]));
+}
 
 #[derive(Deserialize)]
 struct Case {

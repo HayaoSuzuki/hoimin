@@ -17,7 +17,9 @@ use crate::io_faults::checked_io;
 use camino::{Utf8Path, Utf8PathBuf};
 use hoimin_core::{CreateWorker, EffectId, PreflightCompleted, ReservationId};
 
-use super::disk::{AvailableSpace, CopySpace, DiskMeter, OwnedCopySpace, SystemAvailableSpace};
+use super::disk::{
+    AvailableSpace, CopySpace, DiskWriteBudget, OwnedCopySpace, SystemAvailableSpace,
+};
 use super::manifest::{build_manifest, build_manifest_with_contents, inventory_logical_bytes};
 use super::{
     CopyOptions, DiskSnapshot, ManagedRunRoot, OwnedWorkspaceDirectory, SnapshotFile, WorkerRoot,
@@ -106,6 +108,7 @@ pub struct WorkspacePlan {
     state: Arc<Mutex<PlanState>>,
     managed_root: Option<Arc<ManagedRunRoot>>,
     copy_reserve: Option<NonZeroU64>,
+    disk_budget: Option<Arc<DiskWriteBudget>>,
     #[cfg(test)]
     materialization_metrics: Arc<MaterializationIoMetrics>,
     #[cfg(test)]
@@ -415,10 +418,10 @@ fn measure_copy_space(
     Ok(CopySpace { available, reserve })
 }
 
-#[derive(Clone, Copy, Default)]
-pub(crate) struct PreflightStorage<'a> {
-    pub(crate) reserve: Option<NonZeroU64>,
-    pub(crate) owned_meter: Option<&'a DiskMeter<SystemAvailableSpace>>,
+#[derive(Default)]
+pub(super) struct PreflightStorage {
+    pub(super) reserve: Option<NonZeroU64>,
+    pub(super) budget: Option<Arc<DiskWriteBudget>>,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -505,7 +508,7 @@ impl WorkspacePlan {
         requested_workers: u32,
         options: CopyOptions,
         managed_root: Option<Arc<ManagedRunRoot>>,
-        (limits, storage): (PreflightLimits, PreflightStorage<'_>),
+        (limits, storage): (PreflightLimits, PreflightStorage),
         validate: impl FnOnce(&Utf8Path, &WorkspaceManifest) -> Result<(), E>,
     ) -> Result<Self, ValidatedPreflightError<E>> {
         if requested_workers == 0 {
@@ -515,13 +518,17 @@ impl WorkspacePlan {
             .map_err(|error| WorkspaceError::io("canonicalize root", root, error))?;
         let original_root =
             Utf8PathBuf::from_path_buf(canonical).map_err(|_| WorkspaceError::NonUtf8Path)?;
-        let copy_reserve = storage.reserve;
+        let copy_reserve = storage
+            .budget
+            .as_ref()
+            .map(|budget| budget.policy().min_free_bytes)
+            .or(storage.reserve);
         let mut space = SnapshotSpace::default();
         if limits.copy.is_some() || limits.owned.is_some() || copy_reserve.is_some() {
             let inventory_bytes = inventory_logical_bytes(&original_root, &options)?;
             let worker_bytes = limits.check(inventory_bytes, requested_workers)?;
-            if let Some((limit, meter)) = limits.owned.zip(storage.owned_meter) {
-                space.owned = Some(OwnedCopySpace::measure(meter, limit, &original_root)?);
+            if let Some(budget) = &storage.budget {
+                space.owned = Some(budget.measure_owned_copy_space(&original_root)?);
             }
             if let Some(reserve) = copy_reserve {
                 space.free = Some(measure_copy_space(
@@ -568,6 +575,7 @@ impl WorkspacePlan {
             state: Arc::new(Mutex::new(PlanState::default())),
             managed_root,
             copy_reserve,
+            disk_budget: storage.budget,
             #[cfg(test)]
             materialization_metrics: Arc::new(MaterializationIoMetrics::default()),
             #[cfg(test)]
@@ -715,11 +723,27 @@ impl WorkspacePlan {
     }
 
     fn materialize_worker(&self, worker: u32) -> Result<WorkerWorkspace, WorkspaceError> {
-        self.materialize_worker_with_root_opener(worker, WorkerRoot::open)
+        let claim = self
+            .disk_budget
+            .as_ref()
+            .zip(self.managed_root.as_ref())
+            .map(|(budget, root)| budget.reserve_copy(root, self.manifest.logical_bytes()))
+            .transpose()?;
+        let result = self.materialize_worker_with_root_opener(worker, WorkerRoot::open);
+        if let Some(claim) = claim {
+            // Materialization writes synchronously. A fresh scan can now see any retained bytes.
+            let settled = claim.complete();
+            if result.is_ok() {
+                settled?;
+            }
+        }
+        result
     }
 
     fn create_worker_owner(&self) -> Result<PendingOwnedWorkspace, WorkspaceError> {
-        if let Some(reserve) = self.copy_reserve {
+        if self.disk_budget.is_none()
+            && let Some(reserve) = self.copy_reserve
+        {
             measure_copy_space(reserve, self.managed_root.as_ref(), &self.original_root)?
                 .check(self.manifest.logical_bytes())?;
         }
@@ -1111,7 +1135,7 @@ mod tests {
     #[case(include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_growsStep_0.itf.json"))]
     fn quint_reduce_snapshot_growth_rechecks_the_owned_projection(#[case] trace: &str) {
         use crate::quint_itf::{number, states};
-        use crate::workspace::RootCapability;
+        use crate::workspace::{DiskMeter, RootCapability};
 
         let history = states(trace);
         let expected = &history.last().unwrap()["s"];
@@ -1130,12 +1154,19 @@ mod tests {
             vec![b'x'; usize::try_from(count("output")).unwrap()],
         )
         .unwrap();
-        let meter = DiskMeter::new(
-            vec![
-                RootCapability::open(metadata).unwrap(),
-                RootCapability::open(artifacts).unwrap(),
-            ],
-            SystemAvailableSpace,
+        let budget = DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: count("limit").try_into().unwrap(),
+                min_free_bytes: NonZeroU64::MIN,
+            },
+            None,
+            DiskMeter::new(
+                vec![
+                    RootCapability::open(metadata).unwrap(),
+                    RootCapability::open(artifacts).unwrap(),
+                ],
+                SystemAvailableSpace,
+            ),
         );
         let destination = tempfile::tempdir().unwrap();
         let destination = Utf8Path::from_path(destination.path()).unwrap();
@@ -1146,8 +1177,7 @@ mod tests {
             .unwrap()
             .permissions();
         let mut writer = SnapshotWriter::new(metadata, destination, 1, PreflightLimits::default());
-        writer.space.owned =
-            Some(OwnedCopySpace::measure(&meter, count("limit"), destination).unwrap());
+        writer.space.owned = Some(budget.measure_owned_copy_space(destination).unwrap());
         writer.space.check(estimate, estimate).unwrap();
 
         let copied = writer.write_reader(logical, &mut bytes.as_slice(), estimate, permissions);

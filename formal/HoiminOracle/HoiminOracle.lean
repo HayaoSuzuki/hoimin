@@ -138,6 +138,7 @@ import HoiminOracle.ReduceCopyReserveModel
 import HoiminOracle.ReduceRootMarkerBudgetModel
 import HoiminOracle.ShellRootMarkerBudgetModel
 import HoiminOracle.CleanupReadyCapacityModel
+import HoiminOracle.ShellWorkspaceCopyCapacityModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel

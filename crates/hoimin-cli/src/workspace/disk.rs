@@ -285,17 +285,6 @@ pub(crate) struct OwnedCopySpace {
 }
 
 impl OwnedCopySpace {
-    pub(crate) fn measure(
-        meter: &DiskMeter<SystemAvailableSpace>,
-        limit: u64,
-        path: &Utf8Path,
-    ) -> Result<Self, super::WorkspaceError> {
-        let owned = crate::io_faults::checked_io!("copy.owned.measure", meter.measure())
-            .map_err(|error| super::WorkspaceError::io("measure owned copy space", path, error))?
-            .owned_bytes;
-        Ok(Self { owned, limit })
-    }
-
     pub(crate) fn check(self, additional: u64) -> Result<u64, super::WorkspaceError> {
         let planned = self.owned.saturating_add(additional);
         if planned < self.limit {
@@ -411,20 +400,20 @@ impl OwnedWriteBudget {
 }
 
 #[derive(Debug)]
-pub(crate) struct SpoolWriteBudget {
+pub(crate) struct DiskWriteBudget {
     policy: hoimin_core::DiskPolicy,
-    meter: SpoolMeter,
+    meter: WriteBudgetMeter,
     refresh_on_first_write: bool,
-    state: Mutex<SpoolClaims>,
+    state: Mutex<DiskWriteClaims>,
 }
 
 #[derive(Debug)]
-enum SpoolMeter {
+enum WriteBudgetMeter {
     Capabilities(DiskMeter<SystemAvailableSpace>),
     ManagedRoots([Arc<super::ManagedRunRoot>; 2]),
 }
 
-impl SpoolMeter {
+impl WriteBudgetMeter {
     fn measure(&self) -> io::Result<MeterReading> {
         match self {
             Self::Capabilities(meter) => meter.measure(),
@@ -434,40 +423,40 @@ impl SpoolMeter {
 }
 
 #[derive(Debug, Default)]
-struct SpoolClaims {
+struct DiskWriteClaims {
     upper_owned: u64,
     pending: u64,
     pending_by_filesystem: BTreeMap<FilesystemKey, u64>,
 }
 
 #[derive(Debug)]
-pub(crate) struct SpoolWriteClaim {
-    budget: Arc<SpoolWriteBudget>,
+pub(crate) struct DiskWriteClaim {
+    budget: Arc<DiskWriteBudget>,
     filesystem: FilesystemKey,
     bytes: u64,
 }
 
-impl SpoolWriteBudget {
+impl DiskWriteBudget {
     pub(crate) fn new(
         policy: hoimin_core::DiskPolicy,
         sampled_owned: Option<u64>,
         meter: DiskMeter<SystemAvailableSpace>,
     ) -> Self {
-        Self::with_meter(policy, sampled_owned, SpoolMeter::Capabilities(meter))
+        Self::with_meter(policy, sampled_owned, WriteBudgetMeter::Capabilities(meter))
     }
 
     fn with_meter(
         policy: hoimin_core::DiskPolicy,
         sampled_owned: Option<u64>,
-        meter: SpoolMeter,
+        meter: WriteBudgetMeter,
     ) -> Self {
         Self {
             policy,
             meter,
             refresh_on_first_write: sampled_owned.is_none(),
-            state: Mutex::new(SpoolClaims {
+            state: Mutex::new(DiskWriteClaims {
                 upper_owned: sampled_owned.unwrap_or(policy.max_owned_bytes.get()),
-                ..SpoolClaims::default()
+                ..DiskWriteClaims::default()
             }),
         }
     }
@@ -476,7 +465,45 @@ impl SpoolWriteBudget {
         policy: hoimin_core::DiskPolicy,
         roots: [Arc<super::ManagedRunRoot>; 2],
     ) -> Self {
-        Self::with_meter(policy, None, SpoolMeter::ManagedRoots(roots))
+        Self::with_meter(policy, None, WriteBudgetMeter::ManagedRoots(roots))
+    }
+
+    pub(super) const fn policy(&self) -> hoimin_core::DiskPolicy {
+        self.policy
+    }
+
+    pub(super) fn measure_owned_copy_space(
+        &self,
+        path: &Utf8Path,
+    ) -> Result<OwnedCopySpace, super::WorkspaceError> {
+        let state = self
+            .state
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        let measured = crate::io_faults::checked_io!("copy.owned.measure", self.meter.measure())
+            .map_err(|error| super::WorkspaceError::io("measure owned copy space", path, error))?;
+        Ok(OwnedCopySpace {
+            owned: measured.owned_bytes.saturating_add(state.pending),
+            limit: self.policy.max_owned_bytes.get(),
+        })
+    }
+
+    pub(super) fn reserve_copy(
+        self: &Arc<Self>,
+        root: &super::ManagedRunRoot,
+        bytes: u64,
+    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+        let destination = root.disk_capability().map_err(|error| {
+            super::WorkspaceError::io("open copy capacity root", root.path(), error)
+        })?;
+        let filesystem = SystemAvailableSpace
+            .filesystem_key(&destination)
+            .map_err(|error| {
+                super::WorkspaceError::io("identify copy filesystem", root.path(), error)
+            })?;
+        self.reserve_with(root.path(), bytes, filesystem, true, || {
+            SystemAvailableSpace.available(&destination)
+        })
     }
 
     pub(crate) fn reserve(
@@ -485,13 +512,17 @@ impl SpoolWriteBudget {
         additional: u64,
         destination: &std::fs::File,
         first_write: bool,
-    ) -> Result<SpoolWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
         let filesystem = SystemAvailableSpace::filesystem_at(destination).map_err(|error| {
             super::WorkspaceError::io("identify output spool filesystem", path, error)
         })?;
-        self.reserve_with(path, additional, filesystem, first_write, || {
-            SystemAvailableSpace::available_at(destination)
-        })
+        self.reserve_with(
+            path,
+            additional,
+            filesystem,
+            first_write && self.refresh_on_first_write,
+            || SystemAvailableSpace::available_at(destination),
+        )
     }
 
     pub(crate) fn reserve_with(
@@ -499,24 +530,20 @@ impl SpoolWriteBudget {
         path: &Utf8Path,
         additional: u64,
         filesystem: FilesystemKey,
-        first_write: bool,
+        refresh: bool,
         available: impl FnOnce() -> io::Result<u64>,
-    ) -> Result<SpoolWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
         let mut state = self
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
         let limit = self.policy.max_owned_bytes.get();
-        let upper = if first_write && self.refresh_on_first_write {
-            limit
-        } else {
-            state.upper_owned
-        };
+        let upper = if refresh { limit } else { state.upper_owned };
         let planned = admit_owned_write(limit, upper, additional, || {
-            crate::io_faults::checked_io!("spool.owned.measure", self.meter.measure())
+            crate::io_faults::checked_io!("disk.write.owned.measure", self.meter.measure())
                 .map(|reading| reading.owned_bytes.saturating_add(state.pending))
                 .map_err(|error| {
-                    super::WorkspaceError::io("measure owned spool bytes", path, error)
+                    super::WorkspaceError::io("measure owned write bytes", path, error)
                 })
         })?;
         let pending_on_filesystem = state
@@ -524,20 +551,21 @@ impl SpoolWriteBudget {
             .get(&filesystem)
             .copied()
             .unwrap_or(0);
-        let available = available().map_err(|error| {
-            super::WorkspaceError::io("measure output spool capacity", path, error)
-        })?;
+        let available = available()
+            .map_err(|error| super::WorkspaceError::io("measure write capacity", path, error))?;
         CopySpace {
             available,
             reserve: self.policy.min_free_bytes,
         }
         .check(pending_on_filesystem.saturating_add(additional))?;
         state.upper_owned = planned;
-        state.pending += additional;
-        state
-            .pending_by_filesystem
-            .insert(filesystem, pending_on_filesystem + additional);
-        Ok(SpoolWriteClaim {
+        if additional != 0 {
+            state.pending += additional;
+            state
+                .pending_by_filesystem
+                .insert(filesystem, pending_on_filesystem + additional);
+        }
+        Ok(DiskWriteClaim {
             budget: Arc::clone(self),
             filesystem,
             bytes: additional,
@@ -545,9 +573,12 @@ impl SpoolWriteBudget {
     }
 }
 
-impl SpoolWriteClaim {
-    /// Release the pending charge only after the writer has observed a successful flush.
+impl DiskWriteClaim {
+    /// Release the pending charge once written bytes are visible and no writes remain in flight.
     pub(crate) fn complete(self) -> Result<(), super::WorkspaceError> {
+        if self.bytes == 0 {
+            return Ok(());
+        }
         let mut state = self
             .budget
             .state
@@ -557,7 +588,7 @@ impl SpoolWriteClaim {
         let remaining = state
             .pending_by_filesystem
             .get_mut(&self.filesystem)
-            .expect("an admitted spool write has a pending filesystem charge");
+            .expect("an admitted write has a pending filesystem charge");
         *remaining -= self.bytes;
         if *remaining == 0 {
             state.pending_by_filesystem.remove(&self.filesystem);
@@ -1558,7 +1589,7 @@ mod tests {
     #[test]
     fn spool_resample_keeps_growth_not_yet_visible_on_disk() {
         use super::{
-            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
         };
         use crate::workspace::WorkspaceError;
         use std::sync::Arc;
@@ -1566,7 +1597,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let path = Utf8Path::from_path(directory.path()).unwrap();
         std::fs::write(path.join("occupied"), [0; 40]).unwrap();
-        let budget = Arc::new(SpoolWriteBudget::new(
+        let budget = Arc::new(DiskWriteBudget::new(
             hoimin_core::DiskPolicy {
                 max_owned_bytes: 100.try_into().unwrap(),
                 min_free_bytes: 1.try_into().unwrap(),
@@ -1604,7 +1635,7 @@ mod tests {
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_differentFilesystemStep_0.itf.json"))]
     fn quint_shared_spools_preserve_unconfirmed_growth(#[case] trace: &str) {
         use super::{
-            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
         };
         use crate::quint_itf::{number, states};
         use crate::workspace::WorkspaceError;
@@ -1621,7 +1652,7 @@ mod tests {
             vec![0; usize::try_from(read("owned")).unwrap()],
         )
         .unwrap();
-        let budget = Arc::new(SpoolWriteBudget::new(
+        let budget = Arc::new(DiskWriteBudget::new(
             hoimin_core::DiskPolicy {
                 max_owned_bytes: read("limit").try_into().unwrap(),
                 min_free_bytes: read("reserve").try_into().unwrap(),

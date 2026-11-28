@@ -6,7 +6,7 @@ use super::{
 use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
-    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, OwnedWriteBudget, SpoolWriteBudget,
+    DiskMeter, DiskMonitor, DiskWriteBudget, ManagedChild, ManagedRunRoot, OwnedWriteBudget,
     SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
@@ -312,7 +312,7 @@ impl Runner {
             .map_err(Stop::infrastructure)?;
         // Reset, edited files, and the mutation can change owned bytes.
         let owned_bytes = self.check_dispatch_disk().await?;
-        let output_budget = SpoolWriteBudget::new(
+        let output_budget = DiskWriteBudget::new(
             disk_policy(&self.config.limits),
             Some(owned_bytes),
             self.disk_meter()?,

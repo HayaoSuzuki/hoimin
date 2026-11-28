@@ -1385,6 +1385,25 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
 ```
 
+## Shell workspace copy capacity
+
+`shell_workspace_copy_capacity.qnt` covers preflight and two concurrent worker
+copies. Preflight counts both managed roots and projects the snapshot and every
+planned worker. Each worker then samples current usage and reserves its full
+copy before creating its directory. The second worker includes the first
+worker's reservation even when the first worker has yet to write a byte.
+`ignoresPendingStep` exceeds the limit after an increase in delivery usage.
+
+Rust replays the five scenarios using real roots and pauses the first copy
+before it writes. The shared write budget also tracks reservations by
+destination filesystem. Lean checks the owned limit across snapshot prefixes,
+outstanding worker reservations, and settlement after a copy returns.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shell_workspace_copies_charge_live_and_pending_bytes
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkspaceCopyCapacityModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

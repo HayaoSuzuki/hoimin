@@ -5,9 +5,9 @@ use super::{SHUTDOWN_GRACE, Stop, disk_policy, finalization_deadline};
 use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
-    CleanupDisposition, CopyOptions, DiskMeter, ManagedChild, ManagedRootCoordinator,
-    ManagedRunRoot, OwnedCopySpace, OwnerKind, PreflightStorage, RootCapability,
-    RunRootMarkerBudget, SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
+    CleanupDisposition, CopyOptions, DiskMeter, DiskWriteBudget, ManagedChild,
+    ManagedRootCoordinator, ManagedRunRoot, OwnerKind, RootCapability, RunRootMarkerBudget,
+    SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -283,7 +283,11 @@ fn prepare_blocking(
         ],
         SystemAvailableSpace,
     );
-    let owned_limit = config.limits.max_workspace_size.get();
+    let disk_budget = Arc::new(DiskWriteBudget::new(
+        disk_policy(&config.limits),
+        None,
+        meter,
+    ));
     let mut workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -297,25 +301,15 @@ fn prepare_blocking(
     .with_import_roots(config.import_roots.clone())
     .with_managed_root(Arc::clone(root))
     .with_max_copy_bytes(config.limits.max_copy_size.get())
-    .with_max_owned_bytes(owned_limit);
+    .with_copy_disk_budget(disk_budget);
     timing.check()?;
     let completed = workspace
-        .handle_preflight_with_storage(
-            Preflight { id: EffectId(1) },
-            PreflightStorage {
-                reserve: Some(config.limits.min_free_space),
-                owned_meter: Some(&meter),
-            },
-        )
+        .handle_preflight(Preflight { id: EffectId(1) })
         .map_err(|error| Stop::workspace_effect(&error))?;
     #[cfg(test)]
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
     }
-    timing.check()?;
-    OwnedCopySpace::measure(&meter, owned_limit, root.path())
-        .and_then(|space| space.check(completed.per_worker_logical_bytes))
-        .map_err(Stop::workspace_write)?;
     timing.check()?;
     let mut ledger = BudgetLedger::new(RunBudgets {
         memory: config.limits.max_memory.get(),

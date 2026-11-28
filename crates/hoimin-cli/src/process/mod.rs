@@ -50,7 +50,7 @@ use tracing::Instrument;
 use uuid::Uuid;
 
 use crate::resource::{ProcessSupervisor, ResourceBackend, ResourceError};
-use crate::workspace::{CommandEnvironment, SpoolWriteBudget, WorkspaceError};
+use crate::workspace::{CommandEnvironment, DiskWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
@@ -203,7 +203,7 @@ pub struct ProcessRequest {
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
     environment: Option<CommandEnvironment>,
-    output_budget: Option<Arc<SpoolWriteBudget>>,
+    output_budget: Option<Arc<DiskWriteBudget>>,
 }
 
 impl ProcessRequest {
@@ -225,7 +225,7 @@ impl ProcessRequest {
         self
     }
 
-    pub(crate) fn with_output_budget(mut self, budget: SpoolWriteBudget) -> Self {
+    pub(crate) fn with_output_budget(mut self, budget: DiskWriteBudget) -> Self {
         self.output_budget = Some(Arc::new(budget));
         self
     }
@@ -296,7 +296,7 @@ pub enum ProcessError {
 pub struct ProcessHandler {
     backend: ResourceBackend,
     output_dir: Utf8PathBuf,
-    output_budget: Option<Arc<SpoolWriteBudget>>,
+    output_budget: Option<Arc<DiskWriteBudget>>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
@@ -395,8 +395,8 @@ impl ProcessHandler {
         }
     }
 
-    pub(crate) fn with_run_output_budget(mut self, budget: SpoolWriteBudget) -> Self {
-        self.output_budget = Some(Arc::new(budget));
+    pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
+        self.output_budget = Some(budget);
         self
     }
 

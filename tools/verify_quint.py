@@ -561,6 +561,21 @@ MODELS = (
         simulation_mutant_step="executionOnlyBudgetStep",
     ),
     Model(
+        "shell_workspace_copy_capacity.qnt",
+        "ShellWorkspaceCopyCapacity",
+        "shell_workspace_copy_capacity",
+        scenarios=(
+            "fitsStep",
+            "deliveryBoundaryStep",
+            "lateRejectsFirstStep",
+            "pendingBlocksSecondStep",
+            "zeroByteCopyStep",
+        ),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="ignoresPendingStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

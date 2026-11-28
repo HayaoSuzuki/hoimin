@@ -10,7 +10,7 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek, AsyncSeekExt, AsyncWrite, As
 use tokio::sync::mpsc;
 
 use super::ProcessCancellation;
-use crate::workspace::SpoolWriteBudget;
+use crate::workspace::DiskWriteBudget;
 
 const PIPE_CHUNK_BYTES: usize = 8 * 1024;
 const PIPE_CHANNEL_CHUNKS: usize = 8;
@@ -42,7 +42,7 @@ pub(crate) async fn collect_output(
     token: String,
     max_retained: u64,
     receiver: mpsc::Receiver<Vec<u8>>,
-    budget: Option<(Arc<SpoolWriteBudget>, ProcessCancellation)>,
+    budget: Option<(Arc<DiskWriteBudget>, ProcessCancellation)>,
 ) -> io::Result<OutputSpoolRef> {
     let spool = async {
         let file = OpenOptions::new()
@@ -82,7 +82,7 @@ struct FileOutputSink {
 }
 
 struct SpoolAdmission {
-    budget: Arc<SpoolWriteBudget>,
+    budget: Arc<DiskWriteBudget>,
     cancellation: ProcessCancellation,
     path: Arc<Utf8PathBuf>,
     destination: Arc<std::fs::File>,
@@ -606,7 +606,7 @@ mod tests {
     async fn quint_spool_write_budget_charges_only_growth(#[case] trace: &str) {
         use crate::quint_itf::{number, states};
         use crate::workspace::{
-            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
             WorkspaceError,
         };
 
@@ -635,7 +635,7 @@ mod tests {
             vec![RootCapability::open(path).unwrap()],
             SystemAvailableSpace,
         );
-        let budget = Arc::new(SpoolWriteBudget::new(
+        let budget = Arc::new(DiskWriteBudget::new(
             hoimin_core::DiskPolicy {
                 max_owned_bytes: read("limit").try_into().unwrap(),
                 min_free_bytes: read("reserve").try_into().unwrap(),
@@ -693,7 +693,7 @@ mod tests {
                 "ReserveLimit"
             }
             Err(WorkspaceError::Io {
-                operation: "measure output spool capacity",
+                operation: "measure write capacity",
                 ..
             }) => "MeasureFailed",
             Err(error) => panic!("unexpected disk decision: {error}"),

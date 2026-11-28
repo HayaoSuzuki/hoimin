@@ -86,11 +86,10 @@ use crate::resource::ResourceBackend;
 use crate::session::{SessionArtifacts, SessionDispatcher};
 use crate::target::TargetHandler;
 use crate::workspace::{
-    CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, FilesystemKey,
-    ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
-    SpoolWriteBudget, WorkspaceError, WorkspaceHandler, WorkspaceManifest, WorkspaceTask,
-    WorkspaceTaskCompletion, available_for_managed_roots, measure_managed_roots,
-    truncate_diagnostic_detail,
+    CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, DiskWriteBudget,
+    FilesystemKey, ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
+    WorkspaceError, WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
+    available_for_managed_roots, measure_managed_roots, truncate_diagnostic_detail,
 };
 #[cfg(test)]
 use crate::workspace::{
@@ -1645,6 +1644,10 @@ fn prepare_shell_setup_controlled(
             }
         };
     };
+    let disk_budget = Arc::new(DiskWriteBudget::for_managed_roots(
+        shell_disk_policy(&config),
+        [Arc::clone(&execution_root), Arc::clone(&delivery_root)],
+    ));
     let workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -1657,20 +1660,16 @@ fn prepare_shell_setup_controlled(
     )
     .with_import_roots(config.import_roots.clone())
     .with_managed_root(Arc::clone(&execution_root))
-    .with_max_owned_bytes(config.limits.max_workspace_size.get())
+    .with_copy_disk_budget(Arc::clone(&disk_budget))
     .with_max_copy_bytes(config.limits.max_copy_size.get());
     boundary(ShellSetupBoundary::WorkspaceCreated);
     preparation_check(timing)?;
     let backend = resource_backend(&config).map_err(|error| error.to_string())?;
     boundary(ShellSetupBoundary::BackendCreated);
     preparation_check(timing)?;
-    let output_budget = SpoolWriteBudget::for_managed_roots(
-        shell_disk_policy(&config),
-        [Arc::clone(&execution_root), Arc::clone(&delivery_root)],
-    );
     let process = Arc::new(
         ProcessHandler::new(backend, spool_path.join("process"))
-            .with_run_output_budget(output_budget),
+            .with_run_output_budget(disk_budget),
     );
     boundary(ShellSetupBoundary::ProcessCreated);
     preparation_check(timing)?;
@@ -10310,6 +10309,56 @@ mod tests {
         assert!(
             roots.iter().all(|root| !root.exists()),
             "prepared setup leaked managed roots before monitor start: {roots:?}"
+        );
+    }
+
+    #[test]
+    fn shell_preflight_admits_snapshot_and_workers_against_both_managed_roots() {
+        let project = tempfile::tempdir().unwrap();
+        let managed_parent = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), [b'#'; 400]).unwrap();
+        let config = parse_host_independent_shell_test_config(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--jobs".into(),
+            "1".into(),
+            "--max-workspace-size".into(),
+            "1000".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+            "unused-test-command".into(),
+        ])
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let prepared = prepare_shell_setup_sync_in(
+            config,
+            Utf8Path::from_path(managed_parent.path()).unwrap(),
+            &|_| {},
+        )
+        .unwrap();
+        let mut context = ShellContext::from_prepared(prepared, std::io::sink(), std::io::sink());
+        context.resolved_targets = Some(vec![TargetSlice {
+            path: "target.py".into(),
+            lines: Vec::new(),
+            symbols: Vec::new(),
+        }]);
+        let task = prepare_blocking_effect(
+            &mut context,
+            RunEffect::Preflight(Preflight { id: EffectId(30) }),
+        )
+        .unwrap();
+        let _fault = crate::io_faults::arm("copy.snapshot.root");
+        let BlockingEffectCompletion::OwnedWorkspace { event, .. } = task.execute() else {
+            panic!("preflight must return workspace ownership");
+        };
+        assert!(
+            matches!(*event, RunEvent::EffectFailed(ref error)
+            if error.failure.code() == hoimin_core::WORKSPACE_SIZE_EXCEEDED),
+            "{event:?}"
         );
     }
 

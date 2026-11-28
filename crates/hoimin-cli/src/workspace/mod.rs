@@ -32,17 +32,16 @@ use hoimin_core::{
     VerifyOriginals, WorkerCreated, WorkerReset,
 };
 
-pub(crate) use copy::PreflightStorage;
-use copy::ValidatedPreflightError;
 pub use copy::WorkspacePlan;
 #[cfg(test)]
 pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
+use copy::{PreflightStorage, ValidatedPreflightError};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, OwnedCopySpace, OwnedWriteBudget,
-    RootCapability, RunRootMarkerBudget, SpoolWriteBudget, SystemAvailableSpace,
-    available_for_managed_roots, measure_managed_roots,
+    DiskMeter, DiskMonitor, DiskWriteBudget, FilesystemKey, MeterReading, OwnedWriteBudget,
+    RootCapability, RunRootMarkerBudget, SystemAvailableSpace, available_for_managed_roots,
+    measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};
@@ -862,6 +861,7 @@ pub struct WorkspaceHandler {
     plan: Option<Arc<WorkspacePlan>>,
     workers: BTreeMap<u32, WorkerSlot>,
     managed_root: Option<Arc<ManagedRunRoot>>,
+    copy_budget: Option<Arc<DiskWriteBudget>>,
     preflight_limits: copy::PreflightLimits,
     #[cfg(test)]
     materialization_pause: Option<MaterializationPause>,
@@ -1074,6 +1074,7 @@ impl WorkspaceHandler {
             plan: None,
             workers: BTreeMap::new(),
             managed_root: None,
+            copy_budget: None,
             preflight_limits: copy::PreflightLimits {
                 copy: None,
                 owned: None,
@@ -1098,8 +1099,9 @@ impl WorkspaceHandler {
     }
 
     #[must_use]
-    pub(crate) const fn with_max_owned_bytes(mut self, limit: u64) -> Self {
-        self.preflight_limits.owned = Some(limit);
+    pub(crate) fn with_copy_disk_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
+        self.preflight_limits.owned = Some(budget.policy().max_owned_bytes.get());
+        self.copy_budget = Some(budget);
         self
     }
 
@@ -1133,40 +1135,7 @@ impl WorkspaceHandler {
         &mut self,
         request: Preflight,
     ) -> Result<PreflightCompleted, EffectFailed> {
-        self.handle_preflight_with_storage(request, PreflightStorage::default())
-    }
-
-    #[allow(
-        clippy::needless_pass_by_value,
-        reason = "event ownership is the workspace state-machine boundary"
-    )]
-    pub(crate) fn handle_preflight_with_storage(
-        &mut self,
-        request: Preflight,
-        storage: PreflightStorage<'_>,
-    ) -> Result<PreflightCompleted, EffectFailed> {
-        let id = request.id;
-        WorkspacePlan::preflight_with_storage(
-            &self.original_root,
-            id,
-            self.requested_workers,
-            self.options.clone(),
-            self.managed_root.clone(),
-            (self.preflight_limits, storage),
-            |_, _| Ok::<_, std::convert::Infallible>(()),
-        )
-        .map_err(|error| match error {
-            ValidatedPreflightError::Workspace(error) => error,
-            ValidatedPreflightError::Validation(never) => match never {},
-        })
-        .map(|plan| {
-            #[cfg(test)]
-            let plan = plan.with_materialization_pause(self.materialization_pause.clone());
-            let completed = plan.completed();
-            self.plan = Some(Arc::new(plan));
-            completed
-        })
-        .map_err(|error| effect_failed(id, error))
+        self.handle_preflight_validated(request, |_, _| Ok(()))
     }
 
     #[allow(
@@ -1183,13 +1152,19 @@ impl WorkspaceHandler {
             pause.wait();
         }
         let id = request.id;
-        match WorkspacePlan::preflight_validated_in(
+        match WorkspacePlan::preflight_with_storage(
             &self.original_root,
             id,
             self.requested_workers,
             self.options.clone(),
             self.managed_root.clone(),
-            self.preflight_limits,
+            (
+                self.preflight_limits,
+                PreflightStorage {
+                    budget: self.copy_budget.clone(),
+                    ..PreflightStorage::default()
+                },
+            ),
             validate,
         ) {
             Ok(plan) => {
