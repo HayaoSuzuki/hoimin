@@ -304,14 +304,14 @@ impl Runner {
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
-        let owned_bytes = self.check_dispatch_disk().await?;
+        let owned_bytes = self.check_execution_disk().await?;
         self.prepare_trial(owned_bytes, files, mutant)?;
         let mut environment = self
             .workspace
             .command_environment(0, &self.inherited)
             .map_err(Stop::infrastructure)?;
         // Reset, edited files, and the mutation can change owned bytes.
-        let owned_bytes = self.check_dispatch_disk().await?;
+        let owned_bytes = self.check_execution_disk().await?;
         let output_budget = DiskWriteBudget::new(
             disk_policy(&self.config.limits),
             Some(owned_bytes),
@@ -385,10 +385,8 @@ impl Runner {
             .spool_path(&finished.output)
             .map_err(Stop::infrastructure)?;
         let output = format!("execution-{index}.bin");
-        self.store_artifact(&output, finished.output.retained, |artifacts| {
-            artifacts.copy(&output, path.as_std_path(), finished.output.retained)
-        })
-        .await?;
+        self.store_trial_output(&output, path.as_std_path(), finished.output.retained)
+            .await?;
         let observation = Observation {
             index,
             timeout_ns: timeout.as_nanos(),
@@ -480,7 +478,7 @@ impl Runner {
                 exit_code: 4,
             })
     }
-    async fn check_dispatch_disk(&mut self) -> Result<u64, Stop> {
+    async fn check_execution_disk(&mut self) -> Result<u64, Stop> {
         self.check_deadline()?;
         tokio::select! {
             biased;
@@ -496,14 +494,17 @@ impl Runner {
             }
         }
     }
-    pub async fn sample(&self) -> Result<(), Stop> {
+    async fn sample(&self) -> Result<(), Stop> {
         if !self.monitor_stopped {
             Self::check_live_disk(&self.monitor).await?;
         }
+        self.check_artifact_capacity(0, "disk policy exceeded")
+    }
+    fn check_artifact_capacity(&self, additional: u64, reason: &str) -> Result<(), Stop> {
         let observed = self.measure()?;
-        if !fits_on_disk(&observed, disk_policy(&self.config.limits), 0) {
+        if !fits_on_disk(&observed, disk_policy(&self.config.limits), additional) {
             return Err(Stop {
-                reason: "disk policy exceeded".into(),
+                reason: reason.into(),
                 exit_code: 4,
             });
         }
@@ -511,14 +512,47 @@ impl Runner {
     }
     async fn admit(&self, additional: u64) -> Result<(), Stop> {
         self.sample().await?;
-        let observed = self.measure()?;
-        if !fits_on_disk(&observed, disk_policy(&self.config.limits), additional) {
-            return Err(Stop {
-                reason: "disk: artifact admission exceeds resource policy".into(),
-                exit_code: 4,
-            });
+        self.check_artifact_capacity(
+            additional,
+            "disk: artifact admission exceeds resource policy",
+        )
+    }
+    async fn check_trial_stop(&mut self) -> Result<(), Stop> {
+        self.check_deadline()?;
+        let interrupted = self.poll_interrupt().await;
+        self.check_deadline()?;
+        interrupted.map_or(Ok(()), Err)
+    }
+    async fn store_trial_output(
+        &mut self,
+        name: &str,
+        source: &std::path::Path,
+        bytes: u64,
+    ) -> Result<(), Stop> {
+        self.check_execution_disk().await?;
+        self.check_artifact_capacity(0, "disk policy exceeded")?;
+        self.check_artifact_capacity(bytes, "disk: artifact admission exceeds resource policy")?;
+        self.check_trial_stop().await?;
+        self.artifacts
+            .copy(name, source, bytes)
+            .map_err(Stop::infrastructure)?;
+        let verified = async {
+            self.check_execution_disk().await?;
+            self.check_artifact_capacity(0, "disk policy exceeded")?;
+            self.check_trial_stop().await
         }
-        Ok(())
+        .await;
+        self.finish_artifact(name, verified)
+    }
+    fn finish_artifact(&self, name: &str, verified: Result<(), Stop>) -> Result<(), Stop> {
+        verified.map_err(|mut stop| {
+            if let Err(error) = self.artifacts.remove(name)
+                && error.kind() != std::io::ErrorKind::NotFound
+            {
+                stop.reason = format!("{} (remove unverified {name}: {error})", stop.reason);
+            }
+            stop
+        })
     }
     async fn store_artifact(
         &self,
@@ -528,11 +562,7 @@ impl Runner {
     ) -> Result<(), Stop> {
         self.admit(bytes).await?;
         write(&self.artifacts).map_err(Stop::infrastructure)?;
-        if let Err(error) = self.sample().await {
-            let _ = self.artifacts.remove(name);
-            return Err(error);
-        }
-        Ok(())
+        self.finish_artifact(name, self.sample().await)
     }
     /// Publication remains capability-relative and disk-admitted through its final
     /// write. Failed admission cannot create an applicable diff.
@@ -561,7 +591,7 @@ impl Runner {
     }
     // Poll between bounded shutdown waits/slices. A consumed first signal must
     // never be polled again; the monitor still owns second-signal escalation.
-    async fn finalization_interrupt(&mut self) -> Option<Stop> {
+    async fn poll_interrupt(&mut self) -> Option<Stop> {
         if self.interrupt_seen {
             return None;
         }
@@ -579,7 +609,7 @@ impl Runner {
         self.shutdown_deadline.get_or_insert_with(|| {
             finalization_deadline(self.deadline, stop.is_some(), Instant::now())
         });
-        let mut interrupted = self.finalization_interrupt().await;
+        let mut interrupted = self.poll_interrupt().await;
         let deadline = self
             .shutdown_deadline
             .expect("established shutdown deadline");
@@ -591,7 +621,7 @@ impl Runner {
                     .min(SHUTDOWN_GRACE),
             )
             .await;
-        interrupted = interrupted.or(self.finalization_interrupt().await);
+        interrupted = interrupted.or(self.poll_interrupt().await);
         if !drained.all_reaped
             || !drained.output_drains_joined
             || !drained.secondary_errors.is_empty()
@@ -604,7 +634,7 @@ impl Runner {
         interrupted.map_or(Ok(()), Err)
     }
     pub async fn close(&mut self) -> Result<(), Stop> {
-        let mut interrupted = self.finalization_interrupt().await;
+        let mut interrupted = self.poll_interrupt().await;
         let deadline = self
             .shutdown_deadline
             .unwrap_or_else(|| finalization_deadline(self.deadline, true, Instant::now()));
@@ -617,7 +647,7 @@ impl Runner {
             )
             .await;
         self.monitor_stopped = true;
-        interrupted = interrupted.or(self.finalization_interrupt().await);
+        interrupted = interrupted.or(self.poll_interrupt().await);
         if !joined {
             return Err(Stop::infrastructure("disk monitor did not stop"));
         }
@@ -632,7 +662,7 @@ impl Runner {
             .map_err(Stop::infrastructure)?;
         let mut progress = (0, 0);
         let record = loop {
-            interrupted = interrupted.or(self.finalization_interrupt().await);
+            interrupted = interrupted.or(self.poll_interrupt().await);
             let deadline = self.shutdown_deadline.unwrap_or(deadline);
             let started = std::time::Instant::now();
             let remaining = deadline
@@ -651,7 +681,7 @@ impl Runner {
             ) && (observed.0 > progress.0 || observed.1 > progress.1);
             progress = observed;
             tokio::task::yield_now().await;
-            interrupted = interrupted.or(self.finalization_interrupt().await);
+            interrupted = interrupted.or(self.poll_interrupt().await);
             let deadline = self.shutdown_deadline.unwrap_or(deadline);
             if (!record.retryable_contention() && !progressed) || Instant::now() >= deadline {
                 break record;

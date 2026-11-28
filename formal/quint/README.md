@@ -1185,8 +1185,11 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted
 `reduce_output_publication.qnt` follows one spool file through admission,
 exclusive creation, the post-copy disk check, and spool removal. It checks the
 successful path, denied admission, an existing output, a failed post-copy
-check, and a failed spool removal. `keepRejectedStep` retains a rejected copy
-and violates `Safety`.
+check, and a failed spool removal. The model also stops a held sample at either
+disk check when the search deadline expires or the user interrupts.
+`keepRejectedStep` retains a rejected copy and
+`ReduceOutputPublicationWaitsAfterStop` ignores a stop while sampling. Both
+violate `Safety`.
 
 The Rust replays run a real child and exercise the runner, output directory,
 and report observations. A failing post-copy check now removes the copy and
@@ -1196,13 +1199,20 @@ checks that a pre-existing destination retains its original bytes. The model
 assumes a successful rollback when the writer owns the copy and an unchanged
 output namespace during publication.
 
+The four held-sample replays use a real process and a disk monitor blocked
+before or after the copy. The runner returns the stop while the sample is still
+held, keeps the spool, and removes any unverified copy. The check covers the
+asynchronous sample wait and the gates around the synchronous filesystem calls.
+
 Lean's `ReduceOutputPublicationModel` proves that each retained copy has a
 recorded observation and that an existing destination survives every modeled
 outcome. It detects both retaining a rejected copy and dropping a verified
-observation when spool cleanup fails.
+observation when spool cleanup fails. A stop during sampling preserves the spool
+and the stop reason and leaves the copy unrecorded.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies
+cargo test --locked -p hoimin-cli --lib reduce_trial_output_samples_obey_run_stop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
 ```
 

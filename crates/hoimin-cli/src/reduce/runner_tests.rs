@@ -766,14 +766,24 @@ async fn quint_reduce_dispatch_requires_fresh_disk_sample(#[case] trace: &str) {
 struct HeldDispatchSample {
     entered: Arc<tokio::sync::Notify>,
     release: std::sync::mpsc::Receiver<()>,
+    healthy_samples: std::sync::atomic::AtomicUsize,
 }
 
 impl crate::workspace::DiskMeasurement for HeldDispatchSample {
     fn measure(&self) -> std::io::Result<crate::workspace::MeterReading> {
-        self.entered.notify_one();
-        self.release
-            .recv_timeout(Duration::from_secs(10))
-            .map_err(std::io::Error::other)?;
+        use std::sync::atomic::Ordering;
+        if self
+            .healthy_samples
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
+                left.checked_sub(1)
+            })
+            .is_err()
+        {
+            self.entered.notify_one();
+            self.release
+                .recv_timeout(Duration::from_secs(10))
+                .map_err(std::io::Error::other)?;
+        }
         Ok(crate::workspace::MeterReading {
             owned_bytes: 1,
             available_by_filesystem: BTreeMap::from([(
@@ -810,6 +820,7 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
         HeldDispatchSample {
             entered: Arc::clone(&entered),
             release: hold,
+            healthy_samples: 0.into(),
         },
         DiskPolicy {
             max_owned_bytes: runner.config.limits.max_workspace_size,
@@ -855,6 +866,83 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
         assert_eq!(runner.shutdown_deadline, original_cutoff);
     }
     runner.close().await.unwrap();
+}
+
+#[rstest::rstest]
+#[case::admission_deadline(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeadlineStep_0.itf.json"))]
+#[case::postcopy_deadline(include_str!("../../../../formal/quint/traces/reduce_output_publication_postcopyDeadlineStep_0.itf.json"))]
+#[case::admission_interrupt(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionInterruptStep_0.itf.json"))]
+#[case::postcopy_interrupt(include_str!("../../../../formal/quint/traces/reduce_output_publication_postcopyInterruptStep_0.itf.json"))]
+#[tokio::test]
+async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let copied = history
+        .iter()
+        .any(|state| state["s"]["destination"]["tag"] == "Written");
+    let interrupted = expected["stop"]["tag"] == "Interrupted";
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('captured')".into()]).await;
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        HeldDispatchSample {
+            entered: Arc::clone(&entered),
+            release: hold,
+            healthy_samples: (2 + usize::from(copied)).into(),
+        },
+        disk_policy(&runner.config.limits),
+        vec![Arc::clone(&runner.root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    let deadline = runner.deadline;
+    let destination = runner.output.join("execution-0.bin");
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    let mut execution = Box::pin(runner.execute(0, &[], None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("trial finished before its held output sample: {result:?}"),
+        () = entered.notified() => {},
+        () = tokio::time::sleep(Duration::from_secs(5)) => panic!("trial did not reach its output sample"),
+    }
+    let file_before_stop = destination.exists();
+    tokio::time::pause();
+    let bound = if interrupted {
+        signals.send(Ok(())).unwrap();
+        tokio::task::yield_now().await;
+        Instant::now() + Duration::from_millis(10)
+    } else {
+        deadline + Duration::from_millis(1)
+    };
+    let stopped_while_held = tokio::time::timeout_at(bound, &mut execution).await;
+    release.send(()).unwrap();
+    drop(execution);
+    tokio::time::resume();
+    let file_after_stop = destination.exists();
+    let recorded = !runner.observations.is_empty();
+    let spool_retained = std::fs::read_dir(spool).unwrap().next().is_some();
+    let _ = runner.finish_execution(Some(&Stop::budget())).await;
+    runner.close().await.unwrap();
+
+    let stop = stopped_while_held
+        .expect("outstanding output sample ignored the stop")
+        .unwrap_err();
+    let expected_stop = if interrupted {
+        (130, "cancelled")
+    } else {
+        (4, "total_timeout")
+    };
+    assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
+    assert_eq!(file_before_stop, copied);
+    assert_eq!(file_after_stop, expected["destination"]["tag"] == "Written");
+    assert_eq!(recorded, expected["recorded"].as_bool().unwrap());
+    assert_eq!(spool_retained, expected["spool"].as_bool().unwrap());
 }
 
 #[rstest::rstest]
@@ -927,6 +1015,7 @@ async fn reduce_keeps_children_while_the_disk_monitor_is_scanning() {
         HeldDispatchSample {
             entered: Arc::clone(&entered),
             release: hold,
+            healthy_samples: 0.into(),
         },
         disk_policy(&runner.config.limits),
         vec![Arc::clone(&root)],

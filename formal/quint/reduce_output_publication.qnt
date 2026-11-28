@@ -1,12 +1,14 @@
-module ReduceOutputPublication {
+module ReduceOutputPublicationSpec {
+  const IGNORE_STOP: bool
   type File = Absent | Existing | Written
+  type Stop = NoStop | Deadline | Interrupted
   type Phase = Initial | Ready | Admitted | Copied | Verified | Finished |
-    AdmissionFailed | Conflict | PostcheckFailed | SpoolCleanupFailed
-  type Output = { phase: Phase, destination: File, spool: bool, recorded: bool }
+    AdmissionFailed | Conflict | PostcheckFailed | SpoolCleanupFailed | Stopped
+  type Output = { phase: Phase, destination: File, spool: bool, recorded: bool, stop: Stop }
 
   var s: Output
 
-  action init = s' = { phase: Initial, destination: Absent, spool: true, recorded: false }
+  action init = s' = { phase: Initial, destination: Absent, spool: true, recorded: false, stop: NoStop }
 
   action prepare(existing: bool): bool = all {
     s.phase == Initial,
@@ -36,9 +38,17 @@ module ReduceOutputPublication {
     s' = { ...s, phase: if (passed) Finished else SpoolCleanupFailed, spool: not(passed) },
   }
 
+  action observeStop(stop: Stop): bool = all {
+    s.phase == Ready or s.phase == Copied,
+    s' = if (IGNORE_STOP) { ...s, stop: stop }
+      else { ...s, phase: Stopped, stop: stop,
+        destination: if (s.phase == Copied) Absent else s.destination },
+  }
+
   action step = any {
     prepare(false), prepare(true), admit(false), admit(true), copy,
     postcheck(false, false), postcheck(true, false), releaseSpool(false), releaseSpool(true),
+    observeStop(Deadline), observeStop(Interrupted),
   }
 
   action scenario(existing: bool, admitted: bool, measured: bool, removed: bool, broken: bool): bool =
@@ -57,10 +67,26 @@ module ReduceOutputPublication {
   action spoolCleanupFailedStep = scenario(false, true, true, false, false)
   action keepRejectedStep = scenario(false, true, false, true, true)
 
+  action stoppedSample(afterCopy: bool, stop: Stop): bool = match s.phase {
+    | Initial => prepare(false)
+    | Ready => if (afterCopy) admit(true) else observeStop(stop)
+    | Admitted => copy
+    | _ => observeStop(stop)
+  }
+
+  action admissionDeadlineStep = stoppedSample(false, Deadline)
+  action postcopyDeadlineStep = stoppedSample(true, Deadline)
+  action admissionInterruptStep = stoppedSample(false, Interrupted)
+  action postcopyInterruptStep = stoppedSample(true, Interrupted)
+
   val Safety = all {
     s.recorded == Set(Verified, Finished, SpoolCleanupFailed).contains(s.phase),
     (s.recorded or s.phase == Copied) == (s.destination == Written),
     s.spool == (s.phase != Finished),
     (s.phase == Conflict) implies (s.destination == Existing),
+    (s.stop != NoStop) implies (s.phase == Stopped and s.spool and not(s.recorded) and s.destination != Written),
   }
 }
+
+module ReduceOutputPublication { import ReduceOutputPublicationSpec(IGNORE_STOP=false).* }
+module ReduceOutputPublicationWaitsAfterStop { import ReduceOutputPublicationSpec(IGNORE_STOP=true).* }

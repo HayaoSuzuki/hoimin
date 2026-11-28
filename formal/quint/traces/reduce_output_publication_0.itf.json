@@ -8,7 +8,7 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
           "tag": "Absent",
           "value": {
@@ -22,14 +22,20 @@
           }
         },
         "recorded": false,
-        "spool": true
+        "spool": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
           "tag": "Absent",
           "value": {
@@ -43,14 +49,20 @@
           }
         },
         "recorded": false,
-        "spool": true
+        "spool": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
           "tag": "Absent",
           "value": {
@@ -64,14 +76,20 @@
           }
         },
         "recorded": false,
-        "spool": true
+        "spool": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
           "tag": "Written",
           "value": {
@@ -85,53 +103,44 @@
           }
         },
         "recorded": false,
-        "spool": true
+        "spool": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 4
       },
-      "s": {
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
-          "tag": "Written",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Verified",
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }
         },
-        "recorded": true,
-        "spool": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "destination": {
-          "tag": "Written",
+        "recorded": false,
+        "spool": true,
+        "stop": {
+          "tag": "Deadline",
           "value": {
             "#tup": []
           }
-        },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "recorded": true,
-        "spool": false
+        }
       }
     }
   ],
   "vars": [
-    "s"
+    "ReduceOutputPublication::ReduceOutputPublicationSpec::s"
   ]
 }

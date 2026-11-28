@@ -5,7 +5,7 @@ inductive File
   deriving DecidableEq, BEq
 
 inductive Stop
-  | admission | conflict | postcheck | spoolCleanup
+  | admission | conflict | postcheck | spoolCleanup | deadline | interrupted
   deriving DecidableEq
 
 structure Outcome where
@@ -44,10 +44,34 @@ theorem unlink_failure_keeps_verified_evidence :
     publish false true true false =
       { destination := .written, recorded := true, stop := some .spoolCleanup } := rfl
 
+inductive SampleStage
+  | admission (existing : Bool)
+  | postcopy
+
+def stopSampling (stage : SampleStage) (reason : Stop) : Outcome :=
+  { destination := match stage with
+      | .admission true => .existing
+      | _ => .absent,
+    stop := some reason }
+
+theorem stopped_sample_does_not_publish (stage : SampleStage) (reason : Stop) :
+    (stopSampling stage reason).recorded = false ∧
+      (stopSampling stage reason).spool = true ∧
+      (stopSampling stage reason).stop = some reason := by
+  cases stage <;> simp [stopSampling]
+
+theorem stopped_postcopy_removes_unverified_destination (reason : Stop) :
+    (stopSampling .postcopy reason).destination = .absent := rfl
+
+theorem stop_before_admission_preserves_existing_destination (reason : Stop) :
+    (stopSampling (.admission true) reason).destination = .existing := rfl
+
 private def keepRejected : Outcome := { destination := .written, stop := some .postcheck }
 private def forgetEvidence : Outcome := { destination := .written, stop := some .spoolCleanup }
 
 example : keepRejected ≠ publish false true false true := by decide
 example : forgetEvidence ≠ publish false true true false := by decide
+example : { destination := File.written, stop := some Stop.deadline } ≠
+    stopSampling .postcopy .deadline := by decide
 
 end HoiminOracle.ReduceOutputPublication
