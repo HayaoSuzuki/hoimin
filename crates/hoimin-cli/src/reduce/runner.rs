@@ -83,6 +83,13 @@ impl Stop {
         }
     }
 
+    fn disk_failure(failure: &hoimin_core::DiskFailure) -> Self {
+        Self {
+            reason: format!("disk: {failure:?}"),
+            exit_code: 4,
+        }
+    }
+
     fn workspace_effect(error: &EffectFailed) -> Self {
         let failure = &error.failure;
         match failure.code() {
@@ -473,26 +480,26 @@ impl Runner {
         monitor
             .sample_owned_bytes_now()
             .await
-            .map_err(|failure| Stop {
-                reason: format!("disk: {failure:?}"),
-                exit_code: 4,
-            })
+            .map_err(|failure| Stop::disk_failure(&failure))
     }
     async fn check_execution_disk(&mut self) -> Result<u64, Stop> {
         self.check_deadline()?;
-        tokio::select! {
+        let mut published_stop = self.monitor.stop_receiver();
+        let result = tokio::select! {
             biased;
             () = tokio::time::sleep_until(self.deadline) => Err(Stop::budget()),
-            signal = self.interrupts.first() => {
-                let stopped = self.observe_interrupt(signal);
-                self.check_deadline()?;
-                Err(stopped)
-            }
-            result = Self::check_live_disk(&self.monitor) => {
-                self.check_deadline()?;
-                result
-            }
-        }
+            signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
+            evidence = published_stop.wait_for(Option::is_some) => match evidence {
+                Ok(failure) => Err(Stop::disk_failure(failure.as_ref().expect("watch selected a disk stop"))),
+                Err(_) => Err(Stop::disk_failure(&hoimin_core::DiskFailure {
+                    reason: hoimin_core::DiskFailureReason::MeasurementFailed("disk monitor stop channel closed".into()),
+                    secondary: Vec::new(),
+                })),
+            },
+            result = Self::check_live_disk(&self.monitor) => result,
+        };
+        self.check_deadline()?;
+        result
     }
     async fn sample(&self) -> Result<(), Stop> {
         if !self.monitor_stopped {

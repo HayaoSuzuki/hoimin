@@ -1245,8 +1245,9 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 
 `reduce_disk_sample_deadline.qnt` gives the total cutoff priority over a disk
 reply or interrupt at the same tick. An earlier interrupt wins over a pending
-or ready disk reply. `stallStep` violates `Safety` by continuing to wait after
-the cutoff.
+or ready disk reply. A published disk stop then takes precedence over another
+sample. `stallStep` waits after expiry and `ReduceDiskSampleIgnoresPublishedStop`
+waits despite a published stop. Both violate `Safety`.
 
 The Rust replay holds the first measurement on the monitor thread and
 drives either the total deadline or a first interrupt. Exploration returns
@@ -1256,11 +1257,18 @@ fixture releases the sample and checks that the runner joins the monitor and
 keeps the cutoff. Both dispatch checks use the same stopping rules. The disk
 monitor retains responsibility for its outstanding filesystem work.
 
+The published-stop replay obtains a reserve failure from the real monitor and
+would hold its next scan. The runner returns the latched failure without
+requesting another scan. The other replays check a ready interrupt and expiry
+against the same latched reading.
+
 Lean's `ReduceDiskSampleDeadlineModel` proves expiry at and after the cutoff,
 priority for an earlier interrupt, and capacity admission before the cutoff.
+It also proves that an observed disk stop requires no new sample reply.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_held_initial_sample_stops_without_reply
+cargo test --locked -p hoimin-cli --lib reduce_observes_a_published_disk_stop_without_waiting_for_another_reading
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiskSampleDeadlineModel:o')
 ```
 

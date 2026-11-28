@@ -766,14 +766,15 @@ async fn quint_reduce_dispatch_requires_fresh_disk_sample(#[case] trace: &str) {
 struct HeldDispatchSample {
     entered: Arc<tokio::sync::Notify>,
     release: std::sync::mpsc::Receiver<()>,
-    healthy_samples: std::sync::atomic::AtomicUsize,
+    samples_before_hold: std::sync::atomic::AtomicUsize,
+    available_bytes: u64,
 }
 
 impl crate::workspace::DiskMeasurement for HeldDispatchSample {
     fn measure(&self) -> std::io::Result<crate::workspace::MeterReading> {
         use std::sync::atomic::Ordering;
         if self
-            .healthy_samples
+            .samples_before_hold
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |left| {
                 left.checked_sub(1)
             })
@@ -788,7 +789,7 @@ impl crate::workspace::DiskMeasurement for HeldDispatchSample {
             owned_bytes: 1,
             available_by_filesystem: BTreeMap::from([(
                 crate::workspace::FilesystemKey(7),
-                u64::MAX,
+                self.available_bytes,
             )]),
             conservative_entries: false,
             elapsed: Duration::ZERO,
@@ -820,7 +821,8 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
         HeldDispatchSample {
             entered: Arc::clone(&entered),
             release: hold,
-            healthy_samples: 0.into(),
+            samples_before_hold: 0.into(),
+            available_bytes: u64::MAX,
         },
         DiskPolicy {
             max_owned_bytes: runner.config.limits.max_workspace_size,
@@ -869,6 +871,68 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedStopStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedInterruptStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedDeadlineStep_0.itf.json"))]
+#[tokio::test]
+async fn reduce_observes_a_published_disk_stop_without_waiting_for_another_reading(
+    #[case] trace: &str,
+) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let (code, reason) = match expected["outcome"]["tag"].as_str().unwrap() {
+        "DiskStopped" => (4, "FilesystemReserveReached"),
+        "Cancelled" => (130, "cancelled"),
+        "Expired" => (4, "total_timeout"),
+        other => panic!("unexpected outcome {other}"),
+    };
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        HeldDispatchSample {
+            entered: Arc::clone(&entered),
+            release: hold,
+            samples_before_hold: 1.into(),
+            available_bytes: 0,
+        },
+        disk_policy(&runner.config.limits),
+        vec![Arc::clone(&runner.root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    let published = runner.monitor.sample_now().await.unwrap();
+    assert_eq!(
+        published.reason.kind(),
+        hoimin_core::DiskStopReason::FilesystemReserveReached
+    );
+    if expected["outcome"]["tag"] == "Expired" {
+        runner.deadline = Instant::now();
+    } else if expected["interrupted"] == true {
+        runner.interrupts = crate::interrupt::monitor_with_ready_signal(Ok(()));
+    }
+
+    let observed = tokio::select! {
+        result = runner.check_execution_disk() => Some(result),
+        () = entered.notified() => None,
+        () = tokio::time::sleep(Duration::from_secs(2)) => panic!("pending disk stop was not observed"),
+    };
+    drop(release);
+    runner
+        .finish_execution(Some(&Stop::budget()))
+        .await
+        .unwrap();
+    runner.close().await.unwrap();
+
+    let error = observed
+        .expect("requested another scan after the disk stop was published")
+        .unwrap_err();
+    assert_eq!(error.exit_code, code);
+    assert!(error.reason.contains(reason), "{error:?}");
+}
+
+#[rstest::rstest]
 #[case::admission_deadline(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeadlineStep_0.itf.json"))]
 #[case::postcopy_deadline(include_str!("../../../../formal/quint/traces/reduce_output_publication_postcopyDeadlineStep_0.itf.json"))]
 #[case::admission_interrupt(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionInterruptStep_0.itf.json"))]
@@ -895,7 +959,8 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
         HeldDispatchSample {
             entered: Arc::clone(&entered),
             release: hold,
-            healthy_samples: (2 + usize::from(copied)).into(),
+            samples_before_hold: (2 + usize::from(copied)).into(),
+            available_bytes: u64::MAX,
         },
         disk_policy(&runner.config.limits),
         vec![Arc::clone(&runner.root)],
@@ -1015,7 +1080,8 @@ async fn reduce_keeps_children_while_the_disk_monitor_is_scanning() {
         HeldDispatchSample {
             entered: Arc::clone(&entered),
             release: hold,
-            healthy_samples: 0.into(),
+            samples_before_hold: 0.into(),
+            available_bytes: u64::MAX,
         },
         disk_policy(&runner.config.limits),
         vec![Arc::clone(&root)],

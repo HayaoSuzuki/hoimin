@@ -45,4 +45,24 @@ theorem earlier_interrupt_precedes_reply (now deadline : Nat) (reply : Reply)
 
 example : waitForSample 9 10 .pending ≠ waitWithInterrupt 9 10 .pending true := by decide
 
+def waitWithPublishedStop (now deadline : Nat) (reply : Reply) (interrupted published : Bool) : Outcome :=
+  if deadline ≤ now then .expired
+  else if interrupted then .cancelled
+  else if published then .diskStopped
+  else waitForSample now deadline reply
+
+theorem published_stop_requires_no_sample_reply (now deadline : Nat) (reply : Reply)
+    (early : now < deadline) : waitWithPublishedStop now deadline reply false true = .diskStopped := by
+  simp [waitWithPublishedStop, Nat.not_le_of_gt early]
+
+theorem deadline_and_interrupt_still_precede_published_stop (now deadline : Nat) (reply : Reply)
+    (interrupted : Bool) (prior : deadline ≤ now ∨ interrupted = true) :
+    waitWithPublishedStop now deadline reply interrupted true = waitWithInterrupt now deadline reply interrupted := by
+  rcases prior with expired | cancelled
+  · simp [waitWithPublishedStop, waitWithInterrupt, expired]
+  · simp [waitWithPublishedStop, waitWithInterrupt, cancelled]
+
+example : waitWithInterrupt 9 10 .pending false ≠ waitWithPublishedStop 9 10 .pending false true := by
+  decide
+
 end HoiminOracle.ReduceDiskSampleDeadline

@@ -383,6 +383,7 @@ MODELS = (
         "reduce_disk_sample_deadline.qnt",
         "ReduceDiskSampleDeadline",
         "reduce_disk_sample_deadline",
+        "ReduceDiskSampleIgnoresPublishedStop",
         scenarios=(
             "heldStep",
             "tiedStep",
@@ -391,9 +392,11 @@ MODELS = (
             "interruptHeldStep",
             "interruptReplyStep",
             "interruptDeadlineStep",
+            "publishedStopStep",
+            "publishedInterruptStep",
+            "publishedDeadlineStep",
         ),
         scenario_steps=2,
-        simulation_only=True,
         simulation_mutant_step="stallStep",
     ),
     Model(
