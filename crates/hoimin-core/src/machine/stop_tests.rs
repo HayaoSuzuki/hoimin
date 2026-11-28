@@ -2,7 +2,7 @@ use std::cell::Cell;
 use std::time::Duration;
 
 use super::{
-    OrderedCandidatePhase, RunPhase, RunSelection, RunState, StoppedCandidate, WorkerState,
+    OrderedCandidatePhase, RunPhase, RunSelection, RunState, StoppedCandidate, WorkerState, quint,
     transition,
 };
 use crate::{
@@ -223,6 +223,110 @@ fn disk_stop() -> RunEvent {
             secondary: Vec::new(),
         },
     })
+}
+
+fn projected_disk_fixture_failure(kind: &str) -> crate::EffectFailure {
+    let (code, message) = match kind {
+        "OwnedProjection" => (
+            crate::WORKSPACE_SIZE_EXCEEDED,
+            "planned ownership exceeds capacity",
+        ),
+        "ReserveProjection" => (
+            crate::FILESYSTEM_RESERVE_REACHED,
+            "planned write reaches reserve",
+        ),
+        "OtherFailure" => ("analyzer.source.read", "source read failed"),
+        _ => panic!("unexpected effect failure {kind}"),
+    };
+    crate::EffectFailure::Io {
+        code: code.into(),
+        operation: "fixture write".into(),
+        path: None,
+        message: message.into(),
+    }
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/projected_disk_stop_ownedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/projected_disk_stop_reserveStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/projected_disk_stop_sampledPrimaryStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/projected_disk_stop_projectionPrimaryStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/projected_disk_stop_ordinaryStep_0.itf.json"))]
+fn quint_disk_stop_report_retains_projected_failures_without_synthetic_samples(
+    #[case] trace: &str,
+) {
+    let history = quint::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let tag = |field: &str| expected[field]["tag"].as_str().unwrap();
+    let mut state = ready_state(vec!["a".into()], Vec::new(), 1);
+    state.phase = RunPhase::Analyze;
+    let first = if tag("first") == "Observation" {
+        disk_stop()
+    } else {
+        let id = state.allocate_id().unwrap();
+        state
+            .register(&[RunEffect::AnalyzeFile(crate::AnalyzeFile {
+                id,
+                target: crate::TargetSlice {
+                    path: "subject.py".into(),
+                    lines: Vec::new(),
+                    symbols: Vec::new(),
+                },
+                final_target: true,
+            })])
+            .unwrap();
+        RunEvent::EffectFailed(crate::EffectFailed {
+            id,
+            failure: projected_disk_fixture_failure(tag("first")),
+        })
+    };
+    let (mut state, effects) = transition(state, first).unwrap();
+    let following_failure = projected_disk_fixture_failure(tag("later"));
+    state.record_effect_failure_for_disk(&following_failure);
+    state.record_effect_failure_for_disk(&following_failure);
+
+    let outputs = drain_outputs(state, effects, &[]);
+    let Some(OutputEvent::RunFinished(summary)) = outputs.last() else {
+        panic!("stop must emit final summary");
+    };
+    assert_eq!(summary.exit_code, 2);
+    assert_eq!(
+        outputs
+            .iter()
+            .filter(|event| matches!(event, OutputEvent::Diagnostic(_)))
+            .count(),
+        1
+    );
+    if tag("primary") == "None" {
+        assert!(summary.disk.stop.is_none());
+        return;
+    }
+    let stop = summary.disk.stop.as_ref().unwrap();
+    if expected["measured"] == true {
+        assert_eq!(stop.code, crate::FILESYSTEM_RESERVE_REACHED);
+        assert_eq!(stop.owned_bytes, Some(quint::number(&expected["owned"])));
+        assert_eq!(
+            stop.available_bytes,
+            Some(quint::number(&expected["available"]))
+        );
+        assert_eq!(stop.message, None);
+    } else {
+        let primary = projected_disk_fixture_failure(tag("primary"));
+        assert_eq!(stop.code, primary.code());
+        assert_eq!(stop.message, Some(primary.message()));
+        assert_eq!((stop.owned_bytes, stop.available_bytes), (None, None));
+    }
+    let secondary: Vec<_> = quint::set(&expected["secondary"])
+        .iter()
+        .map(|entry| {
+            let failure = projected_disk_fixture_failure(entry["tag"].as_str().unwrap());
+            crate::DiskSecondary::Error {
+                code: failure.code().to_owned(),
+                message: failure.message(),
+            }
+        })
+        .collect();
+    assert_eq!(stop.secondary, secondary);
 }
 
 #[rstest::rstest]

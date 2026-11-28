@@ -1439,6 +1439,24 @@ cargo test --locked -p hoimin-cli --lib quint_worker_payloads_hold_capacity_unti
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkerWriteCapacityModel:o')
 ```
 
+## Projected disk stops in reports
+
+`projected_disk_stop.qnt` preserves a prewrite capacity refusal in the final
+disk report. The report includes the diagnostic message and leaves the fields
+for measured bytes empty. Later effect failures preserve the first evidence,
+including when their code matches the first observation. Repeated evidence
+appears once. `losesRefusalStep` omits a refusal and violates the invariant.
+
+Rust replays the first effect through the run state machine and drains its
+outputs through `RunFinished`. The end-to-end candidate spool case parses the
+actual JSONL summary. Lean also proves that a later effect failure preserves
+the primary reason and that replaying the same failure is idempotent.
+
+```sh
+cargo test --locked -p hoimin-core --lib quint_disk_stop_report_retains_projected_failures_without_synthetic_samples
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProjectedDiskStopModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

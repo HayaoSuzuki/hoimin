@@ -1,6 +1,9 @@
 #[cfg(test)]
 mod coverage_tests;
 #[cfg(test)]
+#[path = "../tests/support/quint.rs"]
+mod quint;
+#[cfg(test)]
 mod quint_completion;
 mod selection;
 #[cfg(test)]
@@ -577,6 +580,40 @@ impl RunState {
         Ok(vec![
             self.register_output(output, OutputContinuation::Diagnostic),
         ])
+    }
+
+    fn record_effect_failure_for_disk(&mut self, failure: &EffectFailure) {
+        let code = failure.code();
+        if let Some(stop) = &mut self.disk_summary.stop {
+            let message = failure.message();
+            if stop.code == code && stop.message.as_ref() == Some(&message) {
+                return;
+            }
+            let secondary = crate::DiskSecondary::Error {
+                code: code.to_owned(),
+                message,
+            };
+            if !stop.secondary.contains(&secondary) {
+                stop.secondary.push(secondary);
+            }
+            return;
+        }
+        let reason = match code {
+            crate::WORKSPACE_SIZE_EXCEEDED => {
+                crate::DiskFailureReason::OwnedAdmissionRefused(failure.message())
+            }
+            crate::FILESYSTEM_RESERVE_REACHED => {
+                crate::DiskFailureReason::FilesystemAdmissionRefused(failure.message())
+            }
+            _ => return,
+        };
+        self.disk_summary.stop = Some(
+            crate::DiskFailure {
+                reason,
+                secondary: Vec::new(),
+            }
+            .into(),
+        );
     }
 
     fn analyze_next(&mut self) -> Result<Vec<RunEffect>, MachineError> {
@@ -1586,16 +1623,8 @@ pub fn transition(
         .as_ref()
         .and_then(PendingEffect::output_continuation);
     let completed_worker = completed.and_then(|pending| pending.worker);
-    if let RunEvent::EffectFailed(failed) = &event
-        && let Some(stop) = &mut state.disk_summary.stop
-    {
-        let code = failed.failure.code().to_owned();
-        let message = failed.failure.message();
-        let matches_primary = stop.code == code && stop.message.as_ref() == Some(&message);
-        let secondary = crate::DiskSecondary::Error { code, message };
-        if !matches_primary && !stop.secondary.contains(&secondary) {
-            stop.secondary.push(secondary);
-        }
+    if let RunEvent::EffectFailed(failed) = &event {
+        state.record_effect_failure_for_disk(&failed.failure);
     }
     let effects = match event {
         RunEvent::StartRequested(_) if state.phase == RunPhase::Validate => {

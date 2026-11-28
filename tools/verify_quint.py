@@ -600,6 +600,15 @@ MODELS = (
         simulation_mutant_step="ignoresOutstandingStep",
     ),
     Model(
+        "projected_disk_stop.qnt",
+        "ProjectedDiskStop",
+        "projected_disk_stop",
+        scenarios=("ownedStep", "reserveStep", "sampledPrimaryStep", "projectionPrimaryStep", "ordinaryStep"),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="losesRefusalStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

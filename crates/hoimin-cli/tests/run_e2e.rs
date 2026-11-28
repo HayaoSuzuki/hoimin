@@ -45,6 +45,16 @@ async fn candidate_spool_stops_at_owned_capacity_before_publishing_candidates() 
         "{}",
         run.stderr
     );
+    let stop = &run.document["summary"]["disk"]["stop"];
+    assert_eq!(stop["code"], hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+    assert!(stop["owned_bytes"].is_null());
+    assert!(stop["available_bytes"].is_null());
+    assert!(
+        stop["message"]
+            .as_str()
+            .unwrap()
+            .contains("planned owned workspace")
+    );
     let peak = run.document["summary"]["disk"]["peak_owned_bytes"]
         .as_u64()
         .unwrap();
