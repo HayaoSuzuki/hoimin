@@ -296,6 +296,7 @@ pub enum ProcessError {
 pub struct ProcessHandler {
     backend: ResourceBackend,
     output_dir: Utf8PathBuf,
+    output_budget: Option<Arc<SpoolWriteBudget>>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
@@ -384,6 +385,7 @@ impl ProcessHandler {
         Self {
             backend,
             output_dir,
+            output_budget: None,
             active_processes: Arc::new(AtomicUsize::new(0)),
             active_output_drains: Arc::new(AtomicUsize::new(0)),
             process_reap_failed: Arc::new(AtomicBool::new(false)),
@@ -391,6 +393,11 @@ impl ProcessHandler {
             #[cfg(test)]
             collector_pause: None,
         }
+    }
+
+    pub(crate) fn with_run_output_budget(mut self, budget: SpoolWriteBudget) -> Self {
+        self.output_budget = Some(Arc::new(budget));
+        self
     }
 
     #[cfg(test)]
@@ -711,7 +718,12 @@ impl ProcessHandler {
         let stderr_task = tokio::spawn(output::drain_pipe(stderr, sender));
         #[cfg(test)]
         let collector_pause = self.collector_pause.clone();
-        let output_guard = output_budget.map(|budget| (budget, cancellation.clone()));
+        // The shell may use one caller token for several requests. Surface the
+        // admission error from this child before the shell cancels the run.
+        let output_cancellation = ProcessCancellation::new();
+        let output_guard = output_budget
+            .or_else(|| self.output_budget.clone())
+            .map(|budget| (budget, output_cancellation.clone()));
         let collector_task = tokio::spawn(async move {
             // A per-handler fixture gates the real collector before filesystem I/O.
             #[cfg(test)]
@@ -731,7 +743,12 @@ impl ProcessHandler {
 
         let (mut process_result, mut process_reaped) = match select_process_result(
             child.wait(),
-            cancellation.cancelled(),
+            async {
+                tokio::select! {
+                    () = cancellation.cancelled() => {},
+                    () = output_cancellation.cancelled() => {},
+                }
+            },
             tokio::time::sleep_until(deadline),
         )
         .await

@@ -471,6 +471,22 @@ MODELS = (
         simulation_mutant_step="unguardedStep",
     ),
     Model(
+        "shared_spool_reservations.qnt",
+        "SharedSpoolReservations",
+        "shared_spool_reservations",
+        scenarios=(
+            "pendingStep",
+            "abandonedStep",
+            "flushedStep",
+            "visibleWithoutAckStep",
+            "sameFilesystemStep",
+            "differentFilesystemStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="forgetPendingStep",
+    ),
+    Model(
         "reduce_spool_write_budget.qnt",
         "ReduceSpoolWriteBudget",
         "reduce_spool_write_budget",

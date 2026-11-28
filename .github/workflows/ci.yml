@@ -674,6 +674,7 @@ jobs:
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReduceSpoolWriteBudgetModel
+            HoiminOracle.SharedSpoolReservationsModel
             HoiminOracle.ReducePreparationCapacityModel
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases

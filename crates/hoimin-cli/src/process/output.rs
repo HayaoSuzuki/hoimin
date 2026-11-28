@@ -94,38 +94,53 @@ fn retained_growth(capacity: u64, retained: u64, chunk: u64) -> u64 {
 }
 
 impl SpoolAdmission {
-    async fn admit(&mut self, file: &mut File, capacity: u64, chunk: u64) -> io::Result<()> {
-        let additional = retained_growth(capacity, self.retained, chunk);
+    async fn write_ring(
+        &mut self,
+        file: &mut File,
+        capacity: u64,
+        position: u64,
+        chunk: &[u8],
+    ) -> io::Result<u64> {
+        let additional = retained_growth(capacity, self.retained, chunk.len() as u64);
         if additional == 0 {
-            return Ok(());
+            return write_ring(file, capacity, position, chunk).await;
         }
-        // A fresh disk walk or free-space reading must include earlier buffered writes.
-        file.flush().await?;
+        let first_write = self.retained == 0;
         let budget = Arc::clone(&self.budget);
         let path = Arc::clone(&self.path);
         let destination = Arc::clone(&self.destination);
-        let decision =
-            tokio::task::spawn_blocking(move || budget.admit(&path, additional, &destination))
-                .await
-                .map_err(io::Error::other)
-                .and_then(|result| result.map_err(io::Error::other));
+        let decision = tokio::task::spawn_blocking(move || {
+            budget.reserve(&path, additional, &destination, first_write)
+        })
+        .await
+        .map_err(io::Error::other)
+        .and_then(|result| result.map_err(io::Error::other));
         if decision.is_err() {
             self.cancellation.cancel();
         }
-        decision?;
+        let claim = decision?;
+        let next_position = write_ring(file, capacity, position, chunk).await?;
+        file.flush().await?;
+        // Dropping a claim without this acknowledgement keeps its charge pending.
+        tokio::task::spawn_blocking(move || claim.complete())
+            .await
+            .map_err(io::Error::other)?
+            .map_err(io::Error::other)?;
         self.retained += additional;
-        Ok(())
+        Ok(next_position)
     }
 }
 
 impl OutputSink for FileOutputSink {
     async fn write_ring(&mut self, capacity: u64, position: u64, chunk: &[u8]) -> io::Result<u64> {
-        if let Some(admission) = &mut self.admission {
-            admission
-                .admit(&mut self.file, capacity, chunk.len() as u64)
-                .await?;
+        match &mut self.admission {
+            Some(admission) => {
+                admission
+                    .write_ring(&mut self.file, capacity, position, chunk)
+                    .await
+            }
+            None => write_ring(&mut self.file, capacity, position, chunk).await,
         }
-        write_ring(&mut self.file, capacity, position, chunk).await
     }
 
     async fn finalize(&mut self, capacity: u64, position: u64, truncated: bool) -> io::Result<()> {
@@ -591,7 +606,8 @@ mod tests {
     async fn quint_spool_write_budget_charges_only_growth(#[case] trace: &str) {
         use crate::quint_itf::{number, states};
         use crate::workspace::{
-            DiskMeter, RootCapability, SpoolWriteBudget, SystemAvailableSpace, WorkspaceError,
+            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+            WorkspaceError,
         };
 
         let history = states(trace);
@@ -619,29 +635,31 @@ mod tests {
             vec![RootCapability::open(path).unwrap()],
             SystemAvailableSpace,
         );
-        let budget = SpoolWriteBudget::new(
+        let budget = Arc::new(SpoolWriteBudget::new(
             hoimin_core::DiskPolicy {
                 max_owned_bytes: read("limit").try_into().unwrap(),
                 min_free_bytes: read("reserve").try_into().unwrap(),
             },
-            read("owned"),
+            Some(read("owned")),
             meter,
-        );
+        ));
         let additional = super::retained_growth(capacity, retained, chunk);
 
         let decision = if additional == 0 {
-            Ok(())
+            Ok(None)
         } else {
-            budget.check(path, additional, || {
-                if sample["measured"] == true {
-                    Ok(read("available"))
-                } else {
-                    Err(std::io::Error::other("injected spool measurement failure"))
-                }
-            })
+            budget
+                .reserve_with(path, additional, FilesystemKey(0), false, || {
+                    if sample["measured"] == true {
+                        Ok(read("available"))
+                    } else {
+                        Err(std::io::Error::other("injected spool measurement failure"))
+                    }
+                })
+                .map(Some)
         };
         let phase = match decision {
-            Ok(()) => {
+            Ok(claim) => {
                 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
                 let position = retained % capacity;
                 spool
@@ -657,6 +675,9 @@ mod tests {
                 .await
                 .unwrap();
                 spool.flush().await.unwrap();
+                if let Some(claim) = claim {
+                    claim.complete().unwrap();
+                }
                 "Written"
             }
             Err(WorkspaceError::OwnedWorkspaceLimit { planned, limit }) => {

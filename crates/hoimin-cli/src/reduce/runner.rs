@@ -314,7 +314,7 @@ impl Runner {
         let owned_bytes = self.check_dispatch_disk().await?;
         let output_budget = SpoolWriteBudget::new(
             disk_policy(&self.config.limits),
-            owned_bytes,
+            Some(owned_bytes),
             self.disk_meter()?,
         );
         let index = self.observations.len() as u64;

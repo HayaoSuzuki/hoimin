@@ -88,7 +88,7 @@ use crate::target::TargetHandler;
 use crate::workspace::{
     CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, FilesystemKey,
     ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
-    WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
+    SpoolWriteBudget, WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
     available_for_managed_roots, measure_managed_roots, truncate_diagnostic_detail,
 };
 #[cfg(test)]
@@ -1638,7 +1638,14 @@ fn prepare_shell_setup_controlled(
     let backend = resource_backend(&config).map_err(|error| error.to_string())?;
     boundary(ShellSetupBoundary::BackendCreated);
     preparation_check(timing)?;
-    let process = Arc::new(ProcessHandler::new(backend, spool_path.join("process")));
+    let output_budget = SpoolWriteBudget::for_managed_roots(
+        shell_disk_policy(&config),
+        [Arc::clone(&execution_root), Arc::clone(&delivery_root)],
+    );
+    let process = Arc::new(
+        ProcessHandler::new(backend, spool_path.join("process"))
+            .with_run_output_budget(output_budget),
+    );
     boundary(ShellSetupBoundary::ProcessCreated);
     preparation_check(timing)?;
     let analyzer = AnalyzerHandler::new(
@@ -1814,16 +1821,20 @@ fn create_managed_shell_roots_controlled(
     ))
 }
 
+fn shell_disk_policy(config: &RunConfig) -> DiskPolicy {
+    DiskPolicy {
+        max_owned_bytes: config.limits.max_workspace_size,
+        min_free_bytes: config.limits.min_free_space,
+    }
+}
+
 fn begin_disk_monitor(
     context: &PreparedShellSetup,
     control: &RunControl,
 ) -> Result<DiskMonitor, String> {
     #[cfg(not(test))]
     let _ = control;
-    let policy = DiskPolicy {
-        max_owned_bytes: context.config.limits.max_workspace_size,
-        min_free_bytes: context.config.limits.min_free_space,
-    };
+    let policy = shell_disk_policy(&context.config);
     let roots = context.spool_dir.monitor_roots();
     #[cfg(test)]
     if let Some(meter) = control.disk_meter() {
@@ -6391,6 +6402,75 @@ mod tests {
                 .contains("\"complete\":true"),
             "an empty spool must not produce a complete explicit verification report"
         );
+    }
+
+    #[tokio::test]
+    async fn shell_collectors_share_one_output_budget() {
+        let project = tempfile::tempdir().unwrap();
+        let managed = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
+        let python = std::env::var_os("PYTHON")
+            .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+        let config = parse_host_independent_shell_test_config(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--max-workspace-size".into(),
+            "32768B".into(),
+            "--".into(),
+            python,
+            "-c".into(),
+            "import sys; sys.stdout.buffer.write(b'x' * 20000); sys.stdout.flush()".into(),
+        ])
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let prepared = prepare_shell_setup_controlled(
+            config,
+            Utf8Path::from_path(managed.path()).unwrap(),
+            &|_| {},
+            None,
+        )
+        .unwrap();
+        let caller = ProcessCancellation::new();
+        let request = |id| {
+            ProcessRequest::from(RunProcess {
+                id: EffectId(id),
+                context: hoimin_core::ProbeContext,
+                argv: prepared.config.test_argv.clone(),
+                cwd: prepared.config.selection.root.clone(),
+                limits: hoimin_core::ProcessLimits {
+                    timeout: Duration::from_secs(10),
+                    max_output_bytes: 65536,
+                    max_memory_bytes: prepared.config.limits.max_memory.get(),
+                    max_processes: 8,
+                },
+            })
+            .with_cancellation(caller.clone())
+        };
+
+        let (first, second) = tokio::join!(
+            prepared.process.run(request(1)),
+            prepared.process.run(request(2))
+        );
+
+        assert!(first.is_err() || second.is_err());
+        assert!(!caller.is_cancelled());
+        for result in [first, second] {
+            match result {
+                Ok(finished) => assert_eq!(finished.output.retained, 20_000),
+                Err(error) => assert_eq!(
+                    error.failure.code(),
+                    hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+                    "{error:?}"
+                ),
+            }
+        }
+        let reading = measure_managed_roots(&prepared.spool_dir.monitor_roots()).unwrap();
+        assert!(reading.owned_bytes < 32768, "{reading:?}");
     }
 
     #[tokio::test]

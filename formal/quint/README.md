@@ -1069,14 +1069,38 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
 ```
 
+## Shared capacity for process output
+
+`shared_spool_reservations.qnt` follows two collectors sharing one run budget.
+Admission adds unacknowledged growth to a fresh owned-byte reading. It also
+subtracts the charges on the destination filesystem from the space available
+for another write. Acknowledging a successful flush releases the pending
+charge. An abandoned write keeps its charge because bytes can still become
+visible after cancellation. `forgetPendingStep` reproduces the competing
+admissions that violate the owned-byte limit.
+
+Rust replays the histories against the shared budget, including an abandoned
+write, a visible write with no acknowledgement, and collectors writing to
+different filesystems. A shell integration test starts two real collectors
+whose combined output would exceed the run's limit. Lean's
+`SharedSpoolReservationsModel` proves the
+projections for bytes still pending and the conservation of the charge when
+a successful flush becomes part of the visible file length.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shared_spools_preserve_unconfirmed_growth
+cargo test --locked -p hoimin-cli --lib shell_collectors_share_one_output_budget
+(cd formal/HoiminOracle && lake build '+HoiminOracle.SharedSpoolReservationsModel:o')
+```
+
 ## Reduce process output before the write
 
 `reduce_spool_write_budget.qnt` projects the growth of the retained file for
 one output chunk. A chunk can fill the remainder of the file and wrap, or
 replace existing bytes once the ring is full. The collector charges only
 the growth. A growing write requires sufficient aggregate owned capacity
-and free space on the spool file's filesystem. It flushes prior writes
-before sampling free space and refreshes the owned measurement if the
+and free space on the spool file's filesystem. Each admitted write flushes
+before releasing its pending charge. The budget refreshes the owned measurement if the
 conservative running bound reaches the limit.
 
 The traces cover a partial wrap, a full ring, a chunk larger than the ring,

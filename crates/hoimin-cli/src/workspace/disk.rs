@@ -70,6 +70,12 @@ pub(crate) struct SystemAvailableSpace;
 
 #[cfg(unix)]
 impl SystemAvailableSpace {
+    fn filesystem_at(file: &std::fs::File) -> io::Result<FilesystemKey> {
+        use std::os::unix::fs::MetadataExt;
+        file.metadata()
+            .map(|metadata| FilesystemKey(metadata.dev()))
+    }
+
     pub(super) fn available_at(file: &std::fs::File) -> io::Result<u64> {
         use std::mem::MaybeUninit;
         use std::os::fd::AsRawFd;
@@ -115,6 +121,10 @@ fn statvfs_value_to_u64<T: Into<u64>>(value: T) -> u64 {
 
 #[cfg(windows)]
 impl SystemAvailableSpace {
+    fn filesystem_at(file: &std::fs::File) -> io::Result<FilesystemKey> {
+        super::root::windows::file_identity_io(file).map(|(volume, _)| FilesystemKey(volume))
+    }
+
     pub(super) fn available_at(file: &std::fs::File) -> io::Result<u64> {
         use std::os::windows::io::AsRawHandle;
 
@@ -382,48 +392,157 @@ impl OwnedWriteBudget {
 
 #[derive(Debug)]
 pub(crate) struct SpoolWriteBudget {
-    owned: OwnedWriteBudget,
-    reserve: NonZeroU64,
+    policy: hoimin_core::DiskPolicy,
+    meter: SpoolMeter,
+    refresh_on_first_write: bool,
+    state: Mutex<SpoolClaims>,
+}
+
+#[derive(Debug)]
+enum SpoolMeter {
+    Capabilities(DiskMeter<SystemAvailableSpace>),
+    ManagedRoots([Arc<super::ManagedRunRoot>; 2]),
+}
+
+impl SpoolMeter {
+    fn measure(&self) -> io::Result<MeterReading> {
+        match self {
+            Self::Capabilities(meter) => meter.measure(),
+            Self::ManagedRoots(roots) => measure_managed_roots(roots),
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+struct SpoolClaims {
+    upper_owned: u64,
+    pending: u64,
+    pending_by_filesystem: BTreeMap<FilesystemKey, u64>,
+}
+
+#[derive(Debug)]
+pub(crate) struct SpoolWriteClaim {
+    budget: Arc<SpoolWriteBudget>,
+    filesystem: FilesystemKey,
+    bytes: u64,
 }
 
 impl SpoolWriteBudget {
     pub(crate) fn new(
         policy: hoimin_core::DiskPolicy,
-        sampled_owned: u64,
+        sampled_owned: Option<u64>,
         meter: DiskMeter<SystemAvailableSpace>,
     ) -> Self {
+        Self::with_meter(policy, sampled_owned, SpoolMeter::Capabilities(meter))
+    }
+
+    fn with_meter(
+        policy: hoimin_core::DiskPolicy,
+        sampled_owned: Option<u64>,
+        meter: SpoolMeter,
+    ) -> Self {
         Self {
-            owned: OwnedWriteBudget::new(policy.max_owned_bytes, sampled_owned, meter),
-            reserve: policy.min_free_bytes,
+            policy,
+            meter,
+            refresh_on_first_write: sampled_owned.is_none(),
+            state: Mutex::new(SpoolClaims {
+                upper_owned: sampled_owned.unwrap_or(policy.max_owned_bytes.get()),
+                ..SpoolClaims::default()
+            }),
         }
     }
 
-    pub(crate) fn admit(
-        &self,
+    pub(crate) fn for_managed_roots(
+        policy: hoimin_core::DiskPolicy,
+        roots: [Arc<super::ManagedRunRoot>; 2],
+    ) -> Self {
+        Self::with_meter(policy, None, SpoolMeter::ManagedRoots(roots))
+    }
+
+    pub(crate) fn reserve(
+        self: &Arc<Self>,
         path: &Utf8Path,
         additional: u64,
         destination: &std::fs::File,
-    ) -> Result<(), super::WorkspaceError> {
-        self.check(path, additional, || {
+        first_write: bool,
+    ) -> Result<SpoolWriteClaim, super::WorkspaceError> {
+        let filesystem = SystemAvailableSpace::filesystem_at(destination).map_err(|error| {
+            super::WorkspaceError::io("identify output spool filesystem", path, error)
+        })?;
+        self.reserve_with(path, additional, filesystem, first_write, || {
             SystemAvailableSpace::available_at(destination)
         })
     }
 
-    pub(crate) fn check(
-        &self,
+    pub(crate) fn reserve_with(
+        self: &Arc<Self>,
         path: &Utf8Path,
         additional: u64,
+        filesystem: FilesystemKey,
+        first_write: bool,
         available: impl FnOnce() -> io::Result<u64>,
-    ) -> Result<(), super::WorkspaceError> {
-        self.owned.admit(path, additional)?;
+    ) -> Result<SpoolWriteClaim, super::WorkspaceError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        let limit = self.policy.max_owned_bytes.get();
+        let upper = if first_write && self.refresh_on_first_write {
+            limit
+        } else {
+            state.upper_owned
+        };
+        let planned = admit_owned_write(limit, upper, additional, || {
+            crate::io_faults::checked_io!("spool.owned.measure", self.meter.measure())
+                .map(|reading| reading.owned_bytes.saturating_add(state.pending))
+                .map_err(|error| {
+                    super::WorkspaceError::io("measure owned spool bytes", path, error)
+                })
+        })?;
+        let pending_on_filesystem = state
+            .pending_by_filesystem
+            .get(&filesystem)
+            .copied()
+            .unwrap_or(0);
         let available = available().map_err(|error| {
             super::WorkspaceError::io("measure output spool capacity", path, error)
         })?;
         CopySpace {
             available,
-            reserve: self.reserve,
+            reserve: self.policy.min_free_bytes,
         }
-        .check(additional)
+        .check(pending_on_filesystem.saturating_add(additional))?;
+        state.upper_owned = planned;
+        state.pending += additional;
+        state
+            .pending_by_filesystem
+            .insert(filesystem, pending_on_filesystem + additional);
+        Ok(SpoolWriteClaim {
+            budget: Arc::clone(self),
+            filesystem,
+            bytes: additional,
+        })
+    }
+}
+
+impl SpoolWriteClaim {
+    /// Release the pending charge only after the writer has observed a successful flush.
+    pub(crate) fn complete(self) -> Result<(), super::WorkspaceError> {
+        let mut state = self
+            .budget
+            .state
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        state.pending -= self.bytes;
+        let remaining = state
+            .pending_by_filesystem
+            .get_mut(&self.filesystem)
+            .expect("an admitted spool write has a pending filesystem charge");
+        *remaining -= self.bytes;
+        if *remaining == 0 {
+            state.pending_by_filesystem.remove(&self.filesystem);
+        }
+        Ok(())
     }
 }
 
@@ -1415,6 +1534,143 @@ mod tests {
     use std::collections::{BTreeMap, VecDeque};
 
     use camino::Utf8Path;
+
+    #[test]
+    fn spool_resample_keeps_growth_not_yet_visible_on_disk() {
+        use super::{
+            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+        };
+        use crate::workspace::WorkspaceError;
+        use std::sync::Arc;
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap();
+        std::fs::write(path.join("occupied"), [0; 40]).unwrap();
+        let budget = Arc::new(SpoolWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: 100.try_into().unwrap(),
+                min_free_bytes: 1.try_into().unwrap(),
+            },
+            Some(40),
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+
+        let _pending = budget
+            .reserve_with(path, 35, FilesystemKey(0), true, || Ok(200))
+            .unwrap();
+        let competing = budget.reserve_with(path, 35, FilesystemKey(0), true, || Ok(200));
+
+        assert!(
+            matches!(
+                competing,
+                Err(WorkspaceError::OwnedWorkspaceLimit {
+                    planned: 110,
+                    limit: 100
+                })
+            ),
+            "{competing:?}"
+        );
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_pendingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_abandonedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_flushedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_visibleWithoutAckStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_sameFilesystemStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_differentFilesystemStep_0.itf.json"))]
+    fn quint_shared_spools_preserve_unconfirmed_growth(#[case] trace: &str) {
+        use super::{
+            DiskMeter, FilesystemKey, RootCapability, SpoolWriteBudget, SystemAvailableSpace,
+        };
+        use crate::quint_itf::{number, states};
+        use crate::workspace::WorkspaceError;
+        use std::sync::Arc;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let read = |field: &str| number(&input[field]);
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap();
+        std::fs::write(
+            path.join("occupied"),
+            vec![0; usize::try_from(read("owned")).unwrap()],
+        )
+        .unwrap();
+        let budget = Arc::new(SpoolWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: read("limit").try_into().unwrap(),
+                min_free_bytes: read("reserve").try_into().unwrap(),
+            },
+            None,
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+
+        let first = budget
+            .reserve_with(path, read("first"), FilesystemKey(1), true, || {
+                Ok(read("available"))
+            })
+            .unwrap();
+        let pending = match input["firstWrite"]["tag"].as_str().unwrap() {
+            "Flushed" => {
+                std::fs::write(
+                    path.join("first"),
+                    vec![0; usize::try_from(read("first")).unwrap()],
+                )
+                .unwrap();
+                first.complete().unwrap();
+                None
+            }
+            "VisibleWithoutAck" => {
+                std::fs::write(
+                    path.join("first"),
+                    vec![0; usize::try_from(read("first")).unwrap()],
+                )
+                .unwrap();
+                Some(first)
+            }
+            "Abandoned" => {
+                drop(first);
+                None
+            }
+            "Pending" => Some(first),
+            action => panic!("unknown first write action: {action}"),
+        };
+        let same_filesystem = input["sameFilesystem"].as_bool().unwrap();
+        let destination = FilesystemKey(if same_filesystem { 1 } else { 2 });
+        let second = budget.reserve_with(path, read("second"), destination, true, || {
+            Ok(number(&expected["free"]))
+        });
+
+        let stage = match second {
+            Ok(_claim) => "SecondReserved",
+            Err(WorkspaceError::OwnedWorkspaceLimit { planned, .. }) => {
+                assert_eq!(
+                    planned,
+                    number(&expected["owned"]) + number(&expected["pending"]) + read("second")
+                );
+                "OwnedRefused"
+            }
+            Err(WorkspaceError::CopyFilesystemReserve {
+                available,
+                reserve,
+                additional,
+            }) => {
+                assert_eq!(available, reserve + additional);
+                "ReserveRefused"
+            }
+            Err(error) => panic!("unexpected admission result: {error}"),
+        };
+        assert_eq!(stage, expected["stage"]["tag"]);
+        drop(pending);
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_root_marker_budget_admittedStep_0.itf.json"))]
