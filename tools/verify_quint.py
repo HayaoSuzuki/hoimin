@@ -430,6 +430,15 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "workspace_compare_length.qnt",
+        "WorkspaceCompareLength",
+        "workspace_compare_length",
+        scenarios=("matchingStep", "differentStep", "grewStep", "shrankStep"),
+        scenario_steps=2,
+        simulation_only=True,
+        simulation_mutant_step="unboundedTargetStep",
+    ),
+    Model(
         "workspace_snapshot_length.qnt",
         "WorkspaceSnapshotLength",
         "workspace_snapshot_length",

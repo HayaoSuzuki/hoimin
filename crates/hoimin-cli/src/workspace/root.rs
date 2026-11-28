@@ -1053,9 +1053,10 @@ impl WorkerRoot {
         if !file_metadata.is_file() || file_metadata.len() != expected_size {
             return Ok(false);
         }
+        let mut worker = crate::finite_file::SnapshotReader::borrowed(&mut file, expected_size);
         let equal = owned_io!(
             "worker.snapshot.compare",
-            super::stream::equal(expected, &mut file, |_, count| {
+            super::stream::equal(expected, &mut worker, |_, count| {
                 #[cfg(test)]
                 super::record_reset_worker_bytes(count);
                 #[cfg(not(test))]

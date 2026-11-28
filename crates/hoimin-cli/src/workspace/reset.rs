@@ -301,6 +301,42 @@ mod tests {
     }
 
     #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_matchingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_differentStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_grewStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_shrankStep_0.itf.json"))]
+    fn quint_reset_requires_exact_worker_length_during_comparison(#[case] trace: &str) {
+        let states = crate::quint_itf::states(trace);
+        let outcome = &states.last().unwrap()["s"];
+        let (_project, mut worker, _permissions) = changed_worker();
+        let logical = Utf8Path::new("swap/target.py");
+        let path = worker.root().join(logical);
+        let actual = usize::try_from(crate::quint_itf::number(&outcome["actual"])).unwrap();
+        let replacement = if outcome["sameBytes"] == true {
+            b"original\n".as_slice()
+        } else {
+            &b"mutated!\nextr"[..actual]
+        };
+        let change = crate::io_faults::arm_action("worker.snapshot.compare", 0, move || {
+            fs::write(path, replacement)
+        });
+
+        let result = worker.reset();
+
+        assert!(change.triggered());
+        if outcome["phase"]["tag"] == "Stopped" {
+            assert!(matches!(
+                result,
+                Err(WorkspaceError::WorkspaceRestore { .. })
+            ));
+            assert_eq!(worker.read(logical).unwrap(), replacement);
+        } else {
+            result.unwrap();
+            assert_eq!(worker.read(logical).unwrap(), b"original\n");
+        }
+    }
+
+    #[rstest::rstest]
     #[case::enumeration("worker.walk.open")]
     #[case::compare_existing("worker.snapshot.inspect_entry")]
     #[case::rewind("reset.snapshot.rewind")]

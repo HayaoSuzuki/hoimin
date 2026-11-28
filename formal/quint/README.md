@@ -1221,8 +1221,18 @@ same descriptor check and byte bound apply when creating a worker from its
 shared snapshot. Lean's `WorkspaceSnapshotLengthModel` proves the write
 bound and the length conditions for reporting a successful restoration.
 
+`workspace_compare_length.qnt` covers the other side of the comparison. Once
+the opened worker file matches the manifest length, the comparison accepts
+that length from both streams, with an extra read of one byte to detect
+growth. A size change during comparison stops restoration for that file.
+The Rust replays change the worker file after the descriptor length check.
+`unboundedTargetStep` exposes the old comparison that reads beyond the
+manifest length. Lean proves that a comparison can return an equality
+verdict only at the exact length.
+
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reset_checks_snapshot_length_and_bounds_restoration
+cargo test --locked -p hoimin-cli --lib quint_reset_requires_exact_worker_length_during_comparison
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
 ```
 

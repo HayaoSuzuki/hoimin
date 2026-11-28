@@ -1,0 +1,57 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "actual": {
+          "#bigint": "0"
+        },
+        "consumed": {
+          "#bigint": "0"
+        },
+        "expected": {
+          "#bigint": "9"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sameBytes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "actual": {
+          "#bigint": "9"
+        },
+        "consumed": {
+          "#bigint": "9"
+        },
+        "expected": {
+          "#bigint": "9"
+        },
+        "phase": {
+          "tag": "Matching",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sameBytes": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
