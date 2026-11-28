@@ -9,7 +9,16 @@
         "index": 0
       },
       "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -44,7 +53,16 @@
         "index": 1
       },
       "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -79,7 +97,16 @@
         "index": 2
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -114,7 +141,16 @@
         "index": 3
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -149,7 +185,16 @@
         "index": 4
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -184,7 +229,16 @@
         "index": 5
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": true,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },

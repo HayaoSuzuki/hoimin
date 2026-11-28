@@ -2,6 +2,7 @@
 #[cfg(test)]
 use super::AfterPreflight;
 use super::{SHUTDOWN_GRACE, Stop, finalization_deadline};
+use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
     CopyOptions, ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, WorkspaceHandler,
@@ -10,7 +11,10 @@ use camino::Utf8PathBuf;
 use hoimin_core::{
     BudgetLedger, EffectId, Preflight, RunBudgets, RunConfig, reserve_workspace_copy,
 };
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{Arc, OnceLock},
+};
 use tokio::time::Instant;
 
 pub(super) struct Prepared {
@@ -24,7 +28,7 @@ pub(super) struct Prepared {
 
 pub(super) struct SetupRollback {
     root: Option<Arc<ManagedRunRoot>>,
-    deadline: Instant,
+    timing: Arc<PreparationTiming>,
 }
 
 impl SetupRollback {
@@ -40,7 +44,7 @@ impl SetupRollback {
 impl Drop for SetupRollback {
     fn drop(&mut self) {
         if let Some(root) = &self.root {
-            let cutoff = finalization_deadline(self.deadline, true, Instant::now());
+            let cutoff = self.timing.rollback_cutoff();
             let _ = root.mark_cleanup_ready();
             let remaining = cutoff.saturating_duration_since(Instant::now());
             if !remaining.is_zero() {
@@ -50,11 +54,46 @@ impl Drop for SetupRollback {
     }
 }
 
-fn check(deadline: Instant) -> Result<(), Stop> {
-    if Instant::now() >= deadline {
-        Err(Stop::budget())
-    } else {
-        Ok(())
+struct ObservedStop {
+    stop: Stop,
+    cutoff: Instant,
+}
+
+struct PreparationTiming {
+    deadline: Instant,
+    stopped: OnceLock<ObservedStop>,
+}
+
+impl PreparationTiming {
+    fn check(&self) -> Result<(), Stop> {
+        if let Some(stopped) = self.stopped.get() {
+            Err(stopped.stop.clone())
+        } else if Instant::now() >= self.deadline {
+            Err(Stop::budget())
+        } else {
+            Ok(())
+        }
+    }
+
+    fn stop_at(&self, observed: Instant, signal: Stop) -> &ObservedStop {
+        self.stopped.get_or_init(|| {
+            let (at, stop) = if observed < self.deadline {
+                (observed, signal)
+            } else {
+                (self.deadline, Stop::budget())
+            };
+            ObservedStop {
+                stop,
+                cutoff: at.checked_add(SHUTDOWN_GRACE).unwrap_or(at),
+            }
+        })
+    }
+
+    fn rollback_cutoff(&self) -> Instant {
+        let cutoff = finalization_deadline(self.deadline, true, Instant::now());
+        self.stopped
+            .get()
+            .map_or(cutoff, |stopped| cutoff.min(stopped.cutoff))
     }
 }
 
@@ -62,14 +101,20 @@ pub(super) async fn prepare(
     config: RunConfig,
     temporary_parent: PathBuf,
     deadline: Instant,
+    interrupts: &mut InterruptMonitor,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
 ) -> Result<Prepared, Stop> {
-    check(deadline)?;
+    let timing = Arc::new(PreparationTiming {
+        deadline,
+        stopped: OnceLock::new(),
+    });
+    timing.check()?;
+    let worker_timing = Arc::clone(&timing);
     let mut task = tokio::task::spawn_blocking(move || {
         prepare_blocking(
             &config,
             temporary_parent,
-            deadline,
+            worker_timing,
             #[cfg(test)]
             after_preflight,
         )
@@ -77,11 +122,19 @@ pub(super) async fn prepare(
     let ready = tokio::select! {
         biased;
         () = tokio::time::sleep_until(deadline) => None,
+        signal = interrupts.first() => {
+            timing.stop_at(Instant::now(), Stop::interrupt(signal));
+            None
+        }
         result = &mut task => Some(result),
     };
-    let cutoff = deadline.checked_add(SHUTDOWN_GRACE).unwrap_or(deadline);
+    let ready = match ready {
+        Some(result) if timing.check().is_ok() => return result.map_err(Stop::infrastructure)?,
+        late => late,
+    };
+    let stopped = timing.stop_at(deadline, Stop::budget());
+    let cutoff = stopped.cutoff;
     let late = match ready {
-        Some(result) if check(deadline).is_ok() => return result.map_err(Stop::infrastructure)?,
         Some(result) => Some(result),
         None => tokio::time::timeout_at(cutoff, &mut task).await.ok(),
     };
@@ -94,28 +147,29 @@ pub(super) async fn prepare(
         None => task.abort(),
         _ => {}
     }
-    Err(Stop::budget())
+    Err(stopped.stop.clone())
 }
 
 fn prepare_blocking(
     config: &RunConfig,
     temporary_parent: PathBuf,
-    deadline: Instant,
+    timing: Arc<PreparationTiming>,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
 ) -> Result<Prepared, Stop> {
-    check(deadline)?;
+    timing.check()?;
     let parent = Utf8PathBuf::from_path_buf(temporary_parent)
         .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
     let coordinator = ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
-    check(deadline)?;
+    timing.check()?;
     let rollback = SetupRollback {
         root: Some(Arc::new(
             ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
                 .map_err(Stop::infrastructure)?,
         )),
-        deadline,
+        timing,
     };
     let root = rollback.root();
+    let timing = &rollback.timing;
     let mut workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -130,7 +184,7 @@ fn prepare_blocking(
     .with_managed_root(Arc::clone(root))
     .with_max_copy_bytes(config.limits.max_copy_size.get())
     .with_max_owned_bytes(config.limits.max_workspace_size.get());
-    check(deadline)?;
+    timing.check()?;
     let completed = workspace
         .handle_preflight(Preflight { id: EffectId(1) })
         .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
@@ -138,7 +192,7 @@ fn prepare_blocking(
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
     }
-    check(deadline)?;
+    timing.check()?;
     let mut ledger = BudgetLedger::new(RunBudgets {
         memory: config.limits.max_memory.get(),
         copy: config.limits.max_copy_size.get(),
@@ -152,9 +206,9 @@ fn prepare_blocking(
                 .map_err(Stop::infrastructure)?,
         )
         .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
-    check(deadline)?;
+    timing.check()?;
     let backend = crate::shell::resource_backend(config).map_err(Stop::infrastructure)?;
-    check(deadline)?;
+    timing.check()?;
     let spool = root
         .create_child("reduce-output-")
         .map_err(Stop::infrastructure)?;
@@ -162,7 +216,7 @@ fn prepare_blocking(
     let manifest = workspace.worker(0).expect("created worker").manifest();
     let mut snapshot = blake3::Hasher::new();
     for entry in manifest.entries() {
-        check(deadline)?;
+        timing.check()?;
         let name = entry.path.as_str().as_bytes();
         snapshot.update(&(name.len() as u64).to_le_bytes());
         snapshot.update(name);
@@ -170,7 +224,7 @@ fn prepare_blocking(
         snapshot.update(entry.blake3.as_bytes());
     }
     for directory in manifest.directories() {
-        check(deadline)?;
+        timing.check()?;
         let name = directory.as_str().as_bytes();
         snapshot.update(&(name.len() as u64).to_le_bytes());
         snapshot.update(name);

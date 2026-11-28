@@ -1174,28 +1174,33 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_held_initial_sample_stops_a
 ## Reduce workspace preparation ownership
 
 `reduce_workspace_preparation.qnt` models one preparation from root creation
-through handoff or rollback. At the total deadline the waiter stops accepting
-owners and waits up to the existing absolute cleanup cutoff. A worker that
-outlives that cutoff retains its root. The model prohibits publishing a
-cleanup-ready marker until the preparation owner settles. `prematureReadyStep`
-violates that invariant.
+through handoff or rollback. The waiter stops accepting owners at the total
+deadline or at the first observed interrupt, whichever comes first. That
+observation fixes the cleanup cutoff. A worker that outlives the cutoff
+retains its root. The model prohibits publishing a cleanup-ready marker until
+the preparation owner settles. `prematureReadyStep` violates that invariant.
 
 The Rust replay holds a real owner after it has copied a shared snapshot.
 Releasing it during cleanup grace removes the managed root. Holding it past
-grace returns `total_timeout` with the root still present and unmarked. When
-the blocking owner later resumes, it marks the settled root for janitor
-recovery without restarting the cleanup budget. The normal CLI tests exercise
-successful preparation and handoff.
+grace returns `total_timeout` or `cancelled` with the root still present and
+unmarked. When the blocking owner later resumes, it marks the settled root
+for janitor recovery without starting a worker or restarting the cleanup
+budget. A separate replay injects a pending interrupt before input validation
+and checks exit 130 and the absence of an output directory. The same signal
+monitor is retained when preparation succeeds and execution begins.
 
 Lean's `ReduceWorkspacePreparationModel` proves that a ready time at or after
 the deadline precludes handoff, that marking needs a settled owner, and that
-immediate cleanup needs remaining grace. The root-removal replay assumes
-successful cleanup I/O. A blocked filesystem operation can continue in its
-owner after the waiter stops. If the CLI process exits first, the unmarked
-root remains subject to the usual janitor age and lease checks.
+immediate cleanup needs remaining grace. An earlier interrupt shortens the
+cutoff, and an interrupt observed at or after the deadline keeps the original
+cutoff. The root-removal replay assumes successful cleanup I/O. A blocked
+filesystem operation can continue in its owner after the waiter stops. If the
+CLI process exits first, the unmarked root remains subject to the usual
+janitor age and lease checks.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_preparation_ends_without_transferring_late_workspace
+cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keeps_output_absent
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 

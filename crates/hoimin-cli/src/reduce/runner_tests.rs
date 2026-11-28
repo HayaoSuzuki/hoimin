@@ -17,6 +17,7 @@ async fn runner_with_command(
         start,
         start + Duration::from_secs(60),
         output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
         None,
     )
     .await
@@ -65,18 +66,34 @@ async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::T
     (project, output, input)
 }
 
+fn has_child_with_prefix(root: &camino::Utf8Path, prefix: &str) -> bool {
+    std::fs::read_dir(root).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(prefix)
+    })
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_graceStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_retainedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_interruptGraceStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_interruptRetainedStep_0.itf.json"))]
 #[tokio::test]
 async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[case] trace: &str) {
     let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
     let beyond_grace = expected["root"]["tag"] == "Recoverable";
+    let interrupted = expected["cause"]["tag"] == "Interrupted";
     let (_project, output, input) = runner_input(vec!["unused-test-command".into()]).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let deadline = start + Duration::from_secs(1);
+    let deadline = start + Duration::from_secs(if interrupted { 60 } else { 1 });
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    let interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
     let (started, mut started_rx) = tokio::sync::oneshot::channel();
     let (release, held) = std::sync::mpsc::channel();
     let after_preflight: AfterPreflight = Box::new(move |root| {
@@ -89,26 +106,27 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         start,
         deadline,
         output.path().to_path_buf(),
+        interrupts,
         Some(after_preflight),
     ));
     let root = tokio::select! {
         _ = &mut prepare => panic!("preparation returned before the preflight fixture was reached"),
         root = &mut started_rx => root.unwrap(),
     };
-    assert!(std::fs::read_dir(&root).unwrap().any(|entry| {
-        entry
-            .unwrap()
-            .file_name()
-            .to_string_lossy()
-            .starts_with("snapshot-")
-    }));
+    assert!(has_child_with_prefix(&root, "snapshot-"));
     let marker = root.join(".hoimin-cleanup-ready.json");
-    let cleanup_cutoff = deadline + SHUTDOWN_GRACE + Duration::from_millis(250);
+    let stopped_at = if interrupted {
+        signals.send(Ok(())).unwrap();
+        Instant::now()
+    } else {
+        deadline
+    };
+    let cleanup_cutoff = stopped_at + SHUTDOWN_GRACE + Duration::from_millis(250);
     let settled = if beyond_grace {
         Some(tokio::time::timeout_at(cleanup_cutoff, &mut prepare).await)
     } else {
         tokio::select! {
-            () = tokio::time::sleep_until(deadline + Duration::from_millis(50)) => {},
+            () = tokio::time::sleep_until(stopped_at + Duration::from_millis(50)) => {},
             _ = &mut prepare => panic!("preparation returned while its owner was held within grace"),
         }
         None
@@ -133,7 +151,12 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
     };
     assert_eq!(returned_while_held, beyond_grace);
     assert_eq!(expected["waiter"]["tag"], "Stopped");
-    assert_eq!((stop.exit_code, stop.reason.as_str()), (4, "total_timeout"));
+    let expected_stop = if interrupted {
+        (130, "cancelled")
+    } else {
+        (4, "total_timeout")
+    };
+    assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
     if beyond_grace {
         tokio::time::timeout(Duration::from_secs(2), async {
             while !marker.exists() {
@@ -143,6 +166,7 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         .await
         .unwrap();
         assert!(root.exists());
+        assert!(!has_child_with_prefix(&root, "worker-"));
     } else {
         assert!(!root.exists());
     }

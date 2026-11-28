@@ -1,8 +1,10 @@
 use super::{
     ReduceArgs,
+    artifacts::Artifacts,
     input::Input,
     runner::{Runner, Stop},
 };
+use crate::interrupt::InterruptMonitor;
 use hoimin_budget_math::MutantTimeout;
 use hoimin_core::reduce::{
     Context, Event, Identity, Outcome, Proposal, ResultEntry, State, Triple, exact_results, median,
@@ -16,6 +18,13 @@ use tokio::time::Instant;
 use super::input::Files;
 
 pub(super) async fn run(args: ReduceArgs) -> Result<i32, String> {
+    run_with_interrupts(args, InterruptMonitor::spawn()).await
+}
+
+async fn run_with_interrupts(
+    args: ReduceArgs,
+    mut interrupts: InterruptMonitor,
+) -> Result<i32, String> {
     let start = Instant::now();
     let budget = humantime::parse_duration(&args.total_timeout).map_err(|e| e.to_string())?;
     if budget.is_zero() {
@@ -24,26 +33,23 @@ pub(super) async fn run(args: ReduceArgs) -> Result<i32, String> {
     let deadline = start
         .checked_add(budget)
         .ok_or("total-timeout is too large")?;
-    let input = match tokio::time::timeout_at(deadline, Input::prepare(&args)).await {
-        Ok(input) => input?,
-        Err(_) => return Ok(4),
-    };
-    let artifacts =
-        super::artifacts::Artifacts::create(&input.output).map_err(|e| e.to_string())?;
-    let mut runner = match Runner::new(&input, artifacts.clone(), start, deadline).await {
-        Ok(runner) => runner,
-        Err(stop) => {
-            artifacts
-                .write(
-                    "report.json",
-                    &serde_json::to_vec_pretty(
-                        &json!({"schema_version":1,"kind":"reduce","stop":stop,"best":null}),
-                    )
-                    .map_err(|e| e.to_string())?,
-                )
-                .map_err(|e| e.to_string())?;
-            return Ok(stop.exit_code);
+    let input = tokio::select! {
+        biased;
+        () = tokio::time::sleep_until(deadline) => return Ok(4),
+        signal = interrupts.first() => {
+            return Ok(if Instant::now() >= deadline { 4 } else { Stop::interrupt(signal).exit_code });
         }
+        result = Input::prepare(&args) => result,
+    };
+    if Instant::now() >= deadline {
+        return Ok(4);
+    }
+    let input = input?;
+    let artifacts = Artifacts::create(&input.output).map_err(|e| e.to_string())?;
+    let mut runner = match Runner::new(&input, artifacts.clone(), start, deadline, interrupts).await
+    {
+        Ok(runner) => runner,
+        Err(stop) => return write_setup_failure(&artifacts, &stop),
     };
     let mut state = State::new(budget.as_nanos());
     let mut trials = Vec::new();
@@ -108,6 +114,15 @@ pub(super) async fn run(args: ReduceArgs) -> Result<i32, String> {
         return Ok(error.exit_code);
     }
     Ok(code)
+}
+
+fn write_setup_failure(artifacts: &Artifacts, stop: &Stop) -> Result<i32, String> {
+    let report = json!({"schema_version":1,"kind":"reduce","stop":stop,"best":null});
+    let bytes = serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?;
+    artifacts
+        .write("report.json", &bytes)
+        .map_err(|e| e.to_string())?;
+    Ok(stop.exit_code)
 }
 
 async fn normal(runner: &mut Runner, id: u64, files: &Files) -> Result<Option<u128>, Stop> {
@@ -390,6 +405,38 @@ fn append_lines(output: &mut Vec<u8>, prefix: u8, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[tokio::test]
+    async fn quint_reduce_interrupt_before_input_keeps_output_absent() {
+        let history = crate::quint_itf::states(include_str!(
+            "../../../../formal/quint/traces/reduce_workspace_preparation_interruptBeforeSetupStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let directory = tempfile::tempdir().unwrap();
+        let output = directory.path().join("output");
+        let args = ReduceArgs {
+            plan: directory.path().join("missing-plan.json"),
+            candidate: vec!["unused".into()],
+            test: vec!["test.py:example".into()],
+            keep: vec![],
+            total_timeout: "30s".into(),
+            min_reduction: "5".into(),
+            output: output.clone(),
+        };
+        let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected repeated interrupt")
+        });
+        signals.send(Ok(())).unwrap();
+        tokio::task::yield_now().await;
+
+        let exit = run_with_interrupts(args, interrupts).await.unwrap();
+
+        assert_eq!(expected["cause"]["tag"], "Interrupted");
+        assert_eq!(expected["root"]["tag"], "Absent");
+        assert_eq!(exit, 130);
+        assert!(!output.exists());
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_confirmation_reserve_belowStep_0.itf.json"))]

@@ -1,5 +1,6 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{artifacts::Artifacts, input::Input};
+use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
     DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkspaceHandler,
@@ -69,6 +70,12 @@ impl Stop {
             exit_code: 4,
         }
     }
+    pub fn interrupt(signal: Result<(), String>) -> Self {
+        Self {
+            reason: signal.err().unwrap_or_else(|| "cancelled".into()),
+            exit_code: 130,
+        }
+    }
 }
 enum ExecutionRootState {
     DrainUnproven,
@@ -94,7 +101,7 @@ pub(super) struct Runner {
     pub snapshot_hash: String,
     pub start: Instant,
     pub deadline: Instant,
-    interrupts: crate::interrupt::InterruptMonitor,
+    interrupts: InterruptMonitor,
     interrupt_seen: bool,
 }
 impl Runner {
@@ -103,6 +110,7 @@ impl Runner {
         artifacts: Artifacts,
         start: Instant,
         deadline: Instant,
+        interrupts: InterruptMonitor,
     ) -> Result<Self, Stop> {
         Self::new_under(
             input,
@@ -110,6 +118,7 @@ impl Runner {
             start,
             deadline,
             std::env::temp_dir(),
+            interrupts,
             #[cfg(test)]
             None,
         )
@@ -122,6 +131,7 @@ impl Runner {
         start: Instant,
         deadline: Instant,
         temporary_parent: std::path::PathBuf,
+        mut interrupts: InterruptMonitor,
         #[cfg(test)] after_preflight: Option<AfterPreflight>,
     ) -> Result<Self, Stop> {
         let config = input.config.clone();
@@ -132,6 +142,7 @@ impl Runner {
             config,
             temporary_parent,
             deadline,
+            &mut interrupts,
             #[cfg(test)]
             after_preflight,
         )
@@ -184,7 +195,7 @@ impl Runner {
             snapshot_hash: prepared.snapshot_hash,
             start,
             deadline,
-            interrupts: crate::interrupt::InterruptMonitor::spawn(),
+            interrupts,
             interrupt_seen: false,
         };
         Ok(runner)
@@ -293,7 +304,7 @@ impl Runner {
             ()=tokio::time::sleep_until(self.deadline) => (Err(Stop::budget()),true),
             signal=self.interrupts.first() => {
                 self.interrupt_seen = true;
-                (Err(Stop {reason:signal.err().unwrap_or_else(||"cancelled".into()),exit_code:130}),true)
+                (Err(Stop::interrupt(signal)),true)
             },
             _=disk.changed() => (Err(Stop {reason:format!("disk: {:?}",disk.borrow().as_ref()),exit_code:4}),true),
             result=&mut execution => (result.map_err(|e|Stop::infrastructure(format!("{e:?}"))),false),
@@ -495,7 +506,7 @@ impl Runner {
                 self.interrupt_seen = true;
                 let cutoff = finalization_deadline(self.deadline, true, Instant::now());
                 self.shutdown_deadline = Some(self.shutdown_deadline.map_or(cutoff, |d| d.min(cutoff)));
-                Some(Stop { reason: signal.err().unwrap_or_else(|| "cancelled".into()), exit_code: 130 })
+                Some(Stop::interrupt(signal))
             }
             () = std::future::ready(()) => None,
         }

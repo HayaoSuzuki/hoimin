@@ -9,7 +9,16 @@
         "index": 0
       },
       "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -44,7 +53,16 @@
         "index": 1
       },
       "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -79,7 +97,60 @@
         "index": 2
       },
       "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
+        "deadline": {
+          "#bigint": "10"
+        },
+        "grace": {
+          "#bigint": "2"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "root": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -90,7 +161,7 @@
           "#bigint": "10"
         },
         "owner": {
-          "tag": "Building",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -111,45 +182,19 @@
     },
     {
       "#meta": {
-        "index": 3
-      },
-      "s": {
-        "cleanupReady": false,
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "12"
-        },
-        "owner": {
-          "tag": "Building",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Stopped",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
         "index": 4
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },
@@ -184,7 +229,16 @@
         "index": 5
       },
       "s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
         "cleanupReady": true,
+        "cutoff": {
+          "#bigint": "12"
+        },
         "deadline": {
           "#bigint": "10"
         },

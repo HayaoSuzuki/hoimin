@@ -48,4 +48,26 @@ private def authorizeWhileHeld : Resolution := { returnedAt := 12, mayMarkAt := 
 
 example : authorizeWhileHeld ≠ resolve 10 2 none := by decide
 
+def resolveInterrupted (deadline grace observed : Nat) (ready : Option Nat) : Resolution :=
+  resolve (min deadline observed) grace ready
+
+theorem interrupt_prevents_handoff_at_its_observation (deadline grace observed ready : Nat)
+    (stopped : observed ≤ ready) :
+    (resolveInterrupted deadline grace observed (some ready)).transferred = false := by
+  have late : ¬ ready < min deadline observed := by omega
+  simp [resolveInterrupted, resolve, late]
+
+theorem earlier_interrupt_uses_earlier_grace (deadline grace observed : Nat)
+    (early : observed ≤ deadline) :
+    (resolveInterrupted deadline grace observed none).returnedAt = observed + grace := by
+  simp [resolveInterrupted, resolve, Nat.min_eq_right early]
+
+theorem late_interrupt_keeps_original_cutoff (deadline grace observed : Nat)
+    (late : deadline ≤ observed) :
+    resolveInterrupted deadline grace observed = resolve deadline grace := by
+  funext ready
+  simp [resolveInterrupted, Nat.min_eq_left late]
+
+example : resolveInterrupted 10 2 3 (some 6) = { returnedAt := 5, mayMarkAt := some 6 } := rfl
+
 end HoiminOracle.ReduceWorkspacePreparation
