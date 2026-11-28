@@ -1148,6 +1148,29 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDispatchDiskModel:o')
 ```
 
+## Reduce dispatch disk-sample deadline
+
+`reduce_disk_sample_deadline.qnt` gives the total cutoff priority over a disk
+reply at the same tick. It covers a held sample, a reply at the cutoff, and
+positive and negative replies before the cutoff. `stallStep` violates
+`Safety` by continuing to wait after the cutoff.
+
+The Rust replay holds the first measurement on the monitor thread and
+advances Tokio's virtual clock. Exploration returns `total_timeout` while
+the monitor still owns the sample. The fixture releases that sample and
+checks that the runner can join the monitor and clean up. Both dispatch
+checks use the same total deadline. The timeout bounds the wait for a reply.
+The disk monitor retains responsibility for its outstanding filesystem work.
+
+Lean's `ReduceDiskSampleDeadlineModel` proves expiry at and after the cutoff
+for every possible reply and proves that capacity can only be admitted before
+the cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_held_initial_sample_stops_at_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiskSampleDeadlineModel:o')
+```
+
 ## Reduce final-confirmation time reserve
 
 `reduce_confirmation_reserve.qnt` checks that the remaining time strictly

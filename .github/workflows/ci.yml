@@ -465,6 +465,7 @@ jobs:
             HoiminOracle.EmptyDirectoryModel
             HoiminOracle.DiskGuardModel
             HoiminOracle.ReduceDispatchDiskModel
+            HoiminOracle.ReduceDiskSampleDeadlineModel
             HoiminOracle.FactIndexModel
             HoiminOracle.Model
             HoiminOracle.MutationScoreExitPolicyModel

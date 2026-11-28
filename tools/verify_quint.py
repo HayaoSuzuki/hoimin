@@ -380,6 +380,15 @@ MODELS = (
         simulation_mutant_step="narrowedStep",
     ),
     Model(
+        "reduce_disk_sample_deadline.qnt",
+        "ReduceDiskSampleDeadline",
+        "reduce_disk_sample_deadline",
+        scenarios=("heldStep", "tiedStep", "availableStep", "rejectedStep"),
+        scenario_steps=2,
+        simulation_only=True,
+        simulation_mutant_step="stallStep",
+    ),
+    Model(
         "reduce_dispatch_disk.qnt",
         "ReduceDispatchDisk",
         "reduce_dispatch_disk",

@@ -1,0 +1,61 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "9"
+        },
+        "outcome": {
+          "tag": "DiskStopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "CapacityDenied",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

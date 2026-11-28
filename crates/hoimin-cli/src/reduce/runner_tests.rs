@@ -195,6 +195,79 @@ async fn quint_reduce_dispatch_requires_fresh_disk_sample(#[case] trace: &str) {
     }
 }
 
+struct HeldDispatchSample {
+    entered: Arc<tokio::sync::Notify>,
+    release: std::sync::mpsc::Receiver<()>,
+}
+
+impl crate::workspace::DiskMeasurement for HeldDispatchSample {
+    fn measure(&self) -> std::io::Result<crate::workspace::MeterReading> {
+        self.entered.notify_one();
+        self.release
+            .recv_timeout(Duration::from_secs(10))
+            .map_err(std::io::Error::other)?;
+        Ok(crate::workspace::MeterReading {
+            owned_bytes: 1,
+            available_by_filesystem: BTreeMap::from([(
+                crate::workspace::FilesystemKey(7),
+                u64::MAX,
+            )]),
+            conservative_entries: false,
+            elapsed: Duration::ZERO,
+        })
+    }
+}
+
+#[tokio::test]
+async fn quint_reduce_held_initial_sample_stops_at_deadline() {
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_disk_sample_deadline_heldStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let (_project, _output, mut runner) = runner_fixture().await;
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        HeldDispatchSample {
+            entered: Arc::clone(&entered),
+            release: hold,
+        },
+        DiskPolicy {
+            max_owned_bytes: runner.config.limits.max_workspace_size,
+            min_free_bytes: runner.config.limits.min_free_space,
+        },
+        vec![Arc::clone(&runner.root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    let deadline =
+        Instant::now() + Duration::from_secs(crate::quint_itf::number(&expected["deadline"]));
+    runner.deadline = deadline;
+
+    let mut execution = Box::pin(runner.execute(0, &[], None, Duration::from_secs(1)));
+    tokio::select! {
+        result = &mut execution => panic!("execution finished before the sample: {result:?}"),
+        () = entered.notified() => {},
+        () = tokio::time::sleep(Duration::from_secs(2)) => panic!("monitor did not begin the sample"),
+    }
+    tokio::time::pause();
+    let stopped_while_held =
+        tokio::time::timeout_at(deadline + Duration::from_millis(1), &mut execution).await;
+    release.send(()).unwrap();
+    drop(execution);
+    tokio::time::resume();
+
+    assert_eq!(expected["outcome"]["tag"], "Expired");
+    let stop = stopped_while_held
+        .expect("the sample must not delay the total deadline")
+        .unwrap_err();
+    assert_eq!(stop.exit_code, 4);
+    assert_eq!(stop.reason, "total_timeout");
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_quiescentStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_reapUnprovenStep_0.itf.json"))]

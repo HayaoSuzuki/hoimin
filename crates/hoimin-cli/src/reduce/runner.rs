@@ -278,8 +278,7 @@ impl Runner {
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
-        self.check_deadline()?;
-        self.check_live_disk().await?;
+        self.check_dispatch_disk().await?;
         self.workspace
             .handle_reset_worker(ResetWorker {
                 id: EffectId(3),
@@ -303,11 +302,7 @@ impl Runner {
             .command_environment(0, &self.inherited)
             .map_err(Stop::infrastructure)?;
         // Reset, edited files, and the mutation can change owned bytes.
-        self.check_deadline()?;
-        tokio::time::timeout_at(self.deadline, self.check_live_disk())
-            .await
-            .map_err(|_| Stop::budget())??;
-        self.check_deadline()?;
+        self.check_dispatch_disk().await?;
         let index = self.observations.len() as u64;
         let cancellation = ProcessCancellation::new();
         crate::shell::set_execution_metadata(
@@ -468,6 +463,17 @@ impl Runner {
             });
         }
         Ok(())
+    }
+    async fn check_dispatch_disk(&self) -> Result<(), Stop> {
+        self.check_deadline()?;
+        tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(self.deadline) => Err(Stop::budget()),
+            result = self.check_live_disk() => {
+                self.check_deadline()?;
+                result
+            }
+        }
     }
     pub async fn sample(&self) -> Result<(), Stop> {
         if !self.monitor_stopped {
