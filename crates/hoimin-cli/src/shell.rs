@@ -9492,7 +9492,7 @@ mod tests {
             reject_commit: (!case.commit).then(|| session.clone()),
         };
         let mut run = Box::pin(run_loop_with_control(config, writer, Vec::new(), control));
-        let handler = tokio::select! {
+        let worker = tokio::select! {
             result = &mut run => panic!("{id}: run returned before finish entered: {result:?}"),
             entered = tokio::time::timeout(Duration::from_secs(5), ready) => entered.unwrap().unwrap(),
         };
@@ -9539,11 +9539,11 @@ mod tests {
         );
         if expired {
             assert!(
-                handler.upgrade().is_some(),
+                worker.handler.upgrade().is_some(),
                 "{id}: running commit retains the session"
             );
             release.send(()).unwrap();
-            SessionDispatcher::wait_for_session_worker_drop(&handler).await;
+            worker.wait_for_close().await;
         }
         let settled = snapshot();
         assert_eq!(
@@ -9889,7 +9889,7 @@ mod tests {
             Vec::new(),
             control,
         ));
-        let handler = tokio::select! {
+        let worker = tokio::select! {
             result = &mut run => panic!("{id}: run returned before persist entered: {result:?}"),
             entered = tokio::time::timeout(Duration::from_secs(5), ready) => entered.unwrap().unwrap(),
         };
@@ -9939,11 +9939,11 @@ mod tests {
         );
         if case.release == FinishRelease::AfterGrace {
             assert!(
-                handler.upgrade().is_some(),
+                worker.handler.upgrade().is_some(),
                 "{id}: persist operation retains the session"
             );
             release.send(()).unwrap();
-            SessionDispatcher::wait_for_session_worker_drop(&handler).await;
+            worker.wait_for_close().await;
         }
         let settled = readback();
         assert_persist_snapshot(

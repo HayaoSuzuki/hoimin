@@ -912,6 +912,21 @@ cargo test --locked -p hoimin-core --test machine quint_integrity
 cargo test --locked -p hoimin-core --test machine quint_finish_ack
 ```
 
+## Session worker shutdown observation
+
+`session_worker_close.qnt` models the last strong reference going away, the
+run lock being released, and the test observer receiving the close signal.
+`trustsWeakExpiryStep` lets the observer inspect the session before its lock
+is released. The Rust fixtures pause the handler during destruction and
+replay the histories with and without an owned run. The session dispatch,
+finish and persistence fixtures wait for the same close signal before their
+database readback. Lean proves that this signal implies lock release.
+
+```sh
+cargo test --locked -p hoimin-cli --lib session_close_waits_until_the_run_lock_is_released
+(cd formal/HoiminOracle && lake build '+HoiminOracle.SessionWorkerCloseModel:o')
+```
+
 ## Session startup
 
 `SessionStartup` follows preflight in disabled, fresh, and resume modes.

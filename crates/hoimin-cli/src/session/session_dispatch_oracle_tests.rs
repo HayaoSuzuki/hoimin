@@ -2,7 +2,7 @@ use std::collections::BTreeSet;
 use std::future::Future;
 use std::num::NonZeroUsize;
 use std::path::Path;
-use std::sync::{Arc, Mutex, TryLockError, Weak, mpsc};
+use std::sync::{Arc, TryLockError, mpsc};
 use std::task::{Context, Waker};
 use std::time::Duration;
 
@@ -12,7 +12,7 @@ use tokio::sync::oneshot;
 
 use super::{
     BeginSession, EffectFailure, EffectId, LoadSession, OptionalExtension, SessionCommitPause,
-    SessionDispatcher, SessionHandler, SessionLoadOutcome,
+    SessionDispatcher, SessionHandler, SessionLoadOutcome, SessionWorkerWitness,
     coverage_tests::{begin_request, reject_commit},
     params,
 };
@@ -129,7 +129,7 @@ fn seed(path: &Path, case: &Case) {
 }
 
 struct Gate {
-    entered: oneshot::Receiver<Weak<Mutex<SessionHandler>>>,
+    entered: oneshot::Receiver<SessionWorkerWitness>,
     release: mpsc::Sender<()>,
 }
 
@@ -140,8 +140,8 @@ fn pause(dispatcher: &SessionDispatcher, case: &Case) -> Gate {
         entered,
         release: hold,
     };
-    let hook = gate.into_hook(Arc::downgrade(&dispatcher.handler));
     let mut handler = dispatcher.handler.lock().unwrap();
+    let hook = gate.into_hook(dispatcher.worker_witness(&mut handler));
     match case.command {
         Command::Begin => {
             if matches!(case.event, Event::DatabaseError) {
@@ -228,12 +228,15 @@ async fn invoke(dispatcher: &SessionDispatcher, case: &Case) -> Reply {
 
 fn release_worker(
     probe: &SessionHandler,
-    worker: &Weak<Mutex<SessionHandler>>,
+    worker: &SessionWorkerWitness,
     release: &mpsc::Sender<()>,
     case: &Case,
 ) {
     {
-        let running = worker.upgrade().expect("blocked worker owns its handler");
+        let running = worker
+            .handler
+            .upgrade()
+            .expect("blocked worker owns its handler");
         assert!(matches!(running.try_lock(), Err(TryLockError::WouldBlock)));
     }
     assert_eq!(Some(snapshot(probe)), case.pending, "{}: pending", case.id);
@@ -281,7 +284,7 @@ async fn replay_dispatched(
             drop(future);
             drop(dispatcher);
             release_worker(probe, &worker, &gate.release, case);
-            SessionDispatcher::wait_for_session_worker_drop(&worker).await;
+            worker.wait_for_close().await;
             (None, None)
         }
         Waiter::QueuedCancelled | Waiter::Unpolled => unreachable!(),
@@ -291,7 +294,7 @@ async fn replay_dispatched(
 
 async fn assert_completion(
     probe: &SessionHandler,
-    worker: Weak<Mutex<SessionHandler>>,
+    worker: SessionWorkerWitness,
     retained: Option<SessionDispatcher>,
     reply: Option<Reply>,
     case: &Case,
@@ -299,7 +302,7 @@ async fn assert_completion(
     assert_eq!(reply, case.reply, "{}", case.id);
     assert_eq!(snapshot(probe), case.settled, "{}: settled", case.id);
     drop(retained);
-    SessionDispatcher::wait_for_session_worker_drop(&worker).await;
+    worker.wait_for_close().await;
     assert_eq!(
         snapshot(probe),
         case.after_dispatcher_drop,
@@ -387,4 +390,67 @@ async fn cancelled_begin_and_resume_match_lean_oracle() {
         assert!(ids.insert(case.id));
     }
     assert_eq!(ids.len(), 25);
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/session_worker_close_owningRunStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/session_worker_close_noOwnedRunStep_0.itf.json"))]
+#[tokio::test(flavor = "current_thread")]
+async fn session_close_waits_until_the_run_lock_is_released(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let dropping = history
+        .iter()
+        .map(|state| &state["s"])
+        .find(|state| state["stage"]["tag"] == "Dropping")
+        .unwrap();
+    let observed = &history.last().unwrap()["s"];
+    let directory = tempfile::tempdir().unwrap();
+    let path = directory.path().join("session.sqlite3");
+    let probe = SessionHandler::open(&path).unwrap();
+    let dispatcher = SessionDispatcher::open(&path).await.unwrap();
+    if dropping["locked"] == true {
+        dispatcher
+            .begin(start_request(NonZeroUsize::MIN))
+            .await
+            .unwrap();
+    }
+    let (announce_drop, entered) = oneshot::channel();
+    let (resume, hold) = mpsc::channel();
+    let worker = {
+        let mut handler = dispatcher.handler.lock().unwrap();
+        handler.before_ownership_release.0 = Some(Box::new(move || {
+            announce_drop.send(()).unwrap();
+            let _ = hold.recv_timeout(Duration::from_secs(5));
+        }));
+        dispatcher.worker_witness(&mut handler)
+    };
+    let destructor = std::thread::spawn(move || drop(dispatcher));
+    tokio::time::timeout(Duration::from_secs(5), entered)
+        .await
+        .unwrap()
+        .unwrap();
+
+    assert_eq!(
+        worker.handler.upgrade().is_none(),
+        dropping["weakExpired"].as_bool().unwrap()
+    );
+    assert_eq!(
+        snapshot(&probe).locked,
+        dropping["locked"].as_bool().unwrap()
+    );
+    let mut wait = Box::pin(worker.wait_for_close());
+    assert_eq!(
+        wait.as_mut()
+            .poll(&mut Context::from_waker(Waker::noop()))
+            .is_ready(),
+        dropping["closed"].as_bool().unwrap(),
+    );
+
+    resume.send(()).unwrap();
+    wait.await;
+    assert_eq!(
+        snapshot(&probe).locked,
+        observed["locked"].as_bool().unwrap()
+    );
+    destructor.join().unwrap();
 }

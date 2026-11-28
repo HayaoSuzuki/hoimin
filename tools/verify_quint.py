@@ -619,6 +619,14 @@ MODELS = (
         simulation_mutant_step="missesLateReserveStep",
     ),
     Model(
+        "session_worker_close.qnt",
+        "SessionWorkerClose",
+        "session_worker_close",
+        scenarios=("owningRunStep", "noOwnedRunStep"),
+        scenario_steps=6,
+        simulation_mutant_step="trustsWeakExpiryStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

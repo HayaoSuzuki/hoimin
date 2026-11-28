@@ -132,6 +132,17 @@ type ResumeCandidateHook = Box<dyn FnOnce(&str) + Send>;
 type SessionHook = Box<dyn FnOnce() + Send>;
 
 #[cfg(test)]
+#[derive(Default)]
+struct SessionDropHook(Option<SessionHook>);
+
+#[cfg(test)]
+impl Drop for SessionDropHook {
+    fn drop(&mut self) {
+        run_session_hook(self.0.take());
+    }
+}
+
+#[cfg(test)]
 fn run_session_hook(hook: Option<SessionHook>) {
     if let Some(hook) = hook {
         hook();
@@ -141,6 +152,8 @@ fn run_session_hook(hook: Option<SessionHook>) {
 pub struct SessionHandler {
     connection: Connection,
     lock_directory: PathBuf,
+    #[cfg(test)]
+    before_ownership_release: SessionDropHook,
     ownerships: HashMap<String, ownership::RunOwnership>,
     #[cfg(test)]
     persist_after_reads: Option<SessionHook>,
@@ -152,6 +165,9 @@ pub struct SessionHandler {
     finish_before_commit: Option<SessionHook>,
     #[cfg(test)]
     persist_before_commit: Option<SessionHook>,
+    // Field drop order closes this channel after the connection and run locks.
+    #[cfg(test)]
+    closed: Option<tokio::sync::watch::Sender<()>>,
 }
 
 fn validate_resume_budget(
@@ -196,6 +212,8 @@ impl SessionHandler {
         Ok(Self {
             connection,
             lock_directory,
+            #[cfg(test)]
+            before_ownership_release: SessionDropHook::default(),
             ownerships: HashMap::new(),
             #[cfg(test)]
             persist_after_reads: None,
@@ -207,6 +225,8 @@ impl SessionHandler {
             finish_before_commit: None,
             #[cfg(test)]
             persist_before_commit: None,
+            #[cfg(test)]
+            closed: None,
         })
     }
 
@@ -727,15 +747,15 @@ pub(crate) struct SessionDispatcher {
 #[cfg(test)]
 #[derive(Debug)]
 pub(crate) struct SessionCommitPause {
-    pub(crate) entered: tokio::sync::oneshot::Sender<std::sync::Weak<Mutex<SessionHandler>>>,
+    pub(crate) entered: tokio::sync::oneshot::Sender<SessionWorkerWitness>,
     pub(crate) release: std::sync::mpsc::Receiver<()>,
 }
 
 #[cfg(test)]
 impl SessionCommitPause {
-    fn into_hook(self, handler: std::sync::Weak<Mutex<SessionHandler>>) -> SessionHook {
+    fn into_hook(self, worker: SessionWorkerWitness) -> SessionHook {
         Box::new(move || {
-            self.entered.send(handler).unwrap();
+            self.entered.send(worker).unwrap();
             self.release
                 .recv_timeout(std::time::Duration::from_secs(5))
                 .unwrap();
@@ -743,11 +763,30 @@ impl SessionCommitPause {
     }
 }
 
+#[cfg(test)]
+#[derive(Debug)]
+pub(crate) struct SessionWorkerWitness {
+    pub(crate) handler: std::sync::Weak<Mutex<SessionHandler>>,
+    closed: tokio::sync::watch::Receiver<()>,
+}
+
+#[cfg(test)]
+impl SessionWorkerWitness {
+    pub(crate) async fn wait_for_close(&self) {
+        let mut closed = self.closed.clone();
+        tokio::time::timeout(std::time::Duration::from_secs(2), closed.changed())
+            .await
+            .expect("session worker must close its resources")
+            .expect_err("the completion channel only signals by closing");
+    }
+}
+
 impl SessionDispatcher {
     #[cfg(test)]
     pub(crate) fn pause_finish_before_commit(&self, pause: SessionCommitPause) {
-        self.handler.lock().unwrap().finish_before_commit =
-            Some(pause.into_hook(Arc::downgrade(&self.handler)));
+        let mut handler = self.handler.lock().unwrap();
+        let worker = self.worker_witness(&mut handler);
+        handler.finish_before_commit = Some(pause.into_hook(worker));
     }
 
     #[cfg(test)]
@@ -769,20 +808,19 @@ impl SessionDispatcher {
                 )
                 .expect("install deferred foreign-key failure before result persistence");
         }
-        handler.persist_before_commit = Some(pause.into_hook(Arc::downgrade(&self.handler)));
+        let worker = self.worker_witness(&mut handler);
+        handler.persist_before_commit = Some(pause.into_hook(worker));
     }
 
     #[cfg(test)]
-    pub(crate) async fn wait_for_session_worker_drop(
-        handler: &std::sync::Weak<Mutex<SessionHandler>>,
-    ) {
-        tokio::time::timeout(std::time::Duration::from_secs(2), async {
-            while handler.upgrade().is_some() {
-                tokio::time::sleep(std::time::Duration::from_millis(1)).await;
-            }
-        })
-        .await
-        .expect("session worker must release its handler");
+    fn worker_witness(&self, handler: &mut SessionHandler) -> SessionWorkerWitness {
+        let closed = handler
+            .closed
+            .get_or_insert_with(|| tokio::sync::watch::channel(()).0);
+        SessionWorkerWitness {
+            handler: Arc::downgrade(&self.handler),
+            closed: closed.subscribe(),
+        }
     }
 
     pub(crate) async fn open(path: impl AsRef<Path>) -> Result<Self, SessionError> {
