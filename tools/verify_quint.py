@@ -548,7 +548,6 @@ MODELS = (
         "cleanup_ready_capacity",
         scenarios=("fullWorkspaceStep", "startupBoundaryStep", "unprovenStep", "replacementStep"),
         scenario_steps=3,
-        simulation_only=True,
         simulation_mutant_step="lateAllocationStep",
     ),
     Model(
@@ -557,7 +556,6 @@ MODELS = (
         "shell_root_marker_budget",
         scenarios=("admittedStep", "singleRootOnlyStep", "reserveBoundaryStep", "deliveryFailureStep"),
         scenario_steps=4,
-        simulation_only=True,
         simulation_mutant_step="executionOnlyBudgetStep",
     ),
     Model(
@@ -572,7 +570,6 @@ MODELS = (
             "zeroByteCopyStep",
         ),
         scenario_steps=5,
-        simulation_only=True,
         simulation_mutant_step="ignoresPendingStep",
     ),
     Model(
@@ -587,7 +584,6 @@ MODELS = (
             "invalidSequenceStep",
         ),
         scenario_steps=4,
-        simulation_only=True,
         simulation_mutant_step="writeBeforeAdmissionStep",
     ),
     Model(
@@ -596,7 +592,6 @@ MODELS = (
         "shell_worker_write_capacity",
         scenarios=("bothFitStep", "pendingBlocksSecondStep", "firstRefusedStep", "partialWriteStep"),
         scenario_steps=5,
-        simulation_only=True,
         simulation_mutant_step="ignoresOutstandingStep",
     ),
     Model(
@@ -605,7 +600,6 @@ MODELS = (
         "projected_disk_stop",
         scenarios=("ownedStep", "reserveStep", "sampledPrimaryStep", "projectionPrimaryStep", "ordinaryStep"),
         scenario_steps=4,
-        simulation_only=True,
         simulation_mutant_step="losesRefusalStep",
     ),
     Model(
@@ -614,7 +608,6 @@ MODELS = (
         "cleanup_disk_stop",
         scenarios=("onTimeStep", "existingPrimaryStep", "afterReportStep", "samplingFailedStep", "healthyStep"),
         scenario_steps=5,
-        simulation_only=True,
         simulation_mutant_step="discardsCleanupSampleStep",
     ),
     Model(

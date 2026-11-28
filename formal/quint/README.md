@@ -1387,6 +1387,10 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 
 ## Shell workspace copy capacity
 
+The shell capacity, projected-stop, and cleanup-authorization models run TLC
+over their finite domains in CI. Their negative controls use fixed Quint
+simulation traces.
+
 `shell_workspace_copy_capacity.qnt` covers preflight and two concurrent worker
 copies. Preflight counts both managed roots and projects the snapshot and every
 planned worker. Each worker then samples current usage and reserves its full
