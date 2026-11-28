@@ -1276,6 +1276,25 @@ cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_sa
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
 ```
 
+## Reduce preflight capacity stops
+
+`reduce_preflight_failure.qnt` distinguishes the saved copy limit, the saved
+owned-workspace limit, and workspace I/O failure. A limit stops the command
+with exit 4, and I/O failure stops it with exit 3. `collapsesLimitStep`
+reproduces an earlier implementation that returned 3 for a capacity limit.
+
+The public CLI replays both saved limits, with the report either admitted
+or blocked by the free-space reserve. The tests check the exit code, the
+diagnostic, and the absence of test executions. An internal fixture checks
+the I/O failure classification. Lean's `ReduceSetupReportModel` proves
+that the capacity stop survives report failure and that I/O retains exit 3.
+
+```sh
+cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
+cargo test --locked -p hoimin-cli --lib quint_reduce_preflight_io_remains_an_infrastructure_failure
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
 ## Reduce artifact capacity boundaries
 
 `reduce_artifact_capacity.qnt` projects the write into owned bytes and every

@@ -6,6 +6,14 @@ inductive RootEvidence
   | absent | retained | unknown
   deriving DecidableEq, BEq
 
+inductive PreflightFailure
+  | ownedLimit | copyLimit | workspaceIO
+  deriving DecidableEq
+
+def preflightExit : PreflightFailure → Nat
+  | .ownedLimit | .copyLimit => 4
+  | .workspaceIO => 3
+
 structure Outcome where
   exitCode : Nat
   created : Bool
@@ -25,6 +33,16 @@ def publish (roots : RootEvidence) (exitCode : Nat) (existing before after : Boo
 theorem keeps_primary_stop (roots : RootEvidence) (exitCode : Nat)
     (existing before after : Bool) :
     (publish roots exitCode existing before after).exitCode = exitCode := rfl
+
+theorem capacity_stop_survives_report_failure (failure : PreflightFailure) (roots : RootEvidence)
+    (isLimit : failure ≠ .workspaceIO) :
+    (publish roots (preflightExit failure) false false false).exitCode = 4 := by
+  cases failure <;> simp_all [publish, preflightExit]
+
+theorem workspace_io_exits_three (roots : RootEvidence) (existing before after : Bool) :
+    (publish roots (preflightExit .workspaceIO) existing before after).exitCode = 3 := rfl
+
+example : preflightExit .ownedLimit ≠ 3 := by decide
 
 theorem preserves_existing_report (roots : RootEvidence) (exitCode : Nat) (before after : Bool) :
     publish roots exitCode true before after = ⟨exitCode, false, true⟩ := by

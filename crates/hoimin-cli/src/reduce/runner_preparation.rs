@@ -10,7 +10,8 @@ use crate::workspace::{
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BudgetLedger, EffectId, Preflight, RunBudgets, RunConfig, reserve_workspace_copy,
+    BudgetLedger, EffectFailed, EffectId, Preflight, RunBudgets, RunConfig,
+    WORKSPACE_SIZE_EXCEEDED, reserve_workspace_copy,
 };
 use std::{
     path::PathBuf,
@@ -224,6 +225,17 @@ pub(super) async fn prepare(
     Err(timing.failure(stopped.stop.clone()))
 }
 
+fn preflight_stop(error: &EffectFailed) -> Stop {
+    let failure = &error.failure;
+    match failure.code() {
+        WORKSPACE_SIZE_EXCEEDED | "workspace.copy.limit" => Stop {
+            reason: format!("{} ({})", failure.code(), failure.message()),
+            exit_code: 4,
+        },
+        _ => Stop::infrastructure(format!("{error:?}")),
+    }
+}
+
 fn prepare_blocking(
     config: &RunConfig,
     temporary_parent: PathBuf,
@@ -263,7 +275,7 @@ fn prepare_blocking(
     timing.check()?;
     let completed = workspace
         .handle_preflight(Preflight { id: EffectId(1) })
-        .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
+        .map_err(|error| preflight_stop(&error))?;
     #[cfg(test)]
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
@@ -312,4 +324,31 @@ fn prepare_blocking(
         snapshot_hash: snapshot.finalize().to_hex().to_string(),
         rollback,
     })
+}
+
+#[cfg(test)]
+#[test]
+fn quint_reduce_preflight_io_remains_an_infrastructure_failure() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_preflight_failure_ioStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let error = EffectFailed {
+        id: EffectId(1),
+        failure: hoimin_core::EffectFailure::Io {
+            code: "workspace.io".into(),
+            operation: "read workspace".into(),
+            path: None,
+            message: "injected I/O error".into(),
+        },
+    };
+
+    let stop = preflight_stop(&error);
+
+    assert_eq!(expected["failure"]["tag"], "WorkspaceIo");
+    assert_eq!(
+        stop.exit_code,
+        i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap()
+    );
+    assert!(stop.reason.contains("injected I/O error"));
 }

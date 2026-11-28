@@ -430,6 +430,21 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_preflight_failure.qnt",
+        "ReducePreflightFailure",
+        "reduce_preflight_failure",
+        scenarios=(
+            "ownedStep",
+            "ownedRefusedStep",
+            "copyStep",
+            "copyRefusedStep",
+            "ioStep",
+        ),
+        scenario_steps=3,
+        simulation_only=True,
+        simulation_mutant_step="collapsesLimitStep",
+    ),
+    Model(
         "reduce_artifact_capacity.qnt",
         "ReduceArtifactCapacity",
         "reduce_artifact_capacity",

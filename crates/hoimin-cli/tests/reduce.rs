@@ -79,16 +79,31 @@ impl Project {
 const REDUNDANT: &str = "from subject import value\nimport time\ndef test_keep():\n    assert value() == 1\ndef test_slow():\n    time.sleep(0.08)\n    assert value() == 1\n";
 
 #[rstest::rstest]
-#[case(true)]
-#[case(false)]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedStep_0.itf.json"))]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedRefusedStep_0.itf.json"))]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyStep_0.itf.json"))]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyRefusedStep_0.itf.json"))]
 #[tokio::test]
-async fn setup_failure_report_respects_saved_disk_reserve(#[case] reserve_available: bool) {
+async fn setup_failure_report_respects_saved_disk_reserve(#[case] trace: &str) {
+    let trace: serde_json::Value = serde_json::from_str(trace).unwrap();
+    let expected = &trace["states"].as_array().unwrap().last().unwrap()["s"];
+    let reserve_available = expected["capacity"].as_bool().unwrap();
+    let expected_code: i32 = expected["exit"]["#bigint"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let (limit, reason) = match expected["failure"]["tag"].as_str().unwrap() {
+        "OwnedLimit" => ("max_workspace_size", "workspace.size.exceeded"),
+        "CopyLimit" => ("max_copy_size", "workspace.copy.limit"),
+        tag => panic!("unexpected preflight failure {tag}"),
+    };
     let project = Project::new(REDUNDANT).await;
     std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
     let mut manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
     let limits = &mut manifest["normalized_config"]["limits"];
-    limits["max_workspace_size"] = 1024.into();
+    limits[limit] = 1024.into();
     limits["min_free_space"] = if reserve_available { 1 } else { u64::MAX }.into();
     std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
 
@@ -101,20 +116,23 @@ async fn setup_failure_report_respects_saved_disk_reserve(#[case] reserve_availa
     .await;
 
     let report = project.artifacts.path().join("reduced/report.json");
-    assert_eq!(code, 3);
-    assert_eq!(report.exists(), reserve_available);
+    assert_eq!(code, expected_code);
+    assert!(
+        !project
+            .artifacts
+            .path()
+            .join("reduced/execution-0.bin")
+            .exists()
+    );
+    assert_eq!(report.exists(), expected["reported"].as_bool().unwrap());
     if reserve_available {
         let body: serde_json::Value =
             serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
-        assert!(
-            body["stop"]["reason"]
-                .as_str()
-                .unwrap()
-                .contains("workspace")
-        );
+        assert_eq!(body["stop"]["exit_code"], expected_code);
+        assert!(body["stop"]["reason"].as_str().unwrap().contains(reason));
     } else {
         let diagnostic = std::fs::read_to_string(stderr).unwrap();
-        assert!(diagnostic.contains("workspace"));
+        assert!(diagnostic.contains(reason));
         assert!(diagnostic.contains("setup report unavailable, disk policy exceeded"));
     }
 }
