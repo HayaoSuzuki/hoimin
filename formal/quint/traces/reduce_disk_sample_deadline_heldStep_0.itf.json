@@ -12,6 +12,7 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": false,
         "now": {
           "#bigint": "0"
         },
@@ -37,6 +38,7 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": false,
         "now": {
           "#bigint": "10"
         },

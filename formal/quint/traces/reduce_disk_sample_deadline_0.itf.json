@@ -12,6 +12,7 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": false,
         "now": {
           "#bigint": "0"
         },
@@ -37,17 +38,18 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "9"
         },
         "outcome": {
-          "tag": "Expired",
+          "tag": "Cancelled",
           "value": {
             "#tup": []
           }
         },
         "reply": {
-          "tag": "CapacityOk",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }

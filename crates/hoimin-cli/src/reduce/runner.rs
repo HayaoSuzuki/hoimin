@@ -302,16 +302,16 @@ impl Runner {
         let (result, interrupted) = tokio::select! {
             biased;
             ()=tokio::time::sleep_until(self.deadline) => (Err(Stop::budget()),true),
-            signal=self.interrupts.first() => {
-                self.interrupt_seen = true;
-                (Err(Stop::interrupt(signal)),true)
-            },
+            signal=self.interrupts.first() => (Err(self.observe_interrupt(signal)),true),
             _=disk.changed() => (Err(Stop {reason:format!("disk: {:?}",disk.borrow().as_ref()),exit_code:4}),true),
             result=&mut execution => (result.map_err(|e|Stop::infrastructure(format!("{e:?}"))),false),
         };
         if interrupted {
             cancellation.cancel();
-            let _ = tokio::time::timeout(Duration::from_secs(2), &mut execution).await;
+            let cutoff = *self
+                .shutdown_deadline
+                .get_or_insert_with(|| finalization_deadline(self.deadline, true, Instant::now()));
+            let _ = tokio::time::timeout_at(cutoff, &mut execution).await;
         }
         let finished: ProcessFinished = result?;
         let path = self
@@ -404,8 +404,8 @@ impl Runner {
         )
         .map_err(Stop::infrastructure)
     }
-    async fn check_live_disk(&self) -> Result<(), Stop> {
-        if let Some(failure) = self.monitor.sample_now().await {
+    async fn check_live_disk(monitor: &DiskMonitor) -> Result<(), Stop> {
+        if let Some(failure) = monitor.sample_now().await {
             return Err(Stop {
                 reason: format!("disk: {failure:?}"),
                 exit_code: 4,
@@ -413,12 +413,17 @@ impl Runner {
         }
         Ok(())
     }
-    async fn check_dispatch_disk(&self) -> Result<(), Stop> {
+    async fn check_dispatch_disk(&mut self) -> Result<(), Stop> {
         self.check_deadline()?;
         tokio::select! {
             biased;
             () = tokio::time::sleep_until(self.deadline) => Err(Stop::budget()),
-            result = self.check_live_disk() => {
+            signal = self.interrupts.first() => {
+                let stopped = self.observe_interrupt(signal);
+                self.check_deadline()?;
+                Err(stopped)
+            }
+            result = Self::check_live_disk(&self.monitor) => {
                 self.check_deadline()?;
                 result
             }
@@ -426,7 +431,7 @@ impl Runner {
     }
     pub async fn sample(&self) -> Result<(), Stop> {
         if !self.monitor_stopped {
-            self.check_live_disk().await?;
+            Self::check_live_disk(&self.monitor).await?;
         }
         let observed = self.measure()?;
         if observed.owned_bytes > self.config.limits.max_workspace_size.get()
@@ -494,6 +499,12 @@ impl Runner {
         }
         hash.finalize().to_hex().to_string()
     }
+    fn observe_interrupt(&mut self, signal: Result<(), String>) -> Stop {
+        self.interrupt_seen = true;
+        let cutoff = finalization_deadline(self.deadline, true, Instant::now());
+        self.shutdown_deadline = Some(self.shutdown_deadline.map_or(cutoff, |d| d.min(cutoff)));
+        Stop::interrupt(signal)
+    }
     // Poll between bounded shutdown waits/slices. A consumed first signal must
     // never be polled again; the monitor still owns second-signal escalation.
     async fn finalization_interrupt(&mut self) -> Option<Stop> {
@@ -502,12 +513,7 @@ impl Runner {
         }
         tokio::select! {
             biased;
-            signal = self.interrupts.first() => {
-                self.interrupt_seen = true;
-                let cutoff = finalization_deadline(self.deadline, true, Instant::now());
-                self.shutdown_deadline = Some(self.shutdown_deadline.map_or(cutoff, |d| d.min(cutoff)));
-                Some(Stop::interrupt(signal))
-            }
+            signal = self.interrupts.first() => Some(self.observe_interrupt(signal)),
             () = std::future::ready(()) => None,
         }
     }

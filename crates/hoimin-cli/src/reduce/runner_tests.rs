@@ -331,13 +331,23 @@ impl crate::workspace::DiskMeasurement for HeldDispatchSample {
     }
 }
 
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_heldStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_interruptHeldStep_0.itf.json"))]
 #[tokio::test]
-async fn quint_reduce_held_initial_sample_stops_at_deadline() {
-    let states = crate::quint_itf::states(include_str!(
-        "../../../../formal/quint/traces/reduce_disk_sample_deadline_heldStep_0.itf.json"
-    ));
+async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
     let expected = &states.last().unwrap()["s"];
+    let (exit, reason) = match expected["outcome"]["tag"].as_str().unwrap() {
+        "Expired" => (4, "total_timeout"),
+        "Cancelled" => (130, "cancelled"),
+        outcome => panic!("unsupported waiting outcome {outcome}"),
+    };
     let (_project, _output, mut runner) = runner_fixture().await;
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    let interrupted = expected["interrupted"].as_bool().unwrap();
     assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
     let entered = Arc::new(tokio::sync::Notify::new());
     let (release, hold) = std::sync::mpsc::channel();
@@ -365,19 +375,30 @@ async fn quint_reduce_held_initial_sample_stops_at_deadline() {
         () = tokio::time::sleep(Duration::from_secs(2)) => panic!("monitor did not begin the sample"),
     }
     tokio::time::pause();
-    let stopped_while_held =
-        tokio::time::timeout_at(deadline + Duration::from_millis(1), &mut execution).await;
+    let bound = if interrupted {
+        signals.send(Ok(())).unwrap();
+        tokio::task::yield_now().await;
+        Instant::now() + Duration::from_millis(10)
+    } else {
+        deadline + Duration::from_millis(1)
+    };
+    let stopped_while_held = tokio::time::timeout_at(bound, &mut execution).await;
     release.send(()).unwrap();
     drop(execution);
     tokio::time::resume();
 
-    assert_eq!(expected["outcome"]["tag"], "Expired");
     let stop = stopped_while_held
-        .expect("the sample must not delay the total deadline")
+        .expect("the sample must not delay the requested stop")
         .unwrap_err();
-    assert_eq!(stop.exit_code, 4);
-    assert_eq!(stop.reason, "total_timeout");
+    assert_eq!((stop.exit_code, stop.reason.as_str()), (exit, reason));
+    let original_cutoff = runner.shutdown_deadline;
+    if interrupted {
+        assert!(original_cutoff.is_some_and(|cutoff| cutoff < deadline));
+    }
     runner.finish_execution(Some(&stop)).await.unwrap();
+    if interrupted {
+        assert_eq!(runner.shutdown_deadline, original_cutoff);
+    }
     runner.close().await.unwrap();
 }
 

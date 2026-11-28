@@ -5,7 +5,7 @@ inductive Reply
   deriving DecidableEq
 
 inductive Outcome
-  | waiting | admitted | diskStopped | expired
+  | waiting | admitted | diskStopped | expired | cancelled
   deriving DecidableEq
 
 def waitForSample (now deadline : Nat) (reply : Reply) : Outcome :=
@@ -28,5 +28,21 @@ private def waitWithoutDeadline (reply : Reply) : Outcome := waitForSample 0 1 r
 
 example : waitWithoutDeadline .pending ≠ waitForSample 10 10 .pending := by decide
 example : waitWithoutDeadline .capacityOk ≠ waitForSample 10 10 .capacityOk := by decide
+
+def waitWithInterrupt (now deadline : Nat) (reply : Reply) (interrupted : Bool) : Outcome :=
+  if deadline ≤ now then .expired
+  else if interrupted then .cancelled
+  else waitForSample now deadline reply
+
+theorem deadline_precedes_interrupt_and_reply (now deadline : Nat) (reply : Reply)
+    (interrupted : Bool) (expired : deadline ≤ now) :
+    waitWithInterrupt now deadline reply interrupted = .expired := by
+  simp [waitWithInterrupt, expired]
+
+theorem earlier_interrupt_precedes_reply (now deadline : Nat) (reply : Reply)
+    (early : now < deadline) : waitWithInterrupt now deadline reply true = .cancelled := by
+  simp [waitWithInterrupt, Nat.not_le_of_gt early]
+
+example : waitForSample 9 10 .pending ≠ waitWithInterrupt 9 10 .pending true := by decide
 
 end HoiminOracle.ReduceDiskSampleDeadline

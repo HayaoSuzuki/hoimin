@@ -12,6 +12,7 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": false,
         "now": {
           "#bigint": "0"
         },
@@ -37,17 +38,18 @@
         "deadline": {
           "#bigint": "10"
         },
+        "interrupted": false,
         "now": {
           "#bigint": "9"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Admitted",
           "value": {
             "#tup": []
           }
         },
         "reply": {
-          "tag": "CapacityDenied",
+          "tag": "CapacityOk",
           "value": {
             "#tup": []
           }
