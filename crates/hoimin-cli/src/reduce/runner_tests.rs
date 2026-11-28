@@ -90,6 +90,75 @@ fn has_child_with_prefix(root: &camino::Utf8Path, prefix: &str) -> bool {
 }
 
 #[rstest::rstest]
+#[case::metadata("metadata", include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_metadataStep_0.itf.json"))]
+#[case::output("output", include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_outputStep_0.itf.json"))]
+#[case::between_copies("between", include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_workerRecheckStep_0.itf.json"))]
+#[tokio::test]
+async fn preparation_admits_copies_against_all_owned_bytes(
+    #[case] occupied: &str,
+    #[case] trace: &str,
+) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    // The fixture contains two source bodies. Its static two-copy check admits 1 extra byte.
+    let limit = if occupied == "metadata" {
+        2 * (b"value = 1\n".len() as u64 + b"def test_value(): pass\n".len() as u64) + 1
+    } else {
+        4096
+    };
+    let (_project, output, input) =
+        runner_input_with_disk_limits(vec!["unused-test-command".into()], 1, Some(limit)).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let occupied_file = vec![b'x'; usize::try_from(limit).unwrap()];
+    if occupied == "output" {
+        artifacts.write("occupied", &occupied_file).unwrap();
+    }
+    let (observed, observation) = std::sync::mpsc::channel();
+    let during = (occupied == "between").then(|| artifacts.clone());
+    let start = Instant::now();
+
+    let result = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        Some(Box::new(move |root| {
+            assert!(has_child_with_prefix(root.path(), "snapshot-"));
+            if let Some(artifacts) = during {
+                artifacts.write("occupied", &occupied_file).unwrap();
+            }
+            observed.send(()).unwrap();
+        })),
+    )
+    .await;
+
+    let failure = match result {
+        Ok(mut runner) => {
+            runner.finish_execution(None).await.unwrap();
+            runner.close().await.unwrap();
+            panic!("preparation copied data beyond the owned-byte limit");
+        }
+        Err(failure) => failure,
+    };
+    assert_eq!(
+        observation.try_recv().is_ok(),
+        expected["snapshot"].as_bool().unwrap()
+    );
+    assert_eq!(
+        failure.stop.exit_code,
+        i32::try_from(crate::quint_itf::number(&expected["exitCode"])).unwrap()
+    );
+    assert!(
+        failure
+            .stop
+            .reason
+            .contains(hoimin_core::WORKSPACE_SIZE_EXCEEDED)
+    );
+}
+
+#[rstest::rstest]
 #[case::refused(false)]
 #[case::reclaims(true)]
 #[tokio::test]

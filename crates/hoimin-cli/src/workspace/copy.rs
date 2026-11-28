@@ -17,7 +17,7 @@ use crate::io_faults::checked_io;
 use camino::{Utf8Path, Utf8PathBuf};
 use hoimin_core::{CreateWorker, EffectId, PreflightCompleted, ReservationId};
 
-use super::disk::{AvailableSpace, CopySpace, SystemAvailableSpace};
+use super::disk::{AvailableSpace, CopySpace, DiskMeter, OwnedCopySpace, SystemAvailableSpace};
 use super::manifest::{build_manifest, build_manifest_with_contents, inventory_logical_bytes};
 use super::{
     CopyOptions, DiskSnapshot, ManagedRunRoot, OwnedWorkspaceDirectory, SnapshotFile, WorkerRoot,
@@ -415,6 +415,30 @@ fn measure_copy_space(
     Ok(CopySpace { available, reserve })
 }
 
+#[derive(Clone, Copy, Default)]
+pub(crate) struct PreflightStorage<'a> {
+    pub(crate) reserve: Option<NonZeroU64>,
+    pub(crate) owned_meter: Option<&'a DiskMeter<SystemAvailableSpace>>,
+}
+
+#[derive(Clone, Copy, Default)]
+struct SnapshotSpace {
+    owned: Option<OwnedCopySpace>,
+    free: Option<CopySpace>,
+}
+
+impl SnapshotSpace {
+    fn check(self, snapshot: u64, workers: u64) -> Result<(), WorkspaceError> {
+        if let Some(owned) = self.owned {
+            owned.check(snapshot.saturating_add(workers))?;
+        }
+        if let Some(free) = self.free {
+            free.check(snapshot)?;
+        }
+        Ok(())
+    }
+}
+
 impl WorkspacePlan {
     /// Builds a copy plan after validating the source workspace and requested capacity.
     ///
@@ -464,24 +488,24 @@ impl WorkspacePlan {
         limits: PreflightLimits,
         validate: impl FnOnce(&Utf8Path, &WorkspaceManifest) -> Result<(), E>,
     ) -> Result<Self, ValidatedPreflightError<E>> {
-        Self::preflight_with_reserve(
+        Self::preflight_with_storage(
             root,
             preflight_id,
             requested_workers,
             options,
             managed_root,
-            (limits, None),
+            (limits, PreflightStorage::default()),
             validate,
         )
     }
 
-    pub(super) fn preflight_with_reserve<E>(
+    pub(super) fn preflight_with_storage<E>(
         root: &Utf8Path,
         preflight_id: EffectId,
         requested_workers: u32,
         options: CopyOptions,
         managed_root: Option<Arc<ManagedRunRoot>>,
-        (limits, copy_reserve): (PreflightLimits, Option<NonZeroU64>),
+        (limits, storage): (PreflightLimits, PreflightStorage<'_>),
         validate: impl FnOnce(&Utf8Path, &WorkspaceManifest) -> Result<(), E>,
     ) -> Result<Self, ValidatedPreflightError<E>> {
         if requested_workers == 0 {
@@ -491,15 +515,22 @@ impl WorkspacePlan {
             .map_err(|error| WorkspaceError::io("canonicalize root", root, error))?;
         let original_root =
             Utf8PathBuf::from_path_buf(canonical).map_err(|_| WorkspaceError::NonUtf8Path)?;
-        let mut space = None;
+        let copy_reserve = storage.reserve;
+        let mut space = SnapshotSpace::default();
         if limits.copy.is_some() || limits.owned.is_some() || copy_reserve.is_some() {
             let inventory_bytes = inventory_logical_bytes(&original_root, &options)?;
-            limits.check(inventory_bytes, requested_workers)?;
-            if let Some(reserve) = copy_reserve {
-                let observed = measure_copy_space(reserve, managed_root.as_ref(), &original_root)?;
-                observed.check(inventory_bytes)?;
-                space = Some(observed);
+            let worker_bytes = limits.check(inventory_bytes, requested_workers)?;
+            if let Some((limit, meter)) = limits.owned.zip(storage.owned_meter) {
+                space.owned = Some(OwnedCopySpace::measure(meter, limit, &original_root)?);
             }
+            if let Some(reserve) = copy_reserve {
+                space.free = Some(measure_copy_space(
+                    reserve,
+                    managed_root.as_ref(),
+                    &original_root,
+                )?);
+            }
+            space.check(inventory_bytes, worker_bytes)?;
         }
         let (manifest, diagnostics, snapshot) = create_pending_disk_snapshot(
             &original_root,
@@ -835,7 +866,7 @@ struct SnapshotWriter<'a> {
     snapshot_root: &'a Utf8Path,
     requested_workers: u32,
     limits: PreflightLimits,
-    space: Option<CopySpace>,
+    space: SnapshotSpace,
     logical_bytes: u64,
     first_entries: BTreeMap<Utf8PathBuf, super::ManifestEntry>,
     files: BTreeMap<Utf8PathBuf, SnapshotFile>,
@@ -856,7 +887,7 @@ impl<'a> SnapshotWriter<'a> {
             snapshot_root,
             requested_workers,
             limits,
-            space: None,
+            space: SnapshotSpace::default(),
             logical_bytes: 0,
             first_entries: BTreeMap::new(),
             files: BTreeMap::new(),
@@ -899,10 +930,8 @@ impl<'a> SnapshotWriter<'a> {
             .logical_bytes
             .checked_add(initial_size)
             .ok_or(WorkspaceError::CopySizeOverflow)?;
-        self.limits.check(planned, self.requested_workers)?;
-        if let Some(space) = self.space {
-            space.check(planned)?;
-        }
+        let worker_bytes = self.limits.check(planned, self.requested_workers)?;
+        self.space.check(planned, worker_bytes)?;
         let destination = self.snapshot_root.join(path);
         if let Some(parent) = destination.parent() {
             checked_io!("copy.snapshot.parent", fs::create_dir_all(parent)).map_err(|error| {
@@ -930,10 +959,8 @@ impl<'a> SnapshotWriter<'a> {
             next_bytes = next_bytes
                 .checked_add(bytes.len() as u64)
                 .ok_or(WorkspaceError::CopySizeOverflow)?;
-            self.limits.check(next_bytes, self.requested_workers)?;
-            if let Some(space) = self.space {
-                space.check(next_bytes)?;
-            }
+            let worker_bytes = self.limits.check(next_bytes, self.requested_workers)?;
+            self.space.check(next_bytes, worker_bytes)?;
             checked_io!("copy.snapshot.write", output.write_all(bytes))
                 .map_err(|error| WorkspaceError::io("write shared snapshot", path, error))?;
             #[cfg(test)]
@@ -975,7 +1002,7 @@ fn create_pending_disk_snapshot(
     requested_workers: u32,
     limits: PreflightLimits,
     managed_root: Option<&Arc<ManagedRunRoot>>,
-    space: Option<CopySpace>,
+    space: SnapshotSpace,
 ) -> Result<
     (
         WorkspaceManifest,
@@ -1080,6 +1107,64 @@ mod tests {
     use crate::workspace::{ManagedRootCoordinator, OwnerKind};
 
     #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_fitsStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_preparation_capacity_growsStep_0.itf.json"))]
+    fn quint_reduce_snapshot_growth_rechecks_the_owned_projection(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+        use crate::workspace::RootCapability;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let count = |key: &str| number(&expected[key]);
+        let metadata = tempfile::tempdir().unwrap();
+        let artifacts = tempfile::tempdir().unwrap();
+        let metadata = Utf8Path::from_path(metadata.path()).unwrap();
+        let artifacts = Utf8Path::from_path(artifacts.path()).unwrap();
+        fs::write(
+            metadata.join("manifest"),
+            vec![b'x'; usize::try_from(count("metadata")).unwrap()],
+        )
+        .unwrap();
+        fs::write(
+            artifacts.join("output"),
+            vec![b'x'; usize::try_from(count("output")).unwrap()],
+        )
+        .unwrap();
+        let meter = DiskMeter::new(
+            vec![
+                RootCapability::open(metadata).unwrap(),
+                RootCapability::open(artifacts).unwrap(),
+            ],
+            SystemAvailableSpace,
+        );
+        let destination = tempfile::tempdir().unwrap();
+        let destination = Utf8Path::from_path(destination.path()).unwrap();
+        let estimate = count("estimate");
+        let bytes = vec![b'x'; usize::try_from(count("logical")).unwrap()];
+        let logical = Utf8Path::new("target.py");
+        let permissions = fs::metadata(metadata.join("manifest"))
+            .unwrap()
+            .permissions();
+        let mut writer = SnapshotWriter::new(metadata, destination, 1, PreflightLimits::default());
+        writer.space.owned =
+            Some(OwnedCopySpace::measure(&meter, count("limit"), destination).unwrap());
+        writer.space.check(estimate, estimate).unwrap();
+
+        let copied = writer.write_reader(logical, &mut bytes.as_slice(), estimate, permissions);
+
+        if expected["snapshot"] == true {
+            copied.unwrap();
+            assert_eq!(fs::read(destination.join(logical)).unwrap(), bytes);
+        } else {
+            assert!(matches!(
+                copied,
+                Err(WorkspaceError::OwnedWorkspaceLimit { .. })
+            ));
+            assert_eq!(fs::metadata(destination.join(logical)).unwrap().len(), 0);
+        }
+    }
+
+    #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_copy_reserve_admittedStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/reduce_copy_reserve_snapshotBoundaryStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/reduce_copy_reserve_emptyAtReserveStep_0.itf.json"))]
@@ -1106,7 +1191,7 @@ mod tests {
         let estimate = value("estimate");
         let actual = vec![b'x'; usize::try_from(value("actual")).unwrap()];
         let mut writer = SnapshotWriter::new(root, root, 1, PreflightLimits::default());
-        writer.space = Some(snapshot_space);
+        writer.space.free = Some(snapshot_space);
 
         let snapshot_written = snapshot_space.check(estimate).and_then(|()| {
             writer.write_reader(path, &mut actual.as_slice(), estimate, permissions)
@@ -1276,7 +1361,7 @@ mod tests {
                 ..PreflightLimits::default()
             },
             Some(&root),
-            None,
+            SnapshotSpace::default(),
         )
         .unwrap_err();
 
@@ -1327,7 +1412,7 @@ mod tests {
                 ..PreflightLimits::default()
             },
             Some(&root),
-            None,
+            SnapshotSpace::default(),
         )
         .unwrap_err();
 
@@ -1369,7 +1454,7 @@ mod tests {
                 ..PreflightLimits::default()
             },
             None,
-            None,
+            SnapshotSpace::default(),
         )
         .unwrap();
 
@@ -1710,7 +1795,7 @@ mod tests {
             1,
             PreflightLimits::default(),
             Some(&owner),
-            None,
+            SnapshotSpace::default(),
         );
 
         assert!(
@@ -1760,13 +1845,19 @@ mod tests {
             ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
         let owner =
             Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap());
-        let mut plan = WorkspacePlan::preflight_with_reserve(
+        let mut plan = WorkspacePlan::preflight_with_storage(
             root,
             EffectId(1),
             1,
             CopyOptions::default(),
             Some(Arc::clone(&owner)),
-            (PreflightLimits::default(), NonZeroU64::new(1)),
+            (
+                PreflightLimits::default(),
+                PreflightStorage {
+                    reserve: NonZeroU64::new(1),
+                    ..PreflightStorage::default()
+                },
+            ),
             |_, _| Ok::<(), Infallible>(()),
         )
         .unwrap();

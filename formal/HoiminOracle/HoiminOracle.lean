@@ -136,6 +136,7 @@ import HoiminOracle.ReduceSetupReportModel
 import HoiminOracle.ReduceCopyReserveModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
+import HoiminOracle.ReducePreparationCapacityModel
 import HoiminOracle.BoundedFileReadModel
 import HoiminOracle.CleanupCapabilityModel
 import HoiminOracle.CleanupCapabilityProofs

@@ -5,8 +5,9 @@ use super::{SHUTDOWN_GRACE, Stop, finalization_deadline};
 use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
-    CleanupDisposition, CopyOptions, ManagedChild, ManagedRootCoordinator, ManagedRunRoot,
-    OwnerKind, WorkspaceHandler,
+    CleanupDisposition, CopyOptions, DiskMeter, ManagedChild, ManagedRootCoordinator,
+    ManagedRunRoot, OwnedCopySpace, OwnerKind, PreflightStorage, RootCapability,
+    SystemAvailableSpace, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -168,6 +169,7 @@ impl PreparationTiming {
 pub(super) async fn prepare(
     config: RunConfig,
     temporary_parent: PathBuf,
+    output: RootCapability,
     deadline: Instant,
     interrupts: &mut InterruptMonitor,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
@@ -183,6 +185,7 @@ pub(super) async fn prepare(
         prepare_blocking(
             &config,
             temporary_parent,
+            output,
             worker_timing,
             #[cfg(test)]
             after_preflight,
@@ -227,6 +230,7 @@ pub(super) async fn prepare(
 fn prepare_blocking(
     config: &RunConfig,
     temporary_parent: PathBuf,
+    output: RootCapability,
     timing: Arc<PreparationTiming>,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
 ) -> Result<Prepared, Stop> {
@@ -246,6 +250,14 @@ fn prepare_blocking(
     rollback.root = PreparingRoot::Published(Arc::new(root));
     let root = rollback.root();
     let timing = &rollback.timing;
+    let meter = DiskMeter::new(
+        vec![
+            root.disk_capability().map_err(Stop::infrastructure)?,
+            output,
+        ],
+        SystemAvailableSpace,
+    );
+    let owned_limit = config.limits.max_workspace_size.get();
     let mut workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -259,18 +271,25 @@ fn prepare_blocking(
     .with_import_roots(config.import_roots.clone())
     .with_managed_root(Arc::clone(root))
     .with_max_copy_bytes(config.limits.max_copy_size.get())
-    .with_max_owned_bytes(config.limits.max_workspace_size.get());
+    .with_max_owned_bytes(owned_limit);
     timing.check()?;
     let completed = workspace
-        .handle_preflight_with_reserve(
+        .handle_preflight_with_storage(
             Preflight { id: EffectId(1) },
-            Some(config.limits.min_free_space),
+            PreflightStorage {
+                reserve: Some(config.limits.min_free_space),
+                owned_meter: Some(&meter),
+            },
         )
         .map_err(|error| Stop::workspace_effect(&error))?;
     #[cfg(test)]
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
     }
+    timing.check()?;
+    OwnedCopySpace::measure(&meter, owned_limit, root.path())
+        .and_then(|space| space.check(completed.per_worker_logical_bytes))
+        .map_err(Stop::workspace_write)?;
     timing.check()?;
     let mut ledger = BudgetLedger::new(RunBudgets {
         memory: config.limits.max_memory.get(),

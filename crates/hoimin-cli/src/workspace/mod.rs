@@ -32,6 +32,7 @@ use hoimin_core::{
     VerifyOriginals, WorkerCreated, WorkerReset,
 };
 
+pub(crate) use copy::PreflightStorage;
 use copy::ValidatedPreflightError;
 pub use copy::WorkspacePlan;
 #[cfg(test)]
@@ -39,8 +40,8 @@ pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, RootCapability, SystemAvailableSpace,
-    WorkerWriteBudget, available_for_managed_roots, measure_managed_roots,
+    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, OwnedCopySpace, RootCapability,
+    SystemAvailableSpace, WorkerWriteBudget, available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};
@@ -1129,26 +1130,26 @@ impl WorkspaceHandler {
         &mut self,
         request: Preflight,
     ) -> Result<PreflightCompleted, EffectFailed> {
-        self.handle_preflight_with_reserve(request, None)
+        self.handle_preflight_with_storage(request, PreflightStorage::default())
     }
 
     #[allow(
         clippy::needless_pass_by_value,
         reason = "event ownership is the workspace state-machine boundary"
     )]
-    pub(crate) fn handle_preflight_with_reserve(
+    pub(crate) fn handle_preflight_with_storage(
         &mut self,
         request: Preflight,
-        reserve: Option<std::num::NonZeroU64>,
+        storage: PreflightStorage<'_>,
     ) -> Result<PreflightCompleted, EffectFailed> {
         let id = request.id;
-        WorkspacePlan::preflight_with_reserve(
+        WorkspacePlan::preflight_with_storage(
             &self.original_root,
             id,
             self.requested_workers,
             self.options.clone(),
             self.managed_root.clone(),
-            (self.preflight_limits, reserve),
+            (self.preflight_limits, storage),
             |_, _| Ok::<_, std::convert::Infallible>(()),
         )
         .map_err(|error| match error {

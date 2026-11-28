@@ -430,6 +430,22 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_preparation_capacity.qnt",
+        "ReducePreparationCapacity",
+        "reduce_preparation_capacity",
+        scenarios=(
+            "fitsStep",
+            "metadataStep",
+            "outputStep",
+            "growsStep",
+            "workerRecheckStep",
+            "samplingFailedStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="logicalOnlyStep",
+    ),
+    Model(
         "reduce_owned_write_budget.qnt",
         "ReduceOwnedWriteBudget",
         "reduce_owned_write_budget",

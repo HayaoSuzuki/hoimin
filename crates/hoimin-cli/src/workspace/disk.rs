@@ -268,6 +268,37 @@ pub(crate) struct DiskMeter<S> {
     space: S,
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct OwnedCopySpace {
+    owned: u64,
+    limit: u64,
+}
+
+impl OwnedCopySpace {
+    pub(crate) fn measure(
+        meter: &DiskMeter<SystemAvailableSpace>,
+        limit: u64,
+        path: &Utf8Path,
+    ) -> Result<Self, super::WorkspaceError> {
+        let owned = crate::io_faults::checked_io!("copy.owned.measure", meter.measure())
+            .map_err(|error| super::WorkspaceError::io("measure owned copy space", path, error))?
+            .owned_bytes;
+        Ok(Self { owned, limit })
+    }
+
+    pub(crate) fn check(self, additional: u64) -> Result<u64, super::WorkspaceError> {
+        let planned = self.owned.saturating_add(additional);
+        if planned < self.limit {
+            Ok(planned)
+        } else {
+            Err(super::WorkspaceError::OwnedWorkspaceLimit {
+                planned,
+                limit: self.limit,
+            })
+        }
+    }
+}
+
 /// Bounds the owned bytes added by the serial writes of one trial.
 #[derive(Debug)]
 pub(crate) struct WorkerWriteBudget {
@@ -311,17 +342,20 @@ fn admit_owned_write(
     bytes: u64,
     refresh: impl FnOnce() -> Result<u64, super::WorkspaceError>,
 ) -> Result<u64, super::WorkspaceError> {
-    let planned = upper_owned.saturating_add(bytes);
-    if planned < limit {
+    if let Ok(planned) = (OwnedCopySpace {
+        owned: upper_owned,
+        limit,
+    })
+    .check(bytes)
+    {
         return Ok(planned);
     }
     // A replacement may have reclaimed space. Credit only a fresh walk of the owned roots.
-    let planned = refresh()?.saturating_add(bytes);
-    if planned < limit {
-        Ok(planned)
-    } else {
-        Err(super::WorkspaceError::OwnedWorkspaceLimit { planned, limit })
+    OwnedCopySpace {
+        owned: refresh()?,
+        limit,
     }
+    .check(bytes)
 }
 
 impl<S: AvailableSpace> DiskMeter<S> {

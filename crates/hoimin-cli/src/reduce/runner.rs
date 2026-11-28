@@ -174,10 +174,14 @@ impl Runner {
         let config = input.config.clone();
         let output = Utf8PathBuf::from_path_buf(input.output.clone())
             .map_err(|_| SetupFailure::without_root(Stop::infrastructure("output is not UTF-8")))?;
+        let preparation_output = artifacts
+            .capability(output.clone())
+            .map_err(|error| SetupFailure::without_root(Stop::infrastructure(error)))?;
         let inherited = std::env::vars_os().collect();
         let prepared = preparation::prepare(
             config,
             temporary_parent,
+            preparation_output,
             deadline,
             &mut interrupts,
             #[cfg(test)]

@@ -1236,6 +1236,32 @@ cargo test --locked -p hoimin-cli --lib quint_reset_requires_exact_worker_length
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
 ```
 
+## Reduce initial preparation capacity
+
+`reduce_preparation_capacity.qnt` distinguishes the source inventory from
+bytes already present in the run root and artifact directory. Snapshot
+admission adds the planned snapshot and worker copies to that observation.
+The snapshot writer checks the same projection as source bytes arrive.
+Before worker creation, a fresh owned-root sample includes the completed
+snapshot and any changes to the output directory. Its projection adds only
+the pending worker copy. `logicalOnlyStep` admits a snapshot at the limit
+by omitting existing metadata from the projection.
+
+Rust replays exact-limit and source-growth cases against the snapshot writer.
+Runner tests cover management files already present before copying, output
+already present at startup, and output that grows between copies. The first
+two cases stop before the snapshot completes. The last stops after the
+snapshot and before worker creation. Lean's `ReducePreparationCapacityModel`
+proves the snapshot prefix bound and the need for a fresh worker observation.
+The admission gates account for management files after root creation and
+before any snapshot payload is copied.
+
+```sh
+cargo test --locked -p hoimin-cli --lib preparation_admits_copies_against_all_owned_bytes
+cargo test --locked -p hoimin-cli --lib quint_reduce_snapshot_growth_rechecks_the_owned_projection
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePreparationCapacityModel:o')
+```
+
 ## Reduce worker owned-byte budget
 
 `reduce_owned_write_budget.qnt` starts with the owned-byte count returned by
