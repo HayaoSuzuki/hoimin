@@ -129,6 +129,7 @@ import HoiminOracle.TimeoutLimitCases
 import HoiminOracle.ResourceSizeModel
 import HoiminOracle.SnapshotReadModel
 import HoiminOracle.ReduceArtifactCopyModel
+import HoiminOracle.ReduceOutputPublicationModel
 import HoiminOracle.BoundedFileReadModel
 import HoiminOracle.CleanupCapabilityModel
 import HoiminOracle.CleanupCapabilityProofs

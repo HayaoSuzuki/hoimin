@@ -375,12 +375,10 @@ impl Runner {
             .spool_path(&finished.output)
             .map_err(Stop::infrastructure)?;
         let output = format!("execution-{index}.bin");
-        self.admit(finished.output.retained).await?;
-        self.artifacts
-            .copy(&output, path.as_std_path(), finished.output.retained)
-            .map_err(Stop::infrastructure)?;
-        self.sample().await?;
-        std::fs::remove_file(path).map_err(Stop::infrastructure)?;
+        self.store_artifact(&output, finished.output.retained, |artifacts| {
+            artifacts.copy(&output, path.as_std_path(), finished.output.retained)
+        })
+        .await?;
         let observation = Observation {
             index,
             timeout_ns: timeout.as_nanos(),
@@ -394,6 +392,8 @@ impl Runner {
             observed: finished.output.observed,
         };
         self.observations.push(observation.clone());
+        crate::io_faults::checked_io!("reduce.output.remove_spool", std::fs::remove_file(path))
+            .map_err(Stop::infrastructure)?;
         self.check_deadline()?;
         if !finished.output_state.is_complete() {
             return Err(Stop::infrastructure("incomplete process output"));
@@ -454,9 +454,11 @@ impl Runner {
         if !matches!(self.execution_root, ExecutionRootState::Removed) {
             roots.push(self.root.disk_capability().map_err(Stop::infrastructure)?);
         }
-        DiskMeter::new(roots, SystemAvailableSpace)
-            .measure()
-            .map_err(Stop::infrastructure)
+        crate::io_faults::checked_io!(
+            "reduce.output.measure",
+            DiskMeter::new(roots, SystemAvailableSpace).measure()
+        )
+        .map_err(Stop::infrastructure)
     }
     pub async fn sample(&self) -> Result<(), Stop> {
         if !self.monitor_stopped
@@ -500,18 +502,27 @@ impl Runner {
         }
         Ok(())
     }
-    /// Publication remains capability-relative and disk-admitted through its final
-    /// write. Failed admission cannot create an applicable diff.
-    pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
-        self.admit(bytes.len() as u64).await?;
-        self.artifacts
-            .write(name, bytes)
-            .map_err(Stop::infrastructure)?;
+    async fn store_artifact(
+        &self,
+        name: &str,
+        bytes: u64,
+        write: impl FnOnce(&Artifacts) -> std::io::Result<()>,
+    ) -> Result<(), Stop> {
+        self.admit(bytes).await?;
+        write(&self.artifacts).map_err(Stop::infrastructure)?;
         if let Err(error) = self.sample().await {
             let _ = self.artifacts.remove(name);
             return Err(error);
         }
         Ok(())
+    }
+    /// Publication remains capability-relative and disk-admitted through its final
+    /// write. Failed admission cannot create an applicable diff.
+    pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
+        self.store_artifact(name, bytes.len() as u64, |artifacts| {
+            artifacts.write(name, bytes)
+        })
+        .await
     }
     pub fn environment_hash(&self) -> String {
         let mut hash = blake3::Hasher::new();

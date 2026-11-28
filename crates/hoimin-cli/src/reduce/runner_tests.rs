@@ -2,12 +2,18 @@ use super::*;
 use crate::reduce::ReduceArgs;
 
 async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
+    runner_with_command(vec!["unused-test-command".into()]).await
+}
+
+async fn runner_with_command(
+    command: Vec<OsString>,
+) -> (tempfile::TempDir, tempfile::TempDir, Runner) {
     let project = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
     std::fs::write(project.path().join("subject.py"), "value = 1\n").unwrap();
     std::fs::write(project.path().join("checks.py"), "def test_value(): pass\n").unwrap();
     let plan = output.path().join("plan.json");
-    let args = vec![
+    let mut args = vec![
         "hoimin".into(),
         "plan".into(),
         "--root".into(),
@@ -20,8 +26,8 @@ async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
         "--min-free-space".into(),
         "1".into(),
         "--".into(),
-        "unused-test-command".into(),
     ];
+    args.extend(command);
     assert_eq!(
         crate::run_with_writers(args, std::fs::File::create(&plan).unwrap(), std::io::sink()).await,
         0
@@ -51,6 +57,70 @@ async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
     .await
     .unwrap();
     (project, output, runner)
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_finishedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeniedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_collisionStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_postcheckFailedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_spoolCleanupFailedStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let expected_phase = expected["phase"]["tag"].as_str().unwrap();
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('captured')".into()]).await;
+    let name = "execution-0.bin";
+    let output = runner.output.join(name);
+    if states[1]["s"]["destination"]["tag"] == "Existing" {
+        runner.artifacts.write(name, b"pre-existing").unwrap();
+    }
+    let fault = match expected_phase {
+        "AdmissionFailed" => Some(crate::io_faults::arm("reduce.output.measure")),
+        "PostcheckFailed" => Some(crate::io_faults::arm_after("reduce.output.measure", 2)),
+        "SpoolCleanupFailed" => Some(crate::io_faults::arm("reduce.output.remove_spool")),
+        _ => None,
+    };
+
+    let result = runner.execute(0, &[], None, Duration::from_secs(5)).await;
+
+    if let Some(fault) = fault {
+        assert!(fault.triggered(), "the {expected_phase} fault was reached");
+    }
+    if expected_phase == "Finished" {
+        assert_eq!(result.unwrap().output, name);
+    } else {
+        assert_eq!(result.unwrap_err().exit_code, 3);
+    }
+    match expected["destination"]["tag"].as_str().unwrap() {
+        "Existing" => assert_eq!(std::fs::read(output).unwrap(), b"pre-existing"),
+        "Written" => assert_eq!(
+            std::fs::read_to_string(output).unwrap().trim_end(),
+            "captured"
+        ),
+        "Absent" => assert!(!output.exists()),
+        outcome => panic!("unexpected output disposition {outcome}"),
+    }
+    let spool = runner.spool.as_ref().unwrap();
+    let retained = std::fs::read_dir(spool.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .any(|path| path.extension().is_some_and(|extension| extension == "bin"));
+    assert_eq!(retained, expected["spool"].as_bool().unwrap());
+    let actual_record = runner
+        .observations
+        .first()
+        .map(|record| record.output.as_str());
+    assert_eq!(
+        actual_record,
+        expected["recorded"].as_bool().unwrap().then_some(name)
+    );
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
 }
 
 #[rstest::rstest]

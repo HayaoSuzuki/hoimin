@@ -380,6 +380,21 @@ MODELS = (
         simulation_mutant_step="narrowedStep",
     ),
     Model(
+        "reduce_output_publication.qnt",
+        "ReduceOutputPublication",
+        "reduce_output_publication",
+        scenarios=(
+            "finishedStep",
+            "admissionDeniedStep",
+            "collisionStep",
+            "postcheckFailedStep",
+            "spoolCleanupFailedStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="keepRejectedStep",
+    ),
+    Model(
         "reduce_plan_snapshot.qnt",
         "ReducePlanSnapshot",
         "reduce_plan_snapshot",

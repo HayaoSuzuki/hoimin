@@ -1,0 +1,137 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "destination": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "destination": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "spool": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "destination": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "spool": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -1097,6 +1097,32 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceArtifactCopyModel:o')
 ```
 
+## Reduce execution-output publication
+
+`reduce_output_publication.qnt` follows one spool file through admission,
+exclusive creation, the post-copy disk check, and spool removal. It checks the
+successful path, denied admission, an existing output, a failed post-copy
+check, and a failed spool removal. `keepRejectedStep` retains a rejected copy
+and violates `Safety`.
+
+The Rust replays run a real child and exercise the runner, output directory,
+and report observations. A failing post-copy check now removes the copy and
+leaves the spool for shutdown cleanup. A failing spool removal still stops
+the run and keeps the observation for the verified copy. The replay also
+checks that a pre-existing destination retains its original bytes. The model
+assumes a successful rollback when the writer owns the copy and an unchanged
+output namespace during publication.
+
+Lean's `ReduceOutputPublicationModel` proves that each retained copy has a
+recorded observation and that an existing destination survives every modeled
+outcome. It detects both retaining a rejected copy and dropping a verified
+observation when spool cleanup fails.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
+```
+
 ## Reduce final-confirmation time reserve
 
 `reduce_confirmation_reserve.qnt` checks that the remaining time strictly
