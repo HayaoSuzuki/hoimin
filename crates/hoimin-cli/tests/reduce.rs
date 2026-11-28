@@ -56,7 +56,10 @@ impl Project {
         }
     }
     async fn reduce(&self, selector: &str, percent: &str, budget: &str) -> i32 {
-        let args = vec![
+        run_from(self.reduce_args(selector, percent, budget)).await
+    }
+    fn reduce_args(&self, selector: &str, percent: &str, budget: &str) -> Vec<std::ffi::OsString> {
+        vec![
             "hoimin".into(),
             "reduce".into(),
             self.plan.as_os_str().to_owned(),
@@ -70,11 +73,51 @@ impl Project {
             percent.into(),
             "--output".into(),
             self.artifacts.path().join("reduced").into_os_string(),
-        ];
-        run_from(args).await
+        ]
     }
 }
 const REDUNDANT: &str = "from subject import value\nimport time\ndef test_keep():\n    assert value() == 1\ndef test_slow():\n    time.sleep(0.08)\n    assert value() == 1\n";
+
+#[rstest::rstest]
+#[case(true)]
+#[case(false)]
+#[tokio::test]
+async fn setup_failure_report_respects_saved_disk_reserve(#[case] reserve_available: bool) {
+    let project = Project::new(REDUNDANT).await;
+    std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
+    let limits = &mut manifest["normalized_config"]["limits"];
+    limits["max_workspace_size"] = 1024.into();
+    limits["min_free_space"] = if reserve_available { 1 } else { u64::MAX }.into();
+    std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
+
+    let stderr = project.artifacts.path().join("stderr");
+    let code = hoimin_cli::run_with_writers(
+        project.reduce_args("checks.py:test_slow", "5", "30s"),
+        std::io::sink(),
+        std::fs::File::create(&stderr).unwrap(),
+    )
+    .await;
+
+    let report = project.artifacts.path().join("reduced/report.json");
+    assert_eq!(code, 3);
+    assert_eq!(report.exists(), reserve_available);
+    if reserve_available {
+        let body: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+        assert!(
+            body["stop"]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("workspace")
+        );
+    } else {
+        let diagnostic = std::fs::read_to_string(stderr).unwrap();
+        assert!(diagnostic.contains("workspace"));
+        assert!(diagnostic.contains("setup report unavailable, disk policy exceeded"));
+    }
+}
 
 #[tokio::test]
 async fn redundant_definition_produces_verified_unapplied_diff() {

@@ -1204,6 +1204,30 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keep
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 
+## Reduce setup failure reports
+
+`reduce_setup_report.qnt` follows the original stop through disk admission,
+exclusive creation, and post-write measurement. The stop code survives any
+report outcome. Admission accounts for the output directory and any settled
+retained workspace. Unresolved workspace ownership suppresses the report.
+`unsafeReportStep` bypasses that check and violates the publication invariant.
+
+The Rust replay exercises the saved free-space floor, the combined owned-byte
+limit, destination collisions, and rollback after a measurement error. The
+public CLI test forces preparation to exceed the workspace limit and checks
+that the saved free-space floor controls whether the stop goes to `report.json`
+or standard error. Lean's `ReduceSetupReportModel` proves preservation of the
+original exit code and existing destination, the conditions for publishing a
+report, and the inclusive capacity boundaries. Both models assume that a
+rejected report can be unlinked. Rust surfaces a failed unlink in the stop
+diagnostic.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_setup_report_preserves_the_stop
+cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
 ## Reduce final-confirmation time reserve
 
 `reduce_confirmation_reserve.qnt` checks that the remaining time strictly

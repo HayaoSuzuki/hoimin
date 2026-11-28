@@ -1,5 +1,6 @@
 use super::*;
 use crate::reduce::ReduceArgs;
+use hoimin_core::DiskPolicy;
 
 async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
     runner_with_command(vec!["unused-test-command".into()]).await
@@ -141,13 +142,13 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
             .await
             .unwrap(),
     };
-    let stop = match result {
+    let failure = match result {
         Ok(mut runner) => {
             let _ = runner.finish_execution(None).await;
             let _ = runner.close().await;
             panic!("late preparation handed an owner to the runner");
         }
-        Err(stop) => stop,
+        Err(failure) => failure,
     };
     assert_eq!(returned_while_held, beyond_grace);
     assert_eq!(expected["waiter"]["tag"], "Stopped");
@@ -156,8 +157,12 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
     } else {
         (4, "total_timeout")
     };
-    assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
+    assert_eq!(
+        (failure.stop.exit_code, failure.stop.reason.as_str()),
+        expected_stop
+    );
     if beyond_grace {
+        assert!(matches!(failure.roots, SetupReportRoots::Unknown));
         tokio::time::timeout(Duration::from_secs(2), async {
             while !marker.exists() {
                 tokio::time::sleep(Duration::from_millis(10)).await;
@@ -168,6 +173,7 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         assert!(root.exists());
         assert!(!has_child_with_prefix(&root, "worker-"));
     } else {
+        assert!(matches!(failure.roots, SetupReportRoots::Absent));
         assert!(!root.exists());
     }
 }

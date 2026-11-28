@@ -1,38 +1,40 @@
 use super::{
     ReduceArgs,
-    artifacts::Artifacts,
+    artifacts::{Artifacts, disk_policy, fits_on_disk},
     input::Input,
-    runner::{Runner, Stop},
+    runner::{Runner, SetupFailure, SetupReportRoots, Stop},
 };
 use crate::interrupt::InterruptMonitor;
+use crate::workspace::{DiskMeter, SystemAvailableSpace};
+use camino::Utf8PathBuf;
 use hoimin_budget_math::MutantTimeout;
 use hoimin_core::reduce::{
     Context, Event, Identity, Outcome, Proposal, ResultEntry, State, Triple, exact_results, median,
     pair_pass,
 };
-use hoimin_core::{MutationCandidate, ProcessTermination};
+use hoimin_core::{DiskPolicy, MutationCandidate, ProcessTermination};
 use serde_json::json;
-use std::{collections::VecDeque, time::Duration};
+use std::{collections::VecDeque, path::Path, time::Duration};
 use tokio::time::Instant;
 
 use super::input::Files;
 
-pub(super) async fn run(args: ReduceArgs) -> Result<i32, String> {
+pub(super) async fn run(args: ReduceArgs) -> Result<i32, Stop> {
     run_with_interrupts(args, InterruptMonitor::spawn()).await
 }
 
 async fn run_with_interrupts(
     args: ReduceArgs,
     mut interrupts: InterruptMonitor,
-) -> Result<i32, String> {
+) -> Result<i32, Stop> {
     let start = Instant::now();
     let budget = humantime::parse_duration(&args.total_timeout).map_err(|e| e.to_string())?;
     if budget.is_zero() {
-        return Err("total-timeout must be positive".into());
+        return Err("total-timeout must be positive".to_owned().into());
     }
     let deadline = start
         .checked_add(budget)
-        .ok_or("total-timeout is too large")?;
+        .ok_or_else(|| "total-timeout is too large".to_owned())?;
     let input = tokio::select! {
         biased;
         () = tokio::time::sleep_until(deadline) => return Ok(4),
@@ -49,7 +51,14 @@ async fn run_with_interrupts(
     let mut runner = match Runner::new(&input, artifacts.clone(), start, deadline, interrupts).await
     {
         Ok(runner) => runner,
-        Err(stop) => return write_setup_failure(&artifacts, &stop),
+        Err(failure) => {
+            return write_setup_failure(
+                &artifacts,
+                &input.output,
+                disk_policy(&input.config.limits),
+                failure,
+            );
+        }
     };
     let mut state = State::new(budget.as_nanos());
     let mut trials = Vec::new();
@@ -116,13 +125,61 @@ async fn run_with_interrupts(
     Ok(code)
 }
 
-fn write_setup_failure(artifacts: &Artifacts, stop: &Stop) -> Result<i32, String> {
+fn write_setup_failure(
+    artifacts: &Artifacts,
+    output: &Path,
+    policy: DiskPolicy,
+    failure: SetupFailure,
+) -> Result<i32, Stop> {
+    let SetupFailure { stop, roots } = failure;
     let report = json!({"schema_version":1,"kind":"reduce","stop":stop,"best":null});
-    let bytes = serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?;
+    let published = serde_json::to_vec_pretty(&report)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| publish_setup_report(artifacts, output, &roots, policy, &bytes));
+    published.map(|()| stop.exit_code).map_err(|error| Stop {
+        reason: format!("{} (setup report unavailable, {error})", stop.reason),
+        exit_code: stop.exit_code,
+    })
+}
+
+fn publish_setup_report(
+    artifacts: &Artifacts,
+    output: &Path,
+    roots: &SetupReportRoots,
+    policy: DiskPolicy,
+    bytes: &[u8],
+) -> Result<(), String> {
+    let output = Utf8PathBuf::from_path_buf(output.to_path_buf())
+        .map_err(|_| "output is not UTF-8".to_owned())?;
+    let mut capabilities = vec![artifacts.capability(output).map_err(|e| e.to_string())?];
+    match roots {
+        SetupReportRoots::Absent => {}
+        SetupReportRoots::Retained(root) => {
+            capabilities.push(root.disk_capability().map_err(|e| e.to_string())?);
+        }
+        SetupReportRoots::Unknown => return Err("workspace disk use is unresolved".into()),
+    }
+    let meter = DiskMeter::new(capabilities, SystemAvailableSpace);
+    let check = |additional| -> Result<(), String> {
+        let reading = crate::io_faults::checked_io!("reduce.setup_report.measure", meter.measure())
+            .map_err(|e| e.to_string())?;
+        if fits_on_disk(&reading, policy, additional) {
+            Ok(())
+        } else {
+            Err("disk policy exceeded".into())
+        }
+    };
+    check(bytes.len() as u64)?;
     artifacts
-        .write("report.json", &bytes)
+        .write("report.json", bytes)
         .map_err(|e| e.to_string())?;
-    Ok(stop.exit_code)
+    if let Err(error) = check(0) {
+        artifacts
+            .remove("report.json")
+            .map_err(|rollback| format!("{error} (setup report rollback failed, {rollback})"))?;
+        return Err(error);
+    }
+    Ok(())
 }
 
 async fn normal(runner: &mut Runner, id: u64, files: &Files) -> Result<Option<u128>, Stop> {
@@ -405,6 +462,100 @@ fn append_lines(output: &mut Vec<u8>, prefix: u8, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quint_itf::{number, states};
+    use crate::workspace::{ManagedRootCoordinator, ManagedRunRoot, OwnerKind};
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_absentStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_retainedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_retainedRefusedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_unmeasuredStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_refusedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_existingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_rollbackStep_0.itf.json"))]
+    fn quint_reduce_setup_report_preserves_the_stop(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let admitted = history
+            .iter()
+            .any(|state| state["s"]["phase"]["tag"] == "Admitted");
+        let written = history
+            .iter()
+            .any(|state| state["s"]["phase"]["tag"] == "Written");
+        let published = expected["created"].as_bool().unwrap();
+        let existing = expected["existing"].as_bool().unwrap();
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let roots = match expected["roots"]["tag"].as_str().unwrap() {
+            "Absent" => SetupReportRoots::Absent,
+            "Retained" => {
+                let parent = camino::Utf8Path::from_path(parent.path()).unwrap();
+                let coordinator = ManagedRootCoordinator::open(parent).unwrap();
+                let root =
+                    ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
+                std::fs::write(root.path().join("retained"), [b'x'; 8192]).unwrap();
+                SetupReportRoots::Retained(std::sync::Arc::new(root))
+            }
+            "Unknown" => SetupReportRoots::Unknown,
+            roots => panic!("unexpected setup roots {roots}"),
+        };
+        let policy = DiskPolicy {
+            max_owned_bytes: if !admitted && matches!(roots, SetupReportRoots::Retained(_)) {
+                1024u64
+            } else {
+                u64::MAX
+            }
+            .try_into()
+            .unwrap(),
+            min_free_bytes: if !admitted && matches!(roots, SetupReportRoots::Absent) {
+                u64::MAX
+            } else {
+                1u64
+            }
+            .try_into()
+            .unwrap(),
+        };
+        if existing {
+            artifacts.write("report.json", b"preexisting").unwrap();
+        }
+        let fault = (written && !published)
+            .then(|| crate::io_faults::arm_after("reduce.setup_report.measure", 1));
+        let failure = SetupFailure {
+            stop: Stop {
+                reason: "primary setup failure".into(),
+                exit_code: i32::try_from(number(&expected["primary"])).unwrap(),
+            },
+            roots,
+        };
+
+        let result = write_setup_failure(&artifacts, &output, policy, failure);
+
+        if let Some(fault) = fault {
+            assert!(fault.triggered());
+        }
+        let expected_exit = i32::try_from(number(&expected["exit"])).unwrap();
+        let destination = output.join("report.json");
+        if published {
+            assert_eq!(result.unwrap(), expected_exit);
+            let report: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(destination).unwrap()).unwrap();
+            assert_eq!(report["stop"]["exit_code"], expected_exit);
+            assert_eq!(report["stop"]["reason"], "primary setup failure");
+        } else {
+            let stop = result.unwrap_err();
+            assert_eq!(stop.exit_code, expected_exit);
+            assert!(
+                stop.reason
+                    .starts_with("primary setup failure (setup report unavailable,")
+            );
+            if existing {
+                assert_eq!(std::fs::read(destination).unwrap(), b"preexisting");
+            } else {
+                assert!(!destination.exists());
+            }
+        }
+    }
 
     #[tokio::test]
     async fn quint_reduce_interrupt_before_input_keeps_output_absent() {

@@ -5,7 +5,8 @@ use super::{SHUTDOWN_GRACE, Stop, finalization_deadline};
 use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
-    CopyOptions, ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, WorkspaceHandler,
+    CleanupDisposition, CopyOptions, ManagedChild, ManagedRootCoordinator, ManagedRunRoot,
+    OwnerKind, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -26,31 +27,88 @@ pub(super) struct Prepared {
     pub(super) rollback: SetupRollback,
 }
 
+#[derive(Clone, Debug)]
+pub(in crate::reduce) enum SetupReportRoots {
+    Absent,
+    Retained(Arc<ManagedRunRoot>),
+    Unknown,
+}
+
+#[derive(Debug)]
+pub(in crate::reduce) struct SetupFailure {
+    pub(in crate::reduce) stop: Stop,
+    pub(in crate::reduce) roots: SetupReportRoots,
+}
+
+impl SetupFailure {
+    pub(super) fn without_root(stop: Stop) -> Self {
+        Self {
+            stop,
+            roots: SetupReportRoots::Absent,
+        }
+    }
+}
+
+impl Prepared {
+    pub(super) fn fail(self, stop: Stop) -> SetupFailure {
+        let timing = Arc::clone(&self.rollback.timing);
+        let _ = self.process.close();
+        drop(self);
+        timing.failure(stop)
+    }
+}
+
+enum PreparingRoot {
+    Absent,
+    Creating,
+    Published(Arc<ManagedRunRoot>),
+    Transferred,
+}
+
 pub(super) struct SetupRollback {
-    root: Option<Arc<ManagedRunRoot>>,
+    root: PreparingRoot,
     timing: Arc<PreparationTiming>,
 }
 
 impl SetupRollback {
     pub(super) fn root(&self) -> &Arc<ManagedRunRoot> {
-        self.root.as_ref().expect("preparation owns the root")
+        let PreparingRoot::Published(root) = &self.root else {
+            unreachable!("preparation owns the root")
+        };
+        root
     }
 
     pub(super) fn transfer(mut self) -> Arc<ManagedRunRoot> {
-        self.root.take().expect("preparation owns the root")
+        let PreparingRoot::Published(root) =
+            std::mem::replace(&mut self.root, PreparingRoot::Transferred)
+        else {
+            unreachable!("preparation owns the root")
+        };
+        root
     }
 }
 
 impl Drop for SetupRollback {
     fn drop(&mut self) {
-        if let Some(root) = &self.root {
-            let cutoff = self.timing.rollback_cutoff();
-            let _ = root.mark_cleanup_ready();
-            let remaining = cutoff.saturating_duration_since(Instant::now());
-            if !remaining.is_zero() {
-                root.cleanup(remaining);
+        let roots = match &self.root {
+            PreparingRoot::Absent => SetupReportRoots::Absent,
+            PreparingRoot::Creating | PreparingRoot::Transferred => return,
+            PreparingRoot::Published(root) => {
+                let cutoff = self.timing.rollback_cutoff();
+                let _ = root.mark_cleanup_ready();
+                let remaining = cutoff.saturating_duration_since(Instant::now());
+                if !remaining.is_zero()
+                    && root.cleanup(remaining).disposition == CleanupDisposition::Clean
+                {
+                    SetupReportRoots::Absent
+                } else {
+                    SetupReportRoots::Retained(Arc::clone(root))
+                }
             }
-        }
+        };
+        // The workspace and spool owners have already been dropped. This is the
+        // first point where a failure reporter can account for the whole setup.
+        let _ = self.timing.report_roots.set(roots);
     }
 }
 
@@ -62,6 +120,7 @@ struct ObservedStop {
 struct PreparationTiming {
     deadline: Instant,
     stopped: OnceLock<ObservedStop>,
+    report_roots: OnceLock<SetupReportRoots>,
 }
 
 impl PreparationTiming {
@@ -95,6 +154,15 @@ impl PreparationTiming {
             .get()
             .map_or(cutoff, |stopped| cutoff.min(stopped.cutoff))
     }
+
+    fn failure(&self, stop: Stop) -> SetupFailure {
+        let roots = self
+            .report_roots
+            .get()
+            .cloned()
+            .unwrap_or(SetupReportRoots::Unknown);
+        SetupFailure { stop, roots }
+    }
 }
 
 pub(super) async fn prepare(
@@ -103,12 +171,13 @@ pub(super) async fn prepare(
     deadline: Instant,
     interrupts: &mut InterruptMonitor,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
-) -> Result<Prepared, Stop> {
+) -> Result<Prepared, SetupFailure> {
     let timing = Arc::new(PreparationTiming {
         deadline,
         stopped: OnceLock::new(),
+        report_roots: OnceLock::new(),
     });
-    timing.check()?;
+    timing.check().map_err(SetupFailure::without_root)?;
     let worker_timing = Arc::clone(&timing);
     let mut task = tokio::task::spawn_blocking(move || {
         prepare_blocking(
@@ -129,7 +198,12 @@ pub(super) async fn prepare(
         result = &mut task => Some(result),
     };
     let ready = match ready {
-        Some(result) if timing.check().is_ok() => return result.map_err(Stop::infrastructure)?,
+        Some(result) if timing.check().is_ok() => {
+            return result
+                .map_err(Stop::infrastructure)
+                .and_then(std::convert::identity)
+                .map_err(|stop| timing.failure(stop));
+        }
         late => late,
     };
     let stopped = timing.stop_at(deadline, Stop::budget());
@@ -147,7 +221,7 @@ pub(super) async fn prepare(
         None => task.abort(),
         _ => {}
     }
-    Err(stopped.stop.clone())
+    Err(timing.failure(stopped.stop.clone()))
 }
 
 fn prepare_blocking(
@@ -156,18 +230,20 @@ fn prepare_blocking(
     timing: Arc<PreparationTiming>,
     #[cfg(test)] after_preflight: Option<AfterPreflight>,
 ) -> Result<Prepared, Stop> {
+    let mut rollback = SetupRollback {
+        root: PreparingRoot::Absent,
+        timing,
+    };
+    let timing = &rollback.timing;
     timing.check()?;
     let parent = Utf8PathBuf::from_path_buf(temporary_parent)
         .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
     let coordinator = ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
     timing.check()?;
-    let rollback = SetupRollback {
-        root: Some(Arc::new(
-            ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
-                .map_err(Stop::infrastructure)?,
-        )),
-        timing,
-    };
+    rollback.root = PreparingRoot::Creating;
+    let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
+        .map_err(Stop::infrastructure)?;
+    rollback.root = PreparingRoot::Published(Arc::new(root));
     let root = rollback.root();
     let timing = &rollback.timing;
     let mut workspace = WorkspaceHandler::new(

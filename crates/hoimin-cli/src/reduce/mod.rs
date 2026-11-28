@@ -29,6 +29,12 @@ pub struct ReduceArgs {
     pub output: PathBuf,
 }
 
-pub(crate) async fn run(args: ReduceArgs) -> Result<i32, String> {
-    session::run(args).await
+pub(crate) async fn run(args: ReduceArgs, stderr: impl std::io::Write + Send + 'static) -> i32 {
+    match session::run(args).await {
+        Ok(code) => code,
+        Err(stop) => {
+            crate::write_terminal_error(stop.reason, stderr).await;
+            stop.exit_code
+        }
+    }
 }

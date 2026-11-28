@@ -1,5 +1,8 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
-use super::{artifacts::Artifacts, input::Input};
+use super::{
+    artifacts::{Artifacts, disk_policy, fits_on_disk},
+    input::Input,
+};
 use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
@@ -7,8 +10,8 @@ use crate::workspace::{
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BaselineContext, DiskPolicy, EffectId, MutantContext, MutationCandidate, ProcessFinished,
-    ProcessLimits, ProcessTermination, ResetWorker, RunConfig, RunProcess,
+    BaselineContext, EffectId, MutantContext, MutationCandidate, ProcessFinished, ProcessLimits,
+    ProcessTermination, ResetWorker, RunConfig, RunProcess,
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, ffi::OsString, sync::Arc, time::Duration};
@@ -16,6 +19,7 @@ use tokio::time::Instant;
 
 #[path = "runner_preparation.rs"]
 mod preparation;
+pub(super) use preparation::{SetupFailure, SetupReportRoots};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 
@@ -77,6 +81,15 @@ impl Stop {
         }
     }
 }
+
+impl From<String> for Stop {
+    fn from(reason: String) -> Self {
+        Self {
+            reason,
+            exit_code: 2,
+        }
+    }
+}
 enum ExecutionRootState {
     DrainUnproven,
     Quiescent,
@@ -111,7 +124,7 @@ impl Runner {
         start: Instant,
         deadline: Instant,
         interrupts: InterruptMonitor,
-    ) -> Result<Self, Stop> {
+    ) -> Result<Self, SetupFailure> {
         Self::new_under(
             input,
             artifacts,
@@ -133,10 +146,10 @@ impl Runner {
         temporary_parent: std::path::PathBuf,
         mut interrupts: InterruptMonitor,
         #[cfg(test)] after_preflight: Option<AfterPreflight>,
-    ) -> Result<Self, Stop> {
+    ) -> Result<Self, SetupFailure> {
         let config = input.config.clone();
         let output = Utf8PathBuf::from_path_buf(input.output.clone())
-            .map_err(|_| Stop::infrastructure("output is not UTF-8"))?;
+            .map_err(|_| SetupFailure::without_root(Stop::infrastructure("output is not UTF-8")))?;
         let inherited = std::env::vars_os().collect();
         let prepared = preparation::prepare(
             config,
@@ -160,10 +173,7 @@ impl Runner {
             );
             let monitor = DiskMonitor::start_unmeasured_with_meter(
                 meter,
-                DiskPolicy {
-                    max_owned_bytes: input.config.limits.max_workspace_size,
-                    min_free_bytes: input.config.limits.min_free_space,
-                },
+                disk_policy(&input.config.limits),
                 vec![Arc::clone(root)],
                 hoimin_core::DISK_SAMPLE_INTERVAL,
             )
@@ -172,10 +182,7 @@ impl Runner {
         })();
         let monitor = match setup {
             Ok(monitor) => monitor,
-            Err(error) => {
-                let _ = prepared.process.close();
-                return Err(error);
-            }
+            Err(error) => return Err(prepared.fail(error)),
         };
         let runner = Self {
             workspace: prepared.workspace,
@@ -434,12 +441,7 @@ impl Runner {
             Self::check_live_disk(&self.monitor).await?;
         }
         let observed = self.measure()?;
-        if observed.owned_bytes > self.config.limits.max_workspace_size.get()
-            || observed
-                .available_by_filesystem
-                .values()
-                .any(|n| *n < self.config.limits.min_free_space.get())
-        {
+        if !fits_on_disk(&observed, disk_policy(&self.config.limits), 0) {
             return Err(Stop {
                 reason: "disk policy exceeded".into(),
                 exit_code: 4,
@@ -450,15 +452,7 @@ impl Runner {
     async fn admit(&self, additional: u64) -> Result<(), Stop> {
         self.sample().await?;
         let observed = self.measure()?;
-        let fits = observed
-            .owned_bytes
-            .checked_add(additional)
-            .is_some_and(|n| n <= self.config.limits.max_workspace_size.get());
-        let free = observed
-            .available_by_filesystem
-            .values()
-            .all(|n| n.saturating_sub(additional) >= self.config.limits.min_free_space.get());
-        if !fits || !free {
+        if !fits_on_disk(&observed, disk_policy(&self.config.limits), additional) {
             return Err(Stop {
                 reason: "disk: artifact admission exceeds resource policy".into(),
                 exit_code: 4,

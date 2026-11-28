@@ -1,0 +1,56 @@
+namespace HoiminOracle.ReduceSetupReport
+
+inductive RootEvidence
+  | absent | retained | unknown
+  deriving DecidableEq, BEq
+
+structure Outcome where
+  exitCode : Nat
+  created : Bool
+  existing : Bool
+  deriving DecidableEq
+
+/-- `owned` covers the output and every settled retained root. Nonempty `spaces`
+contains a reading for every filesystem that contains one of those roots. -/
+def fits (limit reserve owned additional : Nat) (spaces : List Nat) : Bool :=
+  decide (owned + additional ≤ limit) && !spaces.isEmpty &&
+    spaces.all (fun free => decide (reserve + additional ≤ free))
+
+/-- A failed post-write measurement removes the exclusively created report. -/
+def publish (roots : RootEvidence) (exitCode : Nat) (existing before after : Bool) : Outcome :=
+  { exitCode, existing, created := (roots != .unknown) && !existing && before && after }
+
+theorem keeps_primary_stop (roots : RootEvidence) (exitCode : Nat)
+    (existing before after : Bool) :
+    (publish roots exitCode existing before after).exitCode = exitCode := rfl
+
+theorem preserves_existing_report (roots : RootEvidence) (exitCode : Nat) (before after : Bool) :
+    publish roots exitCode true before after = ⟨exitCode, false, true⟩ := by
+  cases roots <;> rfl
+
+theorem suppresses_report_for_unknown_root (exitCode : Nat) (existing before after : Bool) :
+    publish .unknown exitCode existing before after = ⟨exitCode, false, existing⟩ := rfl
+
+theorem publication_requires_both_checks (roots : RootEvidence) (exitCode : Nat)
+    (existing before after : Bool) :
+    (publish roots exitCode existing before after).created = true →
+      roots ≠ .unknown ∧ existing = false ∧ before = true ∧ after = true := by
+  cases roots <;> cases existing <;> cases before <;> cases after <;> simp [publish] <;> decide
+
+theorem fits_iff (limit reserve owned additional : Nat) (spaces : List Nat) :
+    fits limit reserve owned additional spaces = true ↔
+      owned + additional ≤ limit ∧ spaces ≠ [] ∧
+        ∀ free ∈ spaces, reserve + additional ≤ free := by
+  simp [fits, Bool.and_eq_true, List.all_eq_true, and_assoc]
+
+theorem exact_limits_admit (reserve owned additional : Nat) :
+    fits (owned + additional) reserve owned additional [reserve + additional] = true := by
+  simp [fits]
+
+example : fits 1024 1 8192 100 [4096] = false := by decide
+example : fits (2^64 - 1) 1 (2^64 - 1) 1 [1024] = false := by decide
+example : fits 1024 1 0 100 [4096, 100] = false := by decide
+example : publish .unknown 130 false true true ≠ ⟨130, true, false⟩ := by decide
+example : publish .absent 4 false false true ≠ ⟨2, false, false⟩ := by decide
+
+end HoiminOracle.ReduceSetupReport

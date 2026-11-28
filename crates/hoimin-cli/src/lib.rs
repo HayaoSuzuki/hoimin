@@ -88,10 +88,7 @@ where
             progress::run(args, &mut stdout, &mut stderr).map(|()| 0),
             &mut stderr,
         ),
-        Ok(cli::ParsedCommand::Reduce(args)) => {
-            let result = reduce::run(args).await;
-            command_result(result, &mut stderr)
-        }
+        Ok(cli::ParsedCommand::Reduce(args)) => reduce::run(args, stderr).await,
         Ok(cli::ParsedCommand::Review(args)) => {
             command_result(review::run(&args, &mut stdout), &mut stderr)
         }

@@ -430,6 +430,23 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_setup_report.qnt",
+        "ReduceSetupReport",
+        "reduce_setup_report",
+        scenarios=(
+            "absentStep",
+            "retainedStep",
+            "retainedRefusedStep",
+            "unmeasuredStep",
+            "refusedStep",
+            "existingStep",
+            "rollbackStep",
+        ),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="unsafeReportStep",
+    ),
+    Model(
         "reduce_shutdown_cleanup.qnt",
         "ReduceShutdownCleanup",
         "reduce_shutdown_cleanup",

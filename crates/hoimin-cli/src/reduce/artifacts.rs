@@ -1,8 +1,30 @@
 //! Artifact names stay relative to an owned directory even if its public path is
-//! renamed or replaced. The runner owns disk admission before these writes.
+//! renamed or replaced. Callers own disk admission before these writes.
+use crate::workspace::MeterReading;
 use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, OpenOptions};
+use hoimin_core::{DiskPolicy, RunLimits};
 use std::{io::Write, path::Path, sync::Arc};
+
+pub(super) fn disk_policy(limits: &RunLimits) -> DiskPolicy {
+    DiskPolicy {
+        max_owned_bytes: limits.max_workspace_size,
+        min_free_bytes: limits.min_free_space,
+    }
+}
+
+pub(super) fn fits_on_disk(reading: &MeterReading, policy: DiskPolicy, additional: u64) -> bool {
+    reading
+        .owned_bytes
+        .checked_add(additional)
+        .is_some_and(|total| total <= policy.max_owned_bytes.get())
+        && !reading.available_by_filesystem.is_empty()
+        && reading.available_by_filesystem.values().all(|available| {
+            available
+                .checked_sub(additional)
+                .is_some_and(|remaining| remaining >= policy.min_free_bytes.get())
+        })
+}
 
 #[derive(Clone)]
 pub(super) struct Artifacts {

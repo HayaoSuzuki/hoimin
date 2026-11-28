@@ -130,6 +130,7 @@ import HoiminOracle.ResourceSizeModel
 import HoiminOracle.SnapshotReadModel
 import HoiminOracle.ReduceArtifactCopyModel
 import HoiminOracle.ReduceOutputPublicationModel
+import HoiminOracle.ReduceSetupReportModel
 import HoiminOracle.BoundedFileReadModel
 import HoiminOracle.CleanupCapabilityModel
 import HoiminOracle.CleanupCapabilityProofs
