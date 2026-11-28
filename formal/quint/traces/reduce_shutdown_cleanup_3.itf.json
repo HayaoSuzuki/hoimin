@@ -1,0 +1,74 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cleanup": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "drain": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "monitorJoined": false,
+        "readyMarker": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cleanup": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "drain": {
+          "tag": "ReapUnproven",
+          "value": {
+            "#tup": []
+          }
+        },
+        "monitorJoined": false,
+        "readyMarker": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cleanup": {
+          "tag": "MonitorUnjoined",
+          "value": {
+            "#tup": []
+          }
+        },
+        "drain": {
+          "tag": "ReapUnproven",
+          "value": {
+            "#tup": []
+          }
+        },
+        "monitorJoined": false,
+        "readyMarker": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

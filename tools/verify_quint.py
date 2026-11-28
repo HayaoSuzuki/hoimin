@@ -389,6 +389,20 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_shutdown_cleanup.qnt",
+        "ReduceShutdownCleanup",
+        "reduce_shutdown_cleanup",
+        scenarios=(
+            "quiescentStep",
+            "reapUnprovenStep",
+            "outputUnprovenStep",
+            "backendFailedStep",
+        ),
+        scenario_steps=3,
+        simulation_only=True,
+        simulation_mutant_step="prematureReadyStep",
+    ),
+    Model(
         "resume_candidate.qnt",
         "ResumeCandidate",
         "resume_candidate",

@@ -41,10 +41,59 @@ async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
     .unwrap();
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let runner = Runner::new(&input, artifacts, start, start + Duration::from_secs(60))
-        .await
-        .unwrap();
+    let runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(60),
+        output.path().to_path_buf(),
+    )
+    .await
+    .unwrap();
     (project, output, runner)
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_quiescentStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_reapUnprovenStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let quiescent = match history[1]["s"]["drain"]["tag"].as_str().unwrap() {
+        "Quiescent" => true,
+        "ReapUnproven" => false,
+        drain => panic!("unsupported drain outcome {drain}"),
+    };
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let root = Arc::clone(&runner.root);
+    let marker = root.path().join(".hoimin-cleanup-ready.json");
+    if !quiescent {
+        runner.process.inject_process_reap_failure();
+    }
+
+    let drained = runner.finish_execution(None).await;
+    let closed = runner.close().await;
+    let root_exists = root.path().exists();
+    let marker_exists = marker.exists();
+    let monitor_joined =
+        runner.monitor_stopped && runner.monitor.stop_and_join(Duration::ZERO).await;
+    drop(runner);
+    if root_exists {
+        let cleanup = root.cleanup(Duration::from_secs(2));
+        assert_eq!(
+            cleanup.disposition,
+            crate::workspace::CleanupDisposition::Clean
+        );
+    }
+
+    assert_eq!(drained.is_ok(), quiescent, "{drained:?}");
+    assert_eq!(monitor_joined, expected["monitorJoined"].as_bool().unwrap());
+    assert_eq!(root_exists, expected["cleanup"]["tag"] == "Retained");
+    if root_exists {
+        assert_eq!(marker_exists, expected["readyMarker"].as_bool().unwrap());
+    }
+    assert!(closed.is_ok(), "{closed:?}");
 }
 
 #[rstest::rstest]

@@ -66,6 +66,12 @@ impl Stop {
         }
     }
 }
+enum ExecutionRootState {
+    DrainUnproven,
+    Quiescent,
+    Removed,
+}
+
 pub(super) struct Runner {
     workspace: WorkspaceHandler,
     spool: Option<ManagedChild>,
@@ -77,7 +83,7 @@ pub(super) struct Runner {
     output: Utf8PathBuf,
     pub artifacts: Artifacts,
     shutdown_deadline: Option<Instant>,
-    root_closed: bool,
+    execution_root: ExecutionRootState,
     monitor_stopped: bool,
     pub observations: Vec<Observation>,
     pub run_id: String,
@@ -88,22 +94,32 @@ pub(super) struct Runner {
     interrupt_seen: bool,
 }
 impl Runner {
-    #[allow(
-        clippy::too_many_lines,
-        reason = "setup ownership and rollback remain visible together"
-    )]
     pub async fn new(
         input: &Input,
         artifacts: Artifacts,
         start: Instant,
         deadline: Instant,
     ) -> Result<Self, Stop> {
+        Self::new_under(input, artifacts, start, deadline, std::env::temp_dir()).await
+    }
+
+    #[allow(
+        clippy::too_many_lines,
+        reason = "setup ownership and rollback remain visible together"
+    )]
+    async fn new_under(
+        input: &Input,
+        artifacts: Artifacts,
+        start: Instant,
+        deadline: Instant,
+        temporary_parent: std::path::PathBuf,
+    ) -> Result<Self, Stop> {
         let config = input.config.clone();
         let output = Utf8PathBuf::from_path_buf(input.output.clone())
             .map_err(|_| Stop::infrastructure("output is not UTF-8"))?;
         let inherited = std::env::vars_os().collect();
         let (mut workspace, root, process, spool) = tokio::task::spawn_blocking(move || {
-            let parent = Utf8PathBuf::from_path_buf(std::env::temp_dir())
+            let parent = Utf8PathBuf::from_path_buf(temporary_parent)
                 .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
             let coordinator =
                 ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
@@ -223,7 +239,7 @@ impl Runner {
             output,
             artifacts,
             shutdown_deadline: None,
-            root_closed: false,
+            execution_root: ExecutionRootState::DrainUnproven,
             monitor_stopped: false,
             observations: Vec::new(),
             run_id: uuid::Uuid::new_v4().to_string(),
@@ -435,7 +451,7 @@ impl Runner {
                 .capability(self.output.clone())
                 .map_err(Stop::infrastructure)?,
         ];
-        if !self.root_closed {
+        if !matches!(self.execution_root, ExecutionRootState::Removed) {
             roots.push(self.root.disk_capability().map_err(Stop::infrastructure)?);
         }
         DiskMeter::new(roots, SystemAvailableSpace)
@@ -556,6 +572,7 @@ impl Runner {
                 .abandon_for_janitor("reduce shutdown did not establish quiescence".into());
             return Err(Stop::infrastructure(format!("shutdown: {drained:?}")));
         }
+        self.execution_root = ExecutionRootState::Quiescent;
         self.workspace.close().map_err(Stop::infrastructure)?;
         if let Some(spool) = self.spool.take() {
             spool.cleanup().map_err(Stop::infrastructure)?;
@@ -580,6 +597,10 @@ impl Runner {
         interrupted = interrupted.or(self.finalization_interrupt().await);
         if !joined {
             return Err(Stop::infrastructure("disk monitor did not stop"));
+        }
+        // A ready marker also authorizes a later janitor to reclaim a fresh root.
+        if !matches!(self.execution_root, ExecutionRootState::Quiescent) {
+            return interrupted.map_or(Ok(()), Err);
         }
         self.root
             .mark_cleanup_ready()
@@ -627,7 +648,7 @@ impl Runner {
                 },
             ));
         }
-        self.root_closed = true;
+        self.execution_root = ExecutionRootState::Removed;
         interrupted.map_or(Ok(()), Err)
     }
 }

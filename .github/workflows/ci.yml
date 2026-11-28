@@ -421,6 +421,7 @@ jobs:
 
           modules=(
             HoiminOracle.ReduceConfirmationReserveModel
+            HoiminOracle.ReduceShutdownCleanupModel
             HoiminOracle.ReduceSpecModel
             HoiminOracle.ReduceSpecProofs
             HoiminOracle.ReduceSpecCases

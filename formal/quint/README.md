@@ -1118,6 +1118,32 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_confirmation_reserve_preser
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceConfirmationReserveModel:o')
 ```
 
+## Reduce shutdown cleanup authorization
+
+`reduce_shutdown_cleanup.qnt` separates process drain from disk monitor join
+and cleanup. It represents lost process-reap evidence, lost output-drain
+evidence, and backend close failure. A joined monitor still leaves the root
+retained when any drain evidence is missing. `prematureReadyStep` violates
+`Safety` by authorizing early janitor cleanup in that state.
+
+The Rust replays exercise the real runner, monitor, managed root, and on-disk
+marker. They cover a successful drain and an injected loss of process-reap
+evidence. The latter used to leave a cleanup-ready marker on the retained
+root. It now joins the monitor and leaves the root without authorizing early
+reclamation. An output-drain or backend failure is checked in the models.
+The replays leave the age-based janitor policy and real child failures outside
+their scope.
+
+Lean's `ReduceShutdownCleanupModel` proves that authorization requires all
+three parts of the drain evidence and the monitor join, across every Boolean
+combination. Its deliberately broken variant treats the monitor join alone as
+authorization and fails the retained-root check.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_shutdown_requires_quiescence_before_cleanup
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceShutdownCleanupModel:o')
+```
+
 ## Generated testing and fuzz
 
 Literal rstest histories extend to proptest command sequences (256 cases per

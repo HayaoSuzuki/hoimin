@@ -160,6 +160,7 @@ import HoiminOracle.PlanRecordsModel
 import HoiminOracle.PlanVerifyModel
 import HoiminOracle.ReducePlanSnapshotModel
 import HoiminOracle.ReduceConfirmationReserveModel
+import HoiminOracle.ReduceShutdownCleanupModel
 import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel
 import HoiminOracle.WorkspaceIntegrityModel
