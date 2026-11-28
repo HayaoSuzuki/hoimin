@@ -573,9 +573,8 @@ impl Runner {
     }
     /// Normal completion retains the total budget; an existing stop caps shutdown
     /// to its grace. The established deadline is shared with final cleanup.
-    /// Stops dispatch and drains before releasing workspace/output children. The
-    /// monitor observes execution until close; final artifact writes then use
-    /// synchronous admission against the retained output-directory capability.
+    /// Establishes process quiescence. `close` joins the monitor before releasing
+    /// the workspace and spool for cleanup by their shared root owner.
     pub async fn finish_execution(&mut self, stop: Option<&Stop>) -> Result<(), Stop> {
         self.shutdown_deadline.get_or_insert_with(|| {
             finalization_deadline(self.deadline, stop.is_some(), Instant::now())
@@ -597,17 +596,11 @@ impl Runner {
             || !drained.output_drains_joined
             || !drained.secondary_errors.is_empty()
         {
-            self.workspace.retain_workers_for_janitor();
             self.root
                 .abandon_for_janitor("reduce shutdown did not establish quiescence".into());
             return Err(Stop::infrastructure(format!("shutdown: {drained:?}")));
         }
         self.execution_root = ExecutionRootState::Quiescent;
-        self.workspace.close().map_err(Stop::infrastructure)?;
-        if let Some(spool) = self.spool.take() {
-            spool.cleanup().map_err(Stop::infrastructure)?;
-        }
-        interrupted = interrupted.or(self.finalization_interrupt().await);
         interrupted.map_or(Ok(()), Err)
     }
     pub async fn close(&mut self) -> Result<(), Stop> {
@@ -632,6 +625,8 @@ impl Runner {
         if !matches!(self.execution_root, ExecutionRootState::Quiescent) {
             return interrupted.map_or(Ok(()), Err);
         }
+        self.workspace.release_managed_workers();
+        drop(self.spool.take());
         self.root
             .mark_cleanup_ready()
             .map_err(Stop::infrastructure)?;
@@ -639,11 +634,11 @@ impl Runner {
         let record = loop {
             interrupted = interrupted.or(self.finalization_interrupt().await);
             let deadline = self.shutdown_deadline.unwrap_or(deadline);
-            let record = self.root.cleanup(
-                deadline
-                    .saturating_duration_since(Instant::now())
-                    .min(SHUTDOWN_GRACE),
-            );
+            let started = std::time::Instant::now();
+            let remaining = deadline
+                .saturating_duration_since(Instant::now())
+                .min(SHUTDOWN_GRACE);
+            let record = self.root.cleanup_before(started + remaining);
             // Partial slices keep their cursor in the root. Continue only after
             // actual progress or typed coordinator contention, within one budget.
             let observed = (
@@ -680,6 +675,14 @@ impl Runner {
         }
         self.execution_root = ExecutionRootState::Removed;
         interrupted.map_or(Ok(()), Err)
+    }
+}
+
+impl Drop for Runner {
+    fn drop(&mut self) {
+        // Only the root's bounded cleanup can delete these children once the
+        // runner owns them. Drop can run with process or monitor work still live.
+        self.workspace.retain_workers_for_janitor();
     }
 }
 

@@ -1517,6 +1517,13 @@ impl WorkspaceHandler {
         }
     }
 
+    pub(crate) fn release_managed_workers(&mut self) {
+        debug_assert!(self.managed_root.is_some());
+        self.retain_workers_for_janitor();
+        self.workers.clear();
+        self.plan = None;
+    }
+
     // Admission must not remove a pending slot: its cleanup and copy charge are still owned here.
     fn take_active(&mut self, worker: u32) -> Option<WorkerWorkspace> {
         if self.worker(worker).is_some() {

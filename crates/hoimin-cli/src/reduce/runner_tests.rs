@@ -871,12 +871,16 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
     };
     let (_project, _artifacts, mut runner) = runner_fixture().await;
     let root = Arc::clone(&runner.root);
+    let worker = runner.workspace.worker(0).unwrap().root().to_owned();
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
     if !quiescent {
         runner.process.inject_process_reap_failure();
     }
 
     let drained = runner.finish_execution(None).await;
+    let after_drain = (worker.exists(), spool.exists());
     let closed = runner.close().await;
+    let after_close = (worker.exists(), spool.exists());
     let root_exists = root.path().exists();
     let marker_authorized = crate::workspace::cleanup_marker_authorized(root.path());
     let monitor_joined =
@@ -891,6 +895,10 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
     }
 
     assert_eq!(drained.is_ok(), quiescent, "{drained:?}");
+    let expected_drain = history[1]["s"]["childrenPresent"].as_bool().unwrap();
+    let expected_close = expected["childrenPresent"].as_bool().unwrap();
+    assert_eq!(after_drain, (expected_drain, expected_drain));
+    assert_eq!(after_close, (expected_close, expected_close));
     assert_eq!(monitor_joined, expected["monitorJoined"].as_bool().unwrap());
     assert_eq!(root_exists, expected["cleanup"]["tag"] == "Retained");
     if root_exists {
@@ -900,6 +908,69 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
         );
     }
     assert!(closed.is_ok(), "{closed:?}");
+}
+
+#[tokio::test]
+async fn reduce_keeps_children_while_the_disk_monitor_is_scanning() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_shutdown_cleanup_heldMonitorStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let root = Arc::clone(&runner.root);
+    let worker = runner.workspace.worker(0).unwrap().root().to_owned();
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        HeldDispatchSample {
+            entered: Arc::clone(&entered),
+            release: hold,
+        },
+        disk_policy(&runner.config.limits),
+        vec![Arc::clone(&root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    {
+        let sample = runner.monitor.sample_now();
+        tokio::pin!(sample);
+        tokio::select! {
+            () = entered.notified() => {},
+            failure = &mut sample => panic!("scan returned before being released: {failure:?}"),
+            () = tokio::time::sleep(Duration::from_secs(2)) => panic!("scan did not start"),
+        }
+    }
+
+    runner.finish_execution(None).await.unwrap();
+    let after_drain = (worker.exists(), spool.exists());
+    runner.shutdown_deadline = Some(Instant::now());
+    let closed = runner.close().await;
+    let after_close = (worker.exists(), spool.exists());
+    let marker_authorized = crate::workspace::cleanup_marker_authorized(root.path());
+    release.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !runner.monitor.stop_and_join(Duration::ZERO).await {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    drop(runner);
+    let after_drop = (worker.exists(), spool.exists());
+    root.cleanup(Duration::from_secs(2));
+
+    let expected_drain = history[1]["s"]["childrenPresent"].as_bool().unwrap();
+    let expected_close = expected["childrenPresent"].as_bool().unwrap();
+    assert_eq!(after_drain, (expected_drain, expected_drain));
+    assert_eq!(after_close, (expected_close, expected_close));
+    assert_eq!(after_drop, after_close);
+    assert_eq!(
+        marker_authorized,
+        expected["readyMarker"].as_bool().unwrap()
+    );
+    assert_eq!(closed.unwrap_err().reason, "disk monitor did not stop");
 }
 
 #[rstest::rstest]
@@ -1015,12 +1086,19 @@ proptest::proptest! {
 
 #[tokio::test]
 async fn stopped_search_keeps_only_its_shutdown_grace() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_shutdown_cleanup_expiredStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
     // Arrange
     let (_project, _output, mut runner) = runner_fixture().await;
+    let worker = runner.workspace.worker(0).unwrap().root().to_owned();
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
     runner
         .finish_execution(Some(&Stop::budget()))
         .await
         .unwrap();
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
     tokio::time::pause();
     tokio::time::advance(Duration::from_secs(3)).await;
 
@@ -1031,6 +1109,15 @@ async fn stopped_search_keeps_only_its_shutdown_grace() {
     // Assert: exhausted cleanup is reported, with its owned root retained.
     assert!(result.is_err());
     assert!(runner.root.path().exists());
+    let expected_present = expected["childrenPresent"].as_bool().unwrap();
+    assert_eq!(
+        (worker.exists(), spool.exists()),
+        (expected_present, expected_present)
+    );
+    assert_eq!(
+        crate::workspace::cleanup_marker_authorized(runner.root.path()),
+        expected["readyMarker"].as_bool().unwrap()
+    );
     // Release the synthetic retained root after checking the failed lifecycle.
     runner.root.cleanup(Duration::from_secs(2));
 }

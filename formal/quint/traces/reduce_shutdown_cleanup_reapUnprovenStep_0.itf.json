@@ -8,7 +8,8 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceShutdownCleanup::ReduceShutdownCleanupSpec::s": {
+        "childrenPresent": true,
         "cleanup": {
           "tag": "Waiting",
           "value": {
@@ -22,14 +23,16 @@
           }
         },
         "monitorJoined": false,
-        "readyMarker": false
+        "readyMarker": false,
+        "withinBudget": true
       }
     },
     {
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceShutdownCleanup::ReduceShutdownCleanupSpec::s": {
+        "childrenPresent": true,
         "cleanup": {
           "tag": "Waiting",
           "value": {
@@ -43,14 +46,16 @@
           }
         },
         "monitorJoined": false,
-        "readyMarker": false
+        "readyMarker": false,
+        "withinBudget": true
       }
     },
     {
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceShutdownCleanup::ReduceShutdownCleanupSpec::s": {
+        "childrenPresent": true,
         "cleanup": {
           "tag": "Retained",
           "value": {
@@ -64,11 +69,12 @@
           }
         },
         "monitorJoined": true,
-        "readyMarker": false
+        "readyMarker": false,
+        "withinBudget": true
       }
     }
   ],
   "vars": [
-    "s"
+    "ReduceShutdownCleanup::ReduceShutdownCleanupSpec::s"
   ]
 }

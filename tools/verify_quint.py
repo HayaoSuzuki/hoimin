@@ -765,14 +765,16 @@ MODELS = (
         "reduce_shutdown_cleanup.qnt",
         "ReduceShutdownCleanup",
         "reduce_shutdown_cleanup",
+        "ReduceShutdownEarlyRemoval",
         scenarios=(
             "quiescentStep",
             "reapUnprovenStep",
             "outputUnprovenStep",
             "backendFailedStep",
+            "heldMonitorStep",
+            "expiredStep",
         ),
         scenario_steps=3,
-        simulation_only=True,
         simulation_mutant_step="prematureReadyStep",
     ),
     Model(
