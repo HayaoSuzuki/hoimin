@@ -6,8 +6,8 @@ use super::{
 use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
-    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkerWriteBudget,
-    WorkspaceError, WorkspaceHandler,
+    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, OwnedWriteBudget, SpoolWriteBudget,
+    SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -258,7 +258,7 @@ impl Runner {
         files: &[(Utf8PathBuf, Vec<u8>)],
         mutant: Option<&MutationCandidate>,
     ) -> Result<(), Stop> {
-        let budget = WorkerWriteBudget::new(
+        let budget = OwnedWriteBudget::new(
             self.config.limits.max_workspace_size,
             owned_bytes,
             self.disk_meter()?,
@@ -311,7 +311,12 @@ impl Runner {
             .command_environment(0, &self.inherited)
             .map_err(Stop::infrastructure)?;
         // Reset, edited files, and the mutation can change owned bytes.
-        self.check_dispatch_disk().await?;
+        let owned_bytes = self.check_dispatch_disk().await?;
+        let output_budget = SpoolWriteBudget::new(
+            disk_policy(&self.config.limits),
+            owned_bytes,
+            self.disk_meter()?,
+        );
         let index = self.observations.len() as u64;
         let cancellation = ProcessCancellation::new();
         crate::shell::set_execution_metadata(
@@ -348,7 +353,8 @@ impl Runner {
                 limits,
                 cancellation.clone(),
             ),
-        };
+        }
+        .with_output_budget(output_budget);
         let mut disk = self.monitor.stop_receiver();
         if disk.borrow().is_some() {
             return Err(Stop {
@@ -364,7 +370,7 @@ impl Runner {
             ()=tokio::time::sleep_until(self.deadline) => (Err(Stop::budget()),true),
             signal=self.interrupts.first() => (Err(self.observe_interrupt(signal)),true),
             _=disk.changed() => (Err(Stop {reason:format!("disk: {:?}",disk.borrow().as_ref()),exit_code:4}),true),
-            result=&mut execution => (result.map_err(|e|Stop::infrastructure(format!("{e:?}"))),false),
+            result=&mut execution => (result.map_err(|error| Stop::workspace_effect(&error)),false),
         };
         if interrupted {
             cancellation.cancel();

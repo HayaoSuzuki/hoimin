@@ -471,6 +471,22 @@ MODELS = (
         simulation_mutant_step="unguardedStep",
     ),
     Model(
+        "reduce_spool_write_budget.qnt",
+        "ReduceSpoolWriteBudget",
+        "reduce_spool_write_budget",
+        scenarios=(
+            "partialWrapStep",
+            "fullRingStep",
+            "oversizedStep",
+            "ownedBoundaryStep",
+            "reserveBoundaryStep",
+            "measurementFailedStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="unguardedGrowthStep",
+    ),
+    Model(
         "reduce_worker_write_reserve.qnt",
         "ReduceWorkerWriteReserve",
         "reduce_worker_write_reserve",

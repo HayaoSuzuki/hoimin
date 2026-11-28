@@ -12,7 +12,7 @@ use cap_primitives::fs::FollowSymlinks;
 #[cfg(unix)]
 use cap_primitives::fs::OpenOptionsExt;
 
-use super::disk::{CopySpace, SystemAvailableSpace, WorkerWriteBudget};
+use super::disk::{CopySpace, OwnedWriteBudget, SystemAvailableSpace};
 use super::owned::owned_io;
 use super::{MAX_WORKER_TREE_DEPTH, WorkspaceError};
 #[cfg(unix)]
@@ -81,7 +81,7 @@ pub(crate) struct WorkerRoot {
     path: Utf8PathBuf,
     handle: Option<File>,
     write_reserve: Option<NonZeroU64>,
-    write_budget: Option<WorkerWriteBudget>,
+    write_budget: Option<OwnedWriteBudget>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -276,7 +276,7 @@ impl WorkerRoot {
         self.write_reserve = reserve;
     }
 
-    pub(super) fn set_write_budget(&mut self, budget: Option<WorkerWriteBudget>) {
+    pub(super) fn set_write_budget(&mut self, budget: Option<OwnedWriteBudget>) {
         self.write_budget = budget;
     }
 

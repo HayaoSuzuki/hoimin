@@ -40,9 +40,9 @@ pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, OwnedCopySpace, RootCapability,
-    RunRootMarkerBudget, SystemAvailableSpace, WorkerWriteBudget, available_for_managed_roots,
-    measure_managed_roots,
+    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, OwnedCopySpace, OwnedWriteBudget,
+    RootCapability, RunRootMarkerBudget, SpoolWriteBudget, SystemAvailableSpace,
+    available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};
@@ -133,7 +133,7 @@ pub enum WorkspaceError {
     #[error("planned owned workspace reaches {planned} bytes, limit is {limit}")]
     OwnedWorkspaceLimit { planned: u64, limit: u64 },
     #[error(
-        "copy needs {additional} bytes with {available} bytes free and a {reserve}-byte reserve"
+        "write needs {additional} bytes with {available} bytes free and a {reserve}-byte reserve"
     )]
     CopyFilesystemReserve {
         available: u64,
@@ -512,7 +512,7 @@ pub struct WorkerWorkspace {
 }
 
 impl WorkerWorkspace {
-    pub(crate) fn set_write_budget(&mut self, budget: Option<WorkerWriteBudget>) {
+    pub(crate) fn set_write_budget(&mut self, budget: Option<OwnedWriteBudget>) {
         self.root.set_write_budget(budget);
     }
 

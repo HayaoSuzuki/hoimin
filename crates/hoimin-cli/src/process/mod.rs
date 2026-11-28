@@ -50,7 +50,7 @@ use tracing::Instrument;
 use uuid::Uuid;
 
 use crate::resource::{ProcessSupervisor, ResourceBackend, ResourceError};
-use crate::workspace::CommandEnvironment;
+use crate::workspace::{CommandEnvironment, SpoolWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
@@ -203,6 +203,7 @@ pub struct ProcessRequest {
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
     environment: Option<CommandEnvironment>,
+    output_budget: Option<Arc<SpoolWriteBudget>>,
 }
 
 impl ProcessRequest {
@@ -221,6 +222,11 @@ impl ProcessRequest {
     #[must_use]
     pub fn with_environment(mut self, environment: CommandEnvironment) -> Self {
         self.environment = Some(environment);
+        self
+    }
+
+    pub(crate) fn with_output_budget(mut self, budget: SpoolWriteBudget) -> Self {
+        self.output_budget = Some(Arc::new(budget));
         self
     }
 }
@@ -265,6 +271,7 @@ macro_rules! process_request_context {
                     cancellation: ProcessCancellation::new(),
                     start_gate: None,
                     environment: None,
+                    output_budget: None,
                 }
             }
         }
@@ -537,6 +544,7 @@ impl ProcessHandler {
             cancellation,
             start_gate,
             environment,
+            output_budget,
         } = request;
         let id = process.id;
         if cancellation.is_cancelled() {
@@ -703,6 +711,7 @@ impl ProcessHandler {
         let stderr_task = tokio::spawn(output::drain_pipe(stderr, sender));
         #[cfg(test)]
         let collector_pause = self.collector_pause.clone();
+        let output_guard = output_budget.map(|budget| (budget, cancellation.clone()));
         let collector_task = tokio::spawn(async move {
             // A per-handler fixture gates the real collector before filesystem I/O.
             #[cfg(test)]
@@ -710,8 +719,14 @@ impl ProcessHandler {
                 pause.entered.notify_one();
                 pause.release.notified().await;
             }
-            output::collect_output(spool_path, token, process.limits.max_output_bytes, receiver)
-                .await
+            output::collect_output(
+                spool_path,
+                token,
+                process.limits.max_output_bytes,
+                receiver,
+                output_guard,
+            )
+            .await
         });
 
         let (mut process_result, mut process_reaped) = match select_process_result(
@@ -879,6 +894,12 @@ async fn await_collector(
     if let Ok(result) = tokio::time::timeout_at(deadline, &mut *collector_task).await {
         let result = match result {
             Ok(result) => result.map_err(|error| {
+                if let Some(workspace) = error
+                    .get_ref()
+                    .and_then(|cause| cause.downcast_ref::<WorkspaceError>())
+                {
+                    return EffectFailed::other(id, workspace.code(), workspace.to_string());
+                }
                 io_failure(
                     id,
                     "process.output.write",

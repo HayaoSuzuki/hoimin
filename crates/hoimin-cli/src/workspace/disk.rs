@@ -345,13 +345,13 @@ impl RunRootMarkerBudget {
 
 /// Bounds the owned bytes added by the serial writes of one trial.
 #[derive(Debug)]
-pub(crate) struct WorkerWriteBudget {
+pub(crate) struct OwnedWriteBudget {
     limit: NonZeroU64,
     upper_owned: Mutex<u64>,
     meter: DiskMeter<SystemAvailableSpace>,
 }
 
-impl WorkerWriteBudget {
+impl OwnedWriteBudget {
     pub(crate) fn new(
         limit: NonZeroU64,
         sampled_owned: u64,
@@ -370,13 +370,60 @@ impl WorkerWriteBudget {
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
         *upper_owned = admit_owned_write(self.limit.get(), *upper_owned, bytes, || {
-            crate::io_faults::checked_io!("worker.owned.measure", self.meter.measure())
+            crate::io_faults::checked_io!("workspace.write.owned.measure", self.meter.measure())
                 .map(|reading| reading.owned_bytes)
                 .map_err(|error| {
-                    super::WorkspaceError::io("measure worker owned bytes", path, error)
+                    super::WorkspaceError::io("measure owned bytes before write", path, error)
                 })
         })?;
         Ok(())
+    }
+}
+
+#[derive(Debug)]
+pub(crate) struct SpoolWriteBudget {
+    owned: OwnedWriteBudget,
+    reserve: NonZeroU64,
+}
+
+impl SpoolWriteBudget {
+    pub(crate) fn new(
+        policy: hoimin_core::DiskPolicy,
+        sampled_owned: u64,
+        meter: DiskMeter<SystemAvailableSpace>,
+    ) -> Self {
+        Self {
+            owned: OwnedWriteBudget::new(policy.max_owned_bytes, sampled_owned, meter),
+            reserve: policy.min_free_bytes,
+        }
+    }
+
+    pub(crate) fn admit(
+        &self,
+        path: &Utf8Path,
+        additional: u64,
+        destination: &std::fs::File,
+    ) -> Result<(), super::WorkspaceError> {
+        self.check(path, additional, || {
+            SystemAvailableSpace::available_at(destination)
+        })
+    }
+
+    pub(crate) fn check(
+        &self,
+        path: &Utf8Path,
+        additional: u64,
+        available: impl FnOnce() -> io::Result<u64>,
+    ) -> Result<(), super::WorkspaceError> {
+        self.owned.admit(path, additional)?;
+        let available = available().map_err(|error| {
+            super::WorkspaceError::io("measure output spool capacity", path, error)
+        })?;
+        CopySpace {
+            available,
+            reserve: self.reserve,
+        }
+        .check(additional)
     }
 }
 

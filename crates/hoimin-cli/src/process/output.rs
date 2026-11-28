@@ -1,10 +1,16 @@
-use std::io::{self, SeekFrom};
+use std::{
+    io::{self, SeekFrom},
+    sync::Arc,
+};
 
 use camino::Utf8PathBuf;
 use hoimin_core::OutputSpoolRef;
 use tokio::fs::{File, OpenOptions};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek, AsyncSeekExt, AsyncWrite, AsyncWriteExt};
 use tokio::sync::mpsc;
+
+use super::ProcessCancellation;
+use crate::workspace::SpoolWriteBudget;
 
 const PIPE_CHUNK_BYTES: usize = 8 * 1024;
 const PIPE_CHANNEL_CHUNKS: usize = 8;
@@ -36,14 +42,31 @@ pub(crate) async fn collect_output(
     token: String,
     max_retained: u64,
     receiver: mpsc::Receiver<Vec<u8>>,
+    budget: Option<(Arc<SpoolWriteBudget>, ProcessCancellation)>,
 ) -> io::Result<OutputSpoolRef> {
-    let spool = OpenOptions::new()
-        .create(true)
-        .truncate(true)
-        .read(true)
-        .write(true)
-        .open(path)
-        .await;
+    let spool = async {
+        let file = OpenOptions::new()
+            .create(true)
+            .truncate(true)
+            .read(true)
+            .write(true)
+            .open(&path)
+            .await?;
+        let admission = if let Some((budget, cancellation)) = budget {
+            let destination = file.try_clone().await?.into_std().await;
+            Some(SpoolAdmission {
+                budget,
+                cancellation,
+                path: Arc::new(path),
+                destination: Arc::new(destination),
+                retained: 0,
+            })
+        } else {
+            None
+        };
+        Ok(FileOutputSink { file, admission })
+    }
+    .await;
     collect_output_with_sink(token, max_retained, receiver, spool).await
 }
 
@@ -53,16 +76,63 @@ trait OutputSink: Send {
     async fn finalize(&mut self, capacity: u64, position: u64, truncated: bool) -> io::Result<()>;
 }
 
-impl OutputSink for File {
+struct FileOutputSink {
+    file: File,
+    admission: Option<SpoolAdmission>,
+}
+
+struct SpoolAdmission {
+    budget: Arc<SpoolWriteBudget>,
+    cancellation: ProcessCancellation,
+    path: Arc<Utf8PathBuf>,
+    destination: Arc<std::fs::File>,
+    retained: u64,
+}
+
+fn retained_growth(capacity: u64, retained: u64, chunk: u64) -> u64 {
+    chunk.min(capacity.saturating_sub(retained))
+}
+
+impl SpoolAdmission {
+    async fn admit(&mut self, file: &mut File, capacity: u64, chunk: u64) -> io::Result<()> {
+        let additional = retained_growth(capacity, self.retained, chunk);
+        if additional == 0 {
+            return Ok(());
+        }
+        // A fresh disk walk or free-space reading must include earlier buffered writes.
+        file.flush().await?;
+        let budget = Arc::clone(&self.budget);
+        let path = Arc::clone(&self.path);
+        let destination = Arc::clone(&self.destination);
+        let decision =
+            tokio::task::spawn_blocking(move || budget.admit(&path, additional, &destination))
+                .await
+                .map_err(io::Error::other)
+                .and_then(|result| result.map_err(io::Error::other));
+        if decision.is_err() {
+            self.cancellation.cancel();
+        }
+        decision?;
+        self.retained += additional;
+        Ok(())
+    }
+}
+
+impl OutputSink for FileOutputSink {
     async fn write_ring(&mut self, capacity: u64, position: u64, chunk: &[u8]) -> io::Result<u64> {
-        write_ring(self, capacity, position, chunk).await
+        if let Some(admission) = &mut self.admission {
+            admission
+                .admit(&mut self.file, capacity, chunk.len() as u64)
+                .await?;
+        }
+        write_ring(&mut self.file, capacity, position, chunk).await
     }
 
     async fn finalize(&mut self, capacity: u64, position: u64, truncated: bool) -> io::Result<()> {
         if truncated {
-            finalize_truncated(self, capacity, position, TRUNCATION_MARKER).await
+            finalize_truncated(&mut self.file, capacity, position, TRUNCATION_MARKER).await
         } else {
-            self.flush().await
+            self.file.flush().await
         }
     }
 }
@@ -510,6 +580,110 @@ mod tests {
             .join("\n")
     }
 
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_partialWrapStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_fullRingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_oversizedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_ownedBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_reserveBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_spool_write_budget_measurementFailedStep_0.itf.json"))]
+    #[tokio::test]
+    async fn quint_spool_write_budget_charges_only_growth(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+        use crate::workspace::{
+            DiskMeter, RootCapability, SpoolWriteBudget, SystemAvailableSpace, WorkspaceError,
+        };
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let sample = &expected["sample"];
+        let read = |field: &str| number(&sample[field]);
+        let directory = tempfile::tempdir().unwrap();
+        let path = camino::Utf8Path::from_path(directory.path()).unwrap();
+        let retained = read("retained");
+        let capacity = read("capacity");
+        let chunk = read("chunk");
+        fs::write(
+            path.join("occupied"),
+            vec![0; usize::try_from(read("owned") - retained).unwrap()],
+        )
+        .unwrap();
+        let mut spool = super::OpenOptions::new()
+            .create_new(true)
+            .write(true)
+            .open(path.join("output.bin"))
+            .await
+            .unwrap();
+        spool.set_len(retained).await.unwrap();
+        let meter = DiskMeter::new(
+            vec![RootCapability::open(path).unwrap()],
+            SystemAvailableSpace,
+        );
+        let budget = SpoolWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: read("limit").try_into().unwrap(),
+                min_free_bytes: read("reserve").try_into().unwrap(),
+            },
+            read("owned"),
+            meter,
+        );
+        let additional = super::retained_growth(capacity, retained, chunk);
+
+        let decision = if additional == 0 {
+            Ok(())
+        } else {
+            budget.check(path, additional, || {
+                if sample["measured"] == true {
+                    Ok(read("available"))
+                } else {
+                    Err(std::io::Error::other("injected spool measurement failure"))
+                }
+            })
+        };
+        let phase = match decision {
+            Ok(()) => {
+                use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+                let position = retained % capacity;
+                spool
+                    .seek(std::io::SeekFrom::Start(position))
+                    .await
+                    .unwrap();
+                super::write_ring(
+                    &mut spool,
+                    capacity,
+                    position,
+                    &vec![1; usize::try_from(chunk).unwrap()],
+                )
+                .await
+                .unwrap();
+                spool.flush().await.unwrap();
+                "Written"
+            }
+            Err(WorkspaceError::OwnedWorkspaceLimit { planned, limit }) => {
+                assert_eq!(planned, limit);
+                "OwnedLimit"
+            }
+            Err(WorkspaceError::CopyFilesystemReserve {
+                available,
+                reserve,
+                additional,
+            }) => {
+                assert_eq!(available, reserve + additional);
+                "ReserveLimit"
+            }
+            Err(WorkspaceError::Io {
+                operation: "measure output spool capacity",
+                ..
+            }) => "MeasureFailed",
+            Err(error) => panic!("unexpected disk decision: {error}"),
+        };
+        assert_eq!(phase, expected["phase"]["tag"]);
+        assert_eq!(
+            spool.metadata().await.unwrap().len(),
+            number(&expected["retained"])
+        );
+    }
+
     #[tokio::test]
     async fn lean_success_rows_match_collect_output() {
         for case in parse_audit_corpus(OUTPUT_RETENTION_CORPUS)
@@ -524,9 +698,10 @@ mod tests {
             }
             drop(sender);
 
-            let output = collect_output(path.clone(), case.id.clone(), case.capacity, receiver)
-                .await
-                .unwrap();
+            let output =
+                collect_output(path.clone(), case.id.clone(), case.capacity, receiver, None)
+                    .await
+                    .unwrap();
             assert_eq!(output.observed, case.expected_observed, "{}", case.id);
             assert_eq!(output.retained, case.expected_retained, "{}", case.id);
             assert_eq!(fs::read(&path).unwrap(), case.expected_bytes, "{}", case.id);
@@ -765,6 +940,7 @@ mod tests {
             "token".into(),
             64,
             receiver,
+            None,
         ));
 
         tokio::task::yield_now().await;
@@ -794,7 +970,7 @@ mod tests {
         sender.send(b"-last".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 64, receiver)
+        let output = collect_output(path.clone(), "token".into(), 64, receiver, None)
             .await
             .unwrap();
 
@@ -813,7 +989,7 @@ mod tests {
         sender.send(b"-TAIL".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 64, receiver)
+        let output = collect_output(path.clone(), "token".into(), 64, receiver, None)
             .await
             .unwrap();
         let retained = fs::read(path).unwrap();
@@ -843,9 +1019,15 @@ mod tests {
         }
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), capacity as u64, receiver)
-            .await
-            .unwrap();
+        let output = collect_output(
+            path.clone(),
+            "token".into(),
+            capacity as u64,
+            receiver,
+            None,
+        )
+        .await
+        .unwrap();
 
         let marker = super::TRUNCATION_MARKER;
         let retained = fs::read(&path).unwrap();
@@ -869,7 +1051,7 @@ mod tests {
         sender.send(b"head-tail".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 4, receiver)
+        let output = collect_output(path.clone(), "token".into(), 4, receiver, None)
             .await
             .unwrap();
 
@@ -886,7 +1068,7 @@ mod tests {
         sender.send(b"discarded".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 0, receiver)
+        let output = collect_output(path.clone(), "token".into(), 0, receiver, None)
             .await
             .unwrap();
 

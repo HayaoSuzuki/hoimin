@@ -1069,6 +1069,29 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
 ```
 
+## Reduce process output before the write
+
+`reduce_spool_write_budget.qnt` projects the growth of the retained file for
+one output chunk. A chunk can fill the remainder of the file and wrap, or
+replace existing bytes once the ring is full. The collector charges only
+the growth. A growing write requires sufficient aggregate owned capacity
+and free space on the spool file's filesystem. It flushes prior writes
+before sampling free space and refreshes the owned measurement if the
+conservative running bound reaches the limit.
+
+The traces cover a partial wrap, a full ring, a chunk larger than the ring,
+both strict capacity boundaries, and a failed measurement. `unguardedGrowthStep`
+demonstrates the old overflow at the workspace boundary. Rust replays each
+decision against a real ring file and tests a child that emits more than the
+workspace can hold. Lean's `ReduceSpoolWriteBudgetModel` proves the projected
+extent and composes the owned and free-space bounds under the sampled usage.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_spool_write_budget_charges_only_growth
+cargo test --locked -p hoimin-cli --lib output_growth_stops_before_exceeding_workspace_capacity
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSpoolWriteBudgetModel:o')
+```
+
 ## Process output ring finalization
 
 `output_ring_finalization.qnt` models the two ranges separated by the ring

@@ -123,7 +123,10 @@ async fn deferred_file_write_error_still_drains_to_eof() {
         "test".into(),
         4096,
         receiver,
-        Ok(file),
+        Ok(FileOutputSink {
+            file,
+            admission: None,
+        }),
     ));
     for _ in 0..32 {
         tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(vec![1; 8]))

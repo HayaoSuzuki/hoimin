@@ -201,7 +201,7 @@ async fn trial_remeasures_owned_bytes_after_reclaim_before_writing(#[case] recla
         let old = vec![b'#'; usize::try_from(remaining - 1024).unwrap()];
         worker.write("checks.py", &old).unwrap();
     }
-    let scanned = crate::io_faults::arm_action("worker.owned.measure", 0, move || {
+    let scanned = crate::io_faults::arm_action("workspace.write.owned.measure", 0, move || {
         assert_eq!(std::fs::metadata(path)?.len(), 0);
         Ok(())
     });
@@ -327,6 +327,55 @@ async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: 
         };
         assert!(stop.reason.contains(reason));
     }
+}
+
+#[tokio::test]
+async fn output_growth_stops_before_exceeding_workspace_capacity() {
+    let limit = 32 * 1024;
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let command = vec![
+        python,
+        "-c".into(),
+        "import sys; sys.stdout.buffer.write(b'x' * 65536); sys.stdout.flush()".into(),
+    ];
+    let (_project, output, input) = runner_input_with_disk_limits(command, 1, Some(limit)).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let mut runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        None,
+    )
+    .await
+    .unwrap();
+
+    let stop = runner
+        .execute(0, &[], None, Duration::from_secs(10))
+        .await
+        .unwrap_err();
+    let spool = runner.spool.as_ref().unwrap();
+    let written: u64 = std::fs::read_dir(spool.path())
+        .unwrap()
+        .map(|entry| entry.unwrap().metadata().unwrap().len())
+        .sum();
+    let owned = runner.disk_meter().unwrap().measure().unwrap().owned_bytes;
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+
+    assert!(
+        written > 0 && owned < limit,
+        "output wrote {written} bytes, aggregate {owned}, limit {limit}"
+    );
+    assert_eq!(stop.exit_code, 4);
+    assert!(
+        stop.reason.contains(hoimin_core::WORKSPACE_SIZE_EXCEEDED),
+        "{stop:?}"
+    );
 }
 
 #[tokio::test]
