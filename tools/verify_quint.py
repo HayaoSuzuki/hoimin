@@ -430,6 +430,15 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_trial_certification.qnt",
+        "ReduceTrialCertification",
+        "reduce_trial_certification",
+        scenarios=("beforeStep", "equalStep", "afterStep", "rejectedStep"),
+        scenario_steps=2,
+        simulation_only=True,
+        simulation_mutant_step="falseCertificationStep",
+    ),
+    Model(
         "reduce_final_artifacts.qnt",
         "ReduceFinalArtifacts",
         "reduce_final_artifacts",

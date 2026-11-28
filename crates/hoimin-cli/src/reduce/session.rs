@@ -426,17 +426,7 @@ async fn search(
             pair_count,
             completed_at: runner.tick(),
         };
-        let certified = context.check(&proposal).certified;
-        trials.push(json!({"proposal":proposal,"checks":context.check(&proposal),"variant_hashes":files.iter().map(|(path,bytes)|json!({"path":path,"blake3":blake3::hash(bytes).to_hex().to_string()})).collect::<Vec<_>>()}));
-        let tick = proposal.completed_at;
-        state.step(
-            &context,
-            Event {
-                tick,
-                proposal: Some(proposal),
-                stop: false,
-            },
-        );
+        let certified = record_trial(&context, state, trials, proposal, &files);
         if state.stopped {
             return Err(Stop::budget());
         }
@@ -454,6 +444,35 @@ async fn search(
         }
     }
     Ok(())
+}
+
+fn record_trial(
+    context: &Context,
+    state: &mut State,
+    trials: &mut Vec<serde_json::Value>,
+    proposal: Proposal,
+    files: &[(Utf8PathBuf, Vec<u8>)],
+) -> bool {
+    let completed_before_deadline = proposal.completed_at < state.deadline;
+    let mut checks = context.check(&proposal);
+    checks.certified &= completed_before_deadline;
+    let certified = checks.certified;
+    let variant_hashes: Vec<_> = files.iter()
+        .map(|(path, bytes)| json!({"path": path, "blake3": blake3::hash(bytes).to_hex().to_string()}))
+        .collect();
+    trials.push(json!({
+        "proposal": proposal, "checks": checks, "variant_hashes": variant_hashes,
+        "completed_before_deadline": completed_before_deadline,
+    }));
+    state.step(
+        context,
+        Event {
+            tick: proposal.completed_at,
+            proposal: Some(proposal),
+            stop: false,
+        },
+    );
+    certified
 }
 fn split(groups: &mut VecDeque<Vec<u64>>, group: &[u64]) {
     if group.len() > 1 {
@@ -507,6 +526,103 @@ mod tests {
     use super::*;
     use crate::quint_itf::{number, states};
     use crate::workspace::{ManagedRootCoordinator, ManagedRunRoot, OwnerKind};
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_trial_certification_beforeStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_trial_certification_equalStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_trial_certification_afterStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_trial_certification_rejectedStep_0.itf.json"))]
+    fn quint_reduce_trial_certification_agrees_with_search(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let context = Context {
+            original: vec![1, 2],
+            kept_spans: vec![],
+            selected: vec![1],
+            before: vec![ResultEntry {
+                id: 1,
+                outcome: Outcome::Killed,
+            }],
+            identity: Identity {
+                source: 1,
+                plan: 1,
+                command: 1,
+                environment: 1,
+                timeout: 1,
+                variant: 0,
+            },
+            baseline_pass: true,
+            source_disjoint: true,
+            selectors_unique: true,
+            numerator: 1,
+            denominator: 20,
+        };
+        let mut state = State::new(u128::from(number(&expected["deadline"])));
+        let first = hoimin_core::reduce::Span {
+            id: 1,
+            lo: 1,
+            hi: 2,
+        };
+        let earlier = Proposal {
+            id: 1,
+            retained: vec![2],
+            removed: vec![first.clone()],
+            after: context.before.clone(),
+            evidence: Identity {
+                variant: 1,
+                ..context.identity.clone()
+            },
+            baseline_pass: true,
+            exploration: [90; 3].into(),
+            original_pairs: [100; 3].into(),
+            reduced_pairs: [90; 3].into(),
+            pair_count: 3,
+            completed_at: 1,
+        };
+        let proposal = Proposal {
+            id: 2,
+            retained: vec![],
+            removed: vec![
+                first,
+                hoimin_core::reduce::Span {
+                    id: 2,
+                    lo: 2,
+                    hi: 3,
+                },
+            ],
+            evidence: Identity {
+                variant: 2,
+                ..context.identity.clone()
+            },
+            baseline_pass: expected["validEvidence"].as_bool().unwrap(),
+            exploration: [80; 3].into(),
+            reduced_pairs: [80; 3].into(),
+            completed_at: u128::from(number(&expected["completed"])),
+            ..earlier.clone()
+        };
+        if expected["earlierBest"] == true {
+            state.step(
+                &context,
+                Event {
+                    tick: earlier.completed_at,
+                    proposal: Some(earlier),
+                    stop: false,
+                },
+            );
+        }
+        let mut trials = Vec::new();
+
+        let certified = record_trial(&context, &mut state, &mut trials, proposal, &[]);
+
+        assert_eq!(state.stopped, expected["stopped"].as_bool().unwrap());
+        assert_eq!(
+            state.best.map_or(0, |proposal| proposal.id),
+            number(&expected["best"])
+        );
+        assert_eq!(trials[0]["checks"]["certified"], expected["certified"]);
+        assert_eq!(trials[0]["completed_before_deadline"], !state.stopped);
+        assert_eq!(certified, expected["certified"].as_bool().unwrap());
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_setup_report_absentStep_0.itf.json"))]

@@ -131,6 +131,7 @@ import HoiminOracle.SnapshotReadModel
 import HoiminOracle.ReduceArtifactCopyModel
 import HoiminOracle.ReduceOutputPublicationModel
 import HoiminOracle.ReduceFinalArtifactsModel
+import HoiminOracle.ReduceTrialCertificationModel
 import HoiminOracle.ReduceSetupReportModel
 import HoiminOracle.BoundedFileReadModel
 import HoiminOracle.CleanupCapabilityModel

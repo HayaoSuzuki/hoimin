@@ -1204,6 +1204,27 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keep
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 
+## Reduce trial certification at the deadline
+
+`reduce_trial_certification.qnt` compares the reported certification, the
+search stop, and the selected best proposal. It assumes an active search with
+monotonic completion times and a candidate faster than any previous best.
+`falseCertificationStep` uses the evidence check alone and exposes a report
+that claims certification at the deadline even though the search rejected it.
+
+The Rust replay supplies completion times one tick before, at, and after
+the deadline, plus invalid evidence before the deadline. It exercises the
+production trial-recording function and checks the JSON, the stop, and the
+best proposal. Reports now include `completed_before_deadline` with the
+trial evidence. Lean's `ReduceTrialCertificationModel` reuses the existing
+search transition to prove that a late trial is uncertified and preserves
+the earlier best. It also proves agreement for eligible, faster trials.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_certification_agrees_with_search
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialCertificationModel:o')
+```
+
 ## Reduce final artifacts
 
 `reduce_final_artifacts.qnt` starts after execution and cleanup establish the
