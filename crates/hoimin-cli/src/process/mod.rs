@@ -1323,7 +1323,17 @@ fn combine_process_and_output(
             }
             Err(error) => Err(error),
         },
-        Err(error) => Err(error),
+        Err(error) => {
+            if let Err(mut refusal) = output
+                && matches!(&refusal.failure, EffectFailure::Other { code, .. }
+                    if matches!(code.as_str(), hoimin_core::WORKSPACE_SIZE_EXCEEDED | hoimin_core::FILESYSTEM_RESERVE_REACHED))
+            {
+                append_cleanup_failure(&mut refusal, "process shutdown failed", &error);
+                Err(refusal)
+            } else {
+                Err(error)
+            }
+        }
     }
 }
 
@@ -1903,6 +1913,31 @@ mod tests {
         };
         let context = execution_context(&case.execution);
         combine_process_and_output(process, output, &context, fallback)
+    }
+
+    #[test]
+    fn output_admission_refusal_preserves_the_supervisor_failure_as_secondary() {
+        let admission = EffectFailed::other(
+            EffectId(7),
+            hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+            "spool write refused",
+        );
+        let supervisor = EffectFailed::other(
+            EffectId(7),
+            "process.resource.terminate",
+            "termination denied",
+        );
+
+        let failure = combine_process_and_output(
+            Err(supervisor),
+            Err(admission),
+            &ExecutionContext::Probe(hoimin_core::ProbeContext),
+            output_ref(),
+        )
+        .unwrap_err();
+
+        assert_eq!(failure.failure.code(), hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+        assert!(failure.failure.message().contains("termination denied"));
     }
 
     #[test]

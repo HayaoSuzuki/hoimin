@@ -20,6 +20,12 @@ theorem process_failure_remains_primary (execution : ExecutionKind)
     (decideOutcome execution .failed output).failure = some .process := by
   cases execution <;> cases output <;> rfl
 
+theorem refused_admission_keeps_process_failure_as_secondary :
+    failureDiagnostics true true true = [.output, .process] := rfl
+
+theorem ordinary_output_failure_keeps_process_primary :
+    failureDiagnostics true true false = [.process] := rfl
+
 theorem sensitivity_detects_broken_families : sensitivityPasses = true := by native_decide
 
 theorem definite_drain_failure_precedes_close_timeout (stdout stderr collector : OutputOutcome)

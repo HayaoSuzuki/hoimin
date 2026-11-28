@@ -54,6 +54,13 @@ inductive FailureSource
   | process | output
   deriving Repr, DecidableEq, BEq
 
+def failureDiagnostics (processFailed outputFailed admissionRefused : Bool) : List FailureSource :=
+  if outputFailed && admissionRefused then
+    .output :: (if processFailed then [.process] else [])
+  else if processFailed then [.process]
+  else if outputFailed then [.output]
+  else []
+
 structure Decision where
   failure : Option FailureSource := none
   status : Option Status
