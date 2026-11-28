@@ -2288,7 +2288,7 @@ mod runtime_coverage {
         )
         .await
         .unwrap();
-        // Core deliberately ignores new stop requests in Cleaning after execution is complete.
+        // An unavailable sample during cleanup leaves the completed result intact.
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
 
         let actual = result.unwrap();

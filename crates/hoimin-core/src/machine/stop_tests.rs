@@ -225,6 +225,88 @@ fn disk_stop() -> RunEvent {
     })
 }
 
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_onTimeStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_existingPrimaryStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_afterReportStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_samplingFailedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/cleanup_disk_stop_healthyStep_0.itf.json"))]
+fn quint_cleanup_disk_stop_affects_the_report_and_preserves_pending_cleanup(#[case] trace: &str) {
+    let history = quint::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let input = &expected["input"];
+    let mut state = ready_state(vec!["a".into()], Vec::new(), 1);
+    if input["earlier"]["tag"] == "OwnedProjection" {
+        state.record_disk_stop(crate::DiskFailure {
+            reason: crate::DiskFailureReason::OwnedAdmissionRefused("earlier projection".into()),
+            secondary: Vec::new(),
+        });
+    }
+    let effects = state.cleanup_effects().unwrap();
+    state.register(&effects).unwrap();
+    let [RunEffect::Cleanup(cleanup)] = effects.as_slice() else {
+        panic!("expected exactly one cleanup effect");
+    };
+    let sample = match input["duringCleanup"]["tag"].as_str().unwrap() {
+        "ThresholdReached" => Some(disk_stop()),
+        "ReadFailed" => Some(RunEvent::DiskStopRequested(crate::DiskStopRequested {
+            failure: crate::DiskFailure {
+                reason: crate::DiskFailureReason::MeasurementFailed("cannot sample disk".into()),
+                secondary: Vec::new(),
+            },
+        })),
+        "NoSample" => None,
+        kind => panic!("unexpected sample {kind}"),
+    };
+    if let Some(sample) = sample {
+        let (next, produced) = transition(state, sample).unwrap();
+        assert!(
+            produced.is_empty(),
+            "cleanup must keep its original effect id"
+        );
+        state = next;
+    }
+    let completed = RunEvent::CleanupFinished(crate::CleanupFinished {
+        id: cleanup.id,
+        released_reservations: cleanup.reservations.clone(),
+    });
+    let (mut state, report) = transition(state, completed).unwrap();
+    assert!(state.copy_grant.is_none());
+    if input["afterReport"] == true {
+        let (next, produced) = transition(state, disk_stop()).unwrap();
+        assert!(
+            produced.is_empty(),
+            "the issued report retains its original effect id"
+        );
+        state = next;
+    }
+
+    let outputs = drain_outputs(state, report, &[]);
+    let Some(OutputEvent::RunFinished(summary)) = outputs.last() else {
+        panic!("cleanup must produce a run summary");
+    };
+    assert_eq!(
+        u64::try_from(summary.exit_code).unwrap(),
+        quint::number(&expected["exitCode"])
+    );
+    match expected["stop"]["tag"].as_str().unwrap() {
+        "MeasuredReserve" => {
+            assert!(!summary.complete);
+            let stop = summary.disk.stop.as_ref().unwrap();
+            assert_eq!(stop.code, crate::FILESYSTEM_RESERVE_REACHED);
+            assert_eq!(stop.owned_bytes, Some(4096));
+            assert_eq!(stop.available_bytes, Some(1024));
+        }
+        "OwnedProjection" => {
+            let stop = summary.disk.stop.as_ref().unwrap();
+            assert_eq!(stop.code, crate::WORKSPACE_SIZE_EXCEEDED);
+            assert_eq!(stop.message.as_deref(), Some("earlier projection"));
+        }
+        "NoStop" => assert!(summary.disk.stop.is_none()),
+        reason => panic!("unexpected reason {reason}"),
+    }
+}
+
 fn projected_disk_fixture_failure(kind: &str) -> crate::EffectFailure {
     let (code, message) = match kind {
         "OwnedProjection" => (

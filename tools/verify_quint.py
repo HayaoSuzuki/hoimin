@@ -609,6 +609,15 @@ MODELS = (
         simulation_mutant_step="losesRefusalStep",
     ),
     Model(
+        "cleanup_disk_stop.qnt",
+        "CleanupDiskStop",
+        "cleanup_disk_stop",
+        scenarios=("onTimeStep", "existingPrimaryStep", "afterReportStep", "samplingFailedStep", "healthyStep"),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="discardsCleanupSampleStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

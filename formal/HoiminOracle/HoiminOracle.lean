@@ -142,6 +142,7 @@ import HoiminOracle.ShellWorkspaceCopyCapacityModel
 import HoiminOracle.CandidateSpoolCapacityModel
 import HoiminOracle.ShellWorkerWriteCapacityModel
 import HoiminOracle.ProjectedDiskStopModel
+import HoiminOracle.CleanupDiskStopModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel
 import HoiminOracle.ReduceSpoolWriteBudgetModel

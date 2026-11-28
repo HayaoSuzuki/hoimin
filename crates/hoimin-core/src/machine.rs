@@ -616,6 +616,16 @@ impl RunState {
         );
     }
 
+    fn record_disk_stop(&mut self, failure: crate::DiskFailure) -> bool {
+        self.flags.outcome.infrastructure_error = true;
+        self.flags.outcome.incomplete = true;
+        if self.disk_summary.stop.is_some() {
+            return false;
+        }
+        self.disk_summary.stop = Some(failure.into());
+        true
+    }
+
     fn analyze_next(&mut self) -> Result<Vec<RunEffect>, MachineError> {
         let Some(target) = self.targets.pop_front() else {
             self.phase = RunPhase::Finalize;
@@ -1613,6 +1623,17 @@ pub fn transition(
             || state.phase == RunPhase::Finished
             || state.phase == RunPhase::Cleaning)
     {
+        if state.phase == RunPhase::Cleaning
+            && let RunEvent::DiskStopRequested(value) = event
+            && matches!(
+                value.failure.reason,
+                crate::DiskFailureReason::WorkspaceSizeExceeded(_)
+                    | crate::DiskFailureReason::FilesystemReserveReached(_)
+            )
+        {
+            // The cleanup request retains its reservations and effect identity.
+            state.record_disk_stop(value.failure);
+        }
         return Ok((state, Vec::new()));
     }
     #[cfg(feature = "contracts")]
@@ -2226,10 +2247,7 @@ pub fn transition(
             state.begin_stop()?
         }
         RunEvent::DiskStopRequested(value) => {
-            state.flags.outcome.infrastructure_error = true;
-            state.flags.outcome.incomplete = true;
-            if state.disk_summary.stop.is_none() {
-                state.disk_summary.stop = Some(value.failure.into());
+            if state.record_disk_stop(value.failure) {
                 state.flags.report.disk_stop_diagnostic = DiskStopDiagnostic::Pending;
             }
             state.begin_stop()?

@@ -6546,6 +6546,51 @@ mod tests {
         assert_eq!(observed.max_process_tasks(), 0);
     }
 
+    #[tokio::test]
+    async fn pre_cleanup_disk_stop_is_preserved_in_the_final_report() {
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--jobs".into(),
+            "1".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let sample = |available| MeterReading {
+            owned_bytes: 1200,
+            available_by_filesystem: BTreeMap::from([(FilesystemKey(7), available)]),
+            conservative_entries: false,
+            elapsed: Duration::from_millis(1),
+        };
+        // Setup, baseline dispatch and drain, and analysis dispatch all fit.
+        let samples = std::iter::repeat_n(sample(10_000), 4)
+            .chain(std::iter::repeat_n(sample(1), 2))
+            .collect();
+        let control = RunControl::with_disk_meter_and_interval(
+            ScriptedDiskMeter(std::sync::Mutex::new(samples)),
+            Duration::from_secs(60),
+        );
+        let stdout = CollectingWriter::default();
+        let result = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        let document: serde_json::Value =
+            crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let stop = &document["summary"]["disk"]["stop"];
+
+        assert_eq!(result.unwrap(), 2);
+        assert_eq!(document["summary"]["complete"], false);
+        assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
+        assert_eq!(stop["owned_bytes"], 1200);
+        assert_eq!(stop["available_bytes"], 1);
+    }
+
     #[rstest::rstest]
     #[case::reserve(
         "18446744073709551615B",

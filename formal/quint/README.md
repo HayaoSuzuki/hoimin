@@ -1457,6 +1457,26 @@ cargo test --locked -p hoimin-core --lib quint_disk_stop_report_retains_projecte
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProjectedDiskStopModel:o')
 ```
 
+## Disk stops during cleanup
+
+`cleanup_disk_stop.qnt` covers a disk threshold reached after the cleanup request
+was issued and before its completion. The same cleanup request returns its
+reservations, then the final report contains the stop and an unsuccessful
+exit. A failed sample preserves the completed result. A prior reason keeps
+precedence. A report that has already been issued
+keeps its original evidence and effect identity. `discardsCleanupSampleStep`
+reports success despite the stop.
+
+Rust replays the cleanup and report completions against the run state machine.
+The shell regression supplies a failing disk sample at the pre-cleanup
+checkpoint and parses the actual JSONL report. Lean proves that the sample
+preserves cleanup ownership and that the original request completes once.
+
+```sh
+cargo test --locked -p hoimin-core -p hoimin-cli --lib cleanup_disk_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupDiskStopModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity
