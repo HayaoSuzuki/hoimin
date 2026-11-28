@@ -148,14 +148,14 @@ async fn results(
     }
     Ok(results)
 }
-fn reserve(original: [u128; 3], reduced: [u128; 3]) -> Duration {
+fn confirmation_reserve_nanos(original: [u128; 3], reduced: [u128; 3]) -> u128 {
     let total = original
         .into_iter()
         .max()
         .unwrap_or(0)
         .saturating_add(reduced.into_iter().max().unwrap_or(0))
         .saturating_mul(3);
-    Duration::from_nanos(u64::try_from(total.saturating_add(total / 5)).unwrap_or(u64::MAX))
+    total.saturating_add(total / 5)
 }
 #[allow(
     clippy::too_many_lines,
@@ -222,7 +222,7 @@ async fn search(
             continue;
         }
         runner.check_deadline()?;
-        if runner.remaining() <= reserve(originals, originals) {
+        if runner.remaining().as_nanos() <= confirmation_reserve_nanos(originals, originals) {
             return Err(Stop {
                 reason: "final_confirmation_reserve".into(),
                 exit_code: 4,
@@ -266,7 +266,7 @@ async fn search(
             split(&mut groups, &group);
             continue;
         }
-        if runner.remaining() <= reserve(originals, exploration) {
+        if runner.remaining().as_nanos() <= confirmation_reserve_nanos(originals, exploration) {
             trials.push(json!({"id":id,"removed":attempt,"exploration_ns":exploration,"after":after,"rejected":"insufficient_final_budget"}));
             return Err(Stop {
                 reason: "final_confirmation_reserve".into(),
@@ -390,6 +390,32 @@ fn append_lines(output: &mut Vec<u8>, prefix: u8, bytes: &[u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_confirmation_reserve_belowStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_confirmation_reserve_equalStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_confirmation_reserve_aboveStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_confirmation_reserve_wideStep_0.itf.json"))]
+    fn quint_reduce_confirmation_reserve_preserves_full_nanoseconds(#[case] trace: &str) {
+        let states = crate::quint_itf::states(trace);
+        let expected = &states.last().unwrap()["s"];
+        assert_eq!(expected["decided"], true);
+        let nanos =
+            |value: &serde_json::Value| value["#bigint"].as_str().unwrap().parse::<u128>().unwrap();
+        let samples = |key: &str| {
+            let items = expected[key].as_array().unwrap();
+            assert_eq!(items.len(), 3);
+            std::array::from_fn(|i| nanos(&items[i]))
+        };
+
+        let reserved = confirmation_reserve_nanos(samples("original"), samples("reduced"));
+
+        assert_eq!(reserved, nanos(&expected["reserved"]));
+        assert_eq!(
+            nanos(&expected["remaining"]) > reserved,
+            expected["admitted"].as_bool().unwrap()
+        );
+    }
     use std::io::Write;
 
     fn apply_patch(original: &[u8], patch: &[u8], file_name: &str) -> Vec<u8> {

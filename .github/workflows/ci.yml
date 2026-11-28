@@ -420,6 +420,7 @@ jobs:
           }
 
           modules=(
+            HoiminOracle.ReduceConfirmationReserveModel
             HoiminOracle.ReduceSpecModel
             HoiminOracle.ReduceSpecProofs
             HoiminOracle.ReduceSpecCases

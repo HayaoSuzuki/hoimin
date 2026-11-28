@@ -1,0 +1,65 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "admitted": false,
+        "decided": false,
+        "original": [],
+        "reduced": [],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "reserved": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "admitted": false,
+        "decided": true,
+        "original": [
+          {
+            "#bigint": "5"
+          },
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "reduced": [
+          {
+            "#bigint": "4"
+          },
+          {
+            "#bigint": "6"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "remaining": {
+          "#bigint": "39"
+        },
+        "reserved": {
+          "#bigint": "39"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

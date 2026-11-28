@@ -371,6 +371,15 @@ MODELS = (
         simulation_mutant_step="remeasureStep",
     ),
     Model(
+        "reduce_confirmation_reserve.qnt",
+        "ReduceConfirmationReserve",
+        "reduce_confirmation_reserve",
+        scenarios=("belowStep", "equalStep", "aboveStep", "wideStep"),
+        scenario_steps=2,
+        simulation_only=True,
+        simulation_mutant_step="narrowedStep",
+    ),
+    Model(
         "reduce_plan_snapshot.qnt",
         "ReducePlanSnapshot",
         "reduce_plan_snapshot",

@@ -1097,6 +1097,27 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceArtifactCopyModel:o')
 ```
 
+## Reduce final-confirmation time reserve
+
+`reduce_confirmation_reserve.qnt` checks that the remaining time strictly
+exceeds three times the sum of the original and reduced sample maxima, plus
+20 percent of that amount rounded down to a nanosecond. It covers one tick
+below, at, and above the reserve, plus an input whose reserve exceeds `u64`
+nanoseconds. `narrowedStep` detects an erroneously admitted wide input.
+
+Rust replays the numeric decisions through the helper the search calls before
+trial and confirmation. The wide case uses synthetic measurements, with no
+delay or resource allocation proportional to the inputs. It found that the
+old conversion capped the reserve at `u64::MAX` nanoseconds, below the actual
+reserve. Both checks now compare `u128` nanoseconds. Lean proves the exact
+and one-tick-above rules and that the reserve fits in `u128` whenever the
+measurements fit in Rust `Duration`.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_confirmation_reserve_preserves_full_nanoseconds
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceConfirmationReserveModel:o')
+```
+
 ## Generated testing and fuzz
 
 Literal rstest histories extend to proptest command sequences (256 cases per
