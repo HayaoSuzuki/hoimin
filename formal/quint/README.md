@@ -1069,6 +1069,27 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
 ```
 
+## Process output ring finalization
+
+`output_ring_finalization.qnt` models the two ranges separated by the ring
+write cursor, their reversal, and the truncation marker. Its invariant checks
+that each phase stays within the original file length and that the final
+bytes match the newest retained output. `stagingCopyStep` reproduces the
+temporary duplicate and exceeds the file budget.
+
+The Rust replays cover a wrapped cursor, an aligned cursor, a retention limit
+equal to the marker length, and zero retention. An additional regression runs
+the collector across several blocks with a fixed 16 KiB workspace in memory.
+Lean's `OutputRingFinalizationModel` proves the order of the retained bytes,
+the result of replacing the prefix with the marker, and the bounds on each
+pair of blocks written during a reversal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_truncated_output_matches_the_rotated_ring
+cargo test --locked -p hoimin-cli --lib truncated_output_fits_in_its_spool_file
+(cd formal/HoiminOracle && lake build '+HoiminOracle.OutputRingFinalizationModel:o')
+```
+
 ## Reduce execution-output copy
 
 `reduce_artifact_copy.qnt` models one execution log. The runner admits the

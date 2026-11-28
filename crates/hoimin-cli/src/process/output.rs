@@ -37,15 +37,13 @@ pub(crate) async fn collect_output(
     max_retained: u64,
     receiver: mpsc::Receiver<Vec<u8>>,
 ) -> io::Result<OutputSpoolRef> {
-    let staging_path = path.with_extension("finalizing");
     let spool = OpenOptions::new()
         .create(true)
         .truncate(true)
         .read(true)
         .write(true)
         .open(path)
-        .await
-        .map(|file| FileOutputSink { file, staging_path });
+        .await;
     collect_output_with_sink(token, max_retained, receiver, spool).await
 }
 
@@ -55,21 +53,16 @@ trait OutputSink: Send {
     async fn finalize(&mut self, capacity: u64, position: u64, truncated: bool) -> io::Result<()>;
 }
 
-struct FileOutputSink {
-    file: File,
-    staging_path: Utf8PathBuf,
-}
-
-impl OutputSink for FileOutputSink {
+impl OutputSink for File {
     async fn write_ring(&mut self, capacity: u64, position: u64, chunk: &[u8]) -> io::Result<u64> {
-        write_ring(&mut self.file, capacity, position, chunk).await
+        write_ring(self, capacity, position, chunk).await
     }
 
     async fn finalize(&mut self, capacity: u64, position: u64, truncated: bool) -> io::Result<()> {
         if truncated {
-            finalize_truncated(&mut self.file, &self.staging_path, capacity, position).await
+            finalize_truncated(self, capacity, position, TRUNCATION_MARKER).await
         } else {
-            self.file.flush().await
+            self.flush().await
         }
     }
 }
@@ -152,76 +145,58 @@ fn advance_ring(position: u64, amount: u64, capacity: u64) -> u64 {
 
 async fn finalize_truncated(
     spool: &mut File,
-    staging_path: &camino::Utf8Path,
     capacity: u64,
     ring_position: u64,
+    marker: &[u8],
 ) -> io::Result<()> {
     if capacity == 0 {
         spool.set_len(0).await?;
         return spool.flush().await;
     }
     spool.flush().await?;
-    let marker_len = u64::try_from(TRUNCATION_MARKER.len()).unwrap_or(u64::MAX);
-    let marker_len = if capacity > marker_len { marker_len } else { 0 };
-    let tail_len = capacity - marker_len;
-    let tail_start = advance_ring(ring_position, marker_len, capacity);
-    let mut staging = OpenOptions::new()
-        .create_new(true)
-        .read(true)
-        .write(true)
-        .open(staging_path)
-        .await?;
-    let finalized = async {
-        if marker_len != 0 {
-            staging.write_all(TRUNCATION_MARKER).await?;
-        }
-        copy_ring_range(spool, &mut staging, capacity, tail_start, tail_len).await?;
-        staging.flush().await?;
-        staging.seek(SeekFrom::Start(0)).await?;
-        spool.set_len(0).await?;
-        spool.seek(SeekFrom::Start(0)).await?;
-        tokio::io::copy(&mut staging, spool).await?;
-        spool.flush().await
+    if spool.metadata().await?.len() != capacity {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            "output ring length changed before finalization",
+        ));
     }
-    .await;
-    drop(staging);
-    let removed = tokio::fs::remove_file(staging_path).await;
-    finalized?;
-    removed
+    if ring_position != 0 {
+        // Bring the oldest retained byte to offset zero without extending the spool.
+        let mut scratch = vec![0; 2 * PIPE_CHUNK_BYTES];
+        reverse_range(spool, 0, ring_position, &mut scratch).await?;
+        reverse_range(spool, ring_position, capacity, &mut scratch).await?;
+        reverse_range(spool, 0, capacity, &mut scratch).await?;
+    }
+    if (marker.len() as u64) < capacity {
+        spool.seek(SeekFrom::Start(0)).await?;
+        spool.write_all(marker).await?;
+    }
+    spool.flush().await
 }
 
-async fn copy_ring_range(
-    source: &mut File,
-    destination: &mut File,
-    capacity: u64,
-    start: u64,
-    length: u64,
+async fn reverse_range(
+    spool: &mut File,
+    mut left: u64,
+    mut right: u64,
+    scratch: &mut [u8],
 ) -> io::Result<()> {
-    let first = length.min(capacity - start);
-    source.seek(SeekFrom::Start(start)).await?;
-    copy_exact_range(source, destination, first).await?;
-    let remaining = length - first;
-    if remaining != 0 {
-        source.seek(SeekFrom::Start(0)).await?;
-        copy_exact_range(source, destination, remaining).await?;
+    while right - left > 1 {
+        let width = retained_chunk_len((right - left) / 2, scratch.len() / 2);
+        let (front, back) = scratch[..2 * width].split_at_mut(width);
+        right -= width as u64;
+        spool.seek(SeekFrom::Start(left)).await?;
+        spool.read_exact(front).await?;
+        spool.seek(SeekFrom::Start(right)).await?;
+        spool.read_exact(back).await?;
+        front.reverse();
+        back.reverse();
+        spool.seek(SeekFrom::Start(left)).await?;
+        spool.write_all(back).await?;
+        spool.seek(SeekFrom::Start(right)).await?;
+        spool.write_all(front).await?;
+        left += width as u64;
     }
     Ok(())
-}
-
-async fn copy_exact_range(
-    source: &mut File,
-    destination: &mut File,
-    length: u64,
-) -> io::Result<()> {
-    let copied = tokio::io::copy(&mut (&mut *source).take(length), destination).await?;
-    if copied == length {
-        Ok(())
-    } else {
-        Err(io::Error::new(
-            io::ErrorKind::UnexpectedEof,
-            "output ring was shorter than its retained byte count",
-        ))
-    }
 }
 
 fn retained_chunk_len(remaining: u64, chunk_len: usize) -> usize {
@@ -577,6 +552,51 @@ mod tests {
         }
     }
 
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/output_ring_finalization_wrappedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/output_ring_finalization_alignedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/output_ring_finalization_markerBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/output_ring_finalization_emptyStep_0.itf.json"))]
+    #[tokio::test]
+    async fn quint_truncated_output_matches_the_rotated_ring(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+
+        let states = states(trace);
+        let ready = &states[1]["s"];
+        let expected = &states.last().unwrap()["s"];
+        assert_eq!(ready["phase"]["tag"], "Ready");
+        assert_eq!(expected["phase"]["tag"], "Finished");
+        let bytes = |value: &serde_json::Value| {
+            value
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|number_value| u8::try_from(number(number_value)).unwrap())
+                .collect::<Vec<_>>()
+        };
+        let directory = tempfile::tempdir().unwrap();
+        let path = directory.path().join("output.bin");
+        fs::write(&path, bytes(&ready["file"])).unwrap();
+        let mut spool = tokio::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&path)
+            .await
+            .unwrap();
+
+        super::finalize_truncated(
+            &mut spool,
+            number(&ready["input"]["capacity"]),
+            number(&ready["position"]),
+            &bytes(&ready["input"]["marker"]),
+        )
+        .await
+        .unwrap();
+
+        assert_eq!(fs::read(path).unwrap(), bytes(&expected["file"]));
+        assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 1);
+    }
+
     #[test]
     fn lean_saturation_row_matches_owned_arithmetic_seam() {
         let case = parse_audit_corpus(OUTPUT_RETENTION_CORPUS)
@@ -804,6 +824,41 @@ mod tests {
         assert!(!retained.starts_with(b"HEAD-"));
         assert_eq!(output.retained, 64);
         assert_eq!(output.observed, 110);
+    }
+
+    #[tokio::test]
+    async fn truncated_output_fits_in_its_spool_file() {
+        let directory = tempfile::tempdir().unwrap();
+        let path = camino::Utf8PathBuf::from_path_buf(directory.path().join("output.bin")).unwrap();
+        let occupied = path.with_extension("finalizing");
+        fs::write(&occupied, b"existing file").unwrap();
+        let capacity = 2 * super::PIPE_CHUNK_BYTES + 17;
+        let bytes: Vec<_> = (0_u8..=250)
+            .cycle()
+            .take(capacity + super::PIPE_CHUNK_BYTES + 3)
+            .collect();
+        let (sender, receiver) = pipe_channel();
+        for chunk in bytes.chunks(super::PIPE_CHUNK_BYTES) {
+            sender.send(chunk.to_vec()).await.unwrap();
+        }
+        drop(sender);
+
+        let output = collect_output(path.clone(), "token".into(), capacity as u64, receiver)
+            .await
+            .unwrap();
+
+        let marker = super::TRUNCATION_MARKER;
+        let retained = fs::read(&path).unwrap();
+        assert_eq!(retained.len(), capacity);
+        assert_eq!(&retained[..marker.len()], marker);
+        assert_eq!(
+            &retained[marker.len()..],
+            &bytes[bytes.len() - capacity + marker.len()..]
+        );
+        assert_eq!(output.retained, capacity as u64);
+        assert_eq!(output.observed, bytes.len() as u64);
+        assert_eq!(fs::read(occupied).unwrap(), b"existing file");
+        assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 2);
     }
 
     #[tokio::test]

@@ -80,6 +80,7 @@ import HoiminOracle.MutationScoreExitPolicyModel
 import HoiminOracle.MutationScoreExitPolicyProofs
 import HoiminOracle.OutputRetentionModel
 import HoiminOracle.OutputRetentionProofs
+import HoiminOracle.OutputRingFinalizationModel
 import HoiminOracle.CandidateSpanModel
 import HoiminOracle.SourceCoordinatesModel
 import HoiminOracle.SourceDeclarationModel

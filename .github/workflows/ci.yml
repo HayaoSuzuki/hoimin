@@ -503,6 +503,7 @@ jobs:
             HoiminOracle.MutationScoreExitPolicyProofs
             HoiminOracle.NestedTryFlowModel
             HoiminOracle.OutputRetentionProofs
+            HoiminOracle.OutputRingFinalizationModel
             HoiminOracle.ProcessOutputProofs
             HoiminOracle.ProgressDecisionProofs
             HoiminOracle.Proofs

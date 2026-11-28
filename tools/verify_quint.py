@@ -406,6 +406,15 @@ MODELS = (
         simulation_mutant_step="staleSampleStep",
     ),
     Model(
+        "output_ring_finalization.qnt",
+        "OutputRingFinalization",
+        "output_ring_finalization",
+        scenarios=("wrappedStep", "alignedStep", "markerBoundaryStep", "emptyStep"),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="stagingCopyStep",
+    ),
+    Model(
         "reduce_output_publication.qnt",
         "ReduceOutputPublication",
         "reduce_output_publication",
