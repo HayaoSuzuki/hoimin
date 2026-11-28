@@ -1659,7 +1659,12 @@ fn restore_test_stream(
     mut reader: &mut dyn Read,
     permissions: std::fs::Permissions,
 ) -> Result<(), WorkspaceError> {
-    root.restore_from(Utf8Path::new("target"), &mut reader, permissions)
+    root.restore_from(
+        Utf8Path::new("target"),
+        &mut reader,
+        b"replacement".len() as u64,
+        permissions,
+    )
 }
 
 #[rstest::rstest]
@@ -1891,7 +1896,12 @@ fn restore_rejects_invalid_paths_before_consuming_the_snapshot(#[case] invalid: 
     let mut input = io::Cursor::new(b"replacement");
     let mut reader: &mut dyn Read = &mut input;
 
-    let result = root.restore_from(Utf8Path::new(invalid), &mut reader, permissions);
+    let result = root.restore_from(
+        Utf8Path::new(invalid),
+        &mut reader,
+        b"replacement".len() as u64,
+        permissions,
+    );
 
     assert!(matches!(result, Err(WorkspaceError::InvalidPath { path }) if path == invalid));
     assert_eq!(input.position(), 0);

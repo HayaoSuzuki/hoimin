@@ -10,8 +10,7 @@ use crate::workspace::{
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BudgetLedger, EffectFailed, EffectId, FILESYSTEM_RESERVE_REACHED, Preflight, RunBudgets,
-    RunConfig, WORKSPACE_SIZE_EXCEEDED, reserve_workspace_copy,
+    BudgetLedger, EffectId, Preflight, RunBudgets, RunConfig, reserve_workspace_copy,
 };
 use std::{
     path::PathBuf,
@@ -225,17 +224,6 @@ pub(super) async fn prepare(
     Err(timing.failure(stopped.stop.clone()))
 }
 
-fn workspace_setup_stop(error: &EffectFailed) -> Stop {
-    let failure = &error.failure;
-    match failure.code() {
-        WORKSPACE_SIZE_EXCEEDED | FILESYSTEM_RESERVE_REACHED | "workspace.copy.limit" => Stop {
-            reason: format!("{} ({})", failure.code(), failure.message()),
-            exit_code: 4,
-        },
-        _ => Stop::infrastructure(format!("{error:?}")),
-    }
-}
-
 fn prepare_blocking(
     config: &RunConfig,
     temporary_parent: PathBuf,
@@ -278,7 +266,7 @@ fn prepare_blocking(
             Preflight { id: EffectId(1) },
             Some(config.limits.min_free_space),
         )
-        .map_err(|error| workspace_setup_stop(&error))?;
+        .map_err(|error| Stop::workspace_effect(&error))?;
     #[cfg(test)]
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
@@ -296,7 +284,7 @@ fn prepare_blocking(
                 .create_worker(EffectId(2), 0)
                 .map_err(Stop::infrastructure)?,
         )
-        .map_err(|error| workspace_setup_stop(&error))?;
+        .map_err(|error| Stop::workspace_effect(&error))?;
     timing.check()?;
     let backend = crate::shell::resource_backend(config).map_err(Stop::infrastructure)?;
     timing.check()?;
@@ -336,7 +324,7 @@ fn quint_reduce_preflight_io_remains_an_infrastructure_failure() {
         "../../../../formal/quint/traces/reduce_preflight_failure_ioStep_0.itf.json"
     ));
     let expected = &history.last().unwrap()["s"];
-    let error = EffectFailed {
+    let error = hoimin_core::EffectFailed {
         id: EffectId(1),
         failure: hoimin_core::EffectFailure::Io {
             code: "workspace.io".into(),
@@ -346,7 +334,7 @@ fn quint_reduce_preflight_io_remains_an_infrastructure_failure() {
         },
     };
 
-    let stop = workspace_setup_stop(&error);
+    let stop = Stop::workspace_effect(&error);
 
     assert_eq!(expected["failure"]["tag"], "WorkspaceIo");
     assert_eq!(

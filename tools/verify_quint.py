@@ -430,6 +430,22 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_worker_write_reserve.qnt",
+        "ReduceWorkerWriteReserve",
+        "reduce_worker_write_reserve",
+        scenarios=(
+            "restoreStep",
+            "editStep",
+            "mutationStep",
+            "reclaimedStep",
+            "dispatchDeniedStep",
+            "measurementFailedStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="unguardedWriteStep",
+    ),
+    Model(
         "workspace_compare_length.qnt",
         "WorkspaceCompareLength",
         "workspace_compare_length",

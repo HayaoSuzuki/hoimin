@@ -17,7 +17,7 @@ use crate::io_faults::checked_io;
 use camino::{Utf8Path, Utf8PathBuf};
 use hoimin_core::{CreateWorker, EffectId, PreflightCompleted, ReservationId};
 
-use super::disk::{AvailableSpace, SystemAvailableSpace};
+use super::disk::{AvailableSpace, CopySpace, SystemAvailableSpace};
 use super::manifest::{build_manifest, build_manifest_with_contents, inventory_logical_bytes};
 use super::{
     CopyOptions, DiskSnapshot, ManagedRunRoot, OwnedWorkspaceDirectory, SnapshotFile, WorkerRoot,
@@ -396,48 +396,23 @@ impl PreflightLimits {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct CopySpace {
-    available: u64,
+fn measure_copy_space(
     reserve: NonZeroU64,
-}
-
-impl CopySpace {
-    fn measure(
-        reserve: NonZeroU64,
-        managed_root: Option<&Arc<ManagedRunRoot>>,
-        original: &Utf8Path,
-    ) -> Result<Self, WorkspaceError> {
-        let root = managed_root.ok_or_else(|| {
-            WorkspaceError::io(
-                "measure copy capacity",
-                original,
-                "managed workspace required",
-            )
-        })?;
-        let available = root
-            .disk_capability()
-            .and_then(|capability| SystemAvailableSpace.available(&capability))
-            .map_err(|error| WorkspaceError::io("measure copy capacity", root.path(), error))?;
-        Ok(Self { available, reserve })
-    }
-
-    fn check(self, additional: u64) -> Result<(), WorkspaceError> {
-        let reserve = self.reserve.get();
-        if self
-            .available
-            .checked_sub(additional)
-            .is_some_and(|free| free > reserve)
-        {
-            Ok(())
-        } else {
-            Err(WorkspaceError::CopyFilesystemReserve {
-                available: self.available,
-                reserve,
-                additional,
-            })
-        }
-    }
+    managed_root: Option<&Arc<ManagedRunRoot>>,
+    original: &Utf8Path,
+) -> Result<CopySpace, WorkspaceError> {
+    let root = managed_root.ok_or_else(|| {
+        WorkspaceError::io(
+            "measure copy capacity",
+            original,
+            "managed workspace required",
+        )
+    })?;
+    let available = root
+        .disk_capability()
+        .and_then(|capability| SystemAvailableSpace.available(&capability))
+        .map_err(|error| WorkspaceError::io("measure copy capacity", root.path(), error))?;
+    Ok(CopySpace { available, reserve })
 }
 
 impl WorkspacePlan {
@@ -521,7 +496,7 @@ impl WorkspacePlan {
             let inventory_bytes = inventory_logical_bytes(&original_root, &options)?;
             limits.check(inventory_bytes, requested_workers)?;
             if let Some(reserve) = copy_reserve {
-                let observed = CopySpace::measure(reserve, managed_root.as_ref(), &original_root)?;
+                let observed = measure_copy_space(reserve, managed_root.as_ref(), &original_root)?;
                 observed.check(inventory_bytes)?;
                 space = Some(observed);
             }
@@ -714,7 +689,7 @@ impl WorkspacePlan {
 
     fn create_worker_owner(&self) -> Result<PendingOwnedWorkspace, WorkspaceError> {
         if let Some(reserve) = self.copy_reserve {
-            CopySpace::measure(reserve, self.managed_root.as_ref(), &self.original_root)?
+            measure_copy_space(reserve, self.managed_root.as_ref(), &self.original_root)?
                 .check(self.manifest.logical_bytes())?;
         }
         let temp = if let Some(managed) = &self.managed_root {
@@ -746,7 +721,7 @@ impl WorkspacePlan {
         })?;
         let root_path =
             Utf8PathBuf::from_path_buf(root_path).map_err(|_| WorkspaceError::NonUtf8Path)?;
-        let root = open_root(root_path.clone())?;
+        let mut root = open_root(root_path.clone())?;
         #[cfg(test)]
         if let Some(pause) = &self.materialization_pause {
             pause.pause(worker);
@@ -822,6 +797,7 @@ impl WorkspacePlan {
             return Err(error);
         }
 
+        root.set_write_reserve(self.copy_reserve);
         Ok(WorkerWorkspace::from_materialized(
             temp.finish(),
             cleanup_wrapper,

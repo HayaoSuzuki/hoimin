@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 #[cfg(unix)]
 use std::collections::BTreeSet;
 use std::io;
+use std::num::NonZeroU64;
 use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
@@ -68,12 +69,11 @@ pub(crate) trait AvailableSpace: Send + Sync {
 pub(crate) struct SystemAvailableSpace;
 
 #[cfg(unix)]
-impl AvailableSpace for SystemAvailableSpace {
-    fn available(&self, root: &RootCapability) -> io::Result<u64> {
+impl SystemAvailableSpace {
+    pub(super) fn available_at(file: &std::fs::File) -> io::Result<u64> {
         use std::mem::MaybeUninit;
         use std::os::fd::AsRawFd;
 
-        let file = root.dir.try_clone()?.into_std_file();
         let mut value = MaybeUninit::<libc::statvfs>::uninit();
         // SAFETY: value is a writable statvfs buffer and file remains open for this call.
         if unsafe { libc::fstatvfs(file.as_raw_fd(), value.as_mut_ptr()) } != 0 {
@@ -86,6 +86,13 @@ impl AvailableSpace for SystemAvailableSpace {
         available_blocks
             .checked_mul(fragment_size)
             .ok_or_else(|| io::Error::other("available-space overflow"))
+    }
+}
+
+#[cfg(unix)]
+impl AvailableSpace for SystemAvailableSpace {
+    fn available(&self, root: &RootCapability) -> io::Result<u64> {
+        Self::available_at(&root.dir.try_clone()?.into_std_file())
     }
 
     fn filesystem_key(&self, root: &RootCapability) -> io::Result<FilesystemKey> {
@@ -107,8 +114,8 @@ fn statvfs_value_to_u64<T: Into<u64>>(value: T) -> u64 {
 }
 
 #[cfg(windows)]
-impl AvailableSpace for SystemAvailableSpace {
-    fn available(&self, root: &RootCapability) -> io::Result<u64> {
+impl SystemAvailableSpace {
+    pub(super) fn available_at(file: &std::fs::File) -> io::Result<u64> {
         use std::os::windows::io::AsRawHandle;
 
         use windows_sys::Win32::Storage::FileSystem::{
@@ -116,8 +123,7 @@ impl AvailableSpace for SystemAvailableSpace {
             GetVolumeNameForVolumeMountPointW, GetVolumePathNameW,
         };
 
-        let file = root.dir.try_clone()?.into_std_file();
-        let expected_volume = super::root::windows::file_identity_io(&file)?.0;
+        let expected_volume = super::root::windows::file_identity_io(file)?.0;
         let handle = file.as_raw_handle();
         // SAFETY: a null buffer with zero length requests the required UTF-16 length.
         let required = unsafe { GetFinalPathNameByHandleW(handle, std::ptr::null_mut(), 0, 0) };
@@ -209,10 +215,42 @@ impl AvailableSpace for SystemAvailableSpace {
         }
         Ok(available)
     }
+}
+
+#[cfg(windows)]
+impl AvailableSpace for SystemAvailableSpace {
+    fn available(&self, root: &RootCapability) -> io::Result<u64> {
+        Self::available_at(&root.dir.try_clone()?.into_std_file())
+    }
 
     fn filesystem_key(&self, root: &RootCapability) -> io::Result<FilesystemKey> {
         let file = root.dir.try_clone()?.into_std_file();
         super::root::windows::file_identity_io(&file).map(|(volume, _)| FilesystemKey(volume))
+    }
+}
+
+#[derive(Clone, Copy, Debug)]
+pub(super) struct CopySpace {
+    pub(super) available: u64,
+    pub(super) reserve: NonZeroU64,
+}
+
+impl CopySpace {
+    pub(super) fn check(self, additional: u64) -> Result<(), super::WorkspaceError> {
+        let reserve = self.reserve.get();
+        if self
+            .available
+            .checked_sub(additional)
+            .is_some_and(|free| free > reserve)
+        {
+            Ok(())
+        } else {
+            Err(super::WorkspaceError::CopyFilesystemReserve {
+                available: self.available,
+                reserve,
+                additional,
+            })
+        }
     }
 }
 

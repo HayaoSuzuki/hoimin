@@ -6,12 +6,14 @@ use super::{
 use crate::interrupt::InterruptMonitor;
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
-    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkspaceHandler,
+    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkspaceError,
+    WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BaselineContext, EffectId, MutantContext, MutationCandidate, ProcessFinished, ProcessLimits,
-    ProcessTermination, ResetWorker, RunConfig, RunProcess,
+    BaselineContext, EffectFailed, EffectId, FILESYSTEM_RESERVE_REACHED, MutantContext,
+    MutationCandidate, ProcessFinished, ProcessLimits, ProcessTermination, ResetWorker, RunConfig,
+    RunProcess, WORKSPACE_SIZE_EXCEEDED,
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, ffi::OsString, sync::Arc, time::Duration};
@@ -78,6 +80,27 @@ impl Stop {
         Self {
             reason: signal.err().unwrap_or_else(|| "cancelled".into()),
             exit_code: 130,
+        }
+    }
+
+    fn workspace_effect(error: &EffectFailed) -> Self {
+        let failure = &error.failure;
+        match failure.code() {
+            WORKSPACE_SIZE_EXCEEDED | FILESYSTEM_RESERVE_REACHED | "workspace.copy.limit" => Self {
+                reason: format!("{} ({})", failure.code(), failure.message()),
+                exit_code: 4,
+            },
+            _ => Self::infrastructure(format!("{error:?}")),
+        }
+    }
+
+    fn workspace_write(error: WorkspaceError) -> Self {
+        match error {
+            reserve @ WorkspaceError::CopyFilesystemReserve { .. } => Self {
+                reason: format!("{} ({reserve})", reserve.code()),
+                exit_code: 4,
+            },
+            other => Self::infrastructure(other),
         }
     }
 }
@@ -240,18 +263,18 @@ impl Runner {
                 id: EffectId(3),
                 worker: 0,
             })
-            .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
+            .map_err(|error| Stop::workspace_effect(&error))?;
         let worker = self
             .workspace
             .worker_mut(0)
             .ok_or_else(|| Stop::infrastructure("worker unavailable after reset"))?;
         for (path, bytes) in files {
-            worker.write(path, bytes).map_err(Stop::infrastructure)?;
+            worker.write(path, bytes).map_err(Stop::workspace_write)?;
         }
         if let Some(candidate) = mutant {
             worker
                 .apply_mutation(candidate)
-                .map_err(Stop::infrastructure)?;
+                .map_err(Stop::workspace_write)?;
         }
         let mut environment = self
             .workspace

@@ -510,6 +510,11 @@ pub struct WorkerWorkspace {
 }
 
 impl WorkerWorkspace {
+    #[cfg(test)]
+    pub(crate) fn set_test_write_reserve(&mut self, reserve: std::num::NonZeroU64) {
+        self.root.set_write_reserve(Some(reserve));
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn from_materialized(
         temp: OwnedWorkspaceDirectory,

@@ -1236,6 +1236,32 @@ cargo test --locked -p hoimin-cli --lib quint_reset_requires_exact_worker_length
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
 ```
 
+## Reduce worker write reserve
+
+`reduce_worker_write_reserve.qnt` models reopening a destination for
+replacement, sampling its free space, and admitting the payload. The
+sample follows truncation or removal of the old file, so it includes space
+the filesystem has actually released. The payload must leave strictly
+more free space than the saved reserve. `unguardedWriteStep` writes at the
+exact threshold and violates the write invariant.
+
+Rust takes the sample from the opened output file for restoration, variant
+edits, and mutation writes. A refused write leaves the disposable worker
+without the new payload. Failed restoration discards the worker through
+its existing cleanup path. Capacity refusal returns exit 4, and a failed
+sample returns exit 3. The replay observes the empty destination at the
+sampling boundary, covers a real accepted write, and checks that a stopped
+trial never launches a child. Lean's `ReduceWorkerWriteReserveModel` proves
+the sampled write bound and the independent dispatch gate. The final
+dispatch sample covers aggregate owned bytes as well as free space.
+Filesystem activity between samples can change the available space.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_worker_write_reserve_guards_each_operation
+cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_disk_sample
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
+```
+
 ## Reduce workspace copy reserve
 
 `reduce_copy_reserve.qnt` models disk admission before the shared snapshot

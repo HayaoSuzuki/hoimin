@@ -17,7 +17,9 @@ impl WorkerWorkspace {
         self.reset_from_snapshot().map_err(|error| {
             if matches!(
                 error,
-                WorkspaceError::WorkspaceRestore { .. } | WorkspaceError::TreeDepthExceeded { .. }
+                WorkspaceError::WorkspaceRestore { .. }
+                    | WorkspaceError::TreeDepthExceeded { .. }
+                    | WorkspaceError::CopyFilesystemReserve { .. }
             ) {
                 error
             } else {
@@ -90,7 +92,7 @@ impl WorkerWorkspace {
                 crate::io_faults::checked_io!("reset.snapshot.rewind", reader.rewind())
                     .map_err(|error| WorkspaceError::io("rewind shared snapshot", path, error))?;
                 self.root
-                    .restore_from(path, reader, snapshot.permissions.clone())
+                    .restore_from(path, reader, expected_size, snapshot.permissions.clone())
             })?;
         }
 

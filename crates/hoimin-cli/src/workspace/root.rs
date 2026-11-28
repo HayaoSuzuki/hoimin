@@ -2,6 +2,7 @@ use std::ffi::OsString;
 use std::fs::File;
 use std::io::Write;
 use std::io::{self, Read};
+use std::num::NonZeroU64;
 use std::path::{Component, Path, PathBuf};
 
 use camino::{Utf8Path, Utf8PathBuf};
@@ -11,6 +12,7 @@ use cap_primitives::fs::FollowSymlinks;
 #[cfg(unix)]
 use cap_primitives::fs::OpenOptionsExt;
 
+use super::disk::{CopySpace, SystemAvailableSpace};
 use super::owned::owned_io;
 use super::{MAX_WORKER_TREE_DEPTH, WorkspaceError};
 #[cfg(unix)]
@@ -78,6 +80,7 @@ impl WindowsFinalOperation {
 pub(crate) struct WorkerRoot {
     path: Utf8PathBuf,
     handle: Option<File>,
+    write_reserve: Option<NonZeroU64>,
 }
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -263,7 +266,30 @@ impl WorkerRoot {
         Ok(Self {
             path,
             handle: Some(handle),
+            write_reserve: None,
         })
+    }
+
+    pub(super) fn set_write_reserve(&mut self, reserve: Option<NonZeroU64>) {
+        self.write_reserve = reserve;
+    }
+
+    /// Sample the destination after truncation so only space actually released is credited.
+    pub(super) fn admit_payload(
+        &self,
+        file: &File,
+        path: &Utf8Path,
+        bytes: u64,
+    ) -> Result<(), WorkspaceError> {
+        if let Some(reserve) = self.write_reserve {
+            let available = owned_io!(
+                "worker.reserve.measure",
+                SystemAvailableSpace::available_at(file)
+            )
+            .map_err(|error| WorkspaceError::io("measure worker write capacity", path, error))?;
+            CopySpace { available, reserve }.check(bytes)?;
+        }
+        Ok(())
     }
 
     pub(crate) fn path(&self) -> &Utf8Path {
@@ -373,16 +399,8 @@ impl WorkerRoot {
         let (parent, name) = self.open_parent(path, true)?;
         #[cfg(test)]
         parent_opened("write", path);
-        Self::write_entry(&parent, &name, path, contents)
-    }
-
-    fn write_entry(
-        parent: &File,
-        name: &OsString,
-        path: &Utf8Path,
-        contents: &[u8],
-    ) -> Result<(), WorkspaceError> {
-        Self::write_entry_with(parent, name, path, |file| {
+        Self::write_entry_with(&parent, &name, path, |file| {
+            self.admit_payload(file, path, contents.len() as u64)?;
             owned_io!("worker.write.bytes", file.write_all(contents))
                 .map_err(|error| WorkspaceError::io("write worker file", path, error))
         })
@@ -959,13 +977,19 @@ impl WorkerRoot {
         contents: &[u8],
         permissions: std::fs::Permissions,
     ) -> Result<(), WorkspaceError> {
-        self.restore_from(path, &mut io::Cursor::new(contents), permissions)
+        self.restore_from(
+            path,
+            &mut io::Cursor::new(contents),
+            contents.len() as u64,
+            permissions,
+        )
     }
 
     pub(super) fn restore_from(
         &self,
         path: &Utf8Path,
         reader: &mut impl Read,
+        expected_size: u64,
         permissions: std::fs::Permissions,
     ) -> Result<(), WorkspaceError> {
         let (parent, name) = self.open_parent(path, true)?;
@@ -980,6 +1004,7 @@ impl WorkerRoot {
             None,
         )?;
         Self::write_entry_with(&parent, &name, path, |file| {
+            self.admit_payload(file, path, expected_size)?;
             super::stream::chunks(reader, path, "read shared snapshot", |bytes| {
                 owned_io!("worker.restore.write", file.write_all(bytes))
                     .map_err(|error| WorkspaceError::io("write worker file", path, error))

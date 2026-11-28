@@ -85,6 +85,93 @@ fn has_child_with_prefix(root: &camino::Utf8Path, prefix: &str) -> bool {
     })
 }
 
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_worker_write_reserve_restoreStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_worker_write_reserve_editStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_worker_write_reserve_mutationStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_worker_write_reserve_reclaimedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_worker_write_reserve_measurementFailedStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let stage = expected["operation"]["tag"].as_str().unwrap();
+    let measured = expected["measured"].as_bool().unwrap();
+    let written = expected["written"].as_bool().unwrap();
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, output, input) = runner_input(vec![python, "-c".into(), "pass".into()]).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let mut runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        None,
+    )
+    .await
+    .unwrap();
+    let worker = runner.workspace.worker_mut(0).unwrap();
+    if stage == "Restore" {
+        worker.write("checks.py", b"changed").unwrap();
+    }
+    if !written {
+        worker.set_test_write_reserve(std::num::NonZeroU64::MAX);
+    }
+    let file = if stage == "Mutation" {
+        "subject.py"
+    } else {
+        "checks.py"
+    };
+    let destination = worker.root().join(file);
+    let sampled = crate::io_faults::arm_action("worker.reserve.measure", 0, move || {
+        assert_eq!(std::fs::metadata(destination)?.len(), 0);
+        if measured {
+            Ok(())
+        } else {
+            Err(std::io::Error::other("capacity sample failed"))
+        }
+    });
+    let files = (stage == "Edit").then(|| (Utf8PathBuf::from(file), b"edited".to_vec()));
+    let candidate = (stage == "Mutation").then_some(&input.candidates[0]);
+
+    let result = runner
+        .execute(0, files.as_slice(), candidate, Duration::from_secs(5))
+        .await;
+    assert!(sampled.triggered());
+    if !written && stage == "Restore" {
+        assert!(runner.workspace.worker(0).is_none());
+    } else {
+        let worker = runner.workspace.worker(0).unwrap();
+        let payload: &[u8] = if written { b"edited" } else { b"" };
+        assert_eq!(worker.read(file).unwrap(), payload);
+    }
+    runner
+        .finish_execution(result.as_ref().err())
+        .await
+        .unwrap();
+    runner.close().await.unwrap();
+
+    let launched = expected["phase"]["tag"] == "Launched";
+    assert_eq!(!runner.observations.is_empty(), launched);
+    if launched {
+        result.unwrap();
+    } else {
+        let stop = result.unwrap_err();
+        let code = i32::try_from(crate::quint_itf::number(&expected["stop"])).unwrap();
+        assert_eq!(stop.exit_code, code, "{stop:?}");
+        let reason = if measured {
+            hoimin_core::FILESYSTEM_RESERVE_REACHED
+        } else {
+            "capacity sample failed"
+        };
+        assert!(stop.reason.contains(reason));
+    }
+}
+
 #[tokio::test]
 async fn preparation_checks_reserve_before_writing_the_snapshot() {
     let (_project, output, input) =

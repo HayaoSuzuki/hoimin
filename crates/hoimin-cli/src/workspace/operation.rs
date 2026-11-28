@@ -54,7 +54,7 @@ pub(super) fn create_worker(
 }
 
 /// Restores the private snapshot or discards a failed worker. Failed discard retains
-/// ownership and its copy allowance for retry. Depth failures remain primary even
+/// ownership and its copy allowance for retry. Depth and reserve failures remain primary even
 /// when discard also fails; other failures retain both diagnostics in their old order.
 pub(super) fn reset_worker(mut workspace: Box<WorkerWorkspace>) -> WorkerOperationOutcome {
     match workspace.reset() {
@@ -67,7 +67,11 @@ pub(super) fn reset_worker(mut workspace: Box<WorkerWorkspace>) -> WorkerOperati
                     pending: None,
                 },
                 Err(cleanup_error) => {
-                    let error = if matches!(error, WorkspaceError::TreeDepthExceeded { .. }) {
+                    let error = if matches!(
+                        error,
+                        WorkspaceError::TreeDepthExceeded { .. }
+                            | WorkspaceError::CopyFilesystemReserve { .. }
+                    ) {
                         error
                     } else {
                         WorkspaceError::WorkspaceRestore {

@@ -99,6 +99,8 @@ impl WorkerWorkspace {
             .map_err(|error| WorkspaceError::io("write mutation target", &candidate.path, error))?;
         file.set_len(0)
             .map_err(|error| WorkspaceError::io("write mutation target", &candidate.path, error))?;
+        self.root
+            .admit_payload(&file, &candidate.path, bytes.len() as u64)?;
         file.write_all(&bytes)
             .and_then(|()| file.flush())
             .map_err(|error| WorkspaceError::io("write mutation target", &candidate.path, error))?;
