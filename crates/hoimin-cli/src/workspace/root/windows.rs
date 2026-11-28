@@ -304,6 +304,24 @@ pub(crate) fn open_regular_file_for_update_pinned(
     Ok(file)
 }
 
+pub(crate) fn open_regular_file_for_marker_write(
+    parent: &(impl AsRawHandle + ?Sized),
+    name: &OsStr,
+) -> io::Result<File> {
+    let file = open_relative(
+        parent,
+        name,
+        SYNCHRONIZE | READ_CONTROL | FILE_READ_ATTRIBUTES | FILE_READ_DATA | FILE_WRITE_DATA,
+        FILE_NON_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        NativeSharePolicy::Pinned,
+    )?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        return Err(io::Error::other("managed entry is not a regular file"));
+    }
+    Ok(file)
+}
+
 pub(crate) fn open_regular_file_for_delete_pinned(
     parent: &(impl AsRawHandle + ?Sized),
     name: &OsStr,

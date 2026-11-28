@@ -350,6 +350,7 @@ impl RunRootMarkerBudget {
         json_bytes.saturating_add(1).saturating_mul(2)
     }
 
+    #[cfg(test)]
     pub(super) fn check(
         self,
         json_bytes: u64,

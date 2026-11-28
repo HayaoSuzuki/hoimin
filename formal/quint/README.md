@@ -1385,6 +1385,29 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
 ```
 
+## Capacity for cleanup authorization
+
+`cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity
+and fills the workspace before shutdown. The initial marker records the
+lease identity in an inactive form. After quiescence, the owner verifies the
+reserved file identity and the lease fields, updates one schema byte, and
+flushes the marker. An unconfirmed drain or a replaced reservation leaves
+the fresh workspace ineligible for immediate janitor reclaim. The old
+late-allocation step exceeds the owned-byte limit.
+
+Rust replays successful authorization, unproven quiescence, and replacement
+of the reserved file. The tests measure the file extent and run the real
+janitor against fresh roots. Lean proves that an admitted reservation covers
+any serialized cleanup marker within its projected bound and that the
+single-byte update preserves the file length. Startup uses the maximum
+decimal lengths of the two lease identifiers in its projection, then writes
+their actual lengths. The reserve is included in both startup budgets below.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cleanup_authorization_fits_when_owned_capacity_is_full
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupReadyCapacityModel:o')
+```
+
 ## Shell startup root markers
 
 `shell_root_marker_budget.qnt` models startup for the execution and delivery

@@ -238,6 +238,7 @@ mod tests {
                 &root.run_id,
                 root.owner,
                 lease.as_deref().unwrap(),
+                None,
             )
             .unwrap();
         }
@@ -2626,6 +2627,74 @@ mod tests {
         assert!(root.dir.symlink_metadata(&parked_name).is_ok());
     }
 
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/cleanup_ready_capacity_fullWorkspaceStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/cleanup_ready_capacity_unprovenStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/cleanup_ready_capacity_replacementStep_0.itf.json"))]
+    fn cleanup_authorization_fits_when_owned_capacity_is_full(#[case] trace: &str) {
+        use super::{CLEANUP_READY_FILE, cleanup_marker_authorized};
+        use crate::workspace::measure_managed_roots;
+        use std::sync::Arc;
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let authorized = expected["authorized"].as_bool().unwrap();
+        let parent = tempfile::tempdir().unwrap();
+        let coordinator =
+            ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
+        let limit = 1024;
+        let policy = hoimin_core::DiskPolicy {
+            max_owned_bytes: u64::try_from(limit).unwrap().try_into().unwrap(),
+            min_free_bytes: 1.try_into().unwrap(),
+        };
+        let (execution, delivery) =
+            ManagedRunRoot::admit_shell_markers(&coordinator, policy).unwrap();
+        let roots = [execution, delivery].map(|markers| {
+            Arc::new(ManagedRunRoot::create_with_admitted_markers(&coordinator, markers).unwrap())
+        });
+        let initially_owned =
+            usize::try_from(measure_managed_roots(&roots).unwrap().owned_bytes).unwrap();
+        std::fs::write(
+            roots[0].path().join("payload"),
+            vec![0; limit - 1 - initially_owned],
+        )
+        .unwrap();
+
+        assert!(!cleanup_marker_authorized(roots[0].path()));
+        if authorized {
+            roots[0].mark_cleanup_ready().unwrap();
+        } else if expected["slotIntact"] == false {
+            let slot = roots[0].path().join(CLEANUP_READY_FILE);
+            let reserved = std::fs::read(&slot).unwrap();
+            std::fs::rename(&slot, parent.path().join("original-slot")).unwrap();
+            std::fs::write(&slot, &reserved).unwrap();
+            let error = roots[0].mark_cleanup_ready().unwrap_err();
+            assert!(matches!(error, super::WorkspaceError::InvalidPath { .. }));
+            assert_eq!(std::fs::read(slot).unwrap(), reserved);
+        }
+        assert_eq!(cleanup_marker_authorized(roots[0].path()), authorized);
+
+        let owned = measure_managed_roots(&roots).unwrap().owned_bytes;
+        assert_eq!(
+            owned,
+            u64::try_from(limit - 1).unwrap(),
+            "cleanup authorization extended the workspace"
+        );
+        let paths = roots.each_ref().map(|root| root.path().to_owned());
+        for root in &roots {
+            let lease = root.lease.lock().unwrap();
+            std::fs::File::unlock(lease.as_deref().unwrap()).unwrap();
+        }
+        drop(roots);
+        let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
+        assert_eq!(report.reclaimed_roots, u64::from(authorized), "{report:?}");
+        assert_eq!(paths[0].exists(), !authorized);
+        assert!(
+            paths[1].exists(),
+            "an inactive reserved marker authorized cleanup"
+        );
+    }
+
     #[test]
     fn cleanup_ready_unlocked_lease_is_reclaimed_without_waiting_a_day() {
         let parent = tempfile::tempdir().unwrap();
@@ -3245,6 +3314,9 @@ static COORDINATOR_LOCAL_LOCKS: OnceLock<LocalCoordinatorRegistry> = OnceLock::n
 const COORDINATOR_MAGIC: &[u8; 8] = b"HMCUR001";
 const COORDINATOR_SCHEMA: u32 = 2;
 const LEASE_SCHEMA: u32 = 1;
+const CLEANUP_READY_RESERVED_SCHEMA: u32 = 0;
+const CLEANUP_READY_SCHEMA: u32 = 1;
+const RESERVED_READY_PREFIX: &[u8] = b"{\"schema\":0,";
 const MAX_MARKER_BYTES: u64 = 64 * 1024;
 const MAX_MANAGED_CHILDREN: usize = 100_000;
 const MAX_RECLAIM_CANDIDATES: usize = 256;
@@ -3304,6 +3376,23 @@ impl LeaseMarker {
             .map(|bytes| bytes.len() as u64)
             .map_err(|error| WorkspaceError::io("serialize run root markers", path, error))
     }
+
+    fn admission_bytes(&self, path: &Utf8Path) -> Result<u64, WorkspaceError> {
+        let maximum_slot = CleanupReadyMarker::new(
+            CLEANUP_READY_RESERVED_SCHEMA,
+            &self.run_id,
+            self.owner,
+            (u64::MAX, u64::MAX),
+        );
+        let slot_bytes = serde_json::to_vec(&maximum_slot)
+            .map_err(|error| WorkspaceError::io("size reserved cleanup marker", path, error))?
+            .len() as u64
+            + 1;
+        Ok(
+            super::disk::RunRootMarkerBudget::pair_bytes(self.json_bytes(path)?)
+                .saturating_add(slot_bytes),
+        )
+    }
 }
 
 pub(crate) struct AdmittedRootMarkers(LeaseMarker);
@@ -3330,6 +3419,29 @@ struct CleanupReadyMarker {
     owner: OwnerKind,
     lease_device: u64,
     lease_inode: u64,
+}
+
+impl CleanupReadyMarker {
+    fn new(
+        schema: u32,
+        run_id: &str,
+        owner: OwnerKind,
+        (lease_device, lease_inode): (u64, u64),
+    ) -> Self {
+        Self {
+            schema,
+            run_id: run_id.to_owned(),
+            owner,
+            lease_device,
+            lease_inode,
+        }
+    }
+
+    fn matches_lease(&self, run_id: &str, owner: OwnerKind, identity: (u64, u64)) -> bool {
+        self.run_id == run_id
+            && self.owner == owner
+            && (self.lease_device, self.lease_inode) == identity
+    }
 }
 
 #[derive(Debug)]
@@ -4558,6 +4670,7 @@ pub(crate) struct ManagedRunRoot {
     owner: OwnerKind,
     lease: Mutex<Option<Arc<File>>>,
     heartbeat: Mutex<Option<File>>,
+    cleanup_slot: Option<(u64, u64)>,
     lifecycle: Arc<Mutex<RootLifecycle>>,
     namespace: AtomicU8,
     #[cfg(windows)]
@@ -4642,6 +4755,7 @@ struct PreRenamePublication<'a> {
     heartbeat: File,
     publish_guard: CoordinatorLockGuard<'a>,
     staging_identity: (u64, u64),
+    cleanup_slot: Option<(u64, u64)>,
     #[cfg(windows)]
     marker_evidence: (MarkerEvidence, MarkerEvidence),
     #[cfg(windows)]
@@ -4749,10 +4863,9 @@ impl ManagedRunRoot {
             |owner| LeaseMarker::new(uuid::Uuid::new_v4().to_string(), owner, &coordinator.path);
         let execution = prepare(OwnerKind::PublicExecution)?;
         let delivery = prepare(OwnerKind::PublicDelivery)?;
-        let additional = RunRootMarkerBudget::pair_bytes(execution.json_bytes(&coordinator.path)?)
-            .saturating_add(RunRootMarkerBudget::pair_bytes(
-                delivery.json_bytes(&coordinator.path)?,
-            ));
+        let additional = execution
+            .admission_bytes(&coordinator.path)?
+            .saturating_add(delivery.admission_bytes(&coordinator.path)?);
         RunRootMarkerBudget::unoccupied(policy).check_growth(additional, || {
             marker_available_space(&coordinator.dir, &coordinator.path)
         })?;
@@ -4912,6 +5025,7 @@ impl ManagedRunRoot {
         } = publication;
         let active_name = format!("{ACTIVE_PREFIX}{run_id}");
         let pre_rename = (|| -> Result<PreRenamePublication<'_>, WorkspaceError> {
+            let reserve_cleanup = !matches!(&markers, RootMarkers::Deferred(None));
             #[cfg(windows)]
             let mutation_barrier =
                 windows::RootMutationBarrier::create(run_id).map_err(|error| {
@@ -4922,7 +5036,7 @@ impl ManagedRunRoot {
                 RootMarkers::Deferred(budget) => {
                     let marker = LeaseMarker::new(run_id.to_owned(), owner, staging_path)?;
                     if let Some(budget) = budget {
-                        budget.check(marker.json_bytes(staging_path)?, || {
+                        budget.check_growth(marker.admission_bytes(staging_path)?, || {
                             marker_available_space(&staging_dir, staging_path)
                         })?;
                     }
@@ -4964,6 +5078,9 @@ impl ManagedRunRoot {
             owned_io!("heartbeat.flush", heartbeat.sync_all()).map_err(|error| {
                 WorkspaceError::io("flush heartbeat marker", &heartbeat_path, error)
             })?;
+            let cleanup_slot = reserve_cleanup
+                .then(|| reserve_cleanup_marker(&staging_dir, staging_path, &marker, &lease))
+                .transpose()?;
             #[cfg(windows)]
             let marker_evidence = (
                 MarkerEvidence {
@@ -4999,6 +5116,7 @@ impl ManagedRunRoot {
                 heartbeat,
                 publish_guard,
                 staging_identity,
+                cleanup_slot,
                 #[cfg(windows)]
                 marker_evidence,
                 #[cfg(windows)]
@@ -5010,6 +5128,7 @@ impl ManagedRunRoot {
             heartbeat,
             publish_guard,
             staging_identity,
+            cleanup_slot,
             #[cfg(windows)]
                 marker_evidence: publication_marker_evidence,
             #[cfg(windows)]
@@ -5078,11 +5197,11 @@ impl ManagedRunRoot {
             let restored = rollback_closed_published_root(
                 coordinator,
                 staging_name,
-                &active_name,
                 &staging_dir,
                 &rename_handle,
                 staging_identity,
                 &publication_marker_evidence.0,
+                cleanup_slot,
             );
             if restored {
                 drop(staging_dir);
@@ -5110,11 +5229,11 @@ impl ManagedRunRoot {
                 let restored = rollback_closed_published_root(
                     coordinator,
                     staging_name,
-                    &active_name,
                     &staging_dir,
                     &rename_handle,
                     staging_identity,
                     &publication_marker_evidence.0,
+                    cleanup_slot,
                 );
                 if restored {
                     drop(staging_dir);
@@ -5132,28 +5251,25 @@ impl ManagedRunRoot {
                 return Err(error);
             }
         };
-        let unlock = publish_guard.unlock(&coordinator.path);
-        if let Err(error) = unlock {
+        let rollback_published = |lease: &File| {
             rollback_published_root(
                 coordinator,
                 &active_name,
                 run_id,
                 owner,
                 &staging_dir,
-                &lease,
+                lease,
+                cleanup_slot,
             );
+        };
+        let unlock = publish_guard.unlock(&coordinator.path);
+        if let Err(error) = unlock {
+            rollback_published(&lease);
             return Err(error);
         }
         #[cfg(unix)]
         if let Err(error) = publish_hook(PublishBoundary::RenamedActive) {
-            rollback_published_root(
-                coordinator,
-                &active_name,
-                run_id,
-                owner,
-                &staging_dir,
-                &lease,
-            );
+            rollback_published(&lease);
             return Err(error);
         }
         let path = coordinator.path.join(&active_name);
@@ -5163,14 +5279,7 @@ impl ManagedRunRoot {
         ) {
             Ok(dir) => dir,
             Err(error) => {
-                rollback_published_root(
-                    coordinator,
-                    &active_name,
-                    run_id,
-                    owner,
-                    &staging_dir,
-                    &lease,
-                );
+                rollback_published(&lease);
                 return Err(WorkspaceError::io("open published root", &path, error));
             }
         };
@@ -5178,51 +5287,23 @@ impl ManagedRunRoot {
             Ok(identity) => identity,
             Err(error) => {
                 drop(dir);
-                rollback_published_root(
-                    coordinator,
-                    &active_name,
-                    run_id,
-                    owner,
-                    &staging_dir,
-                    &lease,
-                );
+                rollback_published(&lease);
                 return Err(WorkspaceError::io("identify published root", &path, error));
             }
         };
         if active_identity != staging_identity {
             drop(dir);
-            rollback_published_root(
-                coordinator,
-                &active_name,
-                run_id,
-                owner,
-                &staging_dir,
-                &lease,
-            );
+            rollback_published(&lease);
             return Err(WorkspaceError::InvalidPath { path });
         }
         if let Err(error) = publish_hook(PublishBoundary::ActiveOpened) {
-            rollback_published_root(
-                coordinator,
-                &active_name,
-                run_id,
-                owner,
-                &staging_dir,
-                &lease,
-            );
+            rollback_published(&lease);
             return Err(error);
         }
         let coordinator_file = match owned_io!("coordinator.clone", coordinator.file.try_clone()) {
             Ok(file) => file,
             Err(error) => {
-                rollback_published_root(
-                    coordinator,
-                    &active_name,
-                    run_id,
-                    owner,
-                    &staging_dir,
-                    &lease,
-                );
+                rollback_published(&lease);
                 return Err(WorkspaceError::io(
                     "clone coordinator",
                     &coordinator.path,
@@ -5231,28 +5312,14 @@ impl ManagedRunRoot {
             }
         };
         if let Err(error) = publish_hook(PublishBoundary::CoordinatorOpened) {
-            rollback_published_root(
-                coordinator,
-                &active_name,
-                run_id,
-                owner,
-                &staging_dir,
-                &lease,
-            );
+            rollback_published(&lease);
             return Err(error);
         }
         let coordinator_dir = match owned_io!("coordinator.dir_clone", coordinator.dir.try_clone())
         {
             Ok(dir) => dir,
             Err(error) => {
-                rollback_published_root(
-                    coordinator,
-                    &active_name,
-                    run_id,
-                    owner,
-                    &staging_dir,
-                    &lease,
-                );
+                rollback_published(&lease);
                 return Err(WorkspaceError::io(
                     "clone managed root",
                     &coordinator.path,
@@ -5261,14 +5328,7 @@ impl ManagedRunRoot {
             }
         };
         if let Err(error) = publish_hook(PublishBoundary::CoordinatorCloned) {
-            rollback_published_root(
-                coordinator,
-                &active_name,
-                run_id,
-                owner,
-                &staging_dir,
-                &lease,
-            );
+            rollback_published(&lease);
             return Err(error);
         }
         Ok(Self {
@@ -5281,6 +5341,7 @@ impl ManagedRunRoot {
             owner,
             lease: Mutex::new(Some(Arc::new(lease))),
             heartbeat: Mutex::new(Some(heartbeat)),
+            cleanup_slot,
             lifecycle: Arc::new(Mutex::new(RootLifecycle::default())),
             namespace: AtomicU8::new(NamespaceLifecycle::Active as u8),
             #[cfg(windows)]
@@ -5533,7 +5594,14 @@ impl ManagedRunRoot {
                 "managed root lease is unavailable",
             )
         })?;
-        write_cleanup_ready_marker(&self.dir, &self.path, &self.run_id, self.owner, lease)?;
+        write_cleanup_ready_marker(
+            &self.dir,
+            &self.path,
+            &self.run_id,
+            self.owner,
+            lease,
+            self.cleanup_slot,
+        )?;
         lifecycle.cleanup_ready = true;
         Ok(())
     }
@@ -6846,11 +6914,11 @@ fn ensure_direct_child_capacity(existing_entries: usize) -> Result<(), Workspace
 fn rollback_closed_published_root(
     coordinator: &ManagedRootCoordinator,
     staging_name: &str,
-    active_name: &str,
     expected_dir: &cap_std::fs::Dir,
     rename_handle: &cap_std::fs::Dir,
     expected_root_identity: (u64, u64),
     lease_evidence: &MarkerEvidence,
+    cleanup_slot: Option<(u64, u64)>,
 ) -> bool {
     // No descendant handle owned by this process is live here, so first restore the unpublished
     // staging name. If another same-user actor prevents that rename, leave identity-bound
@@ -6865,14 +6933,17 @@ fn rollback_closed_published_root(
     {
         return true;
     }
-    let published_path = coordinator.path.join(active_name);
     let marker = &lease_evidence.marker;
+    let published_path = coordinator
+        .path
+        .join(format!("{ACTIVE_PREFIX}{}", marker.run_id));
     let _ = write_cleanup_ready_marker_for_identity(
         expected_dir,
         &published_path,
         &marker.run_id,
         marker.owner,
         lease_evidence.identity,
+        cleanup_slot,
     );
     false
 }
@@ -6884,13 +6955,20 @@ fn rollback_published_root(
     owner: OwnerKind,
     expected_dir: &cap_std::fs::Dir,
     expected_lease: &File,
+    cleanup_slot: Option<(u64, u64)>,
 ) {
     // From this point the active name is externally visible. Publish immediate-reclaim evidence
     // before attempting any serialized claim, so lock contention or a later rollback failure can
     // never degrade into a young unlocked root that is preserved for 24 hours.
     let published_path = coordinator.path.join(active_name);
-    let _ =
-        write_cleanup_ready_marker(expected_dir, &published_path, run_id, owner, expected_lease);
+    let _ = write_cleanup_ready_marker(
+        expected_dir,
+        &published_path,
+        run_id,
+        owner,
+        expected_lease,
+        cleanup_slot,
+    );
 
     // Windows cannot rename a directory while either marker file is open. The caller still owns
     // both handles here, so the cleanup-ready marker is the rollback: once construction unwinds
@@ -6943,10 +7021,109 @@ fn write_cleanup_ready_marker(
     run_id: &str,
     owner: OwnerKind,
     lease: &File,
+    slot: Option<(u64, u64)>,
 ) -> Result<(), WorkspaceError> {
     let lease_identity = file_identity(lease)
         .map_err(|error| WorkspaceError::io("inspect workspace lease", path, error))?;
-    write_cleanup_ready_marker_for_identity(dir, path, run_id, owner, lease_identity)
+    write_cleanup_ready_marker_for_identity(dir, path, run_id, owner, lease_identity, slot)
+}
+
+fn reserve_cleanup_marker(
+    dir: &cap_std::fs::Dir,
+    path: &Utf8Path,
+    lease_marker: &LeaseMarker,
+    lease: &File,
+) -> Result<(u64, u64), WorkspaceError> {
+    let lease_identity = file_identity(lease).map_err(|error| {
+        WorkspaceError::io("identify lease for cleanup reservation", path, error)
+    })?;
+    let marker = CleanupReadyMarker::new(
+        CLEANUP_READY_RESERVED_SCHEMA,
+        &lease_marker.run_id,
+        lease_marker.owner,
+        lease_identity,
+    );
+    let marker_path = path.join(CLEANUP_READY_FILE);
+    let mut file = owned_io!(
+        "ready.reserve.create",
+        create_owned_file(dir, CLEANUP_READY_FILE, OwnedFileAccess::Write)
+    )
+    .map_err(|error| WorkspaceError::io("reserve cleanup marker", &marker_path, error))?;
+    owned_json!("ready.reserve.write", &mut file, &marker).map_err(|error| {
+        WorkspaceError::io("write reserved cleanup marker", &marker_path, error)
+    })?;
+    owned_io!("ready.reserve.newline", file.write_all(b"\n")).map_err(|error| {
+        WorkspaceError::io("write reserved cleanup marker", &marker_path, error)
+    })?;
+    owned_io!("ready.reserve.flush", file.sync_all()).map_err(|error| {
+        WorkspaceError::io("flush reserved cleanup marker", &marker_path, error)
+    })?;
+    file_identity(&file).map_err(|error| {
+        WorkspaceError::io("identify reserved cleanup marker", &marker_path, error)
+    })
+}
+
+fn open_reserved_cleanup_marker(dir: &cap_std::fs::Dir) -> std::io::Result<File> {
+    #[cfg(unix)]
+    {
+        let mut options = cap_std::fs::OpenOptions::new();
+        options.read(true).write(true);
+        configure_no_follow(&mut options);
+        dir.open_with(CLEANUP_READY_FILE, &options)
+            .map(cap_std::fs::File::into_std)
+    }
+    #[cfg(windows)]
+    super::root::windows::open_regular_file_for_marker_write(
+        dir,
+        std::ffi::OsStr::new(CLEANUP_READY_FILE),
+    )
+}
+
+fn activate_reserved_cleanup_marker(
+    dir: &cap_std::fs::Dir,
+    marker_path: &Utf8Path,
+    expected: &CleanupReadyMarker,
+    slot: (u64, u64),
+) -> Result<(), WorkspaceError> {
+    let io = |error| WorkspaceError::io("activate reserved cleanup marker", marker_path, error);
+    let invalid = || WorkspaceError::InvalidPath {
+        path: marker_path.to_owned(),
+    };
+    let mut file =
+        owned_io!("ready.reserved.open", open_reserved_cleanup_marker(dir)).map_err(io)?;
+    if !file.metadata().map_err(io)?.is_file() || file_identity(&file).map_err(io)? != slot {
+        return Err(invalid());
+    }
+    verify_current_user_owned_file(&file).map_err(io)?;
+    let marker = read_json_file_checked::<CleanupReadyMarker>(&file).map_err(io)?;
+    if !marker.matches_lease(
+        &expected.run_id,
+        expected.owner,
+        (expected.lease_device, expected.lease_inode),
+    ) {
+        return Err(invalid());
+    }
+    if marker.schema == CLEANUP_READY_RESERVED_SCHEMA {
+        let mut prefix = [0; RESERVED_READY_PREFIX.len()];
+        file.seek(SeekFrom::Start(0)).map_err(io)?;
+        file.read_exact(&mut prefix).map_err(io)?;
+        if prefix != RESERVED_READY_PREFIX {
+            return Err(invalid());
+        }
+        // The verified prefix contains a one-byte schema field within the file.
+        file.seek(SeekFrom::Start((RESERVED_READY_PREFIX.len() - 2) as u64))
+            .map_err(io)?;
+        owned_io!(
+            "ready.reserved.activate",
+            file.write_all(&[
+                b'0' + u8::try_from(CLEANUP_READY_SCHEMA).expect("single schema digit")
+            ])
+        )
+        .map_err(io)?;
+    } else if marker.schema != CLEANUP_READY_SCHEMA {
+        return Err(invalid());
+    }
+    owned_io!("ready.reserved.flush", file.sync_all()).map_err(io)
 }
 
 fn write_cleanup_ready_marker_for_identity(
@@ -6955,16 +7132,13 @@ fn write_cleanup_ready_marker_for_identity(
     run_id: &str,
     owner: OwnerKind,
     lease_identity: (u64, u64),
+    slot: Option<(u64, u64)>,
 ) -> Result<(), WorkspaceError> {
-    let (lease_device, lease_inode) = lease_identity;
-    let marker = CleanupReadyMarker {
-        schema: LEASE_SCHEMA,
-        run_id: run_id.to_owned(),
-        owner,
-        lease_device,
-        lease_inode,
-    };
+    let marker = CleanupReadyMarker::new(CLEANUP_READY_SCHEMA, run_id, owner, lease_identity);
     let marker_path = path.join(CLEANUP_READY_FILE);
+    if let Some(slot) = slot {
+        return activate_reserved_cleanup_marker(dir, &marker_path, &marker, slot);
+    }
     if let Some(existing) = read_cleanup_ready_marker(dir)
         && existing.schema == marker.schema
         && existing.run_id == marker.run_id
@@ -7636,13 +7810,14 @@ fn candidate_is_reclaimable(
     if let Some(ready) = ready {
         match owned_io!("janitor.ready_identity", file_identity(lease)) {
             Ok((lease_device, lease_inode)) => {
-                if ready.schema == LEASE_SCHEMA
-                    && ready.run_id == marker.run_id
-                    && ready.owner == marker.owner
-                    && ready.lease_device == lease_device
-                    && ready.lease_inode == lease_inode
-                {
-                    return Ok(());
+                if ready.matches_lease(&marker.run_id, marker.owner, (lease_device, lease_inode)) {
+                    match ready.schema {
+                        CLEANUP_READY_SCHEMA => return Ok(()),
+                        CLEANUP_READY_RESERVED_SCHEMA => {
+                            return candidate_is_stale(candidate, marker, now);
+                        }
+                        _ => {}
+                    }
                 }
                 report.detail(
                     JanitorReason::MarkerInvalid,
@@ -7668,6 +7843,20 @@ fn staging_contents_are_safe(candidate: &cap_std::fs::Dir) -> Result<(), Eligibi
         let entry = owned_io!("janitor.staging_entry", entry)
             .map_err(|error| EligibilityFailure::new(JanitorReason::UnsafeStaging, error))?;
         validate_staging_entry(&entry)?;
+        if entry == CLEANUP_READY_FILE {
+            let file = open_regular_file_nofollow(candidate, CLEANUP_READY_FILE)
+                .map_err(|error| EligibilityFailure::new(JanitorReason::UnsafeStaging, error))?;
+            let length = file
+                .metadata()
+                .map_err(|error| EligibilityFailure::new(JanitorReason::UnsafeStaging, error))?
+                .len();
+            if length > MAX_MARKER_BYTES {
+                return Err(EligibilityFailure::new(
+                    JanitorReason::UnsafeStaging,
+                    "oversized staged cleanup marker",
+                ));
+            }
+        }
     }
     Ok(())
 }
@@ -7679,7 +7868,7 @@ fn validate_staging_entry(entry: &std::ffi::OsStr) -> Result<(), EligibilityFail
             "non-UTF8 staging entry",
         ));
     };
-    if name != LEASE_FILE && name != HEARTBEAT_FILE {
+    if name != LEASE_FILE && name != HEARTBEAT_FILE && name != CLEANUP_READY_FILE {
         return Err(EligibilityFailure::new(
             JanitorReason::UnsafeStaging,
             format!("unexpected staging entry {name}"),
@@ -7734,6 +7923,14 @@ fn inspect_deleting_contents(candidate: &cap_std::fs::Dir) -> std::io::Result<bo
 
 fn read_cleanup_ready_marker(candidate: &cap_std::fs::Dir) -> Option<CleanupReadyMarker> {
     read_bounded_json(candidate, CLEANUP_READY_FILE)
+}
+
+#[cfg(test)]
+pub(crate) fn cleanup_marker_authorized(root: &Utf8Path) -> bool {
+    std::fs::read(root.join(CLEANUP_READY_FILE))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<CleanupReadyMarker>(&bytes).ok())
+        .is_some_and(|marker| marker.schema == CLEANUP_READY_SCHEMA)
 }
 
 fn read_marker_file(file: &File) -> Option<LeaseMarker> {

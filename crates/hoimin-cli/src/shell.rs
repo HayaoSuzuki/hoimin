@@ -9989,8 +9989,9 @@ mod tests {
                     for entry in std::fs::read_dir(parent.join("hoimin-workspaces-v2")).unwrap() {
                         let entry = entry.unwrap();
                         if entry.file_name().to_string_lossy().starts_with("run-") {
-                            std::fs::create_dir(entry.path().join(".hoimin-cleanup-ready.json"))
-                                .unwrap();
+                            let marker = entry.path().join(".hoimin-cleanup-ready.json");
+                            std::fs::remove_file(&marker).unwrap();
+                            std::fs::create_dir(marker).unwrap();
                         }
                     }
                     control.cancel();
@@ -10049,7 +10050,7 @@ mod tests {
         assert!(
             roots
                 .iter()
-                .all(|root| root.join(".hoimin-cleanup-ready.json").is_file())
+                .all(|root| crate::workspace::cleanup_marker_authorized(root))
         );
         assert_eq!(timing.rollback_remaining(), Duration::ZERO);
     }

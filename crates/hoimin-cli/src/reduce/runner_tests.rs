@@ -106,21 +106,40 @@ async fn preparation_admits_copies_against_all_owned_bytes(
             camino::Utf8Path::from_path(parent.path()).unwrap(),
         )
         .unwrap();
-        let root =
-            ManagedRunRoot::create(&coordinator, crate::workspace::OwnerKind::PublicExecution)
-                .unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let output = crate::workspace::RootCapability::open(
+            camino::Utf8Path::from_path(output.path()).unwrap(),
+        )
+        .unwrap();
+        let budget = crate::workspace::RunRootMarkerBudget::measure(
+            &output,
+            DiskPolicy {
+                max_owned_bytes: std::num::NonZeroU64::MAX,
+                min_free_bytes: 1.try_into().unwrap(),
+            },
+        )
+        .unwrap();
+        let root = ManagedRunRoot::create_with_marker_budget(
+            &coordinator,
+            crate::workspace::OwnerKind::PublicExecution,
+            Some(budget),
+        )
+        .unwrap();
         let meter = DiskMeter::new(vec![root.disk_capability().unwrap()], SystemAvailableSpace);
         meter.measure().unwrap().owned_bytes
     };
+    // The reservation projects the largest decimal encoding of two u64 lease identifiers.
+    let marker_allowance = marker_bytes + 40;
     let limit = if occupied == "metadata" {
-        marker_bytes + 1
+        marker_allowance + 1
     } else {
         4096
     };
-    let (_project, output, input) =
+    let (project, output, input) =
         runner_input_with_disk_limits(vec!["unused-test-command".into()], 1, Some(limit)).await;
+    std::fs::write(project.path().join("support.dat"), [b'x'; 64]).unwrap();
     let artifacts = Artifacts::create(&input.output).unwrap();
-    let occupied_file = vec![b'x'; usize::try_from(limit - marker_bytes - 1).unwrap()];
+    let occupied_file = vec![b'x'; usize::try_from(limit - marker_allowance - 1).unwrap()];
     if occupied == "output" {
         artifacts.write("occupied", &occupied_file).unwrap();
     }
@@ -456,7 +475,6 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         root = &mut started_rx => root.unwrap(),
     };
     assert!(has_child_with_prefix(&root, "snapshot-"));
-    let marker = root.join(".hoimin-cleanup-ready.json");
     let stopped_at = if interrupted {
         signals.send(Ok(())).unwrap();
         Instant::now()
@@ -474,7 +492,7 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         None
     };
     assert!(root.exists());
-    assert!(!marker.exists());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
     release.send(()).unwrap();
     let returned_while_held = settled.as_ref().is_some_and(Result::is_ok);
     let result = match settled {
@@ -505,7 +523,7 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
     if beyond_grace {
         assert!(matches!(failure.roots, SetupReportRoots::Unknown));
         tokio::time::timeout(Duration::from_secs(2), async {
-            while !marker.exists() {
+            while !crate::workspace::cleanup_marker_authorized(&root) {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
         })
@@ -853,7 +871,6 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
     };
     let (_project, _artifacts, mut runner) = runner_fixture().await;
     let root = Arc::clone(&runner.root);
-    let marker = root.path().join(".hoimin-cleanup-ready.json");
     if !quiescent {
         runner.process.inject_process_reap_failure();
     }
@@ -861,7 +878,7 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
     let drained = runner.finish_execution(None).await;
     let closed = runner.close().await;
     let root_exists = root.path().exists();
-    let marker_exists = marker.exists();
+    let marker_authorized = crate::workspace::cleanup_marker_authorized(root.path());
     let monitor_joined =
         runner.monitor_stopped && runner.monitor.stop_and_join(Duration::ZERO).await;
     drop(runner);
@@ -877,7 +894,10 @@ async fn quint_reduce_shutdown_requires_quiescence_before_cleanup(#[case] trace:
     assert_eq!(monitor_joined, expected["monitorJoined"].as_bool().unwrap());
     assert_eq!(root_exists, expected["cleanup"]["tag"] == "Retained");
     if root_exists {
-        assert_eq!(marker_exists, expected["readyMarker"].as_bool().unwrap());
+        assert_eq!(
+            marker_authorized,
+            expected["readyMarker"].as_bool().unwrap()
+        );
     }
     assert!(closed.is_ok(), "{closed:?}");
 }

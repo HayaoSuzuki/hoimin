@@ -543,6 +543,15 @@ MODELS = (
         simulation_mutant_step="unboundedReadStep",
     ),
     Model(
+        "cleanup_ready_capacity.qnt",
+        "CleanupReadyCapacity",
+        "cleanup_ready_capacity",
+        scenarios=("fullWorkspaceStep", "startupBoundaryStep", "unprovenStep", "replacementStep"),
+        scenario_steps=3,
+        simulation_only=True,
+        simulation_mutant_step="lateAllocationStep",
+    ),
+    Model(
         "shell_root_marker_budget.qnt",
         "ShellRootMarkerBudget",
         "shell_root_marker_budget",

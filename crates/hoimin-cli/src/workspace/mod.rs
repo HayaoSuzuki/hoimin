@@ -49,6 +49,8 @@ pub use manifest::{ManifestEntry, WorkspaceManifest};
 #[cfg(test)]
 pub(crate) use manifest::{reset_source_content_metrics, source_content_metrics};
 use operation::{WorkerOperationOutcome, create_worker, reset_worker};
+#[cfg(test)]
+pub(crate) use owned::cleanup_marker_authorized;
 pub(crate) use owned::{
     CleanupDisposition, CleanupEvidence, CleanupRecord, ManagedChild, ManagedRootCoordinator,
     ManagedRunRoot, OwnerKind, ReclaimReport, truncate_diagnostic_detail,

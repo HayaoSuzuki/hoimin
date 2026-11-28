@@ -1504,15 +1504,17 @@ fn cleanup_ready_marker_identity_error_preserves_the_existing_lease() {
 
     let fault = io_faults::arm("file.identity_metadata");
 
-    let error = write_cleanup_ready_marker(&root.dir, &root.path, &root.run_id, root.owner, lease)
-        .unwrap_err();
+    let error =
+        write_cleanup_ready_marker(&root.dir, &root.path, &root.run_id, root.owner, lease, None)
+            .unwrap_err();
     let fault_was_triggered = fault.triggered();
 
     let initial_diagnostic_matched = error.to_string().contains("file.identity_metadata");
     let bytes_before_retry = root.dir.read(LEASE_FILE).unwrap();
     let path_existed_before_retry = !root.path.join(CLEANUP_READY_FILE).exists();
     drop(fault);
-    write_cleanup_ready_marker(&root.dir, &root.path, &root.run_id, root.owner, lease).unwrap();
+    write_cleanup_ready_marker(&root.dir, &root.path, &root.run_id, root.owner, lease, None)
+        .unwrap();
 
     assert!(root.path.join(CLEANUP_READY_FILE).is_file());
     assert!(fault_was_triggered);
