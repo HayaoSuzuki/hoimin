@@ -10,8 +10,8 @@ use crate::workspace::{
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BudgetLedger, EffectFailed, EffectId, Preflight, RunBudgets, RunConfig,
-    WORKSPACE_SIZE_EXCEEDED, reserve_workspace_copy,
+    BudgetLedger, EffectFailed, EffectId, FILESYSTEM_RESERVE_REACHED, Preflight, RunBudgets,
+    RunConfig, WORKSPACE_SIZE_EXCEEDED, reserve_workspace_copy,
 };
 use std::{
     path::PathBuf,
@@ -225,10 +225,10 @@ pub(super) async fn prepare(
     Err(timing.failure(stopped.stop.clone()))
 }
 
-fn preflight_stop(error: &EffectFailed) -> Stop {
+fn workspace_setup_stop(error: &EffectFailed) -> Stop {
     let failure = &error.failure;
     match failure.code() {
-        WORKSPACE_SIZE_EXCEEDED | "workspace.copy.limit" => Stop {
+        WORKSPACE_SIZE_EXCEEDED | FILESYSTEM_RESERVE_REACHED | "workspace.copy.limit" => Stop {
             reason: format!("{} ({})", failure.code(), failure.message()),
             exit_code: 4,
         },
@@ -274,8 +274,11 @@ fn prepare_blocking(
     .with_max_owned_bytes(config.limits.max_workspace_size.get());
     timing.check()?;
     let completed = workspace
-        .handle_preflight(Preflight { id: EffectId(1) })
-        .map_err(|error| preflight_stop(&error))?;
+        .handle_preflight_with_reserve(
+            Preflight { id: EffectId(1) },
+            Some(config.limits.min_free_space),
+        )
+        .map_err(|error| workspace_setup_stop(&error))?;
     #[cfg(test)]
     if let Some(after_preflight) = after_preflight {
         after_preflight(root);
@@ -293,7 +296,7 @@ fn prepare_blocking(
                 .create_worker(EffectId(2), 0)
                 .map_err(Stop::infrastructure)?,
         )
-        .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
+        .map_err(|error| workspace_setup_stop(&error))?;
     timing.check()?;
     let backend = crate::shell::resource_backend(config).map_err(Stop::infrastructure)?;
     timing.check()?;
@@ -343,7 +346,7 @@ fn quint_reduce_preflight_io_remains_an_infrastructure_failure() {
         },
     };
 
-    let stop = preflight_stop(&error);
+    let stop = workspace_setup_stop(&error);
 
     assert_eq!(expected["failure"]["tag"], "WorkspaceIo");
     assert_eq!(

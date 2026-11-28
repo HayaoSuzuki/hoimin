@@ -430,6 +430,21 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_copy_reserve.qnt",
+        "ReduceCopyReserve",
+        "reduce_copy_reserve",
+        scenarios=(
+            "admittedStep",
+            "snapshotBoundaryStep",
+            "emptyAtReserveStep",
+            "grewStep",
+            "workerBoundaryStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="staleWorkerStep",
+    ),
+    Model(
         "reduce_preflight_failure.qnt",
         "ReducePreflightFailure",
         "reduce_preflight_failure",

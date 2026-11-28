@@ -1204,6 +1204,32 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keep
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 
+## Reduce workspace copy reserve
+
+`reduce_copy_reserve.qnt` models disk admission before the shared snapshot
+and again before the worker copy. The snapshot uses the logical size from
+the inventory, and subsequent writes are checked against the same sampled
+headroom. Worker materialization takes a fresh reading from the filesystem
+that holds the managed workspace. `staleWorkerStep` reuses the snapshot
+reading and violates the worker invariant.
+
+The Rust traces exercise the snapshot writer and both capacity decisions,
+including equality, a zero-byte copy at the reserve, and source growth.
+A runner test sets the saved reserve to `u64::MAX` and verifies that
+preparation returns exit 4 before creating the snapshot. A separate
+workspace test raises the reserve between stages and verifies that the
+worker directory is never created. Size checks use projected logical bytes.
+Filesystem metadata and concurrent writers can consume space between samples.
+Lean's `ReduceCopyReserveModel` proves that the projections agree with the
+live disk policy and that worker admission requires its own sample.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_copy_reserve_uses_the_measurement_for_each_stage
+cargo test --locked -p hoimin-cli --lib preparation_checks_reserve_before_writing_the_snapshot
+cargo test --locked -p hoimin-cli --lib worker_rechecks_capacity_before_creating_its_directory
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceCopyReserveModel:o')
+```
+
 ## Reduce trial certification at the deadline
 
 `reduce_trial_certification.qnt` compares the reported certification, the

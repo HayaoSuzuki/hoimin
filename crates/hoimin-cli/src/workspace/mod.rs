@@ -130,6 +130,14 @@ pub enum WorkspaceError {
     CopyAllowanceExceeded { observed: u64, allowance: u64 },
     #[error("planned owned workspace reaches {planned} bytes, limit is {limit}")]
     OwnedWorkspaceLimit { planned: u64, limit: u64 },
+    #[error(
+        "copy needs {additional} bytes with {available} bytes free and a {reserve}-byte reserve"
+    )]
+    CopyFilesystemReserve {
+        available: u64,
+        reserve: u64,
+        additional: u64,
+    },
     #[error("worker {worker} already exists")]
     WorkerAlreadyExists { worker: u32 },
     #[error("original workspace changed: {path}")]
@@ -194,6 +202,7 @@ impl WorkspaceError {
             | Self::CopyAllowanceExceeded { .. }
             | Self::CopySizeOverflow => "workspace.copy.limit",
             Self::OwnedWorkspaceLimit { .. } => hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+            Self::CopyFilesystemReserve { .. } => hoimin_core::FILESYSTEM_RESERVE_REACHED,
             Self::PreflightMismatch { .. } => "workspace.preflight.mismatch",
             Self::WorkerOutOfRange { .. } => "workspace.worker.out_of_range",
             Self::AllowanceMismatch { .. } => "workspace.allowance.mismatch",
@@ -1092,14 +1101,26 @@ impl WorkspaceHandler {
         &mut self,
         request: Preflight,
     ) -> Result<PreflightCompleted, EffectFailed> {
+        self.handle_preflight_with_reserve(request, None)
+    }
+
+    #[allow(
+        clippy::needless_pass_by_value,
+        reason = "event ownership is the workspace state-machine boundary"
+    )]
+    pub(crate) fn handle_preflight_with_reserve(
+        &mut self,
+        request: Preflight,
+        reserve: Option<std::num::NonZeroU64>,
+    ) -> Result<PreflightCompleted, EffectFailed> {
         let id = request.id;
-        WorkspacePlan::preflight_validated_in(
+        WorkspacePlan::preflight_with_reserve(
             &self.original_root,
             id,
             self.requested_workers,
             self.options.clone(),
             self.managed_root.clone(),
-            self.preflight_limits,
+            (self.preflight_limits, reserve),
             |_, _| Ok::<_, std::convert::Infallible>(()),
         )
         .map_err(|error| match error {

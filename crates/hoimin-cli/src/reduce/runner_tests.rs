@@ -28,6 +28,13 @@ async fn runner_with_command(
 }
 
 async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::TempDir, Input) {
+    runner_input_with_reserve(command, 1).await
+}
+
+async fn runner_input_with_reserve(
+    command: Vec<OsString>,
+    reserve: u64,
+) -> (tempfile::TempDir, tempfile::TempDir, Input) {
     let project = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
     std::fs::write(project.path().join("subject.py"), "value = 1\n").unwrap();
@@ -44,7 +51,7 @@ async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::T
         "integer_literal_neighbor".into(),
         "--allow-best-effort-memory".into(),
         "--min-free-space".into(),
-        "1".into(),
+        reserve.to_string().into(),
         "--".into(),
     ];
     args.extend(command);
@@ -76,6 +83,46 @@ fn has_child_with_prefix(root: &camino::Utf8Path, prefix: &str) -> bool {
             .to_string_lossy()
             .starts_with(prefix)
     })
+}
+
+#[tokio::test]
+async fn preparation_checks_reserve_before_writing_the_snapshot() {
+    let (_project, output, input) =
+        runner_input_with_reserve(vec!["unused-test-command".into()], u64::MAX).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let (observed, observation) = std::sync::mpsc::channel();
+    let start = Instant::now();
+
+    let failure = match Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        output.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        Some(Box::new(move |root| {
+            assert!(has_child_with_prefix(root.path(), "snapshot-"));
+            observed.send(()).unwrap();
+        })),
+    )
+    .await
+    {
+        Ok(mut runner) => {
+            runner.finish_execution(None).await.unwrap();
+            runner.close().await.unwrap();
+            panic!("prepared a runner below the filesystem reserve");
+        }
+        Err(failure) => failure,
+    };
+
+    assert!(observation.try_recv().is_err());
+    assert_eq!(failure.stop.exit_code, 4);
+    assert!(
+        failure
+            .stop
+            .reason
+            .contains(hoimin_core::FILESYSTEM_RESERVE_REACHED)
+    );
 }
 
 #[rstest::rstest]
