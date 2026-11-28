@@ -61,6 +61,13 @@ def drainConsumed (remaining : Nat) : List Call → Nat
     let obs := read remaining call
     obs.consumed + if obs.outcome.stopsDrain then 0 else drainConsumed obs.remaining rest
 
+/-- Bytes delivered to the consumer exclude the extra byte probed at the budget limit. -/
+def drainDelivered (remaining : Nat) : List Call → Nat
+  | [] => 0
+  | call :: rest =>
+    let obs := read remaining call
+    obs.outcome.delivered + if obs.outcome.stopsDrain then 0 else drainDelivered obs.remaining rest
+
 theorem empty_request_avoids_underlying_io (remaining : Nat) (reply : Reply) :
     read remaining ⟨0, reply⟩ = ⟨none, 0, remaining, .emptyRequest⟩ := by
   simp [read, readWith, requested]
@@ -125,6 +132,18 @@ theorem drain_consumes_at_most_one_extra_byte (remaining : Nat) (calls : List Ca
     · rename_i cont
       have conserved := continued_read_conserves_budget remaining call (by simpa using cont)
       have tailBound := ih (read remaining call).remaining
+      omega
+
+theorem drain_delivers_at_most_budget (remaining : Nat) (calls : List Call) :
+    drainDelivered remaining calls ≤ remaining := by
+  induction calls generalizing remaining with
+  | nil => simp [drainDelivered]
+  | cons call rest ih =>
+    have conserved := delivered_conserves_budget remaining call
+    simp only [drainDelivered]
+    split
+    · omega
+    · have tailBound := ih (read remaining call).remaining
       omega
 
 end HoiminOracle.SnapshotRead

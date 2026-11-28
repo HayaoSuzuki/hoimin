@@ -658,6 +658,7 @@ jobs:
             HoiminOracle.ResourceSizeModel
             HoiminOracle.ResourceSizeCases
             HoiminOracle.SnapshotReadModel
+            HoiminOracle.ReduceArtifactCopyModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
             HoiminOracle.BoundedFileReadCases

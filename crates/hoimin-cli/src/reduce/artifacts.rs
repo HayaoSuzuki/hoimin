@@ -48,12 +48,15 @@ impl Artifacts {
         self.with_new_file(name, |file| file.write_all(bytes))
     }
     pub fn copy(&self, name: &str, source: &Path, expected: u64) -> std::io::Result<()> {
-        let source = crate::artifacts::open_regular_file(source)?
+        let mut source = crate::artifacts::open_regular_file(source)?
             .ok_or_else(|| std::io::Error::other("execution output is not a regular file"))?;
         if source.metadata()?.len() != expected {
             return Err(std::io::Error::other("execution output length changed"));
         }
-        let mut source = crate::finite_file::SnapshotReader::new(source)?;
+        #[cfg(test)]
+        crate::io_faults::check("reduce.artifact.before_copy")?;
+        // Use the size admitted by the runner as the transfer's byte budget.
+        let mut source = crate::finite_file::SnapshotReader::borrowed(&mut source, expected);
         self.with_new_file(name, |target| {
             std::io::copy(&mut source, target).map(|_| ())
         })
@@ -66,6 +69,59 @@ impl Artifacts {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quint_itf::{number, states};
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_growStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_shrinkStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_exactStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_zeroStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_mismatchStep_0.itf.json"))]
+    fn quint_reduce_artifact_copy_uses_admitted_length(#[case] trace: &str) {
+        let states = states(trace);
+        let observed = &states[1]["s"];
+        let expected = &states.last().unwrap()["s"];
+        let retained = number(&observed["retained"]);
+        let initial_length = number(&observed["observed"]);
+        let available = number(&expected["available"]);
+        let parent = tempfile::tempdir().unwrap();
+        let source = parent.path().join("spool");
+        let output = parent.path().join("output");
+        let payload = vec![b'x'; usize::try_from(initial_length).unwrap()];
+        std::fs::write(&source, &payload).unwrap();
+        let artifacts = Artifacts::create(&output).unwrap();
+        let fault = (available != initial_length).then(|| {
+            let source = source.clone();
+            crate::io_faults::arm_action("reduce.artifact.before_copy", 0, move || {
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .open(source)?
+                    .set_len(available)
+            })
+        });
+
+        let result = artifacts.copy("execution.bin", &source, retained);
+
+        if let Some(fault) = fault {
+            assert!(fault.triggered());
+        }
+        let destination = output.join("execution.bin");
+        let error_kind = match expected["phase"]["tag"].as_str().unwrap() {
+            "Published" => {
+                result.unwrap();
+                let bytes = std::fs::read(destination).unwrap();
+                assert_eq!(bytes.len() as u64, number(&expected["output"]));
+                assert_eq!(bytes, payload);
+                return;
+            }
+            "LengthMismatch" => std::io::ErrorKind::Other,
+            "Grew" => std::io::ErrorKind::InvalidData,
+            "Shrank" => std::io::ErrorKind::UnexpectedEof,
+            phase => panic!("unexpected copy phase {phase}"),
+        };
+        assert_eq!(result.unwrap_err().kind(), error_kind);
+        assert!(!destination.exists());
+    }
     #[cfg(unix)]
     #[test]
     fn output_directory_replacement_cannot_redirect_publication() {

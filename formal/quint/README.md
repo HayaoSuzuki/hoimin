@@ -1069,6 +1069,34 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
 ```
 
+## Reduce execution-output copy
+
+`reduce_artifact_copy.qnt` models one execution log. The runner admits the
+retained byte count before the copy. The model separates the metadata check,
+an optional size change, and the copy outcome. It uses lengths 0–3 and
+retains five schedules for an exact-length copy, zero bytes, an initial
+mismatch, growth after the check, and shrinkage after the check. The
+`remeasureStep` control publishes three bytes after only two were admitted.
+
+The Rust replays call `Artifacts::copy` on real temporary files. A test hook
+resizes the opened source between the metadata check and transfer. Both
+resizing cases used to publish the resized file. The transfer now uses the
+admitted byte count and returns a distinct error for growth and shrinkage.
+The replay checks the resulting file or its absence. It uses a writable
+output directory and does not inject rollback failures or same-length edits.
+
+Lean's `ReduceArtifactCopyModel` proves that a published length equals the
+admitted length. It uses `SnapshotReadModel` to prove that the sum of chunks
+delivered during a partial copy stays within the admitted length for any list
+of read calls. A one-byte EOF probe may consume an extra source byte without
+delivering it to the destination.
+
+```sh
+python tools/verify_quint.py --simulate-only
+cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted_length
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceArtifactCopyModel:o')
+```
+
 ## Generated testing and fuzz
 
 Literal rstest histories extend to proptest command sequences (256 cases per

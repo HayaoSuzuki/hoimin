@@ -362,6 +362,15 @@ MODELS = (
         scenario_steps=16,
     ),
     Model(
+        "reduce_artifact_copy.qnt",
+        "ReduceArtifactCopy",
+        "reduce_artifact_copy",
+        scenarios=("growStep", "shrinkStep", "exactStep", "zeroStep", "mismatchStep"),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="remeasureStep",
+    ),
+    Model(
         "reduce_plan_snapshot.qnt",
         "ReducePlanSnapshot",
         "reduce_plan_snapshot",
