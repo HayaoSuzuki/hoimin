@@ -1550,6 +1550,25 @@ cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_windo
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupThreadAdmissionModel:o')
 ```
 
+## Execution disk sample interruption
+
+`execution_disk_sample.qnt` checks policy samples before guarded dispatch
+and after process completion. Cancellation, the run deadline, and an
+interrupt can end either wait while the monitor still owns the active scan.
+`waitsAfterStopStep` reproduces a sample wait that prevents cancellation.
+The shell retires a process completion already received at the second
+boundary. A held scan still blocks root removal until the monitor is joined.
+
+Rust replays cancellation against a held monitor in both positions. Other
+traces check the deadline, interrupt handling, and healthy and denied
+readings. Lean proves admission requires a healthy reading and an open run.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cancellation_bounds_a_held_execution_disk_sample
+cargo test --locked -p hoimin-cli --lib execution_disk_sample_replays_stop_priority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ExecutionDiskSampleModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

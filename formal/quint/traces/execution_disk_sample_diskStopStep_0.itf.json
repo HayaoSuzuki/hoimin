@@ -1,0 +1,125 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "input": {
+          "cancel": false,
+          "expired": false,
+          "reading": {
+            "tag": "Held",
+            "value": {
+              "#tup": []
+            }
+          },
+          "signal": {
+            "tag": "NoSignal",
+            "value": {
+              "#tup": []
+            }
+          },
+          "site": {
+            "tag": "BeforeDispatch",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "observed": false,
+        "processRetired": false,
+        "result": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submitted": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "input": {
+          "cancel": false,
+          "expired": false,
+          "reading": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "signal": {
+            "tag": "NoSignal",
+            "value": {
+              "#tup": []
+            }
+          },
+          "site": {
+            "tag": "AfterProcess",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "observed": false,
+        "processRetired": false,
+        "result": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submitted": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "input": {
+          "cancel": false,
+          "expired": false,
+          "reading": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "signal": {
+            "tag": "NoSignal",
+            "value": {
+              "#tup": []
+            }
+          },
+          "site": {
+            "tag": "AfterProcess",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "observed": true,
+        "processRetired": true,
+        "result": {
+          "tag": "DiskStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "submitted": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

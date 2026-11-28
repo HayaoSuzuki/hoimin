@@ -66,6 +66,16 @@ where
 }
 
 #[cfg(test)]
+pub(crate) fn monitor_with_ready_signal(result: Result<(), String>) -> InterruptMonitor {
+    let (send, first) = tokio::sync::oneshot::channel();
+    send.send(result).unwrap();
+    InterruptMonitor {
+        first,
+        tasks: Vec::new(),
+    }
+}
+
+#[cfg(test)]
 pub(crate) fn spawn_test_monitor<Terminate>(
     raw_signals: tokio::sync::mpsc::UnboundedReceiver<Result<(), String>>,
     terminate: Terminate,

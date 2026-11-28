@@ -1327,7 +1327,15 @@ mod runtime_coverage {
             Duration::from_secs(60),
         )
         .unwrap();
-        let sample = sample_after_process_drain(&monitor, false).await;
+        let sample = observe_post_process_disk(
+            false,
+            &monitor,
+            &RunControl::new(),
+            &mut crate::interrupt::InterruptMonitor::spawn(),
+            tokio::time::Instant::now() + Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
 
         let actual = sample.is_none();
         let actual_2 = monitor.stop_and_join(Duration::from_secs(5)).await;

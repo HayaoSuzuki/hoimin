@@ -643,6 +643,22 @@ MODELS = (
         simulation_mutant_step="startsAfterCutoffStep",
     ),
     Model(
+        "execution_disk_sample.qnt",
+        "ExecutionDiskSample",
+        "execution_disk_sample",
+        scenarios=(
+            "heldDispatchCancelStep",
+            "heldCompletionCancelStep",
+            "completionDeadlineStep",
+            "dispatchInterruptStep",
+            "signalFailureStep",
+            "healthyStep",
+            "diskStopStep",
+        ),
+        scenario_steps=3,
+        simulation_mutant_step="waitsAfterStopStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

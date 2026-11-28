@@ -1913,15 +1913,57 @@ fn is_disk_guarded_dispatch(effect: &RunEffect) -> bool {
     )
 }
 
-async fn sample_after_process_drain(
+async fn observe_execution_disk(
     monitor: &DiskMonitor,
-    process_completion: bool,
-) -> Option<hoimin_core::DiskFailure> {
-    if process_completion {
-        monitor.sample_now().await
-    } else {
-        None
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    deadline: tokio::time::Instant,
+) -> Result<Option<RunEvent>, String> {
+    let ready_stop = || {
+        if control.is_cancelled() {
+            Some(RunEvent::CancellationRequested)
+        } else if tokio::time::Instant::now() >= deadline {
+            Some(RunEvent::DeadlineReached)
+        } else {
+            None
+        }
+    };
+    if let Some(event) = ready_stop() {
+        return Ok(Some(event));
     }
+    let failure = tokio::select! {
+        biased;
+        () = control.cancelled() => return Ok(Some(RunEvent::CancellationRequested)),
+        () = tokio::time::sleep_until(deadline) => return Ok(Some(RunEvent::DeadlineReached)),
+        signal = interrupts.first() => {
+            #[cfg(test)]
+            control.observe_finalization_event("interrupt_observed");
+            return first_interrupt_event(signal).map(Some);
+        },
+        failure = monitor.sample_now() => failure,
+    };
+    Ok(ready_stop().or_else(|| {
+        failure.map(|failure| RunEvent::DiskStopRequested(DiskStopRequested { failure }))
+    }))
+}
+
+async fn observe_post_process_disk(
+    process_completion: bool,
+    monitor: &DiskMonitor,
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    deadline: tokio::time::Instant,
+) -> Result<Option<RunEvent>, String> {
+    if !process_completion {
+        return Ok(None);
+    }
+    #[cfg(test)]
+    if let Some(failure) = control.take_post_drain_disk_failure() {
+        return Ok(Some(RunEvent::DiskStopRequested(DiskStopRequested {
+            failure,
+        })));
+    }
+    observe_execution_disk(monitor, control, interrupts, deadline).await
 }
 
 type CleanupThreadJob = Box<dyn FnOnce() + Send + 'static>;
@@ -3575,24 +3617,30 @@ async fn run_loop_context(
                     break;
                 }
                 if is_disk_guarded_dispatch(&effect) {
-                    let failure = disk_monitor
+                    let monitor = disk_monitor
                         .as_ref()
-                        .expect("disk monitor started before effect dispatch")
-                        .sample_now()
-                        .await;
-                    if let Some(failure) = failure {
+                        .expect("disk monitor started before effect dispatch");
+                    let event = match observe_execution_disk(monitor, &control, &mut interrupts, deadline).await {
+                        Ok(event) => event,
+                        Err(error) => {
+                            signal_failure = Some(error);
+                            Some(RunEvent::CancellationRequested)
+                        }
+                    };
+                    if let Some(event) = event {
                         effects.push_front(effect);
                         cancellation.cancel();
                         stop_signalled = true;
-                        disk_stop_delivered = true;
-                        let event = RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                        control.establish_event_shutdown_budget(
-                            &mut shutdown_budget,
-                            &event,
-                            deadline,
-                            tokio::time::Instant::now(),
-                            shutdown_grace,
-                        );
+                        disk_stop_delivered |= matches!(event, RunEvent::DiskStopRequested(_));
+                        if signal_failure.is_none() {
+                            control.establish_event_shutdown_budget(
+                                &mut shutdown_budget,
+                                &event,
+                                deadline,
+                                tokio::time::Instant::now(),
+                                shutdown_grace,
+                            );
+                        }
                         priority_event = Some(event);
                         break;
                     }
@@ -4420,39 +4468,38 @@ async fn run_loop_context(
                 }
             };
             let mut completion = completion;
-            let post_drain_failure = if stop_signalled
-                || !matches!(completion, ShellCompletion::Process { .. })
-            {
-                None
-            } else {
-                #[cfg(test)]
-                if let Some(failure) = control.take_post_drain_disk_failure() {
-                    Some(failure)
-                } else {
-                    sample_after_process_drain(
-                        disk_monitor
-                            .as_ref()
-                            .expect("disk monitor started before process completion"),
-                        true,
-                    )
-                    .await
+            let post_drain_stop = observe_post_process_disk(
+                !stop_signalled && matches!(completion, ShellCompletion::Process { .. }),
+                disk_monitor.as_ref().expect("disk monitor started before process completion"),
+                &control, &mut interrupts, deadline,
+            ).await;
+            let post_drain_event = match post_drain_stop {
+                Ok(event) => event,
+                Err(error) => {
+                    signal_failure = Some(error);
+                    Some(RunEvent::CancellationRequested)
                 }
-                #[cfg(not(test))]
-                sample_after_process_drain(
-                    disk_monitor
-                        .as_ref()
-                        .expect("disk monitor started before process completion"),
-                    true,
-                )
-                .await
             };
-            if let Some(mut failure) = post_drain_failure {
-                if let ShellCompletion::Process {
-                    event: RunEvent::EffectFailed(error),
-                    ..
-                } = &completion
+            if let Some(mut event) = post_drain_event {
+                cancellation.cancel();
+                stop_signalled = true;
+                disk_stop_delivered |= matches!(event, RunEvent::DiskStopRequested(_));
+                if signal_failure.is_none() {
+                    control.establish_event_shutdown_budget(
+                        &mut shutdown_budget,
+                        &event,
+                        deadline,
+                        tokio::time::Instant::now(),
+                        shutdown_grace,
+                    );
+                }
+                if let RunEvent::DiskStopRequested(stop) = &mut event
+                    && let ShellCompletion::Process {
+                        event: RunEvent::EffectFailed(error),
+                        ..
+                    } = &completion
                 {
-                    failure.secondary.push(hoimin_core::DiskSecondary::Error {
+                    stop.failure.secondary.push(hoimin_core::DiskSecondary::Error {
                         code: error.failure.code().to_owned(),
                         message: error.failure.message(),
                     });
@@ -4463,10 +4510,14 @@ async fn run_loop_context(
                     None => Some("process completion had no task".to_owned()),
                 };
                 if let Some(error) = process_failure {
-                    failure.secondary.push(hoimin_core::DiskSecondary::Error {
-                        code: "process.drain.failed".to_owned(),
-                        message: error,
-                    });
+                    if let RunEvent::DiskStopRequested(stop) = &mut event {
+                        stop.failure.secondary.push(hoimin_core::DiskSecondary::Error {
+                            code: "process.drain.failed".to_owned(),
+                            message: error,
+                        });
+                    } else {
+                        finalization_errors.push(format!("process.drain.failed: {error}"));
+                    }
                 }
                 if let ShellCompletion::Process {
                     context: WorkerProcessContext::Baseline(worker) | WorkerProcessContext::Mutant(worker),
@@ -4477,17 +4528,6 @@ async fn run_loop_context(
                     });
                 }
                 in_flight = in_flight.saturating_sub(1);
-                cancellation.cancel();
-                stop_signalled = true;
-                disk_stop_delivered = true;
-                let event = RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                control.establish_event_shutdown_budget(
-                    &mut shutdown_budget,
-                    &event,
-                    deadline,
-                    tokio::time::Instant::now(),
-                    shutdown_grace,
-                );
                 completion = ShellCompletion::Serial(event);
             }
             #[cfg(test)]
@@ -7131,6 +7171,132 @@ mod tests {
         );
     }
 
+    #[rstest::rstest]
+    #[case::before_dispatch(include_str!("../../../formal/quint/traces/execution_disk_sample_heldDispatchCancelStep_0.itf.json"), 2)]
+    #[case::after_process(include_str!("../../../formal/quint/traces/execution_disk_sample_heldCompletionCancelStep_0.itf.json"), 4)]
+    #[tokio::test]
+    async fn cancellation_bounds_a_held_execution_disk_sample(
+        #[case] trace: &str,
+        #[case] block_at: usize,
+    ) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let project = tempfile::tempdir().unwrap();
+        let config = output_failure_test_config(&project);
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let release = Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+        let _release_guard = ReleaseBlockedMeter(Arc::clone(&release));
+        let mut control = RunControl::with_disk_meter_and_interval(
+            BlockingAfterCallMeter {
+                calls: Arc::new(AtomicUsize::new(0)),
+                block_at,
+                entered: entered_tx,
+                release,
+            },
+            Duration::from_secs(60),
+        );
+        control.shutdown_grace = Duration::from_millis(50);
+        let observed = control.clone();
+        let mut run = Box::pin(run_loop_with_control(
+            config,
+            Vec::new(),
+            Vec::new(),
+            control,
+        ));
+        wait_for_live_process(&mut run, || entered_rx.try_recv().is_ok())
+            .await
+            .unwrap();
+        assert_eq!(
+            observed.max_process_tasks() != 0,
+            expected["processRetired"].as_bool().unwrap(),
+        );
+        let dispatched = observed.dispatched_effect_count();
+
+        assert_eq!(expected["result"]["tag"], "Cancelled");
+        observed.cancel();
+        let result = tokio::time::timeout(Duration::from_secs(2), &mut run)
+            .await
+            .expect("runtime disk sample kept the run alive past the shutdown grace");
+
+        assert!(result.unwrap_err().contains("workspace.cleanup.deferred"));
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
+        let roots = observed.managed_root_paths();
+        assert_eq!(roots.len(), 2);
+        assert!(roots.iter().all(|root| root.exists()));
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_completionDeadlineStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_dispatchInterruptStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_signalFailureStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_healthyStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_diskStopStep_0.itf.json"))]
+    #[tokio::test]
+    async fn execution_disk_sample_replays_stop_priority(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let denied = input["reading"]["tag"] == "Denied";
+        let monitor = DiskMonitor::start_unmeasured_with_meter(
+            FixedDiskMeter(MeterReading {
+                owned_bytes: 0,
+                available_by_filesystem: BTreeMap::from([(
+                    FilesystemKey(7),
+                    if denied { 1 } else { 4 },
+                )]),
+                conservative_entries: false,
+                elapsed: Duration::ZERO,
+            }),
+            DiskPolicy {
+                max_owned_bytes: std::num::NonZeroU64::MAX,
+                min_free_bytes: std::num::NonZeroU64::new(2).unwrap(),
+            },
+            Vec::new(),
+            Duration::from_secs(60),
+        )
+        .unwrap();
+        let control = RunControl::new();
+        let (_send, receive) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = match input["signal"]["tag"].as_str().unwrap() {
+            "NoSignal" => {
+                crate::interrupt::spawn_test_monitor(receive, |_| panic!("unexpected signal"))
+            }
+            "Received" => crate::interrupt::monitor_with_ready_signal(Ok(())),
+            "Failed" => {
+                crate::interrupt::monitor_with_ready_signal(Err("signal fixture failed".to_owned()))
+            }
+            tag => panic!("unexpected signal fixture {tag}"),
+        };
+        let now = tokio::time::Instant::now();
+        let deadline = if input["expired"] == true {
+            now
+        } else {
+            now + Duration::from_secs(5)
+        };
+        let event = if input["site"]["tag"] == "AfterProcess" {
+            observe_post_process_disk(true, &monitor, &control, &mut interrupts, deadline).await
+        } else {
+            observe_execution_disk(&monitor, &control, &mut interrupts, deadline).await
+        };
+        let outcome = match event {
+            Ok(None) => "Admitted",
+            Ok(Some(RunEvent::DeadlineReached)) => "Deadline",
+            Ok(Some(RunEvent::CancellationRequested)) => "Interrupt",
+            Ok(Some(RunEvent::DiskStopRequested(_))) => "DiskStop",
+            Err(error) => {
+                assert_eq!(error, "signal fixture failed");
+                "SignalFailure"
+            }
+            value => panic!("unexpected disk admission result {value:?}"),
+        };
+        assert_eq!(expected["result"]["tag"], outcome);
+        assert_eq!(
+            monitor.stats().sample_count,
+            u64::from(matches!(outcome, "Admitted" | "DiskStop"))
+        );
+        assert!(monitor.stop_and_join(Duration::from_secs(5)).await);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn blocked_monitor_join_defers_both_roots_without_recursive_cleanup() {
         let project = tempfile::tempdir().unwrap();
@@ -7215,9 +7381,18 @@ mod tests {
         .await
         .expect("monitor thread starts");
 
-        let failure = sample_after_process_drain(&monitor, true)
-            .await
-            .expect("post-drain reserve stop");
+        let event = observe_post_process_disk(
+            true,
+            &monitor,
+            &RunControl::new(),
+            &mut crate::interrupt::InterruptMonitor::spawn(),
+            tokio::time::Instant::now() + Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+        let Some(RunEvent::DiskStopRequested(DiskStopRequested { failure })) = event else {
+            panic!("missing post-drain reserve stop: {event:?}");
+        };
 
         assert_eq!(
             failure.reason.kind(),
