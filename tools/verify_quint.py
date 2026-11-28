@@ -436,6 +436,15 @@ MODELS = (
         simulation_mutant_step="prematureReadyStep",
     ),
     Model(
+        "reduce_workspace_preparation.qnt",
+        "ReduceWorkspacePreparation",
+        "reduce_workspace_preparation",
+        scenarios=("acceptStep", "graceStep", "retainedStep"),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="prematureReadyStep",
+    ),
+    Model(
         "resume_candidate.qnt",
         "ResumeCandidate",
         "resume_candidate",

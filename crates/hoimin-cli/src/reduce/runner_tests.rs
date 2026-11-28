@@ -8,6 +8,23 @@ async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
 async fn runner_with_command(
     command: Vec<OsString>,
 ) -> (tempfile::TempDir, tempfile::TempDir, Runner) {
+    let (project, output, input) = runner_input(command).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(60),
+        output.path().to_path_buf(),
+        None,
+    )
+    .await
+    .unwrap();
+    (project, output, runner)
+}
+
+async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::TempDir, Input) {
     let project = tempfile::tempdir().unwrap();
     let output = tempfile::tempdir().unwrap();
     std::fs::write(project.path().join("subject.py"), "value = 1\n").unwrap();
@@ -45,18 +62,90 @@ async fn runner_with_command(
     })
     .await
     .unwrap();
+    (project, output, input)
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_graceStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_retainedStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let beyond_grace = expected["root"]["tag"] == "Recoverable";
+    let (_project, output, input) = runner_input(vec!["unused-test-command".into()]).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let runner = Runner::new_under(
+    let deadline = start + Duration::from_secs(1);
+    let (started, mut started_rx) = tokio::sync::oneshot::channel();
+    let (release, held) = std::sync::mpsc::channel();
+    let after_preflight: AfterPreflight = Box::new(move |root| {
+        started.send(root.path().to_owned()).unwrap();
+        held.recv_timeout(Duration::from_secs(5)).unwrap();
+    });
+    let mut prepare = Box::pin(Runner::new_under(
         &input,
         artifacts,
         start,
-        start + Duration::from_secs(60),
+        deadline,
         output.path().to_path_buf(),
-    )
-    .await
-    .unwrap();
-    (project, output, runner)
+        Some(after_preflight),
+    ));
+    let root = tokio::select! {
+        _ = &mut prepare => panic!("preparation returned before the preflight fixture was reached"),
+        root = &mut started_rx => root.unwrap(),
+    };
+    assert!(std::fs::read_dir(&root).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with("snapshot-")
+    }));
+    let marker = root.join(".hoimin-cleanup-ready.json");
+    let cleanup_cutoff = deadline + SHUTDOWN_GRACE + Duration::from_millis(250);
+    let settled = if beyond_grace {
+        Some(tokio::time::timeout_at(cleanup_cutoff, &mut prepare).await)
+    } else {
+        tokio::select! {
+            () = tokio::time::sleep_until(deadline + Duration::from_millis(50)) => {},
+            _ = &mut prepare => panic!("preparation returned while its owner was held within grace"),
+        }
+        None
+    };
+    assert!(root.exists());
+    assert!(!marker.exists());
+    release.send(()).unwrap();
+    let returned_while_held = settled.as_ref().is_some_and(Result::is_ok);
+    let result = match settled {
+        Some(Ok(result)) => result,
+        _ => tokio::time::timeout(Duration::from_secs(3), &mut prepare)
+            .await
+            .unwrap(),
+    };
+    let stop = match result {
+        Ok(mut runner) => {
+            let _ = runner.finish_execution(None).await;
+            let _ = runner.close().await;
+            panic!("late preparation handed an owner to the runner");
+        }
+        Err(stop) => stop,
+    };
+    assert_eq!(returned_while_held, beyond_grace);
+    assert_eq!(expected["waiter"]["tag"], "Stopped");
+    assert_eq!((stop.exit_code, stop.reason.as_str()), (4, "total_timeout"));
+    if beyond_grace {
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !marker.exists() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert!(root.exists());
+    } else {
+        assert!(!root.exists());
+    }
 }
 
 #[rstest::rstest]

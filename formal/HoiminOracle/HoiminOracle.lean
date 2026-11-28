@@ -163,6 +163,7 @@ import HoiminOracle.ReducePlanSnapshotModel
 import HoiminOracle.ReduceConfirmationReserveModel
 import HoiminOracle.ReduceDispatchDiskModel
 import HoiminOracle.ReduceDiskSampleDeadlineModel
+import HoiminOracle.ReduceWorkspacePreparationModel
 import HoiminOracle.ReduceShutdownCleanupModel
 import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel

@@ -2,20 +2,24 @@
 use super::{artifacts::Artifacts, input::Input};
 use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
 use crate::workspace::{
-    CopyOptions, DiskMeter, DiskMonitor, ManagedChild, ManagedRootCoordinator, ManagedRunRoot,
-    OwnerKind, SystemAvailableSpace, WorkspaceHandler,
+    DiskMeter, DiskMonitor, ManagedChild, ManagedRunRoot, SystemAvailableSpace, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
-    BaselineContext, BudgetLedger, DiskPolicy, EffectId, MutantContext, MutationCandidate,
-    Preflight, ProcessFinished, ProcessLimits, ProcessTermination, ResetWorker, RunBudgets,
-    RunConfig, RunProcess, reserve_workspace_copy,
+    BaselineContext, DiskPolicy, EffectId, MutantContext, MutationCandidate, ProcessFinished,
+    ProcessLimits, ProcessTermination, ResetWorker, RunConfig, RunProcess,
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, ffi::OsString, sync::Arc, time::Duration};
 use tokio::time::Instant;
 
+#[path = "runner_preparation.rs"]
+mod preparation;
+
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
+
+#[cfg(test)]
+type AfterPreflight = Box<dyn FnOnce(&ManagedRunRoot) + Send>;
 
 // Normal cleanup can spend the unconsumed run budget. A stopped search gets
 // only the shutdown grace, never extending the original deadline plus grace.
@@ -100,100 +104,39 @@ impl Runner {
         start: Instant,
         deadline: Instant,
     ) -> Result<Self, Stop> {
-        Self::new_under(input, artifacts, start, deadline, std::env::temp_dir()).await
+        Self::new_under(
+            input,
+            artifacts,
+            start,
+            deadline,
+            std::env::temp_dir(),
+            #[cfg(test)]
+            None,
+        )
+        .await
     }
 
-    #[allow(
-        clippy::too_many_lines,
-        reason = "setup ownership and rollback remain visible together"
-    )]
     async fn new_under(
         input: &Input,
         artifacts: Artifacts,
         start: Instant,
         deadline: Instant,
         temporary_parent: std::path::PathBuf,
+        #[cfg(test)] after_preflight: Option<AfterPreflight>,
     ) -> Result<Self, Stop> {
         let config = input.config.clone();
         let output = Utf8PathBuf::from_path_buf(input.output.clone())
             .map_err(|_| Stop::infrastructure("output is not UTF-8"))?;
         let inherited = std::env::vars_os().collect();
-        let (mut workspace, root, process, spool) = tokio::task::spawn_blocking(move || {
-            let parent = Utf8PathBuf::from_path_buf(temporary_parent)
-                .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
-            let coordinator =
-                ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
-            let root = Arc::new(
-                ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
-                    .map_err(Stop::infrastructure)?,
-            );
-            let build = || {
-                let mut workspace = WorkspaceHandler::new(
-                    config.selection.root.clone(),
-                    config.selection.sources.clone(),
-                    1,
-                    CopyOptions {
-                        includes: config.selection.includes.clone(),
-                        excludes: config.selection.excludes.clone(),
-                        literal_exclusions: Vec::new(),
-                    },
-                )
-                .with_import_roots(config.import_roots.clone())
-                .with_managed_root(root.clone())
-                .with_max_copy_bytes(config.limits.max_copy_size.get())
-                .with_max_owned_bytes(config.limits.max_workspace_size.get());
-                let completed = workspace
-                    .handle_preflight(Preflight { id: EffectId(1) })
-                    .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
-                let mut ledger = BudgetLedger::new(RunBudgets {
-                    memory: config.limits.max_memory.get(),
-                    copy: config.limits.max_copy_size.get(),
-                    processes: config.limits.max_processes.get() as u64,
-                });
-                let grant = reserve_workspace_copy(&mut ledger, &completed)
-                    .map_err(Stop::infrastructure)?;
-                workspace
-                    .handle_create_worker(
-                        grant
-                            .create_worker(EffectId(2), 0)
-                            .map_err(Stop::infrastructure)?,
-                    )
-                    .map_err(|e| Stop::infrastructure(format!("{e:?}")))?;
-                let backend =
-                    crate::shell::resource_backend(&config).map_err(Stop::infrastructure)?;
-                let spool = root
-                    .create_child("reduce-output-")
-                    .map_err(Stop::infrastructure)?;
-                // The parent root owns the output directory through final drain.
-                let process = ProcessHandler::new(backend, spool.path().to_owned());
-                Ok::<_, Stop>((workspace, process, spool))
-            };
-            match build() {
-                Ok((workspace, process, spool)) => Ok((workspace, root, process, spool)),
-                Err(e) => {
-                    let _ = root.mark_cleanup_ready();
-                    root.cleanup(Duration::from_secs(2));
-                    Err(e)
-                }
-            }
-        })
-        .await
-        .map_err(Stop::infrastructure)??;
-        let manifest = workspace.worker(0).expect("created worker").manifest();
-        let mut snapshot = blake3::Hasher::new();
-        for entry in manifest.entries() {
-            let name = entry.path.as_str().as_bytes();
-            snapshot.update(&(name.len() as u64).to_le_bytes());
-            snapshot.update(name);
-            snapshot.update(&entry.size.to_le_bytes());
-            snapshot.update(entry.blake3.as_bytes());
-        }
-        for directory in manifest.directories() {
-            let name = directory.as_str().as_bytes();
-            snapshot.update(&(name.len() as u64).to_le_bytes());
-            snapshot.update(name);
-        }
-        let snapshot_hash = snapshot.finalize().to_hex().to_string();
+        let prepared = preparation::prepare(
+            config,
+            temporary_parent,
+            deadline,
+            #[cfg(test)]
+            after_preflight,
+        )
+        .await?;
+        let root = prepared.rollback.root();
         let setup = (|| {
             let meter = DiskMeter::new(
                 vec![
@@ -210,7 +153,7 @@ impl Runner {
                     max_owned_bytes: input.config.limits.max_workspace_size,
                     min_free_bytes: input.config.limits.min_free_space,
                 },
-                vec![root.clone()],
+                vec![Arc::clone(root)],
                 hoimin_core::DISK_SAMPLE_INTERVAL,
             )
             .map_err(Stop::infrastructure)?;
@@ -219,20 +162,15 @@ impl Runner {
         let monitor = match setup {
             Ok(monitor) => monitor,
             Err(error) => {
-                let _ = process.close();
-                let _ = workspace.close();
-                let _ = spool.cleanup();
-                drop(spool);
-                let _ = root.mark_cleanup_ready();
-                root.cleanup(Duration::from_secs(2));
+                let _ = prepared.process.close();
                 return Err(error);
             }
         };
         let runner = Self {
-            workspace,
-            root,
-            process,
-            spool: Some(spool),
+            workspace: prepared.workspace,
+            root: prepared.rollback.transfer(),
+            process: prepared.process,
+            spool: Some(prepared.spool),
             monitor,
             inherited,
             config: input.config.clone(),
@@ -243,7 +181,7 @@ impl Runner {
             monitor_stopped: false,
             observations: Vec::new(),
             run_id: uuid::Uuid::new_v4().to_string(),
-            snapshot_hash,
+            snapshot_hash: prepared.snapshot_hash,
             start,
             deadline,
             interrupts: crate::interrupt::InterruptMonitor::spawn(),

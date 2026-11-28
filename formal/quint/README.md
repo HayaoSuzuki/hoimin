@@ -1171,6 +1171,34 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_held_initial_sample_stops_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiskSampleDeadlineModel:o')
 ```
 
+## Reduce workspace preparation ownership
+
+`reduce_workspace_preparation.qnt` models one preparation from root creation
+through handoff or rollback. At the total deadline the waiter stops accepting
+owners and waits up to the existing absolute cleanup cutoff. A worker that
+outlives that cutoff retains its root. The model prohibits publishing a
+cleanup-ready marker until the preparation owner settles. `prematureReadyStep`
+violates that invariant.
+
+The Rust replay holds a real owner after it has copied a shared snapshot.
+Releasing it during cleanup grace removes the managed root. Holding it past
+grace returns `total_timeout` with the root still present and unmarked. When
+the blocking owner later resumes, it marks the settled root for janitor
+recovery without restarting the cleanup budget. The normal CLI tests exercise
+successful preparation and handoff.
+
+Lean's `ReduceWorkspacePreparationModel` proves that a ready time at or after
+the deadline precludes handoff, that marking needs a settled owner, and that
+immediate cleanup needs remaining grace. The root-removal replay assumes
+successful cleanup I/O. A blocked filesystem operation can continue in its
+owner after the waiter stops. If the CLI process exits first, the unmarked
+root remains subject to the usual janitor age and lease checks.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_preparation_ends_without_transferring_late_workspace
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
+```
+
 ## Reduce final-confirmation time reserve
 
 `reduce_confirmation_reserve.qnt` checks that the remaining time strictly
