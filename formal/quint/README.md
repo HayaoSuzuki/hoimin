@@ -1123,6 +1123,31 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_o
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
 ```
 
+## Reduce disk check before process launch
+
+`reduce_dispatch_disk.qnt` separates the initial disk check, worker
+preparation, and process launch. It exercises unchanged usage, growth
+past the owned-byte limit, and equality at the owned-byte and free-space
+thresholds. `staleSampleStep` launches using the initial sample after
+preparation has exceeded the limit and violates `Safety`.
+
+The Rust replays use a real disk meter and a child that leaves a launch
+marker. Periodic sampling is deferred in the fixture to isolate the explicit
+checks. An unchanged worker starts the child. Growing one worker file by
+8 KiB with 4 KiB of headroom now stops with the owned-byte error before the
+child creates its marker. The equality cases are model checks. The new sample
+wait is bounded by the existing total deadline.
+
+Lean's `ReduceDispatchDiskModel` reuses the disk guard's threshold rules and
+proves that launch requires strict capacity on both readings. It also proves
+that missing post-preparation evidence prevents launch. Filesystem changes
+after the final sample remain subject to the live monitor.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_disk_sample
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDispatchDiskModel:o')
+```
+
 ## Reduce final-confirmation time reserve
 
 `reduce_confirmation_reserve.qnt` checks that the remaining time strictly

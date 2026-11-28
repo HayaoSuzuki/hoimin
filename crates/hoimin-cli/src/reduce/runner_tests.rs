@@ -124,6 +124,78 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_dispatch_disk_unchangedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_dispatch_disk_growthStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_dispatch_requires_fresh_disk_sample(#[case] trace: &str) {
+    use crate::quint_itf::number;
+    use std::num::NonZeroU64;
+
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let expected_launch = expected["phase"]["tag"] == "Launched";
+    let marker_parent = tempfile::tempdir().unwrap();
+    let marker = marker_parent.path().join("child-ran");
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) = runner_with_command(vec![
+        python,
+        "-c".into(),
+        "from pathlib import Path; import sys; Path(sys.argv[1]).touch()".into(),
+        marker.as_os_str().to_owned(),
+    ])
+    .await;
+    let baseline = runner.measure().unwrap().owned_bytes;
+    let policy = DiskPolicy {
+        max_owned_bytes: NonZeroU64::new(baseline + number(&expected["limit"])).unwrap(),
+        min_free_bytes: NonZeroU64::new(number(&expected["reserve"])).unwrap(),
+    };
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let meter = DiskMeter::new(
+        vec![
+            runner.root.disk_capability().unwrap(),
+            runner.artifacts.capability(runner.output.clone()).unwrap(),
+        ],
+        SystemAvailableSpace,
+    );
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        meter,
+        policy,
+        vec![Arc::clone(&runner.root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    let growth = usize::try_from(number(&expected["afterPreparation"]["owned"])).unwrap();
+    let files = if growth == 0 {
+        Vec::new()
+    } else {
+        let original = runner
+            .workspace
+            .worker(0)
+            .unwrap()
+            .read("checks.py")
+            .unwrap();
+        vec![("checks.py".into(), vec![b'#'; original.len() + growth])]
+    };
+
+    let result = runner
+        .execute(0, &files, None, Duration::from_secs(5))
+        .await;
+    let launched = marker.exists();
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+
+    assert_eq!(launched, expected_launch, "process launch: {result:?}");
+    if expected_launch {
+        assert!(result.is_ok(), "{result:?}");
+    } else {
+        let stop = result.unwrap_err();
+        assert_eq!(stop.exit_code, 4);
+        assert!(stop.reason.contains("WorkspaceSizeExceeded"), "{stop:?}");
+    }
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_quiescentStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_reapUnprovenStep_0.itf.json"))]
 #[tokio::test]

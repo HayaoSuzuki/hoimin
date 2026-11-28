@@ -279,12 +279,7 @@ impl Runner {
         timeout: Duration,
     ) -> Result<Observation, Stop> {
         self.check_deadline()?;
-        if let Some(failure) = self.monitor.sample_now().await {
-            return Err(Stop {
-                reason: format!("disk: {failure:?}"),
-                exit_code: 4,
-            });
-        }
+        self.check_live_disk().await?;
         self.workspace
             .handle_reset_worker(ResetWorker {
                 id: EffectId(3),
@@ -307,6 +302,11 @@ impl Runner {
             .workspace
             .command_environment(0, &self.inherited)
             .map_err(Stop::infrastructure)?;
+        // Reset, edited files, and the mutation can change owned bytes.
+        self.check_deadline()?;
+        tokio::time::timeout_at(self.deadline, self.check_live_disk())
+            .await
+            .map_err(|_| Stop::budget())??;
         self.check_deadline()?;
         let index = self.observations.len() as u64;
         let cancellation = ProcessCancellation::new();
@@ -460,14 +460,18 @@ impl Runner {
         )
         .map_err(Stop::infrastructure)
     }
-    pub async fn sample(&self) -> Result<(), Stop> {
-        if !self.monitor_stopped
-            && let Some(failure) = self.monitor.sample_now().await
-        {
+    async fn check_live_disk(&self) -> Result<(), Stop> {
+        if let Some(failure) = self.monitor.sample_now().await {
             return Err(Stop {
                 reason: format!("disk: {failure:?}"),
                 exit_code: 4,
             });
+        }
+        Ok(())
+    }
+    pub async fn sample(&self) -> Result<(), Stop> {
+        if !self.monitor_stopped {
+            self.check_live_disk().await?;
         }
         let observed = self.measure()?;
         if observed.owned_bytes > self.config.limits.max_workspace_size.get()

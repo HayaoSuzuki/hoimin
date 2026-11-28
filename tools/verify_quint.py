@@ -380,6 +380,15 @@ MODELS = (
         simulation_mutant_step="narrowedStep",
     ),
     Model(
+        "reduce_dispatch_disk.qnt",
+        "ReduceDispatchDisk",
+        "reduce_dispatch_disk",
+        scenarios=("unchangedStep", "growthStep", "exactOwnedStep", "exactReserveStep"),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="staleSampleStep",
+    ),
+    Model(
         "reduce_output_publication.qnt",
         "ReduceOutputPublication",
         "reduce_output_publication",
