@@ -1,13 +1,13 @@
 //! Blocking preparation retains its managed root until the runner accepts it.
 #[cfg(test)]
 use super::AfterPreflight;
-use super::{SHUTDOWN_GRACE, Stop, finalization_deadline};
+use super::{SHUTDOWN_GRACE, Stop, disk_policy, finalization_deadline};
 use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
     CleanupDisposition, CopyOptions, DiskMeter, ManagedChild, ManagedRootCoordinator,
     ManagedRunRoot, OwnedCopySpace, OwnerKind, PreflightStorage, RootCapability,
-    SystemAvailableSpace, WorkspaceHandler,
+    RunRootMarkerBudget, SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
@@ -72,6 +72,33 @@ pub(super) struct SetupRollback {
 }
 
 impl SetupRollback {
+    fn publish_root(
+        &mut self,
+        coordinator: &ManagedRootCoordinator,
+        marker_budget: RunRootMarkerBudget,
+    ) -> Result<(), Stop> {
+        self.timing.check()?;
+        self.root = PreparingRoot::Creating;
+        let root = match ManagedRunRoot::create_with_marker_budget(
+            coordinator,
+            OwnerKind::PublicExecution,
+            Some(marker_budget),
+        ) {
+            Ok(root) => root,
+            Err(
+                error @ (WorkspaceError::OwnedWorkspaceLimit { .. }
+                | WorkspaceError::CopyFilesystemReserve { .. }),
+            ) => {
+                // Construction returns the capacity error unchanged only after rollback succeeds.
+                self.root = PreparingRoot::Absent;
+                return Err(Stop::workspace_write(error));
+            }
+            Err(error) => return Err(Stop::infrastructure(error)),
+        };
+        self.root = PreparingRoot::Published(Arc::new(root));
+        Ok(())
+    }
+
     pub(super) fn root(&self) -> &Arc<ManagedRunRoot> {
         let PreparingRoot::Published(root) = &self.root else {
             unreachable!("preparation owns the root")
@@ -244,10 +271,9 @@ fn prepare_blocking(
         .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
     let coordinator = ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
     timing.check()?;
-    rollback.root = PreparingRoot::Creating;
-    let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
+    let marker_budget = RunRootMarkerBudget::measure(&output, disk_policy(&config.limits))
         .map_err(Stop::infrastructure)?;
-    rollback.root = PreparingRoot::Published(Arc::new(root));
+    rollback.publish_root(&coordinator, marker_budget)?;
     let root = rollback.root();
     let timing = &rollback.timing;
     let meter = DiskMeter::new(
@@ -361,4 +387,57 @@ fn quint_reduce_preflight_io_remains_an_infrastructure_failure() {
         i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap()
     );
     assert!(stop.reason.contains("injected I/O error"));
+}
+
+#[cfg(test)]
+#[rstest::rstest]
+#[case::owned(1, Some(65), hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+#[case::reserve(u64::MAX, None, hoimin_core::FILESYSTEM_RESERVE_REACHED)]
+#[tokio::test]
+async fn insufficient_root_marker_capacity_stops_before_creating_the_lease(
+    #[case] reserve: u64,
+    #[case] limit: Option<u64>,
+    #[case] reason: &str,
+) {
+    use super::{Artifacts, tests::runner_input_with_disk_limits};
+
+    let (_project, parent, input) =
+        runner_input_with_disk_limits(vec!["unused-test-command".into()], reserve, limit).await;
+    let output = Artifacts::create(&input.output)
+        .unwrap()
+        .capability(Utf8PathBuf::from_path_buf(input.output).unwrap())
+        .unwrap();
+    let timing = Arc::new(PreparationTiming {
+        deadline: Instant::now() + std::time::Duration::from_secs(30),
+        stopped: OnceLock::new(),
+        report_roots: OnceLock::new(),
+    });
+    let fault = crate::io_faults::arm("lease.create");
+
+    let error = prepare_blocking(
+        &input.config,
+        parent.path().to_owned(),
+        output,
+        Arc::clone(&timing),
+        None,
+    )
+    .err()
+    .unwrap();
+
+    assert!(
+        !fault.triggered(),
+        "created lease before checking disk capacity"
+    );
+    assert_eq!(error.exit_code, 4);
+    assert!(error.reason.contains(reason), "{}", error.reason);
+    assert!(matches!(
+        timing.failure(error).roots,
+        SetupReportRoots::Absent
+    ));
+    let namespace = parent.path().join("hoimin-workspaces-v2");
+    assert!(
+        std::fs::read_dir(namespace)
+            .unwrap()
+            .all(|entry| { entry.unwrap().file_type().unwrap().is_file() })
+    );
 }

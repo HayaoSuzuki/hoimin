@@ -669,6 +669,7 @@ jobs:
             HoiminOracle.ReduceTrialCertificationModel
             HoiminOracle.ReduceSetupReportModel
             HoiminOracle.ReduceCopyReserveModel
+            HoiminOracle.ReduceRootMarkerBudgetModel
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReducePreparationCapacityModel

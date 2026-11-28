@@ -41,7 +41,8 @@ pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
     DiskMeter, DiskMonitor, FilesystemKey, MeterReading, OwnedCopySpace, RootCapability,
-    SystemAvailableSpace, WorkerWriteBudget, available_for_managed_roots, measure_managed_roots,
+    RunRootMarkerBudget, SystemAvailableSpace, WorkerWriteBudget, available_for_managed_roots,
+    measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};

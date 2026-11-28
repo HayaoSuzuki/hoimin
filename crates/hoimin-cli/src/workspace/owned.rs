@@ -519,6 +519,7 @@ mod tests {
         let error = ManagedRunRoot::create_with_hooks(
             &coordinator,
             OwnerKind::PublicExecution,
+            None,
             &super::ALLOW_PUBLICATION,
             &|_| {
                 let staging_name =
@@ -651,6 +652,7 @@ mod tests {
         let error = ManagedRunRoot::create_with_hooks(
             &coordinator,
             OwnerKind::PublicExecution,
+            None,
             &super::ALLOW_PUBLICATION,
             &|_| {
                 let staging_name =
@@ -4588,6 +4590,7 @@ struct StagingPublication<'a> {
     path: &'a Utf8Path,
     run_id: &'a str,
     owner: OwnerKind,
+    budget: Option<super::disk::RunRootMarkerBudget>,
     dir: cap_std::fs::Dir,
     #[cfg(windows)]
     rename_handle: cap_std::fs::Dir,
@@ -4678,20 +4681,36 @@ impl ManagedRunRoot {
         coordinator: &ManagedRootCoordinator,
         owner: OwnerKind,
     ) -> Result<Self, WorkspaceError> {
-        Self::create_with_publish_hook(coordinator, owner, &ALLOW_PUBLICATION)
+        Self::create_with_marker_budget(coordinator, owner, None)
     }
 
+    pub(crate) fn create_with_marker_budget(
+        coordinator: &ManagedRootCoordinator,
+        owner: OwnerKind,
+        budget: Option<super::disk::RunRootMarkerBudget>,
+    ) -> Result<Self, WorkspaceError> {
+        Self::create_with_hooks(
+            coordinator,
+            owner,
+            budget,
+            &ALLOW_PUBLICATION,
+            &directory_identity,
+        )
+    }
+
+    #[cfg(test)]
     fn create_with_publish_hook(
         coordinator: &ManagedRootCoordinator,
         owner: OwnerKind,
         publish_hook: &impl Fn(PublishBoundary) -> Result<(), WorkspaceError>,
     ) -> Result<Self, WorkspaceError> {
-        Self::create_with_hooks(coordinator, owner, publish_hook, &directory_identity)
+        Self::create_with_hooks(coordinator, owner, None, publish_hook, &directory_identity)
     }
 
     fn create_with_hooks(
         coordinator: &ManagedRootCoordinator,
         owner: OwnerKind,
+        budget: Option<super::disk::RunRootMarkerBudget>,
         publish_hook: &impl Fn(PublishBoundary) -> Result<(), WorkspaceError>,
         created_identity: &impl Fn(&cap_std::fs::Dir) -> std::io::Result<(u64, u64)>,
     ) -> Result<Self, WorkspaceError> {
@@ -4765,6 +4784,7 @@ impl ManagedRunRoot {
             path: &staging_path,
             run_id: &run_id,
             owner,
+            budget,
             #[cfg(unix)]
             dir: staging_dir,
             #[cfg(windows)]
@@ -4799,6 +4819,7 @@ impl ManagedRunRoot {
             path: staging_path,
             run_id,
             owner,
+            budget,
             dir: staging_dir,
             #[cfg(windows)]
             rename_handle,
@@ -4823,6 +4844,22 @@ impl ManagedRunRoot {
                 .as_secs(),
                 owner,
             };
+            if let Some(budget) = budget {
+                let json = serde_json::to_vec(&marker).map_err(|error| {
+                    WorkspaceError::io("serialize run root markers", staging_path, error)
+                })?;
+                budget.check(json.len() as u64, || {
+                    owned_io!(
+                        "root.markers.available",
+                        staging_dir.try_clone().and_then(|dir| {
+                            super::disk::SystemAvailableSpace::available_at(&dir.into_std_file())
+                        })
+                    )
+                    .map_err(|error| {
+                        WorkspaceError::io("measure run root capacity", staging_path, error)
+                    })
+                })?;
+            }
             let lease_path = staging_path.join(LEASE_FILE);
             let mut lease = owned_io!(
                 "lease.create",

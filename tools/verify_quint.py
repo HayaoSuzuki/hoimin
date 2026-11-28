@@ -502,6 +502,20 @@ MODELS = (
         simulation_mutant_step="unboundedReadStep",
     ),
     Model(
+        "reduce_root_marker_budget.qnt",
+        "ReduceRootMarkerBudget",
+        "reduce_root_marker_budget",
+        scenarios=(
+            "admittedStep",
+            "ownedBoundaryStep",
+            "reserveBoundaryStep",
+            "measurementFailedStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="missingNewlinesStep",
+    ),
+    Model(
         "reduce_copy_reserve.qnt",
         "ReduceCopyReserve",
         "reduce_copy_reserve",

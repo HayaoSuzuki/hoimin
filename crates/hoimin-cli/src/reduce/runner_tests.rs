@@ -31,7 +31,7 @@ async fn runner_input(command: Vec<OsString>) -> (tempfile::TempDir, tempfile::T
     runner_input_with_disk_limits(command, 1, None).await
 }
 
-async fn runner_input_with_disk_limits(
+pub(super) async fn runner_input_with_disk_limits(
     command: Vec<OsString>,
     reserve: u64,
     max_owned_bytes: Option<u64>,
@@ -100,16 +100,27 @@ async fn preparation_admits_copies_against_all_owned_bytes(
 ) {
     let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
-    // The fixture contains two source bodies. Its static two-copy check admits 1 extra byte.
+    let marker_bytes = {
+        let parent = tempfile::tempdir().unwrap();
+        let coordinator = crate::workspace::ManagedRootCoordinator::open(
+            camino::Utf8Path::from_path(parent.path()).unwrap(),
+        )
+        .unwrap();
+        let root =
+            ManagedRunRoot::create(&coordinator, crate::workspace::OwnerKind::PublicExecution)
+                .unwrap();
+        let meter = DiskMeter::new(vec![root.disk_capability().unwrap()], SystemAvailableSpace);
+        meter.measure().unwrap().owned_bytes
+    };
     let limit = if occupied == "metadata" {
-        2 * (b"value = 1\n".len() as u64 + b"def test_value(): pass\n".len() as u64) + 1
+        marker_bytes + 1
     } else {
         4096
     };
     let (_project, output, input) =
         runner_input_with_disk_limits(vec!["unused-test-command".into()], 1, Some(limit)).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
-    let occupied_file = vec![b'x'; usize::try_from(limit).unwrap()];
+    let occupied_file = vec![b'x'; usize::try_from(limit - marker_bytes - 1).unwrap()];
     if occupied == "output" {
         artifacts.write("occupied", &occupied_file).unwrap();
     }

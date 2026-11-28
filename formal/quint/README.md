@@ -1317,6 +1317,26 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_dis
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
 ```
 
+## Reduce run root markers
+
+`reduce_root_marker_budget.qnt` covers admission before either the lease or
+heartbeat file is created. The projected bytes include both serialized
+markers and their trailing newlines. Admission adds the projection to the
+owned artifact bytes and subtracts it from the staging filesystem's free
+bytes. Equality at either threshold and measurement failure stop the setup.
+`missingNewlinesStep` demonstrates why the newlines count toward both limits.
+
+Rust replays the capacity boundaries and verifies that either denial stops
+preparation before lease and snapshot creation. Lean's
+`ReduceRootMarkerBudgetModel` proves that every prefix of an admitted pair
+fits the sampled limits. The projection uses logical file lengths.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_root_marker_budget_admits_the_pair
+cargo test --locked -p hoimin-cli --lib insufficient_root_marker_capacity_stops_before_creating_the_lease
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceRootMarkerBudgetModel:o')
+```
+
 ## Reduce workspace copy reserve
 
 `reduce_copy_reserve.qnt` models disk admission before the shared snapshot
@@ -1422,14 +1442,16 @@ owned-workspace limit, and workspace I/O failure. A limit stops the command
 with exit 4, and I/O failure stops it with exit 3. `collapsesLimitStep`
 reproduces an earlier implementation that returned 3 for a capacity limit.
 
-The public CLI replays both saved limits, with the report either admitted
-or blocked by the free-space reserve. The tests check the exit code, the
-diagnostic, and the absence of test executions. An internal fixture checks
-the I/O failure classification. Lean's `ReduceSetupReportModel` proves
-that the capacity stop survives report failure and that I/O retains exit 3.
+The public CLI replays both saved limits and checks the report, exit code,
+and absence of test executions. An internal fixture checks the I/O failure
+classification. A separate CLI test exercises an exhausted free-space reserve
+at root creation and confirms it also blocks the setup report. Lean's
+`ReduceSetupReportModel` proves that the capacity stop survives report
+failure and that I/O retains exit 3.
 
 ```sh
-cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
+cargo test --locked -p hoimin-cli --test reduce saved_preflight_limits_report_capacity_stops
+cargo test --locked -p hoimin-cli --test reduce saved_reserve_stops_root_creation_and_report_publication
 cargo test --locked -p hoimin-cli --lib quint_reduce_preflight_io_remains_an_infrastructure_failure
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
 ```

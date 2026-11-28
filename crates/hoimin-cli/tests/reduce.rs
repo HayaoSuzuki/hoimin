@@ -80,14 +80,11 @@ const REDUNDANT: &str = "from subject import value\nimport time\ndef test_keep()
 
 #[rstest::rstest]
 #[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedStep_0.itf.json"))]
-#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedRefusedStep_0.itf.json"))]
 #[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyStep_0.itf.json"))]
-#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyRefusedStep_0.itf.json"))]
 #[tokio::test]
-async fn setup_failure_report_respects_saved_disk_reserve(#[case] trace: &str) {
+async fn saved_preflight_limits_report_capacity_stops(#[case] trace: &str) {
     let trace: serde_json::Value = serde_json::from_str(trace).unwrap();
     let expected = &trace["states"].as_array().unwrap().last().unwrap()["s"];
-    let reserve_available = expected["capacity"].as_bool().unwrap();
     let expected_code: i32 = expected["exit"]["#bigint"]
         .as_str()
         .unwrap()
@@ -102,18 +99,10 @@ async fn setup_failure_report_respects_saved_disk_reserve(#[case] trace: &str) {
     std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
     let mut manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
-    let limits = &mut manifest["normalized_config"]["limits"];
-    limits[limit] = 1024.into();
-    limits["min_free_space"] = if reserve_available { 1 } else { u64::MAX }.into();
+    manifest["normalized_config"]["limits"][limit] = 1024.into();
     std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
 
-    let stderr = project.artifacts.path().join("stderr");
-    let code = hoimin_cli::run_with_writers(
-        project.reduce_args("checks.py:test_slow", "5", "30s"),
-        std::io::sink(),
-        std::fs::File::create(&stderr).unwrap(),
-    )
-    .await;
+    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
 
     let report = project.artifacts.path().join("reduced/report.json");
     assert_eq!(code, expected_code);
@@ -125,16 +114,39 @@ async fn setup_failure_report_respects_saved_disk_reserve(#[case] trace: &str) {
             .exists()
     );
     assert_eq!(report.exists(), expected["reported"].as_bool().unwrap());
-    if reserve_available {
-        let body: serde_json::Value =
-            serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
-        assert_eq!(body["stop"]["exit_code"], expected_code);
-        assert!(body["stop"]["reason"].as_str().unwrap().contains(reason));
-    } else {
-        let diagnostic = std::fs::read_to_string(stderr).unwrap();
-        assert!(diagnostic.contains(reason));
-        assert!(diagnostic.contains("setup report unavailable, disk policy exceeded"));
-    }
+    let body: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+    assert_eq!(body["stop"]["exit_code"], expected_code);
+    assert!(body["stop"]["reason"].as_str().unwrap().contains(reason));
+}
+
+#[rstest::rstest]
+#[case("max_workspace_size")]
+#[case("max_copy_size")]
+#[tokio::test]
+async fn saved_reserve_stops_root_creation_and_report_publication(#[case] limit: &str) {
+    let project = Project::new(REDUNDANT).await;
+    std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
+    let limits = &mut manifest["normalized_config"]["limits"];
+    limits[limit] = 1024.into();
+    limits["min_free_space"] = u64::MAX.into();
+    std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let stderr = project.artifacts.path().join("stderr");
+
+    let code = hoimin_cli::run_with_writers(
+        project.reduce_args("checks.py:test_slow", "5", "30s"),
+        std::io::sink(),
+        std::fs::File::create(&stderr).unwrap(),
+    )
+    .await;
+
+    assert_eq!(code, 4);
+    let diagnostic = std::fs::read_to_string(stderr).unwrap();
+    assert!(diagnostic.contains(hoimin_core::FILESYSTEM_RESERVE_REACHED));
+    assert!(diagnostic.contains("setup report unavailable, disk policy exceeded"));
+    let output = project.artifacts.path().join("reduced");
+    assert_eq!(std::fs::read_dir(output).unwrap().count(), 0);
 }
 
 #[tokio::test]

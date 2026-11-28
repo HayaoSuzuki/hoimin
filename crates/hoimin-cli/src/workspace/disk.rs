@@ -299,6 +299,50 @@ impl OwnedCopySpace {
     }
 }
 
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct RunRootMarkerBudget {
+    owned: OwnedCopySpace,
+    reserve: NonZeroU64,
+}
+
+impl RunRootMarkerBudget {
+    pub(crate) fn measure(
+        output: &RootCapability,
+        policy: hoimin_core::DiskPolicy,
+    ) -> Result<Self, super::WorkspaceError> {
+        let mut state = WalkState::default();
+        crate::io_faults::checked_io!(
+            "root.markers.owned",
+            measure_owned_tree(output, Instant::now(), &mut state)
+        )
+        .map_err(|error| {
+            super::WorkspaceError::io("measure owned output bytes", &output.display_path, error)
+        })?;
+        Ok(Self {
+            owned: OwnedCopySpace {
+                owned: state.owned_bytes,
+                limit: policy.max_owned_bytes.get(),
+            },
+            reserve: policy.min_free_bytes,
+        })
+    }
+
+    pub(super) fn check(
+        self,
+        json_bytes: u64,
+        available: impl FnOnce() -> Result<u64, super::WorkspaceError>,
+    ) -> Result<(), super::WorkspaceError> {
+        // The lease and heartbeat each append one newline to the same JSON.
+        let additional = json_bytes.saturating_add(1).saturating_mul(2);
+        self.owned.check(additional)?;
+        CopySpace {
+            available: available()?,
+            reserve: self.reserve,
+        }
+        .check(additional)
+    }
+}
+
 /// Bounds the owned bytes added by the serial writes of one trial.
 #[derive(Debug)]
 pub(crate) struct WorkerWriteBudget {
@@ -1324,6 +1368,62 @@ mod tests {
     use std::collections::{BTreeMap, VecDeque};
 
     use camino::Utf8Path;
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_root_marker_budget_admittedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_root_marker_budget_ownedBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_root_marker_budget_reserveBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_root_marker_budget_measurementFailedStep_0.itf.json"))]
+    fn quint_reduce_root_marker_budget_admits_the_pair(#[case] trace: &str) {
+        use super::{OwnedCopySpace, RunRootMarkerBudget};
+        use crate::quint_itf::{number, states};
+        use crate::workspace::WorkspaceError;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let sample = &expected["sample"];
+        let budget = RunRootMarkerBudget {
+            owned: OwnedCopySpace {
+                owned: number(&sample["owned"]),
+                limit: number(&sample["limit"]),
+            },
+            reserve: number(&sample["reserve"]).try_into().unwrap(),
+        };
+
+        let decision = budget.check(number(&sample["jsonBytes"]), || {
+            if sample["measured"] == true {
+                Ok(number(&sample["available"]))
+            } else {
+                Err(WorkspaceError::io(
+                    "measure capacity",
+                    "root",
+                    "injected failure",
+                ))
+            }
+        });
+
+        let admitted = match decision {
+            Ok(()) => true,
+            Err(WorkspaceError::OwnedWorkspaceLimit { planned, limit }) => {
+                assert_eq!(planned, limit);
+                false
+            }
+            Err(WorkspaceError::CopyFilesystemReserve {
+                available,
+                reserve,
+                additional,
+            }) => {
+                assert_eq!(available, reserve + additional);
+                false
+            }
+            Err(WorkspaceError::Io { message, .. }) => {
+                assert_eq!(message, "injected failure");
+                false
+            }
+            Err(error) => panic!("unexpected marker admission error: {error}"),
+        };
+        assert_eq!(admitted, history[1]["s"]["phase"]["tag"] == "Admitted");
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_owned_write_budget_fitsStep_0.itf.json"))]
