@@ -5898,11 +5898,22 @@ impl ManagedRunRoot {
         }
     }
 
+    pub(crate) fn cleanup(&self, budget: Duration) -> CleanupRecord {
+        self.cleanup_with_budget(budget.into())
+    }
+
+    pub(crate) fn cleanup_before(&self, deadline: std::time::Instant) -> CleanupRecord {
+        self.cleanup_with_budget(CleanupBudget {
+            duration: deadline.saturating_duration_since(std::time::Instant::now()),
+            stopped: Some(&|| std::time::Instant::now() >= deadline),
+        })
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "cleanup records every fail-closed claim and bounded-removal outcome"
     )]
-    pub(crate) fn cleanup(&self, budget: Duration) -> CleanupRecord {
+    fn cleanup_with_budget(&self, budget: CleanupBudget<'_>) -> CleanupRecord {
         let started = std::time::Instant::now();
         let mut record = CleanupRecord {
             disposition: CleanupDisposition::Failed,
@@ -5919,7 +5930,7 @@ impl ManagedRunRoot {
             record.evidence.remaining_root = None;
             return record;
         }
-        if budget.is_zero() {
+        if cleanup_deadline_reached(started, budget) {
             record.disposition = CleanupDisposition::Deferred(None);
             return record;
         }
@@ -5992,9 +6003,7 @@ impl ManagedRunRoot {
                 &active_name,
                 &deleting_name,
                 &|| {
-                    if started.elapsed() < budget {
-                        Ok(())
-                    } else {
+                    if cleanup_deadline_reached(started, budget) {
                         claim_deadline_expired.set(true);
                         Err(WorkspaceError::io(
                             "claim managed workspace",
@@ -6004,6 +6013,8 @@ impl ManagedRunRoot {
                                 "owner cleanup deadline exceeded before claim",
                             ),
                         ))
+                    } else {
+                        Ok(())
                     }
                 },
             );
@@ -6060,7 +6071,7 @@ impl ManagedRunRoot {
                 .expect("managed run has parent")
                 .join(&deleting_name),
         );
-        if started.elapsed() >= budget {
+        if cleanup_deadline_reached(started, budget) {
             record.disposition = CleanupDisposition::Deferred(None);
             return record;
         }

@@ -1533,6 +1533,23 @@ cargo test --locked -p hoimin-cli --lib a_failed_cleanup_sample_does_not_hide_a_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupMeasurementEvidenceModel:o')
 ```
 
+## Cleanup thread admission
+
+`cleanup_thread_admission.qnt` checks the same cutoff before spawning a
+cleanup thread and again when the job starts. A queued job whose waiter has
+cancelled also skips the operation. `startsAfterCutoffStep` runs a job at
+the deadline. Rust replays both expiry points and cancellation using the
+paused Tokio clock. Lean proves the spawn and execution guards.
+
+The shell passes the original cutoff to managed-root removal. Recursive
+removal and namespace claims keep that cutoff when applying their local
+slicing budgets.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_window
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupThreadAdmissionModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

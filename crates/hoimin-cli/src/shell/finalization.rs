@@ -110,7 +110,9 @@ impl ExecutionFinalization {
             }
             Ok(Err(error)) => Err(error),
             Err(error) => {
-                self.measurement = FinalMeasurement::Unjoined;
+                if error != CleanupThreadFailure::ExpiredBeforeStart {
+                    self.measurement = FinalMeasurement::Unjoined;
+                }
                 Err(io::Error::new(io::ErrorKind::TimedOut, error.to_string()))
             }
         }

@@ -635,6 +635,14 @@ MODELS = (
         simulation_mutant_step="losesMeasurementStep",
     ),
     Model(
+        "cleanup_thread_admission.qnt",
+        "CleanupThreadAdmission",
+        "cleanup_thread_admission",
+        scenarios=("beforeCutoffStep", "expiredBeforeSpawnStep", "expiredInQueueStep", "cancelledInQueueStep"),
+        scenario_steps=4,
+        simulation_mutant_step="startsAfterCutoffStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",

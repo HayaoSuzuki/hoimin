@@ -221,6 +221,14 @@ impl ShutdownBudget {
         self.deadline
     }
 
+    fn bounded_by(self, limit: Self) -> Self {
+        if self.deadline < limit.deadline {
+            self
+        } else {
+            limit
+        }
+    }
+
     async fn wait<F: Future>(&self, future: F) -> Result<F::Output, tokio::time::error::Elapsed> {
         tokio::time::timeout_at(self.deadline(), future).await
     }
@@ -1921,14 +1929,22 @@ type CleanupThreadJob = Box<dyn FnOnce() + Send + 'static>;
 #[derive(Debug, PartialEq, Eq)]
 enum CleanupThreadFailure {
     Spawn(String),
+    ExpiredBeforeStart,
     TimedOut,
     Stopped,
 }
 
 impl CleanupThreadFailure {
+    const fn expired(&self) -> bool {
+        matches!(self, Self::ExpiredBeforeStart | Self::TimedOut)
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Spawn(error) => format!("cleanup thread could not start: {error}"),
+            Self::ExpiredBeforeStart => {
+                "cleanup deadline expired before the operation started".to_owned()
+            }
             Self::TimedOut => "cleanup operation timed out".to_owned(),
             Self::Stopped => "cleanup thread stopped without a result".to_owned(),
         }
@@ -1937,7 +1953,7 @@ impl CleanupThreadFailure {
 
 impl std::fmt::Display for CleanupThreadFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let code = if matches!(self, Self::TimedOut) {
+        let code = if self.expired() {
             hoimin_core::WORKSPACE_CLEANUP_DEFERRED
         } else {
             hoimin_core::WORKSPACE_CLEANUP_FAILED
@@ -1968,16 +1984,28 @@ async fn run_cleanup_thread_with_spawner<T: Send + 'static>(
     operation: impl FnOnce() -> T + Send + 'static,
     spawner: impl FnOnce(CleanupThreadJob) -> std::io::Result<()>,
 ) -> Result<T, CleanupThreadFailure> {
+    let deadline = budget.deadline();
+    if tokio::time::Instant::now() >= deadline {
+        return Err(CleanupThreadFailure::ExpiredBeforeStart);
+    }
     let (sender, receiver) = tokio::sync::oneshot::channel();
     spawner(Box::new(move || {
-        let _ = sender.send(operation());
+        if sender.is_closed() {
+            return;
+        }
+        let result = if tokio::time::Instant::now() < deadline {
+            Ok(operation())
+        } else {
+            Err(CleanupThreadFailure::ExpiredBeforeStart)
+        };
+        let _ = sender.send(result);
     }))
     .map_err(|error| CleanupThreadFailure::Spawn(error.to_string()))?;
     budget
         .wait(receiver)
         .await
         .map_err(|_| CleanupThreadFailure::TimedOut)?
-        .map_err(|_| CleanupThreadFailure::Stopped)
+        .map_err(|_| CleanupThreadFailure::Stopped)?
 }
 
 /// Local attempt progress, distinct from `DiskLifecycle`'s safety/admission state.
@@ -2011,8 +2039,7 @@ fn recordless_cleanup_outcome(
     stable_remaining_root: Option<Utf8PathBuf>,
 ) -> ManagedCleanupOutcome {
     // A failed wait cannot certify the root identity after cleanup may have renamed it.
-    let deferred =
-        matches!(failure, CleanupThreadFailure::TimedOut) || stable_remaining_root.is_none();
+    let deferred = failure.expired() || stable_remaining_root.is_none();
     let detail = failure.to_string();
     let error = if deferred {
         format!(
@@ -2045,8 +2072,11 @@ fn cleanup_thread_failure_outcome(
     root: &ManagedRunRoot,
     failure: &CleanupThreadFailure,
 ) -> ManagedCleanupOutcome {
-    let stable_remaining_root =
-        matches!(failure, CleanupThreadFailure::Spawn(_)).then(|| root.path().to_owned());
+    let stable_remaining_root = matches!(
+        failure,
+        CleanupThreadFailure::Spawn(_) | CleanupThreadFailure::ExpiredBeforeStart
+    )
+    .then(|| root.path().to_owned());
     recordless_cleanup_outcome(failure, stable_remaining_root)
 }
 
@@ -2111,10 +2141,7 @@ async fn cleanup_managed_root(
             }
         };
     loop {
-        let remaining = budget
-            .deadline()
-            .saturating_duration_since(tokio::time::Instant::now());
-        if remaining.is_zero() {
+        if tokio::time::Instant::now() >= budget.deadline() {
             let record = root.abandon_for_janitor("managed-root cleanup budget expired".to_owned());
             return attach_cleanup_ready_error(
                 ManagedCleanupOutcome {
@@ -2126,8 +2153,9 @@ async fn cleanup_managed_root(
             );
         }
         let cleanup_root = Arc::clone(&root);
+        let deadline = budget.deadline().into_std();
         let cleanup = match run_cleanup_thread(budget, move || {
-            cleanup_with_panic_recovery(&cleanup_root, || cleanup_root.cleanup(remaining))
+            cleanup_with_panic_recovery(&cleanup_root, || cleanup_root.cleanup_before(deadline))
         })
         .await
         {
@@ -2140,7 +2168,9 @@ async fn cleanup_managed_root(
             }
         };
         if cleanup.retryable_contention() && tokio::time::Instant::now() < budget.deadline() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            let _ = budget
+                .wait(tokio::time::sleep(Duration::from_millis(10)))
+                .await;
             continue;
         }
         let detail = format!(
@@ -3453,13 +3483,12 @@ async fn run_loop_context(
                                     secondary: Vec::new(),
                                 },
                             });
-                            control.establish_event_shutdown_budget(
-                                &mut shutdown_budget,
-                                &event,
-                                deadline,
+                            let failure_budget = ShutdownBudget::after_observation_with_grace(
+                                ShutdownCause::Failure,
                                 tokio::time::Instant::now(),
                                 shutdown_grace,
                             );
+                            establish_shutdown_budget(&mut shutdown_budget, failure_budget.bounded_by(cleanup_budget));
                             priority_event = Some(event);
                             break;
                         }
@@ -3481,11 +3510,7 @@ async fn run_loop_context(
                         let failure_budget = ShutdownBudget::after_observation_with_grace(
                             ShutdownCause::Failure, observed_at, shutdown_grace,
                         );
-                        establish_shutdown_budget(&mut shutdown_budget, if failure_budget.deadline() < cleanup_budget.deadline() {
-                            failure_budget
-                        } else {
-                            cleanup_budget
-                        });
+                        establish_shutdown_budget(&mut shutdown_budget, failure_budget.bounded_by(cleanup_budget));
                     }
                     #[cfg(test)]
                     control.observe_finalization_event("monitor_stopped");
@@ -8219,6 +8244,59 @@ mod tests {
             "workspace.cleanup.failed: cleanup thread could not start: injected thread exhaustion"
         );
         assert!(!operation_ran.load(Ordering::Acquire));
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_beforeCutoffStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_expiredBeforeSpawnStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_expiredInQueueStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_cancelledInQueueStep_0.itf.json"))]
+    #[tokio::test(start_paused = true)]
+    async fn cleanup_thread_obeys_the_admission_window(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let at = |field: &str| Duration::from_millis(crate::quint_itf::number(&input[field]));
+        let budget = ShutdownBudget::after_observation_with_grace(
+            ShutdownCause::Failure,
+            tokio::time::Instant::now(),
+            at("deadline"),
+        );
+        tokio::time::advance(at("submit")).await;
+        let (send, ready) = tokio::sync::oneshot::channel();
+        let ran = Arc::new(AtomicBool::new(false));
+        let operation_ran = Arc::clone(&ran);
+        let mut wait = Box::pin(run_cleanup_thread_with_spawner(
+            &budget,
+            move || operation_ran.store(true, Ordering::Release),
+            move |job| {
+                assert!(send.send(job).is_ok());
+                Ok(())
+            },
+        ));
+        let queued = tokio::select! {
+            biased;
+            result = &mut wait => {
+                assert_eq!(result, Err(CleanupThreadFailure::ExpiredBeforeStart));
+                None
+            },
+            ready = ready => Some(ready.unwrap()),
+        };
+        assert_eq!(queued.is_some(), expected["spawned"].as_bool().unwrap());
+        if let Some(job) = queued {
+            tokio::time::advance(at("start").checked_sub(at("submit")).unwrap()).await;
+            if input["waiting"] == true {
+                job();
+                assert_eq!(wait.await.is_err(), expected["timedOut"].as_bool().unwrap());
+            } else {
+                drop(wait);
+                job();
+            }
+        }
+        assert_eq!(
+            ran.load(Ordering::Acquire),
+            expected["ran"].as_bool().unwrap()
+        );
     }
 
     #[test]

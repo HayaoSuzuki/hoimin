@@ -2087,12 +2087,18 @@ fn completed_owner_cleanup_is_idempotent_without_new_deletion_evidence() {
     assert_eq!(disposition_before_retry, CleanupDisposition::Clean);
 }
 
-#[test]
-fn zero_budget_owner_cleanup_retains_the_root_until_a_funded_retry() {
+#[rstest::rstest]
+#[case::duration(false)]
+#[case::cutoff(true)]
+fn expired_owner_cleanup_retains_the_root_until_a_funded_retry(#[case] absolute_cutoff: bool) {
     let parent = tempfile::tempdir().unwrap();
     let coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
-    let deferred = root.cleanup(Duration::ZERO);
+    let deferred = if absolute_cutoff {
+        root.cleanup_before(std::time::Instant::now())
+    } else {
+        root.cleanup(Duration::ZERO)
+    };
     let disposition_before_retry = deferred.disposition;
     let observed_before_retry = deferred.evidence.remaining_root.as_ref();
     let observed_before_retry_expected = Some(&root.path);
