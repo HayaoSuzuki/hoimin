@@ -1,0 +1,183 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "committed": {
+          "#bigint": "0"
+        },
+        "input": {
+          "free": {
+            "#bigint": "1"
+          },
+          "maxOwned": {
+            "#bigint": "1"
+          },
+          "minFree": {
+            "#bigint": "1"
+          },
+          "outside": {
+            "#bigint": "0"
+          },
+          "second": {
+            "#bigint": "2"
+          }
+        },
+        "length": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Untried",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "committed": {
+          "#bigint": "0"
+        },
+        "input": {
+          "free": {
+            "#bigint": "2000"
+          },
+          "maxOwned": {
+            "#bigint": "1500"
+          },
+          "minFree": {
+            "#bigint": "1"
+          },
+          "outside": {
+            "#bigint": "100"
+          },
+          "second": {
+            "#bigint": "2"
+          }
+        },
+        "length": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Untried",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "committed": {
+          "#bigint": "1"
+        },
+        "input": {
+          "free": {
+            "#bigint": "2000"
+          },
+          "maxOwned": {
+            "#bigint": "1500"
+          },
+          "minFree": {
+            "#bigint": "1"
+          },
+          "outside": {
+            "#bigint": "100"
+          },
+          "second": {
+            "#bigint": "2"
+          }
+        },
+        "length": {
+          "#bigint": "513"
+        },
+        "outcome": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "FirstWritten",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "committed": {
+          "#bigint": "2"
+        },
+        "input": {
+          "free": {
+            "#bigint": "2000"
+          },
+          "maxOwned": {
+            "#bigint": "1500"
+          },
+          "minFree": {
+            "#bigint": "1"
+          },
+          "outside": {
+            "#bigint": "100"
+          },
+          "second": {
+            "#bigint": "2"
+          }
+        },
+        "length": {
+          "#bigint": "1026"
+        },
+        "outcome": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

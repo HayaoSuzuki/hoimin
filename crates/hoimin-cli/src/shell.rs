@@ -1669,7 +1669,7 @@ fn prepare_shell_setup_controlled(
     preparation_check(timing)?;
     let process = Arc::new(
         ProcessHandler::new(backend, spool_path.join("process"))
-            .with_run_output_budget(disk_budget),
+            .with_run_output_budget(Arc::clone(&disk_budget)),
     );
     boundary(ShellSetupBoundary::ProcessCreated);
     preparation_check(timing)?;
@@ -1679,7 +1679,7 @@ fn prepare_shell_setup_controlled(
         config.profile,
         config.limits.max_candidates,
     )
-    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool))
+    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool), disk_budget)
     .with_exception_project(&config);
     boundary(ShellSetupBoundary::AnalyzerCreated);
     preparation_check(timing)?;

@@ -513,9 +513,8 @@ impl DiskWriteBudget {
         destination: &std::fs::File,
         first_write: bool,
     ) -> Result<DiskWriteClaim, super::WorkspaceError> {
-        let filesystem = SystemAvailableSpace::filesystem_at(destination).map_err(|error| {
-            super::WorkspaceError::io("identify output spool filesystem", path, error)
-        })?;
+        let filesystem = SystemAvailableSpace::filesystem_at(destination)
+            .map_err(|error| super::WorkspaceError::io("identify write filesystem", path, error))?;
         self.reserve_with(
             path,
             additional,

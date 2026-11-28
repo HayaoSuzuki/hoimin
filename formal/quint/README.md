@@ -1404,6 +1404,26 @@ cargo test --locked -p hoimin-cli --lib quint_shell_workspace_copies_charge_live
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkspaceCopyCapacityModel:o')
 ```
 
+## Candidate spool capacity
+
+`candidate_spool_capacity.qnt` checks capacity before each JSONL append. The
+record's full extent includes its newline. An owned limit, filesystem reserve,
+or invalid sequence leaves the accepted prefix and sequence unchanged. The
+`writeBeforeAdmissionStep` control writes a denied record and violates both the
+extent and owned-limit invariants.
+
+Rust replays the recorded prefixes against real spool files. The filesystem
+case uses a reserve that rejects on the host without consuming disk space.
+An end-to-end run checks that a capacity failure discards the unfinished spool
+and stops before publishing candidates. Lean proves the strict inequalities
+for a complete record and preservation of state on admission failure.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_candidate_spool_admits_complete_records_before_writing
+cargo test --locked -p hoimin-cli --test run_e2e candidate_spool_stops_at_owned_capacity_before_publishing_candidates
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CandidateSpoolCapacityModel:o')
+```
+
 ## Capacity for cleanup authorization
 
 `cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity

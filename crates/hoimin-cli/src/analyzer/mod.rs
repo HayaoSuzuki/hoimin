@@ -76,7 +76,7 @@ use hoimin_core::{
 
 use crate::process::ProcessCancellation;
 use crate::source_file::PortableFileReader;
-use crate::workspace::ManagedChild;
+use crate::workspace::{DiskWriteBudget, ManagedChild};
 #[cfg(test)]
 use tempfile::TempDir;
 
@@ -84,15 +84,19 @@ use tempfile::TempDir;
 enum CandidateSpoolOwner {
     #[cfg(test)]
     Temporary(Arc<TempDir>),
-    Managed(Arc<ManagedChild>),
+    Managed {
+        owner: Arc<ManagedChild>,
+        budget: Arc<DiskWriteBudget>,
+    },
 }
 
 impl CandidateSpoolOwner {
-    fn path(&self) -> &std::path::Path {
+    fn new_store(&self, limit: u64) -> Result<CandidateStore, StoreError> {
         match self {
             #[cfg(test)]
-            Self::Temporary(owner) => owner.path(),
-            Self::Managed(owner) => owner.path().as_std_path(),
+            Self::Temporary(owner) => CandidateStore::new_in(limit, owner.path()),
+            Self::Managed { owner, budget } => CandidateStore::new_in(limit, owner.path())
+                .map(|store| store.with_disk_budget(Arc::clone(budget))),
         }
     }
 }
@@ -577,7 +581,7 @@ fn discover_targets_blocking(work: DiscoveryWork) -> Result<Discovery, EffectFai
             };
             let candidate = mutation_candidate(EffectId(0), &validation, candidate, sequence)?;
             CandidateStore::record_size(&candidate)
-                .map_err(|error| candidate_store_error(EffectId(0), &candidate, &error))?;
+                .map_err(|error| candidate_store_error(EffectId(0), &candidate, error))?;
             candidates.push(candidate);
         }
         discovery.diagnostics.extend(output.diagnostics);
@@ -656,8 +660,12 @@ impl AnalyzerHandler {
         self
     }
 
-    pub(crate) fn with_managed_candidate_spool_owner(mut self, owner: Arc<ManagedChild>) -> Self {
-        self.candidate_spool_owner = Some(CandidateSpoolOwner::Managed(owner));
+    pub(crate) fn with_managed_candidate_spool_owner(
+        mut self,
+        owner: Arc<ManagedChild>,
+        budget: Arc<DiskWriteBudget>,
+    ) -> Self {
+        self.candidate_spool_owner = Some(CandidateSpoolOwner::Managed { owner, budget });
         self
     }
 
@@ -693,7 +701,7 @@ impl AnalyzerHandler {
         if self.store.is_none() {
             let store = self.candidate_spool_owner.as_ref().map_or_else(
                 || CandidateStore::new(candidate_limit),
-                |owner| CandidateStore::new_in(candidate_limit, owner.path()),
+                |owner| owner.new_store(candidate_limit),
             );
             self.store = Some(
                 store
@@ -895,7 +903,7 @@ fn analyze_and_store(
         let candidate = mutation_candidate(id, &validation, candidate, sequence)?;
         store
             .push(&candidate)
-            .map_err(|error| candidate_store_error(id, &candidate, &error))?;
+            .map_err(|error| candidate_store_error(id, &candidate, error))?;
     }
     #[cfg(test)]
     if let Some(hook) = checkpoint_hook.as_ref() {
@@ -1004,23 +1012,24 @@ fn cancelled(id: EffectId) -> EffectFailed {
 fn candidate_store_error(
     id: EffectId,
     candidate: &MutationCandidate,
-    error: &StoreError,
+    error: StoreError,
 ) -> EffectFailed {
-    if let StoreError::PayloadLimit { limit } = error {
-        return analysis_failure(
+    match error {
+        StoreError::Workspace(error) => crate::workspace::effect_failed(id, error),
+        StoreError::PayloadLimit { limit } => analysis_failure(
             id,
             &candidate.path,
-            hoimin_python::AnalysisError::PayloadLimit { limit: *limit },
-        );
-    }
-    EffectFailed::other(
-        id,
-        "analyzer.store",
-        format!(
-            "{}:{} ({}): {error}",
-            candidate.path, candidate.line, candidate.operator
+            hoimin_python::AnalysisError::PayloadLimit { limit },
         ),
-    )
+        error => EffectFailed::other(
+            id,
+            "analyzer.store",
+            format!(
+                "{}:{} ({}): {error}",
+                candidate.path, candidate.line, candidate.operator
+            ),
+        ),
+    }
 }
 
 fn source_validation<'source>(
@@ -2511,7 +2520,19 @@ mod coverage_regressions {
         .unwrap();
         let child = Arc::new(root.create_child("candidate-spool-").unwrap());
         let before = std::fs::read_dir(child.path()).unwrap().count();
-        let mut handler = handler.with_managed_candidate_spool_owner(Arc::clone(&child));
+        let budget = DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: std::num::NonZeroU64::MAX,
+                min_free_bytes: std::num::NonZeroU64::MIN,
+            },
+            None,
+            crate::workspace::DiskMeter::new(
+                vec![root.disk_capability().unwrap()],
+                crate::workspace::SystemAvailableSpace,
+            ),
+        );
+        let mut handler =
+            handler.with_managed_candidate_spool_owner(Arc::clone(&child), Arc::new(budget));
         let mut request = handler_request(114);
         request.final_target = false;
 

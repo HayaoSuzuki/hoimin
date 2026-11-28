@@ -39,9 +39,9 @@ use copy::{PreflightStorage, ValidatedPreflightError};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, DiskWriteBudget, FilesystemKey, MeterReading, OwnedWriteBudget,
-    RootCapability, RunRootMarkerBudget, SystemAvailableSpace, available_for_managed_roots,
-    measure_managed_roots,
+    DiskMeter, DiskMonitor, DiskWriteBudget, DiskWriteClaim, FilesystemKey, MeterReading,
+    OwnedWriteBudget, RootCapability, RunRootMarkerBudget, SystemAvailableSpace,
+    available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
 pub use manifest::{ManifestEntry, WorkspaceManifest};
@@ -1573,7 +1573,7 @@ fn validate_copied_import_roots(
     Ok(())
 }
 
-fn effect_failed(id: EffectId, error: WorkspaceError) -> EffectFailed {
+pub(crate) fn effect_failed(id: EffectId, error: WorkspaceError) -> EffectFailed {
     let code = error.code().to_owned();
     let message = error.to_string();
     let failure = match error {

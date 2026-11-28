@@ -576,6 +576,21 @@ MODELS = (
         simulation_mutant_step="ignoresPendingStep",
     ),
     Model(
+        "candidate_spool_capacity.qnt",
+        "CandidateSpoolCapacity",
+        "candidate_spool_capacity",
+        scenarios=(
+            "fitsStep",
+            "ownedBoundaryStep",
+            "firstRecordBoundaryStep",
+            "filesystemBoundaryStep",
+            "invalidSequenceStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="writeBeforeAdmissionStep",
+    ),
+    Model(
         "reduce_root_marker_budget.qnt",
         "ReduceRootMarkerBudget",
         "reduce_root_marker_budget",
