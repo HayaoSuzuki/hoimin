@@ -386,20 +386,23 @@ pub(crate) struct DiskSnapshot {
     files: BTreeMap<Utf8PathBuf, SnapshotFile>,
 }
 
-struct SnapshotReader(File);
+struct SnapshotReader {
+    data: crate::finite_file::SnapshotReader,
+    expected_size: u64,
+}
 
-impl std::io::Read for SnapshotReader {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        let count = std::io::Read::read(&mut self.0, buffer)?;
-        #[cfg(test)]
-        record_reset_snapshot_bytes(count);
-        Ok(count)
+impl SnapshotReader {
+    fn rewind(&mut self) -> std::io::Result<()> {
+        self.data.rewind_with_length(self.expected_size)
     }
 }
 
-impl std::io::Seek for SnapshotReader {
-    fn seek(&mut self, position: std::io::SeekFrom) -> std::io::Result<u64> {
-        std::io::Seek::seek(&mut self.0, position)
+impl std::io::Read for SnapshotReader {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let count = std::io::Read::read(&mut self.data, buffer)?;
+        #[cfg(test)]
+        record_reset_snapshot_bytes(count);
+        Ok(count)
     }
 }
 
@@ -407,6 +410,7 @@ impl DiskSnapshot {
     fn with_file<T>(
         &self,
         path: &Utf8Path,
+        expected_size: u64,
         consume: impl FnOnce(&mut SnapshotReader) -> Result<T, WorkspaceError>,
     ) -> Result<T, WorkspaceError> {
         let file = self
@@ -420,7 +424,22 @@ impl DiskSnapshot {
                 },
                 error => error,
             })?;
-        consume(&mut SnapshotReader(file))
+        let observed = file
+            .metadata()
+            .map_err(|error| WorkspaceError::io("inspect shared snapshot", path, error))?
+            .len();
+        if observed != expected_size {
+            return Err(WorkspaceError::WorkspaceRestore {
+                path: path.to_owned(),
+                message: format!(
+                    "shared snapshot length is {observed} bytes, expected {expected_size}"
+                ),
+            });
+        }
+        consume(&mut SnapshotReader {
+            data: crate::finite_file::SnapshotReader::with_length(file, expected_size),
+            expected_size,
+        })
     }
 }
 

@@ -1,7 +1,7 @@
 //! Descriptor-length read budget shared by workspace and artifact consumers.
 
 use std::fs::File;
-use std::io::Read;
+use std::io::{Read, Seek};
 
 #[cfg(test)]
 #[path = "finite_file/bounded_read_oracle.rs"]
@@ -23,20 +23,31 @@ pub(crate) struct SnapshotReader<R = File> {
     remaining: u64,
 }
 
+impl<R> SnapshotReader<R> {
+    pub(crate) const fn with_length(file: R, remaining: u64) -> Self {
+        Self { file, remaining }
+    }
+}
+
+impl<R: Seek> SnapshotReader<R> {
+    pub(crate) fn rewind_with_length(&mut self, length: u64) -> std::io::Result<()> {
+        self.file.rewind()?;
+        self.remaining = length;
+        Ok(())
+    }
+}
+
 impl SnapshotReader {
     pub(crate) fn new(file: File) -> std::io::Result<Self> {
         let remaining = crate::io_faults::checked_io!("snapshot.metadata", file.metadata())?.len();
-        Ok(Self { file, remaining })
+        Ok(Self::with_length(file, remaining))
     }
 }
 
 impl<'file> SnapshotReader<&'file mut File> {
     /// Borrow an opened descriptor after its observed length has been checked.
     pub(crate) fn borrowed(file: &'file mut File, length: u64) -> Self {
-        Self {
-            file,
-            remaining: length,
-        }
+        Self::with_length(file, length)
     }
 }
 

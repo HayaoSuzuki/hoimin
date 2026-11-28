@@ -430,6 +430,21 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "workspace_snapshot_length.qnt",
+        "WorkspaceSnapshotLength",
+        "workspace_snapshot_length",
+        scenarios=(
+            "exactStep",
+            "grewBeforeOpenStep",
+            "shrankBeforeOpenStep",
+            "grewAfterOpenStep",
+            "shrankAfterOpenStep",
+        ),
+        scenario_steps=3,
+        simulation_only=True,
+        simulation_mutant_step="unboundedReadStep",
+    ),
+    Model(
         "reduce_copy_reserve.qnt",
         "ReduceCopyReserve",
         "reduce_copy_reserve",

@@ -764,7 +764,7 @@ impl WorkspacePlan {
                         message: "shared snapshot is missing a manifest entry".to_owned(),
                     }
                 })?;
-                self.snapshot.with_file(&entry.path, |reader| {
+                self.snapshot.with_file(&entry.path, entry.size, |reader| {
                     root.with_write_file(&entry.path, |output| {
                         #[cfg(feature = "contracts")]
                         let mut hasher = blake3::Hasher::new();
@@ -1464,14 +1464,17 @@ mod tests {
         });
         let grant = reserve_workspace_copy(&mut ledger, &plan.completed()).unwrap();
         let request = grant.create_worker(EffectId(2), 0).unwrap();
-        fs::write(plan.snapshot.root.join("data"), vec![b'x'; 2 * block]).unwrap();
+        let fault = crate::io_faults::arm_after("copy.worker.write", 1);
 
         assert!(matches!(
             plan.create_worker(&request),
-            Err(WorkspaceError::CopyAllowanceExceeded { .. })
+            Err(WorkspaceError::Io {
+                operation: "copy worker file",
+                ..
+            })
         ));
+        assert!(fault.triggered());
         assert_eq!(plan.observed_copy_bytes(), 0);
-        fs::write(plan.snapshot.root.join("data"), &original).unwrap();
         let worker = plan.create_worker(&request).unwrap();
         assert_eq!(plan.observed_copy_bytes(), original.len() as u64);
         assert_eq!(worker.read("data").unwrap(), original);

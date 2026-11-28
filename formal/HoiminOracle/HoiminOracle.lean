@@ -173,6 +173,7 @@ import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel
 import HoiminOracle.WorkspaceIntegrityModel
 import HoiminOracle.WorkspaceRestoreModel
+import HoiminOracle.WorkspaceSnapshotLengthModel
 import HoiminOracle.WorkerRecoveryModel
 import HoiminOracle.WorkspaceCapacityModel
 import HoiminOracle.WorkerGrantPublicationModel

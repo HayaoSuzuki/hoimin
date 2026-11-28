@@ -1204,6 +1204,28 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keep
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 
+## Workspace snapshot length during restoration
+
+`workspace_snapshot_length.qnt` follows the manifest length, the length of
+the opened snapshot, and the bytes available when restoration reads it. An
+opening length mismatch stops before changing that file in the worker. A
+mid-read mismatch stops with at most the manifest length written. A rewind
+after comparing the worker to its snapshot starts a new read with the same
+manifest bound. `unboundedReadStep` admits appended bytes and violates that
+bound. The model tracks byte counts and treats snapshot content as immutable
+apart from the modeled length changes.
+
+Rust replays exact, grown, and shortened files through the real reset path.
+The late changes occur just before the production rewind operation. The
+same descriptor check and byte bound apply when creating a worker from its
+shared snapshot. Lean's `WorkspaceSnapshotLengthModel` proves the write
+bound and the length conditions for reporting a successful restoration.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reset_checks_snapshot_length_and_bounds_restoration
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
+```
+
 ## Reduce workspace copy reserve
 
 `reduce_copy_reserve.qnt` models disk admission before the shared snapshot
