@@ -94,35 +94,78 @@ async fn run_with_interrupts(
         .iter()
         .map(|s| json!({"path":s.path,"blake3":blake3::hash(&s.bytes).to_hex().to_string()}))
         .collect();
-    let mut diff = None;
-    if let Some(best) = &state.best {
+    let diff = if let Some(best) = &state.best {
         let removed: Vec<_> = best.removed.iter().map(|s| s.id).collect();
         let (files, _) = input.variant(&removed)?;
-        let bytes = make_diff(&input, &files);
-        match runner.publish("proposal.diff", &bytes).await {
-            Ok(()) => diff = Some("proposal.diff"),
-            Err(error) => stop = Some(error),
+        Some(make_diff(&input, &files))
+    } else {
+        None
+    };
+    publish_final_artifacts(&runner, diff.as_deref(), stop, |diff, stop, diff_error| {
+        let code = stop.map_or(0, |s| s.exit_code);
+        let mut report = json!({"schema_version":1,"kind":"reduce","plan_hash":input.plan_hash,
+            "snapshot_hash":runner.snapshot_hash,"run_id":runner.run_id,"source_hashes":source_hashes,"environment_hash":runner.environment_hash(),"normalized_config":input.config,"selected_mutants":selected_ids,
+            "test_selectors":args.test,"keep_selectors":args.keep,"definitions":definitions,"selected_definitions":input.selected,"kept_definitions":input.kept,
+            "minimum_reduction":{"numerator":input.rate.0,"denominator":input.rate.1},
+            "frozen_mutant_timeout_ns":frozen_timeout.map(|d:Duration|d.as_nanos()),
+            "termination_reason":stop.map_or("search_exhausted",|s|s.reason.as_str()),
+            "budget_ns":budget.as_nanos(),"elapsed_ns":runner.tick(),"stop":stop,"exit_code":code,
+            "observations":runner.observations,"trials":trials,"best":state.best,"diff":diff,
+            "limitations":["Nonzero mutant exits cannot generally distinguish assertion failures from import or collection errors; inspect retained execution output.",
+                "Evidence is restricted to the selected mutants, sources, tests and execution conditions; future fault detection and global optimality are not guaranteed."]});
+        if let Some(error) = diff_error {
+            report["diff_publication_error"] = json!(error);
         }
-    }
-    let code = stop.as_ref().map_or(0, |s| s.exit_code);
-    let report = json!({"schema_version":1,"kind":"reduce","plan_hash":input.plan_hash,
-        "snapshot_hash":runner.snapshot_hash,"run_id":runner.run_id,"source_hashes":source_hashes,"environment_hash":runner.environment_hash(),"normalized_config":input.config,"selected_mutants":selected_ids,
-        "test_selectors":args.test,"keep_selectors":args.keep,"definitions":definitions,"selected_definitions":input.selected,"kept_definitions":input.kept,
-        "minimum_reduction":{"numerator":input.rate.0,"denominator":input.rate.1},
-        "frozen_mutant_timeout_ns":frozen_timeout.map(|d:Duration|d.as_nanos()),
-        "termination_reason":stop.as_ref().map_or("search_exhausted",|s|s.reason.as_str()),
-        "budget_ns":budget.as_nanos(),"elapsed_ns":runner.tick(),"stop":stop,"exit_code":code,
-        "observations":runner.observations,"trials":trials,"best":state.best,"diff":diff,
-        "limitations":["Nonzero mutant exits cannot generally distinguish assertion failures from import or collection errors; inspect retained execution output.",
-            "Evidence is restricted to the selected mutants, sources, tests and execution conditions; future fault detection and global optimality are not guaranteed."]});
-    let bytes = serde_json::to_vec_pretty(&report).map_err(|e| e.to_string())?;
-    if let Err(error) = runner.publish("report.json", &bytes).await {
-        if let Some(name) = diff {
-            let _ = runner.artifacts.remove(name);
+        report
+    })
+    .await
+}
+
+pub(super) async fn publish_final_artifacts(
+    runner: &Runner,
+    diff_bytes: Option<&[u8]>,
+    stop: Option<Stop>,
+    report: impl FnOnce(Option<&'static str>, Option<&Stop>, Option<&Stop>) -> serde_json::Value,
+) -> Result<i32, Stop> {
+    let (diff, diff_error) = match diff_bytes {
+        Some(bytes) => match runner.publish("proposal.diff", bytes).await {
+            Ok(()) => (Some("proposal.diff"), None),
+            Err(error) => (None, Some(error)),
+        },
+        None => (None, None),
+    };
+    let report = report(
+        diff,
+        stop.as_ref().or(diff_error.as_ref()),
+        diff_error.as_ref(),
+    );
+    let published = match serde_json::to_vec_pretty(&report) {
+        Ok(bytes) => runner.publish("report.json", &bytes).await,
+        Err(error) => Err(Stop::infrastructure(error)),
+    };
+    let stop = stop.or(diff_error);
+    if let Err(error) = published {
+        let mut diagnostic = format!("report.json unavailable ({})", error.reason);
+        if let Some(name) = diff
+            && let Err(rollback) = crate::io_faults::checked_io!(
+                "reduce.report.rollback_diff",
+                runner.artifacts.remove(name)
+            )
+        {
+            diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
         }
-        return Ok(error.exit_code);
+        return Err(match stop {
+            Some(stop) => Stop {
+                reason: format!("{} ({diagnostic})", stop.reason),
+                ..stop
+            },
+            None => Stop {
+                exit_code: error.exit_code,
+                reason: diagnostic,
+            },
+        });
     }
-    Ok(code)
+    Ok(stop.map_or(0, |stop| stop.exit_code))
 }
 
 fn write_setup_failure(

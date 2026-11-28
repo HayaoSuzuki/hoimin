@@ -1,5 +1,6 @@
 use super::*;
 use crate::reduce::ReduceArgs;
+use crate::reduce::session::publish_final_artifacts;
 use hoimin_core::DiskPolicy;
 
 async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
@@ -240,6 +241,96 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
     );
     runner.finish_execution(None).await.unwrap();
     runner.close().await.unwrap();
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_completeStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_baselineCollisionStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_interruptedDiffCollisionStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_bothCollideStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_timedOutRollbackStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_failedRollbackStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_reportErrorStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_final_artifacts_preserve_the_stop(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let code = |key: &str| i32::try_from(crate::quint_itf::number(&expected[key])).unwrap();
+    let (_project, _output, mut runner) = runner_fixture().await;
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    let had_report = expected["hadReport"].as_bool().unwrap();
+    if had_report {
+        runner
+            .artifacts
+            .write("report.json", b"existing report")
+            .unwrap();
+    }
+    if expected["hadDiff"] == true {
+        runner
+            .artifacts
+            .write("proposal.diff", b"existing diff")
+            .unwrap();
+    }
+    let rollback_failed = expected["rollbackFailed"].as_bool().unwrap();
+    let fault = if rollback_failed {
+        Some(crate::io_faults::arm("reduce.report.rollback_diff"))
+    } else if code("reportError") != 0 && !had_report {
+        Some(crate::io_faults::arm("reduce.output.measure"))
+    } else {
+        None
+    };
+    let stop = (code("stop") != 0).then(|| Stop {
+        reason: "original stop".into(),
+        exit_code: code("stop"),
+    });
+    let diff = (expected["certified"] == true).then_some(b"new diff".as_slice());
+
+    let outcome = publish_final_artifacts(&runner, diff, stop, |diff, stop, diff_error| {
+        serde_json::json!({"diff": diff, "stop": stop, "diff_error": diff_error})
+    }).await;
+
+    if let Some(fault) = fault {
+        assert!(fault.triggered());
+    }
+    if code("reportError") == 0 {
+        assert_eq!(outcome.unwrap(), code("exit"));
+    } else {
+        let stop = outcome.unwrap_err();
+        assert_eq!(stop.exit_code, code("exit"));
+        assert!(stop.reason.contains("report.json unavailable"));
+        assert_eq!(stop.reason.contains("rollback failed"), rollback_failed);
+        assert_eq!(stop.reason.starts_with("original stop"), code("stop") != 0);
+    }
+    let diff = runner.output.join("proposal.diff");
+    match expected["diff"]["tag"].as_str().unwrap() {
+        "Existing" => assert_eq!(std::fs::read(diff).unwrap(), b"existing diff"),
+        "Published" => assert_eq!(std::fs::read(diff).unwrap(), b"new diff"),
+        "Absent" => assert!(!diff.exists()),
+        tag => panic!("unexpected diff state {tag}"),
+    }
+    let report = runner.output.join("report.json");
+    match expected["report"]["tag"].as_str().unwrap() {
+        "Existing" => assert_eq!(std::fs::read(report).unwrap(), b"existing report"),
+        "Published" => {
+            let body: serde_json::Value =
+                serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+            assert_eq!(
+                body["diff"].as_str(),
+                (expected["diff"]["tag"] == "Published").then_some("proposal.diff")
+            );
+            assert_eq!(
+                body["stop"]["exit_code"].as_i64().unwrap_or(0),
+                i64::from(code("exit"))
+            );
+            assert_eq!(
+                body["diff_error"]["exit_code"].as_i64().unwrap_or(0),
+                i64::from(code("diffError"))
+            );
+        }
+        "Absent" => assert!(!report.exists()),
+        tag => panic!("unexpected report state {tag}"),
+    }
 }
 
 #[rstest::rstest]

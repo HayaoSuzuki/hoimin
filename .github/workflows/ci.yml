@@ -665,6 +665,7 @@ jobs:
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReduceArtifactCopyModel
             HoiminOracle.ReduceOutputPublicationModel
+            HoiminOracle.ReduceFinalArtifactsModel
             HoiminOracle.ReduceSetupReportModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel

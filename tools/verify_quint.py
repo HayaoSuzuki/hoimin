@@ -430,6 +430,23 @@ MODELS = (
         simulation_mutant_step="reopenStep",
     ),
     Model(
+        "reduce_final_artifacts.qnt",
+        "ReduceFinalArtifacts",
+        "reduce_final_artifacts",
+        scenarios=(
+            "completeStep",
+            "baselineCollisionStep",
+            "interruptedDiffCollisionStep",
+            "bothCollideStep",
+            "timedOutRollbackStep",
+            "failedRollbackStep",
+            "reportErrorStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="replacesStopStep",
+    ),
+    Model(
         "reduce_setup_report.qnt",
         "ReduceSetupReport",
         "reduce_setup_report",

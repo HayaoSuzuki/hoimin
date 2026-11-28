@@ -1204,6 +1204,34 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keep
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```
 
+## Reduce final artifacts
+
+`reduce_final_artifacts.qnt` starts after execution and cleanup establish the
+session outcome. It models publishing the certified diff, publishing the
+report, and rolling back the new diff when the report fails. The session
+stop survives either publication error. When the session completed normally,
+the first publication error supplies the exit code. Existing files survive
+collisions. `replacesStopStep` changes the baseline failure from 2 to 3 and
+violates the stop invariant.
+
+Rust replays both publication steps with real files and injects measurement
+and rollback failures. A published report records a diff failure in
+`diff_publication_error` and keeps the session stop if one exists. When the
+report is unavailable, stderr carries the original stop and the publication
+error. The public CLI test makes a baseline fail while a competing report
+exists and checks exit 2, the diagnostic, and the existing file. Lean's
+`ReduceFinalArtifactsModel` proves the exit precedence and preservation of
+existing destinations. It also proves that a newly written diff can remain
+without a new report only if its rollback failed. The models take each
+publication outcome as input and assume one settled ownership epoch for the
+output directory.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifacts_preserve_the_stop
+cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_the_session_did_not_publish
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactsModel:o')
+```
+
 ## Reduce setup failure reports
 
 `reduce_setup_report.qnt` follows the original stop through disk admission,

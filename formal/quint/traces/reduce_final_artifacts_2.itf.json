@@ -1,0 +1,175 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "certified": false,
+        "diff": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diffError": {
+          "#bigint": "0"
+        },
+        "exit": {
+          "#bigint": "0"
+        },
+        "hadDiff": false,
+        "hadReport": false,
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reportError": {
+          "#bigint": "0"
+        },
+        "rollbackFailed": false,
+        "stop": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "certified": true,
+        "diff": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diffError": {
+          "#bigint": "0"
+        },
+        "exit": {
+          "#bigint": "0"
+        },
+        "hadDiff": false,
+        "hadReport": false,
+        "phase": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reportError": {
+          "#bigint": "0"
+        },
+        "rollbackFailed": false,
+        "stop": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "certified": true,
+        "diff": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diffError": {
+          "#bigint": "4"
+        },
+        "exit": {
+          "#bigint": "0"
+        },
+        "hadDiff": false,
+        "hadReport": false,
+        "phase": {
+          "tag": "DiffHandled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reportError": {
+          "#bigint": "0"
+        },
+        "rollbackFailed": false,
+        "stop": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "certified": true,
+        "diff": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diffError": {
+          "#bigint": "4"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "hadDiff": false,
+        "hadReport": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reportError": {
+          "#bigint": "0"
+        },
+        "rollbackFailed": false,
+        "stop": {
+          "#bigint": "3"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

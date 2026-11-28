@@ -230,10 +230,19 @@ async fn report_failure_preserves_a_diff_the_session_did_not_publish() {
         output.to_str().unwrap(),
     );
     std::fs::write(project.root.path().join("checks.py"), checks).unwrap();
+    let stderr = project.artifacts.path().join("stderr");
     // Act
-    let code = project.reduce("checks.py:test_fails", "5", "20s").await;
+    let code = hoimin_cli::run_with_writers(
+        project.reduce_args("checks.py:test_fails", "5", "20s"),
+        std::io::sink(),
+        std::fs::File::create(&stderr).unwrap(),
+    )
+    .await;
     // Assert
-    assert_eq!(code, 3);
+    assert_eq!(code, 2);
+    let diagnostic = std::fs::read_to_string(stderr).unwrap();
+    assert!(diagnostic.contains("original_baseline_failed"));
+    assert!(diagnostic.contains("report.json unavailable"));
     assert_eq!(
         std::fs::read(output.join("report.json")).unwrap(),
         b"independent report"
