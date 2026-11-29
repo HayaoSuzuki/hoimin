@@ -1585,6 +1585,25 @@ cargo test --locked -p hoimin-cli --lib shutdown_budget_refuses_late_backend_clo
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessCloseCutoffModel:o')
 ```
 
+## Owned process drain before spawn
+
+`process_owned_drain.qnt` follows a request from submission through setup,
+execution, output drain and settlement. It also represents cancellation or
+failure during setup. The waiter can detach in every owned phase.
+`ProcessDrainForgetsSetup` treats queued and preparing work as settled and
+violates `Safety`.
+
+Rust first polls the real handler, then drops the waiter while the task is
+queued or paused inside setup. Neither observation reports quiescence until
+the owned task exits. Lean proves that detaching preserves drain evidence
+and that an active request prevents a ready drain. These checks assume the
+caller has stopped submitting new requests before cleanup.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_drain_accounts_for_owned_requests_before_spawn
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnedDrainModel:o')
+```
+
 ## Execution disk sample interruption
 
 `execution_disk_sample.qnt` checks policy samples before guarded dispatch

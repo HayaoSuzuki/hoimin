@@ -31,6 +31,7 @@
 mod blocking;
 mod output;
 
+use std::borrow::Borrow;
 use std::ffi::OsString;
 use std::future::Future;
 use std::process::Stdio;
@@ -297,17 +298,20 @@ pub struct ProcessHandler {
     backend: ResourceBackend,
     output_dir: Utf8PathBuf,
     output_budget: Option<Arc<DiskWriteBudget>>,
+    active_lifecycles: Arc<AtomicUsize>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
     output_drain_failed: Arc<AtomicBool>,
     #[cfg(test)]
-    collector_pause: Option<Arc<CollectorPause>>,
+    collector_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    setup_pause: Option<Arc<ProcessPause>>,
 }
 
 #[cfg(test)]
 #[derive(Debug, Default)]
-struct CollectorPause {
+struct ProcessPause {
     entered: Notify,
     release: Notify,
 }
@@ -331,17 +335,17 @@ pub struct ProcessDrainReport {
     pub secondary_errors: Vec<String>,
 }
 
-struct ActiveCounter<'a>(&'a AtomicUsize);
+struct ActiveCounter<C: Borrow<AtomicUsize>>(C);
 
-impl<'a> ActiveCounter<'a> {
-    fn enter(counter: &'a AtomicUsize) -> Self {
-        counter.fetch_add(1, Ordering::AcqRel);
+impl<C: Borrow<AtomicUsize>> ActiveCounter<C> {
+    fn enter(counter: C) -> Self {
+        counter.borrow().fetch_add(1, Ordering::AcqRel);
         Self(counter)
     }
 }
 
 struct CompletionGuard<'a> {
-    _active: ActiveCounter<'a>,
+    _active: ActiveCounter<&'a AtomicUsize>,
     failed: &'a AtomicBool,
     completed: bool,
 }
@@ -373,9 +377,9 @@ impl Drop for CompletionGuard<'_> {
     }
 }
 
-impl Drop for ActiveCounter<'_> {
+impl<C: Borrow<AtomicUsize>> Drop for ActiveCounter<C> {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        self.0.borrow().fetch_sub(1, Ordering::AcqRel);
     }
 }
 
@@ -386,12 +390,15 @@ impl ProcessHandler {
             backend,
             output_dir,
             output_budget: None,
+            active_lifecycles: Arc::new(AtomicUsize::new(0)),
             active_processes: Arc::new(AtomicUsize::new(0)),
             active_output_drains: Arc::new(AtomicUsize::new(0)),
             process_reap_failed: Arc::new(AtomicBool::new(false)),
             output_drain_failed: Arc::new(AtomicBool::new(false)),
             #[cfg(test)]
             collector_pause: None,
+            #[cfg(test)]
+            setup_pause: None,
         }
     }
 
@@ -444,9 +451,9 @@ impl ProcessHandler {
     /// Waits for tracked process/output work to settle, then attempts backend close.
     ///
     /// The caller must stop new dispatch and request cancellation as needed before
-    /// calling. Coordinate in-flight setup as well: work not yet registered as
-    /// active can outlive an idle observation. This method neither cancels requests
-    /// nor seals the handler against later runs.
+    /// calling. Owned tasks count as active from the first poll of `run`, including
+    /// queued work and setup. This method neither cancels requests nor seals the
+    /// handler against later runs.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
     /// close wait under one deadline. Pass the remaining duration of an existing
@@ -464,9 +471,10 @@ impl ProcessHandler {
 
     pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
         loop {
+            let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
-            if process_tasks_settled && output_tasks_settled {
+            if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
                 let all_reaped = !self.process_reap_failed.load(Ordering::Acquire);
                 let output_drains_joined = !self.output_drain_failed.load(Ordering::Acquire);
                 return ProcessDrainReport {
@@ -557,8 +565,16 @@ impl ProcessHandler {
     pub async fn run(&self, request: ProcessRequest) -> Result<ProcessFinished, EffectFailed> {
         let id = request.process.id;
         let handler = self.clone();
+        let activity = ActiveCounter::enter(Arc::clone(&self.active_lifecycles));
         tracing::debug!("starting test process");
-        match tokio::spawn(async move { handler.run_owned(request).await }.in_current_span()).await
+        match tokio::spawn(
+            async move {
+                let _activity = activity;
+                handler.run_owned(request).await
+            }
+            .in_current_span(),
+        )
+        .await
         {
             Ok(result) => result,
             Err(error) => Err(EffectFailed::other(
@@ -619,6 +635,11 @@ impl ProcessHandler {
                 ));
             }
         };
+        #[cfg(test)]
+        if let Some(pause) = &self.setup_pause {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
         tokio::fs::create_dir_all(&self.output_dir)
             .await
             .map_err(|error| {

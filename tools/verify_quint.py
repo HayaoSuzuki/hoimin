@@ -658,6 +658,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_owned_drain.qnt",
+        "ProcessOwnedDrain",
+        "process_owned_drain",
+        "ProcessDrainForgetsSetup",
+        scenarios=("queuedStep", "preparingStep"),
+        scenario_steps=7,
+    ),
+    Model(
         "execution_disk_sample.qnt",
         "ExecutionDiskSample",
         "execution_disk_sample",

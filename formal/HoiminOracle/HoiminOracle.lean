@@ -148,6 +148,7 @@ import HoiminOracle.SessionWorkerCloseModel
 import HoiminOracle.CleanupMeasurementEvidenceModel
 import HoiminOracle.CleanupThreadAdmissionModel
 import HoiminOracle.ProcessCloseCutoffModel
+import HoiminOracle.ProcessOwnedDrainModel
 import HoiminOracle.ExecutionDiskSampleModel
 import HoiminOracle.ReduceWorkerWriteReserveModel
 import HoiminOracle.ReduceOwnedWriteBudgetModel

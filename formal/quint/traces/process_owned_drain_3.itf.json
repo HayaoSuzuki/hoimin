@@ -1,0 +1,218 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Output",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": true,
+        "observed": {
+          "tag": "Output",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Output",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": true,
+        "observed": {
+          "tag": "Output",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": true,
+        "inspected": true,
+        "observed": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": true,
+        "stage": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessOwnedDrain::ProcessOwnedDrainSpec::s"
+  ]
+}

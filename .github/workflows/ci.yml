@@ -684,6 +684,7 @@ jobs:
             HoiminOracle.CleanupMeasurementEvidenceModel
             HoiminOracle.CleanupThreadAdmissionModel
             HoiminOracle.ProcessCloseCutoffModel
+            HoiminOracle.ProcessOwnedDrainModel
             HoiminOracle.ExecutionDiskSampleModel
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel

@@ -724,6 +724,62 @@ async fn a_backend_close_error_does_not_erase_completed_reap_and_output_proofs()
 }
 
 #[rstest::rstest]
+#[case::queued_before_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_queuedStep_0.itf.json"))]
+#[case::waiting_in_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_preparingStep_0.itf.json"))]
+#[tokio::test]
+async fn process_drain_accounts_for_owned_requests_before_spawn(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let entered_setup = history
+        .iter()
+        .any(|state| state["s"]["stage"]["tag"] == "Preparing");
+    let first = &history
+        .iter()
+        .find(|state| state["s"]["inspected"] == true)
+        .unwrap()["s"];
+    let last = &history.last().unwrap()["s"];
+    let directory = tempfile::tempdir().unwrap();
+    let output = Utf8PathBuf::from_path_buf(directory.path().join("spool")).unwrap();
+    let setup = Arc::new(ProcessPause::default());
+    let mut handler = ProcessHandler::new(
+        ResourceBackend::Portable(PortableBackend::for_tests()),
+        output,
+    );
+    handler.setup_pause = Some(Arc::clone(&setup));
+    let cancellation = ProcessCancellation::new();
+    let mut waiter = Box::pin(
+        handler.run(request(vec![native_program()]).with_cancellation(cancellation.clone())),
+    );
+    if entered_setup {
+        tokio::select! {
+            () = setup.entered.notified() => {},
+            result = &mut waiter => panic!("request finished before reaching setup: {result:?}"),
+            () = tokio::time::sleep(Duration::from_secs(2)) => panic!("request did not enter setup"),
+        }
+    } else {
+        std::future::poll_fn(|cx| {
+            assert!(std::future::Future::poll(waiter.as_mut(), cx).is_pending());
+            std::task::Poll::Ready(())
+        })
+        .await;
+    }
+
+    cancellation.cancel();
+    drop(waiter);
+    let awaiting_setup = handler.drain_for_shutdown(Duration::ZERO).await;
+    setup.release.notify_one();
+    let settled = handler.drain_for_shutdown(Duration::from_secs(2)).await;
+
+    for (report, expected) in [(awaiting_setup, first), (settled, last)] {
+        assert_eq!(report.all_reaped, expected["allReaped"].as_bool().unwrap());
+        assert_eq!(
+            report.output_drains_joined,
+            expected["outputJoined"].as_bool().unwrap()
+        );
+        assert!(report.secondary_errors.is_empty(), "{report:?}");
+    }
+}
+
+#[rstest::rstest]
 #[case::both_succeed(Ok(ProcessTermination::Exit(0)), Ok(()), Ok(ProcessTermination::Exit(0)), false)]
 #[case::process_failed(Err(EffectFailed::other(EffectId(92), "process.wait", "primary")), Ok(()), Err(EffectFailed::other(EffectId(92), "process.wait", "primary")), false)]
 #[case::cleanup_failed(
@@ -997,17 +1053,17 @@ async fn attachment_failure_after_external_reap_does_not_claim_a_cleanup_proof()
 
 #[cfg(unix)]
 #[rstest::rstest]
-#[case::released_collector(|gate: &CollectorPause| gate.release.notify_one(), Ok(ProcessTermination::Exit(0)), true)]
-#[case::stalled_collector(|_: &CollectorPause| {}, Err("process.output.close.timeout".to_owned()), false)]
+#[case::released_collector(|gate: &ProcessPause| gate.release.notify_one(), Ok(ProcessTermination::Exit(0)), true)]
+#[case::stalled_collector(|_: &ProcessPause| {}, Err("process.output.close.timeout".to_owned()), false)]
 #[tokio::test(flavor = "current_thread")]
 async fn collector_completion_is_required_for_the_handlers_output_drain_proof(
-    #[case] release_collector: fn(&CollectorPause),
+    #[case] release_collector: fn(&ProcessPause),
     #[case] expected: Result<ProcessTermination, String>,
     #[case] release: bool,
 ) {
     let directory = tempfile::tempdir().unwrap();
     let mut handler = handler(directory.path());
-    let gate = Arc::new(CollectorPause::default());
+    let gate = Arc::new(ProcessPause::default());
     handler.collector_pause = Some(Arc::clone(&gate));
     let owned = handler.clone();
     let mut request = typed_request(vec![CommandArg::Unix(b"/usr/bin/true".to_vec())]);

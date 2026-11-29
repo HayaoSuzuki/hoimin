@@ -1,0 +1,149 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": false,
+        "observed": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": true,
+        "observed": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": false,
+        "inspected": true,
+        "observed": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "stage": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessOwnedDrain::ProcessOwnedDrainSpec::s": {
+        "allReaped": true,
+        "inspected": true,
+        "observed": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": true,
+        "stage": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiting": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessOwnedDrain::ProcessOwnedDrainSpec::s"
+  ]
+}
