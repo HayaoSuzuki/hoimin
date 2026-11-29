@@ -504,8 +504,8 @@ impl ProcessHandler {
     ///
     /// The caller must stop new dispatch and request cancellation as needed before
     /// calling. Owned tasks count as active from the first poll of `run`, including
-    /// queued work and setup. This method neither cancels requests nor seals the
-    /// handler against later runs.
+    /// queued work and setup. A detached supervisor stays active through destruction.
+    /// This method neither cancels requests nor seals the handler against later runs.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
     /// close wait under one deadline. Pass the remaining duration of an existing
@@ -752,7 +752,7 @@ impl ProcessHandler {
                 )
             },
         )?;
-        let mut supervisor = BlockingOwner::new(supervisor);
+        let mut supervisor = BlockingOwner::new(supervisor, Arc::clone(&self.active_lifecycles));
         let started = Instant::now();
         let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
         let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
@@ -1378,15 +1378,14 @@ async fn await_tree_quiescence_after_root_reap(
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
 ) -> Result<bool, EffectFailed> {
     // Reserve time for the output drains and delivery within the shell's shutdown grace.
-    // A queued probe uses this cutoff when it reaches the worker. A probe already
-    // running keeps ownership of the supervisor until it returns.
     let deadline = tokio::time::Instant::now() + PROCESS_TREE_QUIESCENCE_GRACE;
     while tokio::time::Instant::now() < deadline {
         let quiescent = supervisor
-            .run(id, move |supervisor| {
-                (tokio::time::Instant::now() < deadline)
-                    .then(|| supervisor.refresh_tree_quiescence_after_root_reap())
-            })
+            .run_before(
+                id,
+                deadline,
+                ProcessSupervisor::refresh_tree_quiescence_after_root_reap,
+            )
             .await?;
         let Some(quiescent) = quiescent else {
             break;

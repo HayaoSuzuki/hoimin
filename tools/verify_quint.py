@@ -668,8 +668,12 @@ MODELS = (
         "ProcessProbeCutoff",
         "process_probe_cutoff",
         "ProcessProbeIgnoresQueueExpiry",
-        scenarios=("absenceStep", "presentStep", "fundedErrorStep", "expiredQueueStep", "expiredRetryStep"),
-        scenario_steps=4,
+        scenarios=(
+            "absenceStep", "presentStep", "fundedErrorStep", "expiredQueueStep",
+            "expiredRunningStep", "expiredReplyStep", "expiredRetryStep",
+        ),
+        scenario_steps=12,
+        simulation_mutant_step="forgetRunningOwnerStep",
     ),
     Model(
         "disk_monitor_join.qnt",

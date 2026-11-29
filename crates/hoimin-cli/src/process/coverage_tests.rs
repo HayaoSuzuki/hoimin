@@ -253,7 +253,7 @@ async fn classification_cannot_claim_a_supervisor_after_ownership_is_released() 
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     owner.finish(EffectId(85)).await.unwrap();
     let (result, reaped) =
         classify_and_terminate(EffectId(85), &mut owner, ProcessTermination::Exit(0)).await;
@@ -319,7 +319,7 @@ async fn classification_failure_keeps_both_failed_termination_attempts() {
     )
     .prepare(&mut command, request(Vec::new()).process.limits)
     .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let (result, reaped) =
         classify_and_terminate(EffectId(87), &mut owner, ProcessTermination::Exit(0)).await;
     let error = result.unwrap_err();
@@ -354,7 +354,7 @@ async fn missing_supervisor_still_kills_and_reaps_the_owned_root() {
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     owner.finish(EffectId(88)).await.unwrap();
     let mut child = command.spawn().unwrap();
     let error = terminate_and_reap(EffectId(88), &mut owner, &mut child)
@@ -600,7 +600,7 @@ async fn quiescence_probe_errors_are_reported_and_an_unknown_tree_remains_unprov
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
     inject_quiescence_failure(&mut supervisor);
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let error = await_tree_quiescence_after_root_reap(EffectId(91), &mut owner)
         .await
         .unwrap_err();
@@ -625,24 +625,26 @@ fn quiescence_probe_does_not_start_after_its_queue_expires() {
     let expired = crate::quint_itf::states(include_str!(
         "../../../../formal/quint/traces/process_probe_cutoff_expiredQueueStep_0.itf.json"
     ));
-    let retry = crate::quint_itf::states(include_str!(
-        "../../../../formal/quint/traces/process_probe_cutoff_fundedErrorStep_0.itf.json"
-    ));
-    let expired = &expired.last().unwrap()["s"];
-    let retry = &retry.last().unwrap()["s"];
+    let expired = expired
+        .iter()
+        .map(|state| &state["s"])
+        .find(|state| state["observed"]["tag"] == "Queued")
+        .unwrap();
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_time()
         .max_blocking_threads(1)
         .build()
         .unwrap();
     runtime.block_on(async {
+        let directory = tempfile::tempdir().unwrap();
+        let handler = handler(directory.path());
         let backend = ResourceBackend::Portable(PortableBackend::for_tests());
         let mut command = Command::new("unused");
         let mut supervisor = backend
             .prepare(&mut command, request(Vec::new()).process.limits)
             .unwrap();
         inject_quiescence_failure(&mut supervisor);
-        let mut owner = BlockingOwner::new(supervisor);
+        let mut owner = BlockingOwner::new(supervisor, Arc::clone(&handler.active_lifecycles));
         let (entered, ready) = tokio::sync::oneshot::channel();
         let (release, held) = std::sync::mpsc::channel();
         let blocker = tokio::task::spawn_blocking(move || {
@@ -651,31 +653,99 @@ fn quiescence_probe_does_not_start_after_its_queue_expires() {
         });
         ready.await.unwrap();
 
-        let delayed = {
-            let mut delayed = Box::pin(await_tree_quiescence_after_root_reap(
-                EffectId(95),
-                &mut owner,
-            ));
-            std::future::poll_fn(|cx| {
-                assert!(std::future::Future::poll(delayed.as_mut(), cx).is_pending());
-                std::task::Poll::Ready(())
-            })
-            .await;
-            tokio::time::sleep(PROCESS_TREE_QUIESCENCE_GRACE).await;
-            release.send(()).unwrap();
-            blocker.await.unwrap();
-            delayed.await
-        };
-        assert_eq!(delayed.unwrap(), expired["verdict"]["tag"] == "Quiescent");
-
-        let funded = await_tree_quiescence_after_root_reap(EffectId(95), &mut owner)
-            .await
-            .unwrap_err();
-        assert_eq!(retry["verdict"]["tag"], "Error");
-        assert_eq!(funded.failure.code(), "process.resource.quiescence");
-        assert!(failure_message(&funded).contains("injected probe failure"));
-        owner.finish(EffectId(95)).await.unwrap();
+        let delayed = tokio::time::timeout(
+            PROCESS_TREE_QUIESCENCE_GRACE + Duration::from_millis(300),
+            await_tree_quiescence_after_root_reap(EffectId(95), &mut owner),
+        )
+        .await;
+        let drain = handler.drain_for_shutdown(Duration::ZERO).await;
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+        assert_eq!(
+            delayed
+                .expect("quiescence wait exceeded the probe cutoff")
+                .unwrap(),
+            expired["verdict"]["tag"] == "Quiescent",
+        );
+        assert_eq!(drain.all_reaped, expired["canClose"] == true);
+        assert_eq!(drain.output_drains_joined, expired["canClose"] == true);
     });
+}
+
+#[tokio::test]
+async fn expired_running_probe_blocks_shutdown_through_resource_destruction() {
+    struct PausedDisposal {
+        entered: tokio::sync::oneshot::Sender<()>,
+        release: std::sync::mpsc::Receiver<()>,
+    }
+
+    impl Drop for PausedDisposal {
+        fn drop(&mut self) {
+            let (replacement, _) = tokio::sync::oneshot::channel();
+            let _ = std::mem::replace(&mut self.entered, replacement).send(());
+            let _ = self.release.recv_timeout(Duration::from_secs(2));
+        }
+    }
+
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_probe_cutoff_expiredRunningStep_0.itf.json"
+    ));
+    let observation = |stage| {
+        states
+            .iter()
+            .map(|state| &state["s"])
+            .find(|state| state["stage"]["tag"] == stage && state["observed"]["tag"] == stage)
+            .unwrap()
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let handler = handler(directory.path());
+    let (disposing, disposal_started) = tokio::sync::oneshot::channel();
+    let (end_disposal, release) = std::sync::mpsc::channel();
+    let mut owner = BlockingOwner::new(
+        PausedDisposal {
+            entered: disposing,
+            release,
+        },
+        Arc::clone(&handler.active_lifecycles),
+    );
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (end_probe, release) = std::sync::mpsc::channel();
+    let result = {
+        let deadline = tokio::time::Instant::now() + PROCESS_TREE_QUIESCENCE_GRACE;
+        let mut probe = Box::pin(owner.run_before(EffectId(96), deadline, move |_| {
+            entered.send(()).unwrap();
+            release.recv_timeout(Duration::from_secs(2)).is_ok()
+        }));
+        tokio::select! {
+            result = &mut probe => panic!("probe ended before entering: {result:?}"),
+            () = async { started.await.unwrap(); } => {}
+        }
+        probe.await.unwrap()
+    };
+    assert!(result.is_none());
+    assert_eq!(observation("Running")["verdict"]["tag"], "Unproven");
+    drop(owner);
+    let running = handler.drain_for_shutdown(Duration::ZERO).await;
+
+    end_probe.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), disposal_started)
+        .await
+        .unwrap()
+        .unwrap();
+    let disposing = handler.drain_for_shutdown(Duration::ZERO).await;
+    end_disposal.send(()).unwrap();
+    let settled = handler.drain_for_shutdown(Duration::from_secs(2)).await;
+
+    for (stage, report) in [
+        ("Running", running),
+        ("Disposing", disposing),
+        ("Settled", settled),
+    ] {
+        let close_allowed = observation(stage)["canClose"] == true;
+        assert_eq!(report.all_reaped, close_allowed, "{stage}");
+        assert_eq!(report.output_drains_joined, close_allowed, "{stage}");
+        assert!(report.secondary_errors.is_empty(), "{stage}");
+    }
 }
 
 #[rstest::rstest]
@@ -988,7 +1058,7 @@ async fn supervised_cleanup_keeps_all_failed_attempts_in_execution_order() {
     let supervisor = backend
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let mut root = ScriptedRoot {
         waits: [WaitStep::Ready(Err(std::io::Error::other("wait failure")))].into(),
         kill: Err(std::io::Error::other("kill failure")),
@@ -1024,7 +1094,7 @@ async fn a_root_reap_without_process_group_evidence_remains_unproven() {
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let mut root = ScriptedRoot {
         waits: [WaitStep::Ready(Ok(()))].into(),
         kill: Ok(()),
@@ -1169,7 +1239,7 @@ async fn a_successful_termination_retry_preserves_the_original_failure_without_i
         ResourceBackend::Portable(PortableBackend::for_tests_with_termination_failure())
             .prepare(&mut command, request(Vec::new()).process.limits)
             .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let (result, reaped) =
         classify_and_terminate(EffectId(100), &mut owner, ProcessTermination::Exit(0)).await;
     let error = result.unwrap_err();
