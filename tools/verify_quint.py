@@ -687,6 +687,17 @@ MODELS = (
         scenario_steps=6,
     ),
     Model(
+        "process_root_wait.qnt",
+        "ProcessRootWait",
+        "process_root_wait",
+        "ProcessRootWaitLosesReap",
+        scenarios=(
+            "firstReapedStep", "firstFailedStep", "failedKillThenReapedStep",
+            "failedKillThenWaitErrorStep", "secondExpiredStep",
+        ),
+        scenario_steps=5,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

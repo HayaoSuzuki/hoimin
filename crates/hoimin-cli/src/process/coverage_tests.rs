@@ -415,7 +415,7 @@ impl TerminatingRoot for ScriptedRoot {
 }
 
 #[rstest::rstest]
-#[case(vec![WaitStep::Ready(Ok(()))], Ok(()), None, 1, 0, None)]
+#[case(vec![WaitStep::Ready(Ok(()))], Ok(()), None, 1, 0, None, true)]
 #[case(
             vec![WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
             Ok(()),
@@ -423,6 +423,7 @@ impl TerminatingRoot for ScriptedRoot {
             1,
             0,
             Some("wait after process termination"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Ok(()))],
@@ -431,6 +432,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             None,
+            true,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Ok(()))],
@@ -439,6 +441,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("injected kill error"),
+            true,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
@@ -447,6 +450,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("wait after root kill"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
@@ -455,6 +459,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("root wait also failed: injected wait error"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Pending],
@@ -463,6 +468,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("timed out reaping root after kill"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Pending],
@@ -471,6 +477,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("root wait also failed: timed out reaping root after kill"),
+            false,
         )]
 #[tokio::test(start_paused = true)]
 async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
@@ -480,6 +487,7 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
     #[case] expected_waits: usize,
     #[case] expected_kills: usize,
     #[case] expected_detail: Option<&str>,
+    #[case] expected_reaped: bool,
 ) {
     let mut root = ScriptedRoot {
         waits: steps.into(),
@@ -487,7 +495,7 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
         wait_count: 0,
         kill_count: 0,
     };
-    let result = wait_after_termination_for(EffectId(90), &mut root).await;
+    let (result, reaped) = wait_after_termination_for(EffectId(90), &mut root).await;
 
     let actual = root.waits.is_empty();
     let actual_2 = result.as_ref().err().map(|error| error.failure.code());
@@ -500,6 +508,7 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
 
     assert_eq!(root.wait_count, expected_waits);
     assert_eq!(root.kill_count, expected_kills);
+    assert_eq!(reaped, expected_reaped);
     assert!(actual);
     assert_eq!(actual_2, expected_code);
     assert!(actual_3);
@@ -1200,6 +1209,44 @@ async fn a_root_reap_without_process_group_evidence_remains_unproven() {
 
     assert_eq!(kill_count, 0);
     assert_eq!(wait_count, 1);
+}
+
+#[cfg(unix)]
+#[tokio::test(start_paused = true)]
+async fn a_failed_root_kill_does_not_skip_probe_after_successful_wait() {
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_root_wait_failedKillThenReapedStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+        .prepare(&mut command, request(Vec::new()).process.limits)
+        .unwrap();
+    inject_quiescence_failure(&mut supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Pending, WaitStep::Ready(Ok(()))].into(),
+        kill: Err(std::io::Error::other("injected root kill failure")),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = terminate_and_reap(EffectId(98), &mut owner, &mut root).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(98)).await.unwrap();
+
+    assert_eq!(
+        error.failure.code() == "process.kill",
+        expected["result"]["tag"] == "KillError",
+    );
+    assert!(failure_message(&error).contains("injected root kill failure"));
+    assert_eq!(
+        failure_message(&error).contains("injected probe failure"),
+        expected["reaped"] == true,
+    );
+    assert!(!reaped);
+    assert_eq!(root.wait_count, 2);
+    assert_eq!(root.kill_count, usize::from(expected["retried"] == true));
 }
 
 #[rstest::rstest]

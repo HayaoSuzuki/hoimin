@@ -1,0 +1,191 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessRootWait::ProcessRootWaitSpec::s": {
+        "input": {
+          "first": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          },
+          "killFailed": false,
+          "second": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "reaped": false,
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessRootWait::ProcessRootWaitSpec::s": {
+        "input": {
+          "first": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          },
+          "killFailed": true,
+          "second": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "reaped": false,
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "stage": {
+          "tag": "FirstWait",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessRootWait::ProcessRootWaitSpec::s": {
+        "input": {
+          "first": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          },
+          "killFailed": true,
+          "second": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "reaped": false,
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "stage": {
+          "tag": "KillRoot",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessRootWait::ProcessRootWaitSpec::s": {
+        "input": {
+          "first": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          },
+          "killFailed": true,
+          "second": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "reaped": false,
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "stage": {
+          "tag": "SecondWait",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessRootWait::ProcessRootWaitSpec::s": {
+        "input": {
+          "first": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          },
+          "killFailed": true,
+          "second": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "reaped": true,
+        "result": {
+          "tag": "KillError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ProcessRootWait::ProcessRootWaitSpec::s"
+  ]
+}

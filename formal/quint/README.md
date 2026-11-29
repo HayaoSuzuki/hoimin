@@ -1648,6 +1648,18 @@ cargo test --locked -p hoimin-cli --lib reaped_root_cannot_prove_tree_absence_af
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessTerminationRecoveryModel:o')
 ```
 
+`process_root_wait.qnt` checks the bounded waits within root recovery. The
+first expiry admits one root signal and a second wait. A successful second
+wait establishes reaping even after a signal error. The error remains primary
+and a later probe error is appended. `ProcessRootWaitLosesReap` drops the
+second wait's evidence after a failed signal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib bounded_root_reaping_preserves_kill_and_wait_errors_in_order
+cargo test --locked -p hoimin-cli --lib a_failed_root_kill_does_not_skip_probe_after_successful_wait
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessRootWaitModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

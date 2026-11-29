@@ -1140,7 +1140,7 @@ pub(crate) async fn wait_after_termination(
     id: EffectId,
     child: &mut Child,
 ) -> Result<(), EffectFailed> {
-    wait_after_termination_for(id, child).await
+    wait_after_termination_for(id, child).await.0
 }
 
 type RootWaitResult = Result<std::io::Result<()>, tokio::time::error::Elapsed>;
@@ -1148,25 +1148,10 @@ type RootWaitResult = Result<std::io::Result<()>, tokio::time::error::Elapsed>;
 async fn wait_after_termination_for(
     id: EffectId,
     child: &mut impl TerminatingRoot,
-) -> Result<(), EffectFailed> {
-    if let Some(completed) = classify_initial_root_wait(
-        id,
-        tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await,
-    ) {
-        return completed;
-    }
-    let kill_result = child.kill_root();
-    let wait_result = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await;
-    classify_final_root_wait(id, kill_result, wait_result)
-}
-
-// Keep response classification independent of the root I/O implementation.
-fn classify_initial_root_wait(
-    id: EffectId,
-    result: RootWaitResult,
-) -> Option<Result<(), EffectFailed>> {
-    match result {
-        Ok(result) => Some(result.map_err(|error| {
+) -> (Result<(), EffectFailed>, bool) {
+    if let Ok(wait) = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await {
+        let reaped = wait.is_ok();
+        let result = wait.map_err(|error| {
             io_failure(
                 id,
                 "process.wait",
@@ -1174,16 +1159,19 @@ fn classify_initial_root_wait(
                 None,
                 &error,
             )
-        })),
-        Err(_) => None,
+        });
+        return (result, reaped);
     }
+    let kill_result = child.kill_root();
+    let wait_result = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await;
+    classify_final_root_wait(id, kill_result, wait_result)
 }
 
 fn classify_final_root_wait(
     id: EffectId,
     kill_result: std::io::Result<()>,
     wait_result: RootWaitResult,
-) -> Result<(), EffectFailed> {
+) -> (Result<(), EffectFailed>, bool) {
     let kill_failure = kill_result.err().map(|error| {
         io_failure(
             id,
@@ -1209,14 +1197,16 @@ fn classify_final_root_wait(
         )),
     };
 
-    match (kill_failure, wait_failure) {
+    let reaped = wait_failure.is_none();
+    let result = match (kill_failure, wait_failure) {
         (None, None) => Ok(()),
         (Some(error), None) | (None, Some(error)) => Err(error),
         (Some(mut primary), Some(cleanup)) => {
             append_cleanup_failure(&mut primary, "root wait also failed", &cleanup);
             Err(primary)
         }
-    }
+    };
+    (result, reaped)
 }
 
 fn failure_message(failure: &EffectFailed) -> &str {
@@ -1329,9 +1319,8 @@ async fn terminate_and_reap(
             Some((primary, root_kill, tree_retry))
         }
     };
-    let root_wait = wait_after_termination_for(id, child).await;
-    // A failed signal still needs evidence from the reaped root and the tree.
-    let tree_probe = if root_wait.is_ok() {
+    let (root_wait, root_reaped) = wait_after_termination_for(id, child).await;
+    let tree_probe = if root_reaped {
         async {
             supervisor.value_mut(id)?.record_root_reaped();
             await_tree_quiescence_after_root_reap(id, supervisor).await
@@ -1345,7 +1334,13 @@ async fn terminate_and_reap(
         Some((primary, root_kill, tree_retry)) => Err(combine_termination_cleanup_failures(
             id, primary, root_kill, tree_retry, root_wait, tree_probe,
         )),
-        None => root_wait.and(tree_probe.map(|_| ())),
+        None => match (root_wait, tree_probe) {
+            (Err(mut primary), Err(probe)) => {
+                append_cleanup_failure(&mut primary, "tree quiescence probe failed", &probe);
+                Err(primary)
+            }
+            (wait, probe) => wait.and(probe.map(|_| ())),
+        },
     };
     (result, reaped)
 }
