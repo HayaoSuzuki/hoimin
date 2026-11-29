@@ -1384,9 +1384,10 @@ absolute deadline.
 After a completed search, cleanup uses the remaining total budget and the
 two-second shutdown grace. A stopped search gets only the shutdown grace,
 capped by the original deadline plus two seconds; changing cleanup stages
-does not restart it. Final source verification and staging of the diff and
-report use the same cutoff. Publication requires accepting the staged file
-before that cutoff. An unavailable report is diagnosed on standard error.
+does not restart it. Final source verification, generation of the diff and
+report, and staging their files use the same cutoff. Publication requires
+accepting the staged file before that cutoff. An unavailable report is diagnosed
+on standard error.
 A report published after incomplete cleanup records the failure. Inspect
 `exit_code` and `stop` as well as `best` before treating the whole command
 as successful.

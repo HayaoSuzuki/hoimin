@@ -1454,6 +1454,21 @@ MODELS = (
         simulation_mutant_step="unverifiedDiffStep",
     ),
     Model(
+        "reduce_final_artifact_render.qnt",
+        "ReduceFinalArtifactRender",
+        "reduce_final_artifact_render",
+        scenarios=(
+            "diffDeadlineStep",
+            "diffInterruptedStep",
+            "reportDeadlineStep",
+            "existingDiffStep",
+            "completeStep",
+        ),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="waitForRendererStep",
+    ),
+    Model(
         "reduce_final_artifact_staging.qnt",
         "ReduceFinalArtifactStaging",
         "reduce_final_artifact_staging",

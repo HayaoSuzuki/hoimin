@@ -494,54 +494,38 @@ impl Runner {
             .workspace
             .prepare_originals_check()
             .map_err(|error| IntegrityFailure::Check(originals_check_error(error)))?;
-        let cancelled = Arc::new(AtomicBool::new(false));
-        let reader_cancelled = Arc::clone(&cancelled);
         #[cfg(test)]
         let pause = self.integrity_pause.take();
-        let mut reader = tokio::task::spawn_blocking(move || {
-            #[cfg(test)]
-            if let Some(pause) = pause {
-                pause();
-            }
-            let check = || {
-                if reader_cancelled.load(Ordering::Acquire) || Instant::now() >= cutoff {
-                    Err("original integrity check stopped")
-                } else {
-                    Ok(())
+        let completed = self
+            .await_final_read_only(cutoff, move |stopped| {
+                #[cfg(test)]
+                if let Some(pause) = pause {
+                    pause();
                 }
-            };
-            originals
-                .verify(|| {
-                    check().map_err(|error| {
-                        WorkspaceError::io(
-                            "verify original files",
-                            &input.config.selection.root,
-                            error,
-                        )
+                let check = || {
+                    if stopped() {
+                        Err("original integrity check stopped")
+                    } else {
+                        Ok(())
+                    }
+                };
+                originals
+                    .verify(|| {
+                        check().map_err(|error| {
+                            WorkspaceError::io(
+                                "verify original files",
+                                &input.config.selection.root,
+                                error,
+                            )
+                        })
                     })
-                })
-                .map_err(originals_check_error)?;
-            input
-                .verify_sources(|| check().map_err(str::to_owned))
-                .map_err(Stop::infrastructure)
-        });
-        let outcome = tokio::select! {
-            biased;
-            () = tokio::time::sleep_until(cutoff) => Err(Stop::budget()),
-            signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
-            result = &mut reader => Ok(result),
-        };
-        let completed = match outcome {
-            Ok(result) => result,
-            Err(stop) => {
-                cancelled.store(true, Ordering::Release);
-                reader.abort();
-                return Err(IntegrityFailure::Unconfirmed(stop));
-            }
-        };
-        if Instant::now() >= cutoff {
-            return Err(IntegrityFailure::Unconfirmed(Stop::budget()));
-        }
+                    .map_err(originals_check_error)?;
+                input
+                    .verify_sources(|| check().map_err(str::to_owned))
+                    .map_err(Stop::infrastructure)
+            })
+            .await
+            .map_err(IntegrityFailure::Unconfirmed)?;
         let result = completed
             .map_err(Stop::infrastructure)
             .and_then(std::convert::identity);
@@ -550,6 +534,36 @@ impl Runner {
                 Some(cutoff.min(finalization_deadline(self.deadline, true, Instant::now())));
         }
         result.map_err(IntegrityFailure::Check)
+    }
+
+    async fn await_final_read_only<T: Send + 'static>(
+        &mut self,
+        cutoff: Instant,
+        work: impl FnOnce(&dyn Fn() -> bool) -> T + Send + 'static,
+    ) -> Result<Result<T, tokio::task::JoinError>, Stop> {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let mut task = tokio::task::spawn_blocking(move || {
+            work(&|| worker_cancelled.load(Ordering::Acquire) || Instant::now() >= cutoff)
+        });
+        let outcome = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(cutoff) => Err(Stop::budget()),
+            signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
+            result = &mut task => Ok(result),
+        };
+        let completed = match outcome {
+            Ok(result) => result,
+            Err(stop) => {
+                cancelled.store(true, Ordering::Release);
+                task.abort();
+                return Err(stop);
+            }
+        };
+        if Instant::now() >= cutoff {
+            return Err(Stop::budget());
+        }
+        Ok(completed)
     }
     fn disk_meter(&self) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
         let root = (!matches!(self.execution_root, ExecutionRootState::Removed))

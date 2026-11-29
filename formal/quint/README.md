@@ -2830,6 +2830,29 @@ cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactsModel:o')
 ```
 
+## Reduce final artifact generation
+
+`reduce_final_artifact_render.qnt` covers generation of the final diff and report
+before disk admission and staging. The session can stop while a generator is
+held. A diff abandoned after an interrupt leaves room for a report within the
+shared cutoff. A report abandoned after this session published its diff triggers
+rollback of that diff. An earlier stop retains its exit code. The model assumes
+successful rollback and unchanged ownership of the published filename until
+rollback. `waitForRendererStep` delays a deadline while rendering and violates
+the invariant.
+
+The Rust replays hold the generators across the deadline or first interrupt.
+They check the exit code, a report that records a stopped diff, and preservation
+of a preexisting diff. Generators run away from the session and share the cutoff
+used for final source checks and staging. Each generator creates bytes in memory
+and owns no artifact path. Lean's `ReduceFinalArtifactRenderModel` proves the
+acceptance boundary, stop precedence, and file-ownership conditions for rollback.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_render_obeys_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactRenderModel:o')
+```
+
 ## Reduce setup failure reports
 
 `reduce_setup_report.qnt` follows the original stop through disk admission,

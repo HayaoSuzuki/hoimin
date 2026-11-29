@@ -469,6 +469,7 @@ jobs:
             HoiminOracle.ReduceTrialPreparationModel
             HoiminOracle.ReduceFinalIntegrityModel
             HoiminOracle.ReduceFinalArtifactStagingModel
+            HoiminOracle.ReduceFinalArtifactRenderModel
             HoiminOracle.ReduceDiskSampleDeadlineModel
             HoiminOracle.ReduceWorkspacePreparationModel
             HoiminOracle.ReduceInputStopModel

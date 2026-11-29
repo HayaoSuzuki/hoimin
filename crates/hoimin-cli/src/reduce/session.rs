@@ -1,6 +1,7 @@
 use super::{
-    ReduceArgs,
+    ArtifactCheckpoint, ReduceArgs,
     artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
+    final_report::{FinalReportContext, SessionReport, render_bytes},
     input::Input,
     runner::{
         IntegrityFailure, Runner, SetupFailure, SetupReportRoots, StageFailure, StageTask, Stop,
@@ -98,39 +99,24 @@ pub(super) async fn run_with_interrupts(
         primary: stop,
         secondary: finalization_errors,
     } = finish_runner(&mut runner, stops).await;
-    let selected_ids: Vec<_> = input.candidates.iter().map(|m| &m.id).collect();
-    let definitions:Vec<_>=input.sources.iter().flat_map(|s|s.definitions.definitions().iter().enumerate().map(|(i,d)|json!({"id":s.first_id+i as u64,"path":s.path,"name":d.name,"start":d.range.start,"end":d.range.end}))).collect();
-    let source_hashes: Vec<_> = input
-        .sources
-        .iter()
-        .map(|s| json!({"path":s.path,"blake3":blake3::hash(&s.bytes).to_hex().to_string()}))
-        .collect();
-    let diff = if let Some(best) = &state.best {
-        let removed: Vec<_> = best.removed.iter().map(|s| s.id).collect();
-        let (files, _) = input.variant(&removed)?;
-        Some(make_diff(&input, &files))
-    } else {
-        None
+    let best = state.best.map(Arc::new);
+    let diff = best.as_ref().map(|best| {
+        let best = Arc::clone(best);
+        let input = Arc::clone(&input);
+        let render: DiffRenderer = Box::new(move |check| make_diff(&input, &best.removed, check));
+        render
+    });
+    let report = SessionReport {
+        input,
+        args,
+        budget_ns: budget.as_nanos(),
+        frozen_timeout,
+        trials,
+        best,
+        finalization_errors: finalization_errors.clone(),
     };
-    publish_final_artifacts(&mut runner, diff, stop, |runner, diff, stop, diff_error| {
-        let code = stop.map_or(0, |s| s.exit_code);
-        let mut report = json!({"schema_version":1,"kind":"reduce","plan_hash":input.plan_hash,
-            "snapshot_hash":runner.snapshot_hash,"run_id":runner.run_id,"source_hashes":source_hashes,"environment_hash":runner.environment_hash(),"normalized_config":input.config,"selected_mutants":selected_ids,
-            "test_selectors":args.test,"keep_selectors":args.keep,"definitions":definitions,"selected_definitions":input.selected,"kept_definitions":input.kept,
-            "minimum_reduction":{"numerator":input.rate.0,"denominator":input.rate.1},
-            "frozen_mutant_timeout_ns":frozen_timeout.map(|d:Duration|d.as_nanos()),
-            "termination_reason":stop.map_or("search_exhausted",|s|s.reason.as_str()),
-            "budget_ns":budget.as_nanos(),"elapsed_ns":runner.tick(),"stop":stop,"exit_code":code,
-            "observations":runner.observations,"trials":trials,"best":state.best,"diff":diff,
-            "limitations":["Nonzero mutant exits cannot generally distinguish assertion failures from import or collection errors; inspect retained execution output.",
-                "Evidence is restricted to the selected mutants, sources, tests and execution conditions; future fault detection and global optimality are not guaranteed."]});
-        if let Some(error) = diff_error {
-            report["diff_publication_error"] = json!(error);
-        }
-        if !finalization_errors.is_empty() {
-            report["finalization_errors"] = json!(&finalization_errors);
-        }
-        report
+    publish_final_artifacts(&mut runner, diff, stop, move |context, check| {
+        report.render(&context, check)
     })
     .await
     .map_err(|error| append_finalization_diagnostics(error, finalization_errors))
@@ -201,34 +187,43 @@ pub(super) async fn finish_runner(
     stops
 }
 
+pub(super) type DiffRenderer =
+    Box<dyn FnOnce(&ArtifactCheckpoint<'_>) -> Result<Vec<u8>, Stop> + Send>;
+
 pub(super) async fn publish_final_artifacts(
     runner: &mut Runner,
-    diff_bytes: Option<Vec<u8>>,
+    diff: Option<DiffRenderer>,
     stop: Option<Stop>,
-    report: impl FnOnce(
-        &Runner,
-        Option<&'static str>,
-        Option<&Stop>,
-        Option<&Stop>,
-    ) -> serde_json::Value,
+    report: impl FnOnce(FinalReportContext, &ArtifactCheckpoint<'_>) -> Result<Vec<u8>, Stop>
+    + Send
+    + 'static,
 ) -> Result<i32, Stop> {
     runner.begin_finalization(stop.is_some());
-    let (diff, diff_error) = match diff_bytes {
-        Some(bytes) => match runner.publish("proposal.diff", bytes).await {
-            Ok(()) => (Some("proposal.diff"), None),
-            Err(error) => (None, Some(error)),
-        },
+    let (diff, diff_error) = match diff {
+        Some(render) => {
+            let result = match runner.render_final_artifact(render).await {
+                Ok(bytes) => runner.publish("proposal.diff", bytes).await,
+                Err(error) => Err(error),
+            };
+            match result {
+                Ok(()) => (Some("proposal.diff"), None),
+                Err(error) => (None, Some(error)),
+            }
+        }
         None => (None, None),
     };
-    let report = report(
+    let context = FinalReportContext::capture(
         runner,
         diff,
-        stop.as_ref().or(diff_error.as_ref()),
-        diff_error.as_ref(),
+        stop.as_ref().or(diff_error.as_ref()).cloned(),
+        diff_error.clone(),
     );
-    let published = match serde_json::to_vec_pretty(&report) {
+    let published = match runner
+        .render_final_artifact(move |check| report(context, check))
+        .await
+    {
         Ok(bytes) => runner.publish("report.json", bytes).await,
-        Err(error) => Err(Stop::infrastructure(error)),
+        Err(error) => Err(error),
     };
     let stop = stop.or(diff_error);
     if let Err(error) = published {
@@ -623,44 +618,58 @@ fn split(groups: &mut VecDeque<Vec<u64>>, group: &[u64]) {
         groups.push_front(group[..middle].to_vec());
     }
 }
-fn make_diff(input: &Input, files: &Files) -> Vec<u8> {
-    let mut diff = Vec::new();
-    for (path, bytes) in files {
-        let source = input
-            .sources
-            .iter()
-            .find(|s| s.path == *path)
-            .expect("variant source");
-        if source.bytes == *bytes {
-            continue;
+fn make_diff(
+    input: &Input,
+    removed: &[hoimin_core::reduce::Span],
+    check: &ArtifactCheckpoint<'_>,
+) -> Result<Vec<u8>, Stop> {
+    let ids: Vec<_> = removed.iter().map(|span| span.id).collect();
+    render_bytes(check, |diff| {
+        for source in &input.sources {
+            check().map_err(Stop::infrastructure)?;
+            let local = source.local_ids(&ids);
+            if local.is_empty() {
+                continue;
+            }
+            let bytes = source
+                .definitions
+                .remove(&local, &source.local_ids(&input.kept))?;
+            check().map_err(Stop::infrastructure)?;
+            if source.bytes != bytes {
+                append_file_diff(diff, source.path.as_str(), &source.bytes, &bytes)
+                    .map_err(Stop::infrastructure)?;
+            }
         }
-        append_file_diff(&mut diff, path.as_str(), &source.bytes, bytes);
-    }
-    diff
+        Ok(())
+    })
 }
-fn append_file_diff(diff: &mut Vec<u8>, path: &str, original: &[u8], bytes: &[u8]) {
+fn append_file_diff(
+    diff: &mut dyn io::Write,
+    path: &str,
+    original: &[u8],
+    bytes: &[u8],
+) -> io::Result<()> {
     let lines = |b: &[u8]| b.split_inclusive(|c| *c == b'\n').count();
     let old = lines(original);
     let new = lines(bytes);
-    diff.extend_from_slice(
-        format!(
-            "--- a/{path}\n+++ b/{path}\n@@ -{},{old} +{},{new} @@\n",
-            usize::from(old > 0),
-            usize::from(new > 0)
-        )
-        .as_bytes(),
-    );
-    append_lines(diff, b'-', original);
-    append_lines(diff, b'+', bytes);
+    write!(
+        diff,
+        "--- a/{path}\n+++ b/{path}\n@@ -{},{old} +{},{new} @@\n",
+        usize::from(old > 0),
+        usize::from(new > 0)
+    )?;
+    append_lines(diff, b'-', original)?;
+    append_lines(diff, b'+', bytes)
 }
-fn append_lines(output: &mut Vec<u8>, prefix: u8, bytes: &[u8]) {
+fn append_lines(output: &mut dyn io::Write, prefix: u8, bytes: &[u8]) -> io::Result<()> {
     for line in bytes.split_inclusive(|c| *c == b'\n') {
-        output.push(prefix);
-        output.extend_from_slice(line);
+        output.write_all(&[prefix])?;
+        output.write_all(line)?;
         if !line.ends_with(b"\n") {
-            output.extend_from_slice(b"\n\\ No newline at end of file\n");
+            output.write_all(b"\n\\ No newline at end of file\n")?;
         }
     }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -1150,7 +1159,7 @@ mod tests {
     ) {
         // Arrange
         let mut patch = Vec::new();
-        append_file_diff(&mut patch, file_name, original, expected);
+        append_file_diff(&mut patch, file_name, original, expected).unwrap();
         // Act
         let actual = apply_patch(original, &patch, file_name);
         // Assert

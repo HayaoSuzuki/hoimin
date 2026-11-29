@@ -220,6 +220,7 @@ import HoiminOracle.ReduceDispatchDiskModel
 import HoiminOracle.ReduceTrialPreparationModel
 import HoiminOracle.ReduceFinalIntegrityModel
 import HoiminOracle.ReduceFinalArtifactStagingModel
+import HoiminOracle.ReduceFinalArtifactRenderModel
 import HoiminOracle.ReduceDiskSampleDeadlineModel
 import HoiminOracle.ReduceWorkspacePreparationModel
 import HoiminOracle.ReduceInputStopModel

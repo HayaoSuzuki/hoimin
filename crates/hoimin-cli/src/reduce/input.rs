@@ -17,6 +17,19 @@ pub(super) struct Source {
     pub first_id: u64,
     pub offset: u64,
 }
+
+impl Source {
+    pub(super) fn local_ids(&self, ids: &[u64]) -> Vec<usize> {
+        let count = self.definitions.definitions().len() as u64;
+        ids.iter()
+            .filter(|id| **id >= self.first_id && **id < self.first_id + count)
+            .map(|id| {
+                usize::try_from(*id - self.first_id)
+                    .expect("index is bounded by allocated definition count")
+            })
+            .collect()
+    }
+}
 pub(super) struct Input {
     pub config: RunConfig,
     pub candidates: Vec<MutationCandidate>,
@@ -303,18 +316,8 @@ impl Input {
         let mut files = Vec::new();
         let mut spans = Vec::new();
         for source in &self.sources {
-            let count = source.definitions.definitions().len() as u64;
-            let local = |ids: &[u64]| {
-                ids.iter()
-                    .filter(|id| **id >= source.first_id && **id < source.first_id + count)
-                    .map(|id| {
-                        usize::try_from(*id - source.first_id)
-                            .expect("index is bounded by allocated definition count")
-                    })
-                    .collect::<Vec<_>>()
-            };
-            let ids = local(removed);
-            let kept = local(&self.kept);
+            let ids = source.local_ids(removed);
+            let kept = source.local_ids(&self.kept);
             for i in source.definitions.covered_ids(&ids)? {
                 let r = &source.definitions.definitions()[i].range;
                 spans.push(Span {

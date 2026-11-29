@@ -14,6 +14,7 @@ use super::{
     ExecutionRootState, Runner, StagedArtifact, Stop, disk_policy, fits_on_disk, open_disk_meter,
     wait_for_disk_stop,
 };
+use crate::reduce::ArtifactCheckpoint;
 use crate::reduce::artifacts::stage_discard_failed;
 use crate::workspace::{DiskMeter, SystemAvailableSpace};
 use hoimin_core::DiskPolicy;
@@ -95,6 +96,33 @@ impl StageTask {
 }
 
 impl Runner {
+    pub(in crate::reduce) async fn render_final_artifact(
+        &mut self,
+        render: impl FnOnce(&ArtifactCheckpoint<'_>) -> Result<Vec<u8>, Stop> + Send + 'static,
+    ) -> Result<Vec<u8>, Stop> {
+        let cutoff = self.begin_finalization(false);
+        if Instant::now() >= cutoff {
+            return Err(Stop::budget());
+        }
+        if let Some(stop) = self.poll_interrupt().await {
+            return Err(stop);
+        }
+        // A renderer owns no output capability, so a stopped render cannot block report admission.
+        self.await_final_read_only(cutoff, move |stopped| {
+            let check = || {
+                if stopped() {
+                    Err(io::Error::other("artifact rendering stopped"))
+                } else {
+                    Ok(())
+                }
+            };
+            check().map_err(Stop::infrastructure)?;
+            render(&check)
+        })
+        .await?
+        .map_err(Stop::infrastructure)?
+    }
+
     pub(super) async fn copy_trial_output(
         &mut self,
         name: &str,

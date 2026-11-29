@@ -2,12 +2,15 @@
 //! Session owns immutable inputs and speculative evidence; only policy-certified
 //! evidence can become an applicable diff.
 mod artifacts;
+mod final_report;
 mod input;
 mod output_directory;
 mod runner;
 mod session;
 use clap::Args;
 use std::path::PathBuf;
+
+type ArtifactCheckpoint<'a> = dyn Fn() -> std::io::Result<()> + 'a;
 
 #[derive(Debug, Args)]
 pub struct ReduceArgs {
