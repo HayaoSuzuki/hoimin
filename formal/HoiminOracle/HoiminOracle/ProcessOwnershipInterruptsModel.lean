@@ -67,4 +67,34 @@ theorem portable_completed_termination_uses_cached_result (quiescent : Bool) (de
     portableAction (some quiescent) decision = .cached quiescent := by
   rfl
 
+inductive ProbeAdmission where
+  | revoked | timedOut | permitted
+  deriving DecidableEq
+
+def admitProbe (released : Bool) (remainingMs : Nat) : ProbeAdmission :=
+  if released then .revoked else if remainingMs = 0 then .timedOut else .permitted
+
+theorem permitted_probe_requires_live_authority_and_budget (released : Bool) (remainingMs : Nat) :
+    admitProbe released remainingMs = .permitted ↔ released = false ∧ remainingMs ≠ 0 := by
+  cases released <;> by_cases expired : remainingMs = 0 <;> simp [admitProbe, expired]
+
+theorem expired_probe_does_not_revoke_live_authority : admitProbe false 0 = .timedOut := rfl
+
+theorem release_precedes_budget_admission (remainingMs : Nat) :
+    admitProbe true remainingMs = .revoked := rfl
+
+def retryAdmission (released : Bool) (remainingMs : Nat) (decision : Decision) : Option ProbeAdmission :=
+  match decision with
+  | .retry _ => some (admitProbe released remainingMs)
+  | _ => none
+
+theorem interrupted_probe_checks_fresh_budget (attempts : Nat) :
+    retryAdmission false 0 (decide false .interrupted (attempts + 1)) = some .timedOut := rfl
+
+theorem retry_rechecks_revocation (attempts remainingMs : Nat) :
+    retryAdmission true remainingMs (decide false .interrupted (attempts + 1)) = some .revoked := rfl
+
+theorem exhausted_probe_requires_no_further_admission (remainingMs : Nat) :
+    retryAdmission false remainingMs (decide false .interrupted 0) = none := rfl
+
 end HoiminOracle.ProcessOwnershipInterrupts

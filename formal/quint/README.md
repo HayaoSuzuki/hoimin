@@ -1780,6 +1780,21 @@ cargo test --locked -p hoimin-cli --lib interrupted_group_check_preserves_portab
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnershipInterruptsModel:o')
 ```
 
+`process_ownership_deadline.qnt` adds the cgroup population deadline to the
+ownership probe. Under the ownership lock, revocation takes precedence and
+each `waitid` attempt needs time remaining. An interrupted probe rechecks
+both conditions on reentry. A timeout leaves authority available for a later
+attempt. `ECHILD` revokes it, and eight interruptions end the current check.
+The legacy variant continues probing once the ownership check has started.
+Rust replays the result, attempt count, and lock coverage. Lean verifies the
+admission, revocation, and retry conditions.
+
+```sh
+cargo test --locked -p hoimin-cli --lib ownership_probe_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib cgroup_group_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnershipInterruptsModel:o')
+```
+
 `cgroup_group_handle.qnt` checks the Linux cgroup fallback after the kernel
 subtree kill is unavailable. The stopped launcher supplies an optional pidfd
 for group signaling. Cleanup verifies current cgroup membership and root

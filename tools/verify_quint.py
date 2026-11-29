@@ -918,6 +918,22 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "process_ownership_deadline.qnt",
+        "ProcessOwnershipDeadline",
+        "process_ownership_deadline",
+        scenarios=(
+            "beforeProbeStep",
+            "afterInterruptStep",
+            "retryStep",
+            "releasedStep",
+            "missingStep",
+            "exhaustedStep",
+        ),
+        scenario_steps=11,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_control_file_deadline.qnt",
         "CgroupControlFileDeadline",
         "cgroup_control_file_deadline",

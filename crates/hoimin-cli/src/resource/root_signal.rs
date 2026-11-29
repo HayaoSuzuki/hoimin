@@ -5,7 +5,7 @@ use std::{
     task::Poll,
 };
 
-/// Permission to consider sending a numeric group signal. A worker still has
+/// Permission to consider sending a group signal. A worker still has
 /// to verify that the root belongs to this process at the point of use.
 #[derive(Debug)]
 pub(crate) enum GroupSignalAuthority {
@@ -37,6 +37,17 @@ impl GroupSignalAuthority {
         expected: Option<i32>,
         signal: impl FnOnce() -> T,
     ) -> io::Result<Option<T>> {
+        self.with_group_admitted(expected, || Ok(()), signal)
+            .map_err(GroupProbeError::into_io_error)
+    }
+
+    #[cfg(unix)]
+    pub(super) fn with_group_admitted<T, E>(
+        &self,
+        expected: Option<i32>,
+        admit_probe: impl FnMut() -> Result<(), E>,
+        signal: impl FnOnce() -> T,
+    ) -> Result<Option<T>, GroupProbeError<E>> {
         match self {
             Self::None => Ok(None),
             Self::Root(root) => {
@@ -44,15 +55,25 @@ impl GroupSignalAuthority {
                 if expected != Some(root.pid) {
                     return Ok(None);
                 }
-                match root.with_current(signal) {
-                    Err(error) if root_is_unwaitable(&error) => Ok(None),
+                match root.with_current_checked(admit_probe, || check_unix_root(root.pid), signal) {
+                    Err(GroupProbeError::Ownership(error)) if root_is_unwaitable(&error) => {
+                        Ok(None)
+                    }
                     outcome => outcome,
                 }
             }
             #[cfg(test)]
-            Self::Fixture => Ok(Some(signal())),
-            #[cfg(test)]
-            Self::FixtureCheckInterrupted => Err(io::Error::from_raw_os_error(libc::EINTR)),
+            Self::Fixture | Self::FixtureCheckInterrupted => {
+                let mut admit_probe = admit_probe;
+                admit_probe().map_err(GroupProbeError::Admission)?;
+                if matches!(self, Self::FixtureCheckInterrupted) {
+                    Err(GroupProbeError::Ownership(io::Error::from_raw_os_error(
+                        libc::EINTR,
+                    )))
+                } else {
+                    Ok(Some(signal()))
+                }
+            }
         }
     }
 }
@@ -66,6 +87,22 @@ pub(crate) struct UnixRootSignal {
 
 #[cfg(unix)]
 const MAX_OWNERSHIP_CHECK_ATTEMPTS: usize = 8;
+
+#[cfg(unix)]
+#[derive(Debug)]
+pub(super) enum GroupProbeError<E> {
+    Ownership(io::Error),
+    Admission(E),
+}
+
+#[cfg(unix)]
+impl GroupProbeError<io::Error> {
+    fn into_io_error(self) -> io::Error {
+        match self {
+            Self::Ownership(error) | Self::Admission(error) => error,
+        }
+    }
+}
 
 #[cfg(unix)]
 impl UnixRootSignal {
@@ -104,14 +141,16 @@ impl UnixRootSignal {
     }
 
     pub(crate) fn with_current<T>(&self, signal: impl FnOnce() -> T) -> io::Result<Option<T>> {
-        self.with_current_checked(|| check_unix_root(self.pid), signal)
+        self.with_current_checked(|| Ok(()), || check_unix_root(self.pid), signal)
+            .map_err(GroupProbeError::into_io_error)
     }
 
-    fn with_current_checked<T>(
+    fn with_current_checked<T, E>(
         &self,
+        mut admit_probe: impl FnMut() -> Result<(), E>,
         mut check: impl FnMut() -> io::Result<()>,
         signal: impl FnOnce() -> T,
-    ) -> io::Result<Option<T>> {
+    ) -> Result<Option<T>, GroupProbeError<E>> {
         let mut remaining = MAX_OWNERSHIP_CHECK_ATTEMPTS;
         loop {
             let mut released = self
@@ -121,6 +160,7 @@ impl UnixRootSignal {
             if *released {
                 return Ok(None);
             }
+            admit_probe().map_err(GroupProbeError::Admission)?;
             let error = match check() {
                 Ok(()) => return Ok(Some(signal())),
                 Err(error) => error,
@@ -134,7 +174,7 @@ impl UnixRootSignal {
             } else if root_is_unwaitable(&error) {
                 *released = true;
             }
-            return Err(error);
+            return Err(GroupProbeError::Ownership(error));
         }
     }
 }
@@ -175,11 +215,11 @@ fn check_unix_root(pid: u32) -> io::Result<()> {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::{io, process::Stdio, sync::TryLockError, task::Poll};
+    use std::{cell::Cell, io, process::Stdio, sync::TryLockError, task::Poll};
 
     use tokio::process::Command;
 
-    use super::{GroupSignalAuthority, UnixRootSignal};
+    use super::{GroupProbeError, GroupSignalAuthority, UnixRootSignal};
 
     #[rstest::rstest]
     #[case::exhausted(include_str!("../../../../formal/quint/traces/process_ownership_interrupts_interruptedStep_0.itf.json"), None)]
@@ -201,6 +241,7 @@ mod tests {
         let authority = UnixRootSignal::new(1);
         let mut attempts = 0;
         let result = authority.with_current_checked(
+            || Ok::<(), io::Error>(()),
             || {
                 assert!(matches!(
                     authority.released.try_lock(),
@@ -221,13 +262,110 @@ mod tests {
         );
         let outcome = match result {
             Ok(Some(())) => "Sent",
-            Err(error) if error.raw_os_error() == Some(libc::ECHILD) => "Missing",
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => "Interrupted",
-            Err(error) if error.raw_os_error() == Some(libc::EACCES) => "Failed",
+            Err(GroupProbeError::Ownership(error))
+                if error.raw_os_error() == Some(libc::ECHILD) =>
+            {
+                "Missing"
+            }
+            Err(GroupProbeError::Ownership(error))
+                if error.kind() == io::ErrorKind::Interrupted =>
+            {
+                "Interrupted"
+            }
+            Err(GroupProbeError::Ownership(error))
+                if error.raw_os_error() == Some(libc::EACCES) =>
+            {
+                "Failed"
+            }
             other => panic!("unexpected ownership check result: {other:?}"),
         };
         assert_eq!(outcome, expected["outcome"]["tag"]);
         assert_eq!(attempts, expected_attempts);
+        assert_eq!(
+            *authority.released.try_lock().unwrap(),
+            expected["revoked"] == true
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::before_probe(include_str!("../../../../formal/quint/traces/process_ownership_deadline_beforeProbeStep_0.itf.json"))]
+    #[case::after_interrupt(include_str!("../../../../formal/quint/traces/process_ownership_deadline_afterInterruptStep_0.itf.json"))]
+    #[case::retry(include_str!("../../../../formal/quint/traces/process_ownership_deadline_retryStep_0.itf.json"))]
+    #[case::released(include_str!("../../../../formal/quint/traces/process_ownership_deadline_releasedStep_0.itf.json"))]
+    #[case::missing(include_str!("../../../../formal/quint/traces/process_ownership_deadline_missingStep_0.itf.json"))]
+    #[case::exhausted(include_str!("../../../../formal/quint/traces/process_ownership_deadline_exhaustedStep_0.itf.json"))]
+    fn ownership_probe_admission_matches_quint(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let budget = number(&expected["budget"]);
+        let authority = UnixRootSignal::new(1);
+        if history[1]["s"]["revoked"] == true {
+            authority.release();
+        }
+        let attempts = Cell::new(0);
+        let mut admissions = 0;
+        let mut sent = false;
+        let replies = expected["replies"].as_array().unwrap();
+        let result = authority.with_current_checked(
+            || {
+                assert!(matches!(
+                    authority.released.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                ));
+                admissions += 1;
+                if attempts.get() == budget {
+                    return Err(io::Error::from(io::ErrorKind::TimedOut));
+                }
+                Ok(())
+            },
+            || {
+                assert!(matches!(
+                    authority.released.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                ));
+                let index = usize::try_from(attempts.replace(attempts.get() + 1)).unwrap();
+                match replies[index]["tag"].as_str().unwrap() {
+                    "Owned" => Ok(()),
+                    "Interrupted" => Err(io::Error::from_raw_os_error(libc::EINTR)),
+                    "NotChild" => Err(io::Error::from_raw_os_error(libc::ECHILD)),
+                    tag => panic!("unexpected ownership response: {tag}"),
+                }
+            },
+            || {
+                assert!(matches!(
+                    authority.released.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                ));
+                sent = true;
+            },
+        );
+        let outcome = match result {
+            Ok(Some(())) => "Sent",
+            Ok(None) => "Released",
+            Err(GroupProbeError::Admission(error)) if error.kind() == io::ErrorKind::TimedOut => {
+                "TimedOut"
+            }
+            Err(GroupProbeError::Ownership(error))
+                if error.raw_os_error() == Some(libc::ECHILD) =>
+            {
+                "Missing"
+            }
+            Err(GroupProbeError::Ownership(error))
+                if error.kind() == io::ErrorKind::Interrupted =>
+            {
+                "Exhausted"
+            }
+            other => panic!("unexpected ownership result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(attempts.get(), number(&expected["attempts"]));
+        assert_eq!(
+            admissions,
+            attempts.get() + u64::from(outcome == "TimedOut")
+        );
+        assert_eq!(sent, outcome == "Sent");
         assert_eq!(
             *authority.released.try_lock().unwrap(),
             expected["revoked"] == true

@@ -1019,6 +1019,7 @@ mod platform {
         resolve_unified_cgroup, resume_launcher_with, scan_cgroup_members, select_cgroup_parent,
         signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
     };
+    use crate::resource::root_signal::GroupProbeError;
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
     const CONTROL_WAIT: Duration = Duration::from_secs(1);
@@ -2233,19 +2234,26 @@ mod platform {
             |path, pid| cgroup_contains_pid(path, pid, check_budget),
             check_budget,
             |descriptor| {
-                // A failed root check leaves verified pidfd member cleanup available.
-                root.authority
-                    .with_group(Some(root.pid), || {
+                let group_result = root.authority.with_group_admitted(
+                    Some(root.pid),
+                    || check_budget(path),
+                    || {
                         check_budget(path).map_err(CgroupPopulationError::Deadline)?;
                         cgroup_group_signal_result(
                             path,
                             send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP),
                         )?;
                         Ok(())
-                    })
-                    .ok()
-                    .flatten()
-                    .unwrap_or(Ok(()))
+                    },
+                );
+                match group_result {
+                    // A failed ownership probe leaves verified pidfd member cleanup available.
+                    Ok(None) | Err(GroupProbeError::Ownership(_)) => Ok(()),
+                    Ok(Some(signal)) => signal,
+                    Err(GroupProbeError::Admission(error)) => {
+                        Err(CgroupPopulationError::Deadline(error))
+                    }
+                }
             },
         )
     }
@@ -3153,16 +3161,23 @@ mod platform {
         }
 
         #[rstest::rstest]
-        #[case::before_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_beforeMembershipStep_0.itf.json"))]
-        #[case::after_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterMembershipStep_0.itf.json"))]
-        #[case::after_authority(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterAuthorityStep_0.itf.json"))]
-        #[case::revoked(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_revokedStep_0.itf.json"))]
-        fn cgroup_group_substeps_follow_deadline(#[case] trace: &str) {
+        #[case::before_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_beforeMembershipStep_0.itf.json"), false)]
+        #[case::after_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterMembershipStep_0.itf.json"), false)]
+        #[case::before_probe(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterAuthorityStep_0.itf.json"), true)]
+        #[case::after_authority(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterAuthorityStep_0.itf.json"), false)]
+        #[case::revoked(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_revokedStep_0.itf.json"), false)]
+        fn cgroup_group_substeps_follow_deadline(
+            #[case] trace: &str,
+            #[case] expire_before_probe: bool,
+        ) {
             let history = crate::quint_itf::states(trace);
             let expected = &history.last().unwrap()["s"];
             let budget = crate::quint_itf::number(&expected["budget"]);
             // The modeled membership operation opens the file, reads its data, and reads EOF.
-            let admitted = budget + if budget == 0 { 0 } else { 2 };
+            // Ownership admission can expire inside the guard or after the probe.
+            let admitted = budget
+                + if budget == 0 { 0 } else { 2 }
+                + u64::from(budget >= 2 && !expire_before_probe);
             let fixture = tempfile::tempdir().unwrap();
             let path = fixture.path();
             std::fs::create_dir(path.join("cgroup.kill")).unwrap();
