@@ -118,4 +118,65 @@ theorem read_error_at_last_poll_is_preserved (scope : DrainScope) (admitted : Li
   | nil => rfl
   | cons packet rest ih => simp [drain, ih]
 
+inductive RegistryExit where
+  | registered | recorded | drainFailed | recordedThenFailed
+  deriving DecidableEq
+
+def RegistryExit.hasEvidence : RegistryExit → Bool
+  | .recorded | .recordedThenFailed => true
+  | .registered | .drainFailed => false
+
+def RegistryExit.failed : RegistryExit → Bool
+  | .drainFailed | .recordedThenFailed => true
+  | .registered | .recorded => false
+
+inductive RootWait where
+  | unsignaled | signaled | failed
+  deriving DecidableEq
+
+inductive BarrierOutcome where
+  | wait | confirmed | beforeDrainError | missingHandle | waitError | afterDrainError | timedOut
+  deriving DecidableEq
+
+def beginRootWait (before : RegistryExit) (haveHandle : Bool) : BarrierOutcome :=
+  if before.hasEvidence then .confirmed
+  else if before.failed then .beforeDrainError
+  else if haveHandle then .wait else .missingHandle
+
+structure BarrierResult where
+  outcome : BarrierOutcome
+  retained : Bool
+  deriving DecidableEq
+
+def finishRootWait (wait : RootWait) (after : RegistryExit) : BarrierResult :=
+  let outcome := if after.hasEvidence || decide (wait = .signaled) then .confirmed
+    else if wait = .failed then .waitError
+    else if after.failed then .afterDrainError else .timedOut
+  ⟨outcome, !after.hasEvidence⟩
+
+theorem recorded_exit_needs_no_handle_wait (before : RegistryExit) (haveHandle : Bool) :
+    beginRootWait before haveHandle = .confirmed ↔ before.hasEvidence = true := by
+  cases before <;> cases haveHandle <;> decide
+
+theorem a_wait_starts_only_with_a_registered_handle (before : RegistryExit) (haveHandle : Bool) :
+    beginRootWait before haveHandle = .wait ↔ before = .registered ∧ haveHandle = true := by
+  cases before <;> cases haveHandle <;> decide
+
+theorem either_exit_observation_satisfies_the_barrier (wait : RootWait) (after : RegistryExit) :
+    (finishRootWait wait after).outcome = .confirmed ↔
+      after.hasEvidence = true ∨ wait = .signaled := by
+  cases wait <;> cases after <;> decide
+
+theorem only_recorded_exit_releases_the_registration (wait : RootWait) (after : RegistryExit) :
+    (finishRootWait wait after).retained = false ↔ after.hasEvidence = true := by
+  cases wait <;> cases after <;> decide
+
+theorem an_unresolved_wait_error_keeps_its_diagnostic (after : RegistryExit)
+    (unrecorded : after.hasEvidence = false) :
+    (finishRootWait .failed after).outcome = .waitError := by
+  simp [finishRootWait, unrecorded]
+
+example : finishRootWait .failed .recorded = ⟨.confirmed, false⟩ := rfl
+example : finishRootWait .signaled .drainFailed = ⟨.confirmed, true⟩ := rfl
+
 end HoiminOracle.WindowsJobNotifications

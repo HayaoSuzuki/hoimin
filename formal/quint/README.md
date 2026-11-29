@@ -1735,6 +1735,22 @@ cargo test --locked -p hoimin-cli --lib follows_notification_budget
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
 
+`windows_root_exit_barrier.qnt` follows the run-wide registration before
+and after waiting on the owned process handle. An already consumed exit
+notification completes the barrier immediately. After an attempted wait,
+the registry is checked again, including when the wait fails. A recorded
+exit or a signaled handle is sufficient even if another notification
+failed to read. When neither supplies evidence, the wait error takes
+precedence over a later drain error. Only registry notification processing
+releases the retained registration. Lean proves each of these decisions.
+Rust replays the observation combinations, and Windows fixtures exercise
+the process handle and completion port.
+
+```sh
+cargo test --locked -p hoimin-cli --lib root_exit_barrier_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation

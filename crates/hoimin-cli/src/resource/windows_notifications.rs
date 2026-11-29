@@ -41,6 +41,51 @@ pub(super) fn drain<Packet>(
     Ok(DrainStop::Limit)
 }
 
+pub(super) struct RootExitObservation {
+    pub(super) recorded: bool,
+    pub(super) drain: Result<DrainStop, ResourceError>,
+}
+
+impl RootExitObservation {
+    pub(super) fn retain_handle<Handle>(
+        self,
+        retain: impl FnOnce() -> Option<Handle>,
+    ) -> Result<Option<Handle>, ResourceError> {
+        if self.recorded {
+            return Ok(None);
+        }
+        self.drain?;
+        retain().map(Some).ok_or_else(|| {
+            ResourceError::io(
+                "retain root process exit handle",
+                io::Error::other("registered root has no process exit handle"),
+            )
+        })
+    }
+}
+
+pub(super) fn wait_for_root_exit<Handle>(
+    start: impl FnOnce() -> Result<Option<Handle>, ResourceError>,
+    wait: impl FnOnce(&Handle) -> Result<bool, ResourceError>,
+    observe_again: impl FnOnce() -> RootExitObservation,
+) -> Result<(), ResourceError> {
+    let Some(handle) = start()? else {
+        return Ok(());
+    };
+    let waited = wait(&handle);
+    let observation = observe_again();
+    // Only the registry observer can release the registration, even if the handle is signaled.
+    if observation.recorded || matches!(waited, Ok(true)) {
+        return Ok(());
+    }
+    waited?;
+    observation.drain?;
+    Err(ResourceError::io(
+        "wait for Job Object exit notification",
+        io::Error::new(io::ErrorKind::TimedOut, "root exit notification timed out"),
+    ))
+}
+
 pub(super) enum JobNotice {
     MemoryLimit,
     ProcessLimit,
@@ -74,13 +119,92 @@ pub(super) fn classify(
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
     use std::io;
 
     use hoimin_core::ProcessTermination;
 
     use crate::quint_itf::{number, states};
 
-    use super::{DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, classify, drain};
+    use super::{
+        DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, RootExitObservation, classify,
+        drain, wait_for_root_exit,
+    };
+
+    #[rstest::rstest]
+    #[case::known_exit(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_knownExitStep_0.itf.json"))]
+    #[case::initial_error(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_initialErrorStep_0.itf.json"))]
+    #[case::missing_handle(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_missingHandleStep_0.itf.json"))]
+    #[case::failed_wait_exit(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_failedWaitExitStep_0.itf.json"))]
+    #[case::both_errors(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_bothErrorsStep_0.itf.json"))]
+    #[case::signaled(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_signaledStep_0.itf.json"))]
+    #[case::exit_then_error(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_exitThenErrorStep_0.itf.json"))]
+    #[case::final_error(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_finalErrorStep_0.itf.json"))]
+    #[case::timeout(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_timeoutStep_0.itf.json"))]
+    fn root_exit_barrier_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let retained = Cell::new(true);
+        let mut waited = false;
+        let mut rechecked = false;
+        let observe = |stage: &str, operation: &'static str| {
+            let event = expected[stage]["tag"].as_str().unwrap();
+            let recorded = matches!(event, "ExitRecorded" | "ExitThenDrainFailed");
+            if recorded {
+                retained.set(false);
+            }
+            RootExitObservation {
+                recorded,
+                drain: if matches!(event, "DrainFailed" | "ExitThenDrainFailed") {
+                    Err(ResourceError::io(
+                        operation,
+                        io::Error::other("drain failed"),
+                    ))
+                } else {
+                    Ok(DrainStop::Empty)
+                },
+            }
+        };
+
+        let result = wait_for_root_exit(
+            || {
+                observe("before", "fixture initial drain")
+                    .retain_handle(|| (expected["haveHandle"] == true).then_some(()))
+            },
+            |&()| {
+                waited = true;
+                match expected["wait"]["tag"].as_str().unwrap() {
+                    "Signaled" => Ok(true),
+                    "NoSignal" => Ok(false),
+                    "WaitError" => Err(ResourceError::io(
+                        "fixture root wait",
+                        io::Error::other("root wait failed"),
+                    )),
+                    tag => panic!("unexpected root wait result: {tag}"),
+                }
+            },
+            || {
+                rechecked = true;
+                observe("after", "fixture final drain")
+            },
+        );
+        let outcome = match result {
+            Ok(()) => "Confirmed",
+            Err(ResourceError::Io { operation, source }) => match operation {
+                "fixture initial drain" => "BeforeDrainError",
+                "retain root process exit handle" => "MissingHandle",
+                "fixture root wait" => "WaitFailed",
+                "fixture final drain" => "AfterDrainError",
+                _ if source.kind() == io::ErrorKind::TimedOut => "TimedOut",
+                _ => panic!("unexpected root barrier error: {operation}: {source}"),
+            },
+            other => panic!("unexpected root barrier result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(waited, expected["waited"] == true);
+        assert_eq!(rechecked, expected["rechecked"] == true);
+        assert_eq!(retained.get(), expected["retained"] == true);
+    }
 
     #[rstest::rstest]
     #[case::empty(include_str!("../../../../formal/quint/traces/windows_job_notifications_emptyStep_0.itf.json"))]

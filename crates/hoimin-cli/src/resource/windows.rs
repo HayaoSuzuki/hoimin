@@ -31,7 +31,9 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 
-use super::windows_notifications::{self, DrainStop, JobNotice, MAX_NOTIFICATION_READS};
+use super::windows_notifications::{
+    self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation,
+};
 use super::{ProcessSupervisor, ResourceError};
 
 const NOTIFICATION_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
@@ -262,47 +264,37 @@ impl WindowsRunJob {
         root_id: Uuid,
         wait: impl FnOnce(&OwnedHandle) -> Result<bool, ResourceError>,
     ) -> Result<(), ResourceError> {
-        let process = {
-            let mut state = self
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            self.drain_pending(&mut state)?;
-            if root_notification_consumed(&state, root_id) {
-                None
-            } else {
-                Some(
+        let observe = |state: &mut RunState| {
+            let drain = self.drain_pending(state);
+            RootExitObservation {
+                recorded: root_notification_consumed(state, root_id),
+                drain,
+            }
+        };
+        windows_notifications::wait_for_root_exit(
+            || {
+                let mut state = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                observe(&mut state).retain_handle(|| {
                     state
                         .active
                         .iter()
                         .find(|root| root.id == root_id)
                         .and_then(|root| root.process.as_ref())
                         .cloned()
-                        .ok_or_else(|| {
-                            ResourceError::io(
-                                "retain root process exit handle",
-                                io::Error::other("registered root has no process exit handle"),
-                            )
-                        })?,
-                )
-            }
-        };
-        let signaled = process.as_ref().map(|process| wait(process)).transpose()?;
-        let mut state = self
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        self.drain_pending(&mut state)?;
-        if root_notification_consumed(&state, root_id) || signaled == Some(true) {
-            // A signaled process satisfies the barrier, but its registration and owned handle
-            // must remain until notification consumption releases this PID generation.
-            Ok(())
-        } else {
-            Err(ResourceError::io(
-                "wait for Job Object exit notification",
-                io::Error::new(io::ErrorKind::TimedOut, "root exit notification timed out"),
-            ))
-        }
+                })
+            },
+            |process| wait(process),
+            || {
+                let mut state = self
+                    .state
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                observe(&mut state)
+            },
+        )
     }
 
     fn drain_before_admission(&self, state: &mut RunState) -> Result<(), ResourceError> {
@@ -1759,8 +1751,10 @@ diagnostic.write('release observed\n')";
         assert!(retained.upgrade().is_none());
     }
 
-    #[test]
-    fn exit_notification_queued_during_wait_satisfies_barrier() {
+    #[rstest::rstest]
+    #[case::unsignaled(false)]
+    #[case::failed(true)]
+    fn exit_notification_queued_during_wait_satisfies_barrier(#[case] wait_failed: bool) {
         let backend = WindowsBackend::new().unwrap();
         let mut child = std::process::Command::new("ping.exe")
             .args(["-n", "30", "127.0.0.1"])
@@ -1788,13 +1782,62 @@ diagnostic.write('release observed\n')";
                 },
                 0
             );
-            Ok(false)
+            if wait_failed {
+                Err(super::ResourceError::io(
+                    "wait for root process exit",
+                    std::io::Error::other("injected wait failure"),
+                ))
+            } else {
+                Ok(false)
+            }
         });
         child.kill().unwrap();
         child.wait().unwrap();
 
         result.expect("second drain consumes the exit packet queued during the wait");
         assert!(backend.inner.state.lock().unwrap().active.is_empty());
+    }
+
+    #[cfg(target_pointer_width = "64")]
+    #[test]
+    fn signaled_root_survives_run_port_error_and_retains_registration() {
+        let backend = WindowsBackend::new().unwrap();
+        let mut child = std::process::Command::new("cmd.exe")
+            .args(["/D", "/C", "exit 0"])
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let process = FixtureProcessHandle::open(pid);
+        child.wait().unwrap();
+        let root_id = Uuid::from_u128(1_208);
+        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
+            id: root_id,
+            pid,
+            process: Some(Arc::new(process.0)),
+        });
+
+        backend
+            .inner
+            .wait_root_exit_with(root_id, |process| {
+                let invalid_pid = usize::try_from(u64::from(u32::MAX) + 1).unwrap();
+                // SAFETY: the port is live and treats the posted PID as an opaque value.
+                let posted = unsafe {
+                    PostQueuedCompletionStatus(
+                        backend.inner.completion_port.raw(),
+                        windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_NEW_PROCESS,
+                        0,
+                        std::ptr::without_provenance(invalid_pid),
+                    )
+                };
+                assert_ne!(posted, 0);
+                super::wait_root_process(process, 0)
+            })
+            .expect("the signaled handle proves this root exited");
+
+        let state = backend.inner.state.lock().unwrap();
+        assert_eq!(state.active.len(), 1);
+        assert_eq!(state.active[0].id, root_id);
+        assert!(state.active[0].process.is_some());
     }
 
     #[test]
