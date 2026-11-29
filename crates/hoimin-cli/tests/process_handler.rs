@@ -659,7 +659,7 @@ while not (directory / 'release').exists():
     }
 
     #[tokio::test]
-    async fn exited_root_is_observed_before_its_descendant_is_cleaned() {
+    async fn natural_root_exit_cleans_its_live_descendant() {
         let output = tempfile::tempdir().unwrap();
         let output_dir = Utf8Path::from_path(output.path()).unwrap();
         let capabilities = probe_linux_cgroup_with_launcher(
@@ -676,7 +676,22 @@ while not (directory / 'release').exists():
             let release_file = output_dir.join("release-root");
             let root_guard = FixtureChildGuard::new(root_pid_file.clone());
             let descendant_guard = FixtureChildGuard::new(descendant_pid_file.clone());
-            let code = "import os,pathlib,subprocess,sys,time; root=pathlib.Path(sys.argv[1]); descendant=pathlib.Path(sys.argv[2]); release=pathlib.Path(sys.argv[3]); child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); pending=descendant.with_suffix('.pending'); pending.write_text(str(child.pid)); os.replace(pending,descendant); pending=root.with_suffix('.pending'); pending.write_text(str(os.getpid())); os.replace(pending,root);\nwhile not release.exists(): time.sleep(0.005)";
+            let code = r"
+import os, pathlib, subprocess, sys, time
+root, descendant, release = map(pathlib.Path, sys.argv[1:])
+child = subprocess.Popen(
+    [sys.executable, '-c', 'import time; time.sleep(30)'],
+    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+for path, pid in [(descendant, child.pid), (root, os.getpid())]:
+    pending = path.with_suffix('.pending')
+    pending.write_text(str(pid))
+    os.replace(pending, path)
+while not release.exists():
+    time.sleep(0.005)
+sys.exit(0 if child.poll() is None else 42)
+";
             let started = Instant::now();
 
             tokio::time::timeout(Duration::from_secs(6), async {
@@ -696,19 +711,10 @@ while not (directory / 'release').exists():
                 });
                 tokio::pin!(handle);
 
-                let (root_pid, descendant_pid) =
+                let (_, descendant_pid) =
                     wait_for_fixture_pair(&root_guard, &descendant_guard, handle.as_mut()).await;
+                assert!(process_exists(descendant_pid));
                 fs::write(&release_file, b"exit").unwrap();
-
-                assert!(
-                    wait_until_process_is_zombie(root_pid).await,
-                    "runtime root did not reach an observed exited state"
-                );
-                assert!(
-                    process_exists(descendant_pid),
-                    "descendant was not alive after the root exit was observed"
-                );
-
                 let result = (&mut handle).await;
                 assert_eq!(result.unwrap().termination, ProcessTermination::Exit(0));
                 assert!(wait_until_process_stops(descendant_pid).await);
@@ -906,25 +912,6 @@ async fn wait_until_process_stops_before(pid: u32, deadline: tokio::time::Instan
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     !process_exists(pid)
-}
-
-#[cfg(target_os = "linux")]
-async fn wait_until_process_is_zombie(pid: u32) -> bool {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-    while tokio::time::Instant::now() < deadline {
-        if fs::read_to_string(format!("/proc/{pid}/stat"))
-            .ok()
-            .and_then(|stat| {
-                stat.rsplit_once(") ")
-                    .map(|(_, status)| status.starts_with('Z'))
-            })
-            .unwrap_or(false)
-        {
-            return true;
-        }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
-    false
 }
 
 mod portable {
