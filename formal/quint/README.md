@@ -1790,6 +1790,19 @@ cargo test --locked -p hoimin-cli --lib reaped_launcher_cannot_be_assigned_or_re
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherResumeModel:o')
 ```
 
+`cgroup_launcher_stop_check.qnt` distinguishes the initial wait for SIGSTOP
+from the recheck immediately before assigning or resuming the child. An
+interrupted read restarts observation within the same deadline in both modes.
+The recheck returns immediately when the child is observed running. The
+fixture replays one-step and repeated interruptions through the production
+retry loop. [Linux waitid documentation](https://man7.org/linux/man-pages/man2/waitpid.2.html),
+[Linux poll documentation](https://man7.org/linux/man-pages/man2/poll.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib launcher_stop_check_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherStopCheckModel:o')
+```
+
 `cgroup_probe_cleanup.qnt` models the migration probe's child ownership and
 cgroup cleanup across attempts. `ECHILD` releases the child without a signal.
 A live child is signaled through its captured pidfd when available. Cleanup

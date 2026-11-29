@@ -791,6 +791,15 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "cgroup_launcher_stop_check.qnt",
+        "CgroupLauncherStopCheck",
+        "cgroup_launcher_stop_check",
+        "CgroupLauncherStopCheckRejectsInterrupt",
+        scenarios=("interruptedWaitStep", "interruptedRecheckStep", "recheckRunningStep",
+                   "lostAfterInterruptStep", "repeatedInterruptStep", "runningBeforeStoppedStep"),
+        scenario_steps=5,
+    ),
+    Model(
         "cgroup_probe_cleanup.qnt",
         "CgroupProbeCleanup",
         "cgroup_probe_cleanup",

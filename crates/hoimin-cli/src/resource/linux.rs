@@ -573,6 +573,41 @@ fn resume_launcher_with<Handle>(
     result.map_err(|error| ResourceError::io("continue attached cgroup launcher", error))
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+#[derive(Clone, Copy)]
+enum LauncherStopCheck {
+    Wait,
+    Recheck,
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn check_launcher_stop_with(
+    mode: LauncherStopCheck,
+    mut observe: impl FnMut() -> Result<bool, ResourceError>,
+    mut wait_before_retry: impl FnMut() -> bool,
+) -> Result<(), ResourceError> {
+    loop {
+        match observe() {
+            Ok(true) => return Ok(()),
+            Ok(false) if matches!(mode, LauncherStopCheck::Recheck) => {
+                return Err(ResourceError::InvalidCgroupData(
+                    "cgroup launcher is no longer stopped".into(),
+                ));
+            }
+            Ok(false) => {}
+            Err(ResourceError::Io { source, .. })
+                if source.kind() == io::ErrorKind::Interrupted => {}
+            Err(error) => return Err(error),
+        }
+        if !wait_before_retry() {
+            return Err(ResourceError::io(
+                "wait for stopped cgroup launcher",
+                io::Error::new(io::ErrorKind::TimedOut, "launcher stop timed out"),
+            ));
+        }
+    }
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn unescape_mount_field(input: &[u8]) -> Result<Vec<u8>, ResourceError> {
     let mut output = Vec::with_capacity(input.len());
@@ -651,11 +686,12 @@ mod platform {
     use super::lifecycle::RootEntry;
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
-        CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
-        classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
-        normalized_memory_limit, parse_member_pids, parse_named_counters, path_from_bytes,
-        remove_cgroup_dir, resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent,
-        signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
+        CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
+        check_launcher_stop_with, classify_violations, cleanup_error, find_unified_mounts,
+        finish_cgroup_member_cleanup, normalized_memory_limit, parse_member_pids,
+        parse_named_counters, path_from_bytes, remove_cgroup_dir, resolve_unified_cgroup,
+        resume_launcher_with, select_cgroup_parent, signal_cgroup_group, signal_verified_member,
+        wrap_launcher_argv,
     };
     use crate::resource::{
         GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
@@ -1470,32 +1506,33 @@ mod platform {
     }
 
     fn wait_for_launcher_stop(pid: i32, descriptor: Option<&OwnedFd>) -> Result<(), ResourceError> {
-        let deadline = Instant::now() + CONTROL_WAIT;
-        loop {
-            if launcher_stopped(pid, descriptor)? {
-                return Ok(());
-            }
-            if Instant::now() >= deadline {
-                return Err(ResourceError::io(
-                    "wait for stopped cgroup launcher",
-                    io::Error::new(io::ErrorKind::TimedOut, "launcher stop timed out"),
-                ));
-            }
-            std::thread::sleep(Duration::from_millis(5));
-        }
+        check_stopped_launcher(pid, descriptor, LauncherStopCheck::Wait)
     }
 
     fn require_stopped_launcher(
         pid: i32,
         descriptor: Option<&OwnedFd>,
     ) -> Result<(), ResourceError> {
-        if launcher_stopped(pid, descriptor)? {
-            Ok(())
-        } else {
-            Err(ResourceError::InvalidCgroupData(
-                "cgroup launcher is no longer stopped".into(),
-            ))
-        }
+        check_stopped_launcher(pid, descriptor, LauncherStopCheck::Recheck)
+    }
+
+    fn check_stopped_launcher(
+        pid: i32,
+        descriptor: Option<&OwnedFd>,
+        mode: LauncherStopCheck,
+    ) -> Result<(), ResourceError> {
+        let deadline = Instant::now() + CONTROL_WAIT;
+        check_launcher_stop_with(
+            mode,
+            || launcher_stopped(pid, descriptor),
+            || {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if !remaining.is_zero() {
+                    std::thread::sleep(remaining.min(Duration::from_millis(5)));
+                }
+                Instant::now() < deadline
+            },
+        )
     }
 
     fn launcher_stopped(pid: i32, descriptor: Option<&OwnedFd>) -> Result<bool, ResourceError> {
@@ -2790,6 +2827,72 @@ mod tests {
     use std::path::PathBuf;
 
     use hoimin_core::ProcessTermination;
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::wait_interrupted(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_interruptedWaitStep_0.itf.json"))]
+    #[case::recheck_interrupted(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_interruptedRecheckStep_0.itf.json"))]
+    #[case::still_running(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_recheckRunningStep_0.itf.json"))]
+    #[case::lost_child(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_lostAfterInterruptStep_0.itf.json"))]
+    #[case::deadline(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_repeatedInterruptStep_0.itf.json"))]
+    #[case::running_then_stopped(include_str!("../../../../formal/quint/traces/cgroup_launcher_stop_check_runningBeforeStoppedStep_0.itf.json"))]
+    fn launcher_stop_check_matches_quint(#[case] trace: &str) {
+        use std::io;
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let mode = if expected["mode"]["tag"] == "Wait" {
+            super::LauncherStopCheck::Wait
+        } else {
+            super::LauncherStopCheck::Recheck
+        };
+        let mut retries = crate::quint_itf::number(&expected["initialRetries"]);
+        let mut events = expected["observations"].as_array().unwrap().iter();
+        let result = super::check_launcher_stop_with(
+            mode,
+            || match events.next().unwrap()["tag"].as_str().unwrap() {
+                "Stopped" => Ok(true),
+                "Running" => Ok(false),
+                "Interrupted" => Err(ResourceError::io(
+                    "observe fixture",
+                    io::ErrorKind::Interrupted.into(),
+                )),
+                "Lost" => Err(ResourceError::io(
+                    "observe fixture",
+                    io::Error::from_raw_os_error(libc::ECHILD),
+                )),
+                tag => panic!("unexpected observation {tag}"),
+            },
+            || match retries.checked_sub(1) {
+                Some(remaining) => {
+                    retries = remaining;
+                    true
+                }
+                None => false,
+            },
+        );
+        let outcome = match result {
+            Ok(()) => "Confirmed",
+            Err(ResourceError::InvalidCgroupData(_)) => "StillRunning",
+            Err(ResourceError::Io { source, .. }) if source.kind() == io::ErrorKind::TimedOut => {
+                "TimedOut"
+            }
+            Err(ResourceError::Io { source, .. })
+                if source.kind() == io::ErrorKind::Interrupted =>
+            {
+                "UnexpectedInterrupt"
+            }
+            Err(ResourceError::Io { source, .. })
+                if source.raw_os_error() == Some(libc::ECHILD) =>
+            {
+                "MissingChild"
+            }
+            other => panic!("unexpected stop check result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"].as_str().unwrap());
+        assert!(events.next().is_none());
+        assert_eq!(retries, crate::quint_itf::number(&expected["remaining"]));
+    }
 
     #[cfg(unix)]
     #[rstest::rstest]

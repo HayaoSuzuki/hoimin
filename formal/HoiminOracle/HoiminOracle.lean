@@ -158,6 +158,7 @@ import HoiminOracle.ProcessWaitAuthorityModel
 import HoiminOracle.ProcessGroupDispatchModel
 import HoiminOracle.CgroupGroupHandleModel
 import HoiminOracle.CgroupLauncherResumeModel
+import HoiminOracle.CgroupLauncherStopCheckModel
 import HoiminOracle.CgroupProbeCleanupModel
 import HoiminOracle.CgroupDelegatedParentModel
 import HoiminOracle.CgroupThreadedCleanupModel
