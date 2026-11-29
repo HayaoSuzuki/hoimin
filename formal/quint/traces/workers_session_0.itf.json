@@ -66,11 +66,9 @@
         "index": 1
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Probe",
         "value": {
-          "outcome": {
-            "#bigint": "2"
-          },
+          "kind": "wrong",
           "worker": {
             "#bigint": "0"
           }
@@ -100,7 +98,7 @@
         "queue": [],
         "stages": [
           {
-            "#bigint": "1"
+            "#bigint": "0"
           },
           {
             "#bigint": "0"
@@ -134,66 +132,6 @@
             "#bigint": "2"
           },
           "worker": {
-            "#bigint": "0"
-          }
-        }
-      },
-      "WorkersSession::WorkersModel::s": {
-        "cause": {
-          "#bigint": "-1"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "0"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "2"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "started": [
-          true,
-          false
-        ],
-        "status": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "timedOut": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
-        "value": {
-          "kind": "wrong",
-          "worker": {
             "#bigint": "1"
           }
         }
@@ -222,14 +160,76 @@
         "queue": [],
         "stages": [
           {
-            "#bigint": "2"
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "started": [
+          false,
+          false
+        ],
+        "status": [
+          {
+            "#bigint": "0"
           },
           {
             "#bigint": "0"
           }
         ],
+        "timedOut": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "WorkersSession::WorkersModel::dispatch": {
+        "tag": "Ack",
+        "value": {
+          "outcome": {
+            "#bigint": "2"
+          },
+          "worker": {
+            "#bigint": "0"
+          }
+        }
+      },
+      "WorkersSession::WorkersModel::s": {
+        "cause": {
+          "#bigint": "-1"
+        },
+        "counted": [
+          {
+            "#bigint": "0"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "drainStart": false,
+        "exhausted": false,
+        "finished": [
+          false,
+          false
+        ],
+        "mode": {
+          "#bigint": "0"
+        },
+        "queue": [],
+        "stages": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
         "started": [
-          true,
+          false,
           false
         ],
         "status": [
@@ -253,7 +253,7 @@
         "tag": "Ack",
         "value": {
           "outcome": {
-            "#bigint": "1"
+            "#bigint": "2"
           },
           "worker": {
             "#bigint": "1"
@@ -284,15 +284,15 @@
         "queue": [],
         "stages": [
           {
-            "#bigint": "2"
+            "#bigint": "1"
           },
           {
-            "#bigint": "1"
+            "#bigint": "2"
           }
         ],
         "started": [
-          true,
-          false
+          false,
+          true
         ],
         "status": [
           {
@@ -315,10 +315,10 @@
         "tag": "Ack",
         "value": {
           "outcome": {
-            "#bigint": "1"
+            "#bigint": "2"
           },
           "worker": {
-            "#bigint": "1"
+            "#bigint": "0"
           }
         }
       },
@@ -374,13 +374,11 @@
         "index": 6
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Probe",
         "value": {
-          "outcome": {
-            "#bigint": "4"
-          },
+          "kind": "worker",
           "worker": {
-            "#bigint": "0"
+            "#bigint": "1"
           }
         }
       },
@@ -408,7 +406,7 @@
         "queue": [],
         "stages": [
           {
-            "#bigint": "3"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
@@ -420,18 +418,14 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "0"
           },
           {
             "#bigint": "0"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -440,9 +434,11 @@
         "index": 7
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
+        "tag": "Ack",
         "value": {
-          "kind": "identity",
+          "outcome": {
+            "#bigint": "2"
+          },
           "worker": {
             "#bigint": "0"
           }
@@ -484,216 +480,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "0"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
         "index": 8
-      },
-      "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
-        "value": {
-          "kind": "worker",
-          "worker": {
-            "#bigint": "0"
-          }
-        }
-      },
-      "WorkersSession::WorkersModel::s": {
-        "cause": {
-          "#bigint": "-1"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "0"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "3"
-          },
-          {
-            "#bigint": "2"
-          }
-        ],
-        "started": [
-          true,
-          true
-        ],
-        "status": [
-          {
-            "#bigint": "4"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 9
-      },
-      "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
-        "value": {
-          "kind": "identity",
-          "worker": {
-            "#bigint": "0"
-          }
-        }
-      },
-      "WorkersSession::WorkersModel::s": {
-        "cause": {
-          "#bigint": "-1"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "0"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "3"
-          },
-          {
-            "#bigint": "2"
-          }
-        ],
-        "started": [
-          true,
-          true
-        ],
-        "status": [
-          {
-            "#bigint": "4"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
-        "value": {
-          "kind": "wrong",
-          "worker": {
-            "#bigint": "0"
-          }
-        }
-      },
-      "WorkersSession::WorkersModel::s": {
-        "cause": {
-          "#bigint": "-1"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "0"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "3"
-          },
-          {
-            "#bigint": "2"
-          }
-        ],
-        "started": [
-          true,
-          true
-        ],
-        "status": [
-          {
-            "#bigint": "4"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 11
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Ack",
@@ -742,88 +542,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 12
-      },
-      "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
-        "value": {
-          "kind": "identity",
-          "worker": {
-            "#bigint": "1"
-          }
-        }
-      },
-      "WorkersSession::WorkersModel::s": {
-        "cause": {
-          "#bigint": "-1"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "0"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "3"
-          },
-          {
-            "#bigint": "3"
-          }
-        ],
-        "started": [
-          true,
-          true
-        ],
-        "status": [
-          {
-            "#bigint": "4"
-          },
-          {
-            "#bigint": "2"
-          }
-        ],
-        "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 13
+        "index": 9
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Stop",
@@ -869,24 +601,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 14
+        "index": 10
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -937,24 +665,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 15
+        "index": 11
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Drain",
@@ -1004,24 +728,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 16
+        "index": 12
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Drain",
@@ -1067,24 +787,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 17
+        "index": 13
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -1128,24 +844,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 18
+        "index": 14
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -1189,24 +901,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 19
+        "index": 15
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -1250,24 +958,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 20
+        "index": 16
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -1311,24 +1015,20 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     },
     {
       "#meta": {
-        "index": 21
+        "index": 17
       },
       "WorkersSession::WorkersModel::dispatch": {
         "tag": "Global",
@@ -1372,18 +1072,14 @@
         ],
         "status": [
           {
-            "#bigint": "4"
+            "#bigint": "2"
           },
           {
             "#bigint": "2"
           }
         ],
         "timedOut": {
-          "#set": [
-            {
-              "#bigint": "0"
-            }
-          ]
+          "#set": []
         }
       }
     }

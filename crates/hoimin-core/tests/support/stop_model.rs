@@ -363,11 +363,17 @@ impl Driver {
     fn stops_are_frozen(&self) -> bool {
         matches!(self.pending_kind(), 4 | 6 | 7 | 8) || self.finished_cleanup.is_some()
     }
+    fn ignores_stop(&self, event: &RunEvent) -> bool {
+        let measured_during_cleanup = self.pending_kind() == 4
+            && matches!(event, RunEvent::DiskStopRequested(request)
+                if matches!(&request.failure.reason, DiskFailureReason::FilesystemReserveReached(_)));
+        self.stops_are_frozen() && !measured_during_cleanup
+    }
     fn record_stop(&mut self, event: RunEvent) -> RunEvent {
-        if self.stops_are_frozen() {
+        if self.ignores_stop(&event) {
             return event;
         }
-        self.stopped = true;
+        self.stopped |= !self.stops_are_frozen();
         match &event {
             RunEvent::CancellationRequested => self.causes.interrupted = true,
             RunEvent::DeadlineReached => self.causes.incomplete = true,
@@ -494,6 +500,9 @@ impl Driver {
         let Some((event, expected, completing)) = self.event(command) else {
             return Verdict::Skipped;
         };
+        let terminal_stop =
+            frozen && matches!(command, Command::Stop(..) | Command::DiskMeasurementFailed);
+        let ignored_stop = terminal_stop && self.ignores_stop(&event);
         let before = (
             self.state.phase(),
             self.state.exit_code(),
@@ -539,8 +548,10 @@ impl Driver {
         {
             self.retired.insert(old.id());
         }
-        if matches!(command, Command::Stop(..) | Command::DiskMeasurementFailed) && frozen {
+        if terminal_stop {
             assert_eq!(effects, Vec::new(), "terminal stop cannot emit effects");
+        }
+        if ignored_stop {
             assert_eq!(
                 (
                     self.state.phase(),

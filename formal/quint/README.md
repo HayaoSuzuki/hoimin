@@ -1682,6 +1682,9 @@ keeps its original evidence and effect identity. `discardsCleanupSampleStep`
 reports success despite the stop.
 
 Rust replays the cleanup and report completions against the run state machine.
+The general stop and worker models also replay a measured stop while cleanup
+is pending. The cleanup request retains its identity and the report includes
+the measured stop even when a deadline had already stopped normal execution.
 The shell regression supplies a failing disk sample at the pre-cleanup
 checkpoint and parses the actual JSONL report. Lean proves that the sample
 preserves cleanup ownership and that the original request completes once.

@@ -1125,12 +1125,14 @@ fn lean_oracle_regression_cleanup_is_emitted_once() {
 }
 
 #[rstest::rstest]
-#[case::deadline_1(0)]
-#[case::cancelled_2(1)]
-#[case::disk_3(2)]
-fn stop_signals_do_not_retire_normal_cleanup_or_change_success(#[case] scenario_index: usize) {
-    let (stop, _) = stop_cases().into_iter().nth(scenario_index).unwrap();
-
+#[case::deadline(RunEvent::DeadlineReached, 0, None)]
+#[case::cancelled(RunEvent::CancellationRequested, 0, None)]
+#[case::measured_disk(disk_stop(1024), 2, Some(FILESYSTEM_RESERVE_REACHED))]
+fn stop_signals_preserve_cleanup_and_report_measured_disk_stops(
+    #[case] stop: RunEvent,
+    #[case] expected_exit: i32,
+    #[case] expected_disk_code: Option<&str>,
+) {
     let (state, cleanup) = waiting_for_successful_cleanup();
 
     assert_eq!(state.phase(), RunPhase::Cleaning);
@@ -1140,7 +1142,7 @@ fn stop_signals_do_not_retire_normal_cleanup_or_change_success(#[case] scenario_
 
     assert_eq!(effects, Vec::new());
     assert_eq!(state.phase(), RunPhase::Cleaning);
-    assert_eq!(state.exit_code(), 0);
+    assert_eq!(state.exit_code(), expected_exit);
     assert!(state.is_effect_pending(cleanup.id));
     assert!(!state.is_effect_retired(cleanup.id));
 
@@ -1160,7 +1162,10 @@ fn stop_signals_do_not_retire_normal_cleanup_or_change_success(#[case] scenario_
                 if matches!(
                     &value.event,
                     OutputEvent::RunFinished(summary)
-                        if summary.exit_code == 0 && summary.complete
+                        if summary.exit_code == expected_exit
+                            && summary.complete == (expected_exit == 0)
+                            && summary.disk.stop.as_ref().map(|stop| stop.code.as_str())
+                                == expected_disk_code
                 )
         )
     }));

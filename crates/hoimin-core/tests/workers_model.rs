@@ -11,6 +11,7 @@ use proptest::prelude::*;
 #[case::stop_after_result(&[C::Ack(1,false),C::Ack(1,false),C::Ack(1,false),C::Stop(0,1024),C::Duplicate],[1,0,1,0])]
 #[case::stop_after_persistence(&[C::Ack(1,true),C::Ack(1,true),C::Ack(1,true),C::Ack(1,true),C::Stop(0,1024)],[0,1,1,0])]
 #[case::duplicate_stop(&[C::Stop(1,1024),C::Ack(0,false),C::Stop(2,0),C::Global,C::Stop(0,u64::MAX),C::Retired],[0,0,2,0])]
+#[case::sampled_during_cleanup(&[C::Stop(1,1024),C::Global,C::Stop(2,0)],[0,0,2,0])]
 #[case::timeout(&[C::Ack(1,false),C::Ack(1,false),C::Timeout(1)],[1,0,0,1])]
 #[case::stop_after_timeout(&[C::Ack(1,false),C::Ack(1,false),C::Timeout(1),C::Stop(0,1024),C::Retired],[0,0,1,1])]
 fn literal_parallel_history_preserves_results_and_counts(

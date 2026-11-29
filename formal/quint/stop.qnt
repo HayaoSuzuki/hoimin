@@ -52,12 +52,18 @@ module StopModel {
   }
   action stop(c:int): bool = {
     val first = c >= 2 and s.disk == 0
+    val measuredDuringCleanup = s.pending == 4 and Set(2,4).contains(c)
     val t=s.with("started",true).with("interrupted",s.interrupted or c==0)
       .with("fatal",s.fatal or c>=2).with("incomplete",s.incomplete or c!=0)
       .with("disk",if(first) 1 else s.disk)
       .with("firstDisk",if(first) c else s.firstDisk)
       .with("diskEvidence",if(first) evidence(c) else s.diskEvidence)
-    all {stops<2,s'=if(frozen) s else beginStop(t),op'="stop",arg'=c,stops'=stops+1}
+    all {
+      stops<2,
+      s'=if(measuredDuringCleanup) t.with("disk",if(first) 2 else s.disk)
+        else if(frozen) s else beginStop(t),
+      op'="stop",arg'=c,stops'=stops+1,
+    }
   }
   action ack = {
     val t=s.with("completed",true)
@@ -125,6 +131,13 @@ module StopModel {
   }
   action cleanupCancelStep = cleanupStop(0)
   action cleanupDiskStep = cleanupStop(2)
+  action measuredCleanupStep = any {
+    all {stops==0,stop(1)},
+    all {stops==1,Set(1,3).contains(s.pending),ack},
+    all {stops==1,s.pending==4,stop(2)},
+    all {stops==2,s.pending!=8,ack},
+    all {s.pending==8,probe("retired")},
+  }
   action diskEvidenceOrder(first:int, later:int): bool = any {
     all {stops==0,stop(first)},
     all {stops==1,s.pending==1,ack},
@@ -159,6 +172,7 @@ module StopModel {
     not(s.started) or s.pending!=0,
     not(s.finishPublished) or s.cleanupDone,
     s.cleanupDone implies Set(5,6,7,8).contains(s.pending),
+    (s.pending==4 and op=="stop" and Set(2,4).contains(arg)) implies (s.disk!=0 and s.fatal),
   }
 }
 module StopEarly { import StopModel(COPY=false,SESSION=false,EARLY_SESSION=false,REOPEN_CLEANUP=false).* }

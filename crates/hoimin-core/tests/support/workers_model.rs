@@ -677,10 +677,13 @@ impl Driver {
                 self.commit_success(effect, MutationStatus::Killed);
             }
             Command::Stop(c, available) => {
-                let frozen = matches!(self.mode(), 3..=6);
-                if !frozen {
-                    self.stopped = true;
-                    match c % 3 {
+                let mode = self.mode();
+                let cause = c % 3;
+                let frozen = matches!(mode, 3..=6);
+                let measured_during_cleanup = mode == 3 && cause == 2;
+                if !frozen || measured_during_cleanup {
+                    self.stopped |= !frozen;
+                    match cause {
                         0 => self.causes.interrupted = true,
                         1 => self.causes.incomplete = true,
                         _ => {
@@ -690,7 +693,7 @@ impl Driver {
                         }
                     }
                 }
-                let event = match c % 3 {
+                let event = match cause {
                     0 => RunEvent::CancellationRequested,
                     1 => RunEvent::DeadlineReached,
                     _ => RunEvent::DiskStopRequested(DiskStopRequested {

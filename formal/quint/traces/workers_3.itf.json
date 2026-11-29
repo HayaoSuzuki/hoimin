@@ -68,7 +68,7 @@
       "Workers::WorkersModel::dispatch": {
         "tag": "Probe",
         "value": {
-          "kind": "worker",
+          "kind": "wrong",
           "worker": {
             "#bigint": "1"
           }
@@ -188,13 +188,11 @@
         "index": 3
       },
       "Workers::WorkersModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Probe",
         "value": {
-          "outcome": {
-            "#bigint": "2"
-          },
+          "kind": "worker",
           "worker": {
-            "#bigint": "1"
+            "#bigint": "0"
           }
         }
       },
@@ -225,12 +223,12 @@
             "#bigint": "0"
           },
           {
-            "#bigint": "2"
+            "#bigint": "1"
           }
         ],
         "started": [
           false,
-          true
+          false
         ],
         "status": [
           {
@@ -253,70 +251,13 @@
         "tag": "Stop",
         "value": {
           "cause": {
-            "#bigint": "2"
+            "#bigint": "0"
           }
         }
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
-        },
-        "counted": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "drainStart": false,
-        "exhausted": false,
-        "finished": [
-          false,
-          false
-        ],
-        "mode": {
-          "#bigint": "7"
-        },
-        "queue": [],
-        "stages": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "2"
-          }
-        ],
-        "started": [
-          false,
-          true
-        ],
-        "status": [
-          {
-            "#bigint": "0"
-          },
-          {
-            "#bigint": "0"
-          }
-        ],
-        "timedOut": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "Workers::WorkersModel::dispatch": {
-        "tag": "Global",
-        "value": {
-          "#tup": []
-        }
-      },
-      "Workers::WorkersModel::s": {
-        "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -353,7 +294,7 @@
         ],
         "started": [
           false,
-          true
+          false
         ],
         "status": [
           {
@@ -370,7 +311,7 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 5
       },
       "Workers::WorkersModel::dispatch": {
         "tag": "Drain",
@@ -382,7 +323,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -419,7 +360,70 @@
         ],
         "started": [
           true,
-          true
+          false
+        ],
+        "status": [
+          {
+            "#bigint": "3"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "timedOut": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "Workers::WorkersModel::dispatch": {
+        "tag": "Drain",
+        "value": {
+          "worker": {
+            "#bigint": "0"
+          }
+        }
+      },
+      "Workers::WorkersModel::s": {
+        "cause": {
+          "#bigint": "0"
+        },
+        "counted": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "drainStart": true,
+        "exhausted": false,
+        "finished": [
+          true,
+          false
+        ],
+        "mode": {
+          "#bigint": "1"
+        },
+        "queue": [
+          {
+            "#bigint": "1"
+          }
+        ],
+        "stages": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "started": [
+          true,
+          false
         ],
         "status": [
           {
@@ -442,13 +446,13 @@
         "tag": "Drain",
         "value": {
           "worker": {
-            "#bigint": "0"
+            "#bigint": "1"
           }
         }
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -511,7 +515,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -568,7 +572,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -625,7 +629,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -675,6 +679,65 @@
         "index": 11
       },
       "Workers::WorkersModel::dispatch": {
+        "tag": "Stop",
+        "value": {
+          "cause": {
+            "#bigint": "2"
+          }
+        }
+      },
+      "Workers::WorkersModel::s": {
+        "cause": {
+          "#bigint": "0"
+        },
+        "counted": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "drainStart": false,
+        "exhausted": true,
+        "finished": [
+          true,
+          true
+        ],
+        "mode": {
+          "#bigint": "3"
+        },
+        "queue": [],
+        "stages": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "started": [
+          true,
+          true
+        ],
+        "status": [
+          {
+            "#bigint": "3"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "timedOut": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "Workers::WorkersModel::dispatch": {
         "tag": "Global",
         "value": {
           "#tup": []
@@ -682,7 +745,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {
@@ -729,7 +792,7 @@
     },
     {
       "#meta": {
-        "index": 12
+        "index": 13
       },
       "Workers::WorkersModel::dispatch": {
         "tag": "Global",
@@ -739,7 +802,7 @@
       },
       "Workers::WorkersModel::s": {
         "cause": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "counted": [
           {

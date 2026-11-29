@@ -60,6 +60,7 @@ fn replay(session: bool, trace: &str) -> (usize, bool) {
 #[case::trace_running_stop_step_0(include_str!("../../../formal/quint/traces/workers_runningStopStep_0.itf.json"), true)]
 #[case::timeout(include_str!("../../../formal/quint/traces/workers_timeoutStep_0.itf.json"), true)]
 #[case::timeout_stop(include_str!("../../../formal/quint/traces/workers_timeoutStopStep_0.itf.json"), true)]
+#[case::measured_during_cleanup(include_str!("../../../formal/quint/traces/workers_measuredCleanupStep_0.itf.json"), true)]
 fn quint_workers_matches_public_protocol(#[case] trace: &str, #[case] end_to_end: bool) {
     // Arrange.
     let session = false;
@@ -78,6 +79,7 @@ fn quint_workers_matches_public_protocol(#[case] trace: &str, #[case] end_to_end
 #[case::trace_reverse_step_0(include_str!("../../../formal/quint/traces/workers_session_reverseStep_0.itf.json"), true)]
 #[case::trace_completed_stop_step_0(include_str!("../../../formal/quint/traces/workers_session_completedStopStep_0.itf.json"), true)]
 #[case::trace_start_stop_step_0(include_str!("../../../formal/quint/traces/workers_session_startStopStep_0.itf.json"), true)]
+#[case::measured_during_cleanup(include_str!("../../../formal/quint/traces/workers_session_measuredCleanupStep_0.itf.json"), true)]
 #[case::trace_running_stop_step_0(include_str!("../../../formal/quint/traces/workers_session_runningStopStep_0.itf.json"), true)]
 #[case::timeout(include_str!("../../../formal/quint/traces/workers_session_timeoutStep_0.itf.json"), true)]
 #[case::timeout_stop(include_str!("../../../formal/quint/traces/workers_session_timeoutStopStep_0.itf.json"), true)]
