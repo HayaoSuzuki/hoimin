@@ -161,6 +161,7 @@ import HoiminOracle.CgroupLauncherResumeModel
 import HoiminOracle.CgroupProbeCleanupModel
 import HoiminOracle.CgroupDelegatedParentModel
 import HoiminOracle.CgroupThreadedCleanupModel
+import HoiminOracle.CgroupCloseAccountingModel
 import HoiminOracle.GitRootReapModel
 import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel

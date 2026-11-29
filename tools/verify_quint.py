@@ -831,6 +831,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "cgroup_close_accounting.qnt",
+        "CgroupCloseAccounting",
+        "cgroup_close_accounting",
+        "CgroupCloseAccountingStopsOnFault",
+        scenarios=("faultBeforeMemoryStep", "processesBeforeFaultStep", "inactiveFaultStep"),
+        scenario_steps=3,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

@@ -1857,6 +1857,17 @@ cargo test --locked -p hoimin-cli --lib cgroup_lifecycle_matches_lean_oracle
 (cd formal/HoiminOracle && lake exe generate_cgroup_lifecycle --check corpus/cgroup-lifecycle.jsonl)
 ```
 
+`cgroup_close_accounting.qnt` models the accounting pass before cleanup of a
+run's cgroups. A failed read leaves the error available to the caller, and
+readable active roots still record their own violations before cleanup. The
+mutant skips the remaining reads after the first failure. The Rust fixture
+checks the close result and the classifications cached after directory removal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib close_preserves_readable_root_accounting
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupCloseAccountingModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

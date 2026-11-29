@@ -1,0 +1,149 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupCloseAccounting::CgroupCloseAccountingSpec::s": {
+        "evidence": {
+          "first": {
+            "active": true,
+            "sample": {
+              "tag": "Unreadable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          "later": {
+            "active": true,
+            "sample": {
+              "tag": "Memory",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "failed": false,
+        "firstRecorded": {
+          "tag": "Unchanged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "laterRecorded": {
+          "tag": "Unchanged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Fresh",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupCloseAccounting::CgroupCloseAccountingSpec::s": {
+        "evidence": {
+          "first": {
+            "active": false,
+            "sample": {
+              "tag": "Unchanged",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          "later": {
+            "active": true,
+            "sample": {
+              "tag": "Processes",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "failed": false,
+        "firstRecorded": {
+          "tag": "Unchanged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "laterRecorded": {
+          "tag": "Unchanged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "FirstRead",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupCloseAccounting::CgroupCloseAccountingSpec::s": {
+        "evidence": {
+          "first": {
+            "active": false,
+            "sample": {
+              "tag": "Unchanged",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          "later": {
+            "active": true,
+            "sample": {
+              "tag": "Processes",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "failed": false,
+        "firstRecorded": {
+          "tag": "Unchanged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "laterRecorded": {
+          "tag": "Processes",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupCloseAccounting::CgroupCloseAccountingSpec::s"
+  ]
+}

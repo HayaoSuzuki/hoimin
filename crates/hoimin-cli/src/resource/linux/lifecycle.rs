@@ -196,13 +196,6 @@ impl LinuxRunCgroup {
         Ok(())
     }
 
-    fn refresh_events(state: &mut RunState) -> Result<(), ResourceError> {
-        for entry in state.roots.values_mut() {
-            entry.refresh_events()?;
-        }
-        Ok(())
-    }
-
     pub(super) fn close_with(
         &self,
         mut cleanup: impl FnMut(&Path, Option<i32>) -> Result<(), ResourceError>,
@@ -238,11 +231,14 @@ impl LinuxRunCgroup {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let accounting = Self::refresh_events(&mut state).err();
+        let mut accounting = None;
         let active_roots: Vec<_> = state
             .roots
             .iter_mut()
             .filter_map(|(id, entry)| {
+                if let Err(error) = entry.refresh_events() {
+                    accounting.get_or_insert(error);
+                }
                 let was_active = entry.active;
                 entry.active = false;
                 was_active.then_some(*id)

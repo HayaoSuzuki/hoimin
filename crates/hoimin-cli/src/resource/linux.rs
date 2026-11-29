@@ -2101,6 +2101,75 @@ mod platform {
             assert!(sibling.path.exists());
         }
 
+        #[rstest::rstest]
+        #[case::fault_before_memory(include_str!("../../../../formal/quint/traces/cgroup_close_accounting_faultBeforeMemoryStep_0.itf.json"))]
+        #[case::processes_before_fault(include_str!("../../../../formal/quint/traces/cgroup_close_accounting_processesBeforeFaultStep_0.itf.json"))]
+        #[case::inactive_fault(include_str!("../../../../formal/quint/traces/cgroup_close_accounting_inactiveFaultStep_0.itf.json"))]
+        fn close_preserves_readable_root_accounting(#[case] trace: &str) {
+            use hoimin_core::ProcessTermination;
+
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let directory = tempfile::tempdir().unwrap();
+            let run = fake_run(&directory.path().join("run"));
+            fake_root(&run);
+            fake_root(&run);
+            let roots: [_; 2] = {
+                let state = run.state.lock().unwrap();
+                // Match the sweep's order without depending on the HashMap's seed.
+                let mut entries = state.roots.values();
+                std::array::from_fn(|_| {
+                    let entry = entries.next().unwrap();
+                    (Arc::clone(&entry.root), Arc::clone(&entry.signal))
+                })
+            };
+            for ((root, _), key) in roots.iter().zip(["first", "later"]) {
+                let input = &expected["evidence"][key];
+                run.state
+                    .lock()
+                    .unwrap()
+                    .roots
+                    .get_mut(&root.id)
+                    .unwrap()
+                    .active = input["active"] == true;
+                match input["sample"]["tag"].as_str().unwrap() {
+                    "Memory" => {
+                        std::fs::write(root.path.join("memory.events"), b"oom_kill 1\n").unwrap();
+                    }
+                    "Processes" => {
+                        std::fs::write(root.path.join("pids.events"), b"max 1\n").unwrap();
+                    }
+                    "Unreadable" => {
+                        std::fs::write(root.path.join("memory.events"), b"oom_kill invalid\n")
+                            .unwrap();
+                    }
+                    tag => panic!("unexpected test sample {tag}"),
+                }
+            }
+
+            let result = run.close_with(remove_fake_cgroup);
+            assert_eq!(result.is_err(), expected["failed"] == true, "{result:?}");
+            if let Err(error) = result {
+                assert!(
+                    matches!(error, ResourceError::InvalidCgroupData(_)),
+                    "{error:?}"
+                );
+            }
+            assert!(!run.path.exists());
+            for ((root, signal), key) in roots.iter().zip(["firstRecorded", "laterRecorded"]) {
+                let verdict = run
+                    .classify_root(root, signal, ProcessTermination::Exit(7))
+                    .unwrap();
+                let observed = match verdict {
+                    ProcessTermination::Exit(7) => "Unchanged",
+                    ProcessTermination::OutOfMemory => "Memory",
+                    ProcessTermination::ProcessLimit => "Processes",
+                    other => panic!("unexpected cached classification {other:?}"),
+                };
+                assert_eq!(observed, expected[key]["tag"].as_str().unwrap());
+            }
+        }
+
         struct DropRecorder<'a>(&'a Cell<usize>);
 
         impl Drop for DropRecorder<'_> {
