@@ -344,7 +344,9 @@ jobs:
           mkdir -p "$QUINT_HOME/apalache-dist-0.62.4"
           tar -xzf "$archive" -C "$QUINT_HOME/apalache-dist-0.62.4"
       - name: Check finite model, negative control, and oracle freshness
-        run: python -u tools/verify_quint.py --shard ${{ matrix.shard }} 3
+        env:
+          QUINT_SHARD_INDEX: ${{ matrix.shard }}
+        run: python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" 3
       - name: Check live Quint Connect correspondence and generated seeds
         if: matrix.shard == 1
         run: python tools/verify_quint_connect.py

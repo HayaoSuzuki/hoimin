@@ -106,7 +106,10 @@ def test_quint_shards_each_verify_models_and_replay_once() -> None:
     assert len(shards) > 1
     assert shards == list(range(1, len(shards) + 1))
     assert "if" not in verify
-    assert f"--shard ${{{{ matrix.shard }}}} {len(shards)}" in verify["run"]
+    assert verify["env"]["QUINT_SHARD_INDEX"] == "${{ matrix.shard }}"
+    assert verify["run"] == (
+        f'python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" {len(shards)}'
+    )
     assert replays
     assert all(step.get("if") == "matrix.shard == 1" for step in replays)
     assert "${{ matrix.shard }}" in artifact["with"]["name"]
