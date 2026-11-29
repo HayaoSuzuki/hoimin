@@ -1845,6 +1845,18 @@ cargo test --locked -p hoimin-cli --test process_handler natural_root_exit_clean
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupThreadedCleanupModel:o')
 ```
 
+`cgroup_root_accounting.qnt` models termination classification and individual
+root cleanup. Both read the selected root's counters while it is active. An
+inactive root uses its cached violations. The mutant turns an unreadable
+sibling's counters into a verdict and cleanup error for the selected root. The Rust
+fixture replays the cases against two cgroup directories with real file reads.
+
+```sh
+cargo test --locked -p hoimin-cli --lib completing_a_cgroup_root_reads_only_its_accounting
+cargo test --locked -p hoimin-cli --lib cgroup_lifecycle_matches_lean_oracle
+(cd formal/HoiminOracle && lake exe generate_cgroup_lifecycle --check corpus/cgroup-lifecycle.jsonl)
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

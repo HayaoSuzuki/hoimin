@@ -839,6 +839,7 @@ mod platform {
 
         fn classify_root(
             &self,
+            root: &RootCgroup,
             signal: &RootSignal,
             termination: ProcessTermination,
         ) -> Result<ProcessTermination, ResourceError> {
@@ -846,9 +847,7 @@ mod platform {
                 .state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if !state.cleaned {
-                Self::refresh_events(&mut state)?;
-            }
+            Self::refresh_root_events(&mut state, root.id)?;
             let violations = signal.violations.load(Ordering::Acquire);
             Ok(classify_violations(termination, violations))
         }
@@ -906,7 +905,8 @@ mod platform {
             &mut self,
             termination: ProcessTermination,
         ) -> Result<ProcessTermination, ResourceError> {
-            self.run.classify_root(&self.signal, termination)
+            self.run
+                .classify_root(&self.root, &self.signal, termination)
         }
 
         pub(crate) fn terminate(
@@ -1982,7 +1982,7 @@ mod platform {
             assert!(run.state.lock().unwrap().roots[&root.id].active);
             std::fs::write(root.path.join("memory.events"), b"oom_kill 1\n").unwrap();
             assert_eq!(
-                run.classify_root(&signal, hoimin_core::ProcessTermination::Exit(0))
+                run.classify_root(&root, &signal, hoimin_core::ProcessTermination::Exit(0))
                     .unwrap(),
                 hoimin_core::ProcessTermination::OutOfMemory,
             );
@@ -2041,6 +2041,64 @@ mod platform {
                 panic!("removed root must not be cleaned twice")
             })
             .unwrap();
+        }
+
+        #[rstest::rstest]
+        #[case::sibling_memory(include_str!("../../../../formal/quint/traces/cgroup_root_accounting_siblingMemoryStep_0.itf.json"))]
+        #[case::sibling_processes(include_str!("../../../../formal/quint/traces/cgroup_root_accounting_siblingProcessesStep_0.itf.json"))]
+        #[case::own_fault(include_str!("../../../../formal/quint/traces/cgroup_root_accounting_ownFaultStep_0.itf.json"))]
+        #[case::inactive_cached(include_str!("../../../../formal/quint/traces/cgroup_root_accounting_inactiveCachedStep_0.itf.json"))]
+        #[case::both(include_str!("../../../../formal/quint/traces/cgroup_root_accounting_bothStep_0.itf.json"))]
+        fn completing_a_cgroup_root_reads_only_its_accounting(#[case] trace: &str) {
+            use std::sync::atomic::Ordering;
+
+            use hoimin_core::ProcessTermination;
+
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let input = &expected["input"];
+            let directory = tempfile::tempdir().unwrap();
+            let run = fake_run(&directory.path().join("run"));
+            let root = fake_root(&run);
+            let sibling = fake_root(&run);
+            let signal = {
+                let mut state = run.state.lock().unwrap();
+                let entry = state.roots.get_mut(&root.id).unwrap();
+                entry.active = input["active"] == true;
+                Arc::clone(&entry.signal)
+            };
+            if input["cachedProcesses"] == true {
+                signal
+                    .violations
+                    .store(super::super::PROCESS_VIOLATION, Ordering::Release);
+            }
+            let sample = input["sample"]["tag"].as_str().unwrap();
+            if matches!(sample, "Memory" | "Both") {
+                std::fs::write(root.path.join("memory.events"), b"oom_kill 1\n").unwrap();
+            }
+            if matches!(sample, "Processes" | "Both") {
+                std::fs::write(root.path.join("pids.events"), b"max 1\n").unwrap();
+            }
+            if sample == "Unreadable" {
+                std::fs::write(root.path.join("memory.events"), b"oom_kill invalid\n").unwrap();
+            }
+            if input["siblingFault"] == true {
+                std::fs::write(sibling.path.join("memory.events"), b"oom_kill invalid\n").unwrap();
+            }
+
+            let verdict = run.classify_root(&root, &signal, ProcessTermination::Exit(7));
+            let cleanup = run.terminate_root_with(&root, None, remove_fake_cgroup);
+            let verdict = match verdict {
+                Ok(ProcessTermination::Exit(7)) => "Exit",
+                Ok(ProcessTermination::OutOfMemory) => "OutOfMemory",
+                Ok(ProcessTermination::ProcessLimit) => "ProcessLimit",
+                Err(ResourceError::InvalidCgroupData(_)) => "AccountingError",
+                other => panic!("unexpected classification: {other:?}"),
+            };
+            assert_eq!(verdict, expected["verdict"]["tag"].as_str().unwrap());
+            assert_eq!(cleanup.is_err(), expected["terminationError"] == true);
+            assert!(!root.path.exists());
+            assert!(sibling.path.exists());
         }
 
         struct DropRecorder<'a>(&'a Cell<usize>);

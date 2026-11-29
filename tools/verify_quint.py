@@ -823,6 +823,14 @@ MODELS = (
         scenario_steps=2,
     ),
     Model(
+        "cgroup_root_accounting.qnt",
+        "CgroupRootAccounting",
+        "cgroup_root_accounting",
+        "CgroupRootAccountingReadsSibling",
+        scenarios=("siblingMemoryStep", "siblingProcessesStep", "ownFaultStep", "inactiveCachedStep", "bothStep"),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

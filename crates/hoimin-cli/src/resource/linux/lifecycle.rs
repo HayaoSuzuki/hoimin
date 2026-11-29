@@ -35,6 +35,22 @@ pub(super) struct RootEntry {
     pub(super) counters: CgroupEventCounters,
 }
 
+impl RootEntry {
+    fn refresh_events(&mut self) -> Result<(), ResourceError> {
+        if self.active {
+            let next = read_events(&self.root.path)?;
+            let violations = violations_since(self.counters, next);
+            self.counters = next;
+            if violations != 0 {
+                self.signal
+                    .violations
+                    .fetch_or(violations, Ordering::AcqRel);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct RootCgroup {
     pub(super) id: Uuid,
@@ -148,11 +164,9 @@ impl LinuxRunCgroup {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let accounting = (!state.cleaned)
-            .then(|| Self::refresh_events(&mut state).err())
-            .flatten();
+        let accounting = Self::refresh_root_events(&mut state, root.id).err();
         let Some(entry) = state.roots.get_mut(&root.id) else {
-            return accounting.map_or(Ok(()), Err);
+            return Ok(());
         };
         let was_active = entry.active;
         entry.active = false;
@@ -175,17 +189,18 @@ impl LinuxRunCgroup {
         result
     }
 
-    pub(super) fn refresh_events(state: &mut RunState) -> Result<(), ResourceError> {
-        for entry in state.roots.values_mut().filter(|entry| entry.active) {
-            let next = read_events(&entry.root.path)?;
-            let violations = violations_since(entry.counters, next);
-            entry.counters = next;
-            if violations != 0 {
-                entry
-                    .signal
-                    .violations
-                    .fetch_or(violations, Ordering::AcqRel);
-            }
+    pub(super) fn refresh_root_events(state: &mut RunState, id: Uuid) -> Result<(), ResourceError> {
+        if !state.cleaned
+            && let Some(entry) = state.roots.get_mut(&id)
+        {
+            entry.refresh_events()?;
+        }
+        Ok(())
+    }
+
+    fn refresh_events(state: &mut RunState) -> Result<(), ResourceError> {
+        for entry in state.roots.values_mut() {
+            entry.refresh_events()?;
         }
         Ok(())
     }
