@@ -31,10 +31,9 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 
+use super::windows_notifications::{self, JobNotice};
 use super::{ProcessSupervisor, ResourceError};
 
-const MEMORY_VIOLATION: u8 = 1;
-const PROCESS_VIOLATION: u8 = 2;
 const NOTIFICATION_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
 
 #[derive(Clone, Debug)]
@@ -492,27 +491,22 @@ impl WindowsSupervisor {
     ) -> Result<ProcessTermination, ResourceError> {
         self.pid.ok_or(ResourceError::MissingProcessId)?;
         self.run.wait_root_exit(self.root_id)?;
-        Ok(self.classify_root_notification(termination))
+        self.classify_root_notification(termination)
     }
 
-    fn classify_root_notification(&self, termination: ProcessTermination) -> ProcessTermination {
-        let mut violations = 0;
-        while let Ok(Some((message, _))) =
-            WindowsRunJob::next_notification_from(self.completion_port.raw(), 0)
-        {
-            violations |= match message {
-                JOB_OBJECT_MSG_JOB_MEMORY_LIMIT => MEMORY_VIOLATION,
-                JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT => PROCESS_VIOLATION,
-                _ => 0,
-            };
-        }
-        if violations & MEMORY_VIOLATION != 0 {
-            ProcessTermination::OutOfMemory
-        } else if violations & PROCESS_VIOLATION != 0 {
-            ProcessTermination::ProcessLimit
-        } else {
-            termination
-        }
+    fn classify_root_notification(
+        &self,
+        termination: ProcessTermination,
+    ) -> Result<ProcessTermination, ResourceError> {
+        windows_notifications::classify(termination, || {
+            WindowsRunJob::next_notification_from(self.completion_port.raw(), 0).map(|packet| {
+                packet.map(|(message, _)| match message {
+                    JOB_OBJECT_MSG_JOB_MEMORY_LIMIT => JobNotice::MemoryLimit,
+                    JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT => JobNotice::ProcessLimit,
+                    _ => JobNotice::Other,
+                })
+            })
+        })
     }
 
     pub(crate) fn terminate(&mut self) -> Result<bool, ResourceError> {

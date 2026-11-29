@@ -1699,6 +1699,26 @@ cargo test --locked -p hoimin-cli --lib natural_exit_keeps_reap_evidence_after_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapedRetryModel:o')
 ```
 
+`windows_job_notifications.qnt` models reading the nested Job Object's
+completion port after the root exit barrier. An empty queue completes
+classification using the notifications observed so far. An observed
+memory-limit notification takes precedence over a process-limit
+notification. A read error ends classification with its diagnostic,
+including after either kind of notification. The legacy variant treats a
+read error as an empty queue. Lean proves the classification rule for
+arbitrary notification sequences. The Rust replay injects read outcomes,
+and a Windows fixture posts a malformed notification to a real completion
+port. The model assumes only the notifications Windows actually delivers.
+[Job Object notification delivery](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+
+```sh
+cargo test --locked -p hoimin-cli --lib job_notification_classification_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+On 64-bit Windows, run the completion-port fixture with
+`cargo test --locked -p hoimin-cli --lib malformed_nested_notification_is_a_classification_error`.
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation

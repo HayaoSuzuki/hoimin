@@ -154,6 +154,7 @@ import HoiminOracle.ProcessRootWaitModel
 import HoiminOracle.ProcessUnattachedReapModel
 import HoiminOracle.ProcessAttachmentCleanupModel
 import HoiminOracle.ProcessReapedRetryModel
+import HoiminOracle.WindowsJobNotificationsModel
 import HoiminOracle.ProcessWaitAuthorityModel
 import HoiminOracle.ProcessGroupDispatchModel
 import HoiminOracle.ProcessReapSignalOrderModel

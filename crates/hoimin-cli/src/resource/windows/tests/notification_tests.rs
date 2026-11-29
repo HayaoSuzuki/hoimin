@@ -9,6 +9,7 @@ use windows_sys::Win32::System::SystemServices::{
     JOB_OBJECT_MSG_JOB_MEMORY_LIMIT,
 };
 
+use super::super::WindowsSupervisor;
 use super::{
     ActiveRoot, RunState, WindowsBackend, record_notification, root_notification_consumed,
 };
@@ -161,6 +162,33 @@ fn nested_limit_notifications_choose_memory_before_process_limit(#[case] scenari
     .nth(scenario_index)
     .unwrap();
 
+    let supervisor = notification_supervisor();
+    for message in messages {
+        post_notice(&supervisor, message, 0);
+    }
+
+    let actual = supervisor.classify_root_notification(input).unwrap();
+
+    assert_eq!(actual, expected);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn malformed_nested_notification_is_a_classification_error() {
+    let supervisor = notification_supervisor();
+    post_notice(&supervisor, JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT, 0);
+    let invalid_pid = usize::try_from(u64::from(u32::MAX) + 1).unwrap();
+    post_notice(&supervisor, JOB_OBJECT_MSG_JOB_MEMORY_LIMIT, invalid_pid);
+
+    assert!(matches!(
+        supervisor.classify_root_notification(ProcessTermination::Exit(7)),
+        Err(crate::resource::ResourceError::InvalidLimit(
+            "Job Object notification process id"
+        ))
+    ));
+}
+
+fn notification_supervisor() -> WindowsSupervisor {
     let backend = WindowsBackend::new().unwrap();
     let mut command = Command::new("cmd.exe");
     let limits = ProcessLimits {
@@ -173,24 +201,20 @@ fn nested_limit_notifications_choose_memory_before_process_limit(#[case] scenari
     else {
         panic!("Windows supervisor required");
     };
-    for message in messages {
-        // SAFETY: the supervisor owns this live port; a null PID is sufficient for limit messages.
-        assert_ne!(
-            unsafe {
-                PostQueuedCompletionStatus(
-                    supervisor.completion_port.raw(),
-                    message,
-                    0,
-                    std::ptr::null(),
-                )
-            },
-            0
-        );
-    }
+    supervisor
+}
 
-    let actual = supervisor.classify_root_notification(input);
-
-    assert_eq!(actual, expected);
+fn post_notice(supervisor: &WindowsSupervisor, message: u32, pid: usize) {
+    // SAFETY: the supervisor owns the live port. The queue treats the PID as an opaque value.
+    let posted = unsafe {
+        PostQueuedCompletionStatus(
+            supervisor.completion_port.raw(),
+            message,
+            0,
+            std::ptr::without_provenance(pid),
+        )
+    };
+    assert_ne!(posted, 0);
 }
 
 proptest! {

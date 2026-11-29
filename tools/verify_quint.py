@@ -731,6 +731,23 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "windows_job_notifications.qnt",
+        "WindowsJobNotifications",
+        "windows_job_notifications",
+        scenarios=(
+            "emptyStep",
+            "processStep",
+            "memoryStep",
+            "reorderedStep",
+            "errorFirstStep",
+            "errorAfterProcessStep",
+            "errorAfterMemoryStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "process_wait_authority.qnt",
         "ProcessWaitAuthority",
         "process_wait_authority",

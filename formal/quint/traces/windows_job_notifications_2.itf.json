@@ -1,0 +1,114 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "ReadFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

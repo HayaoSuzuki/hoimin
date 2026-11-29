@@ -1,0 +1,195 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "QueueEmpty",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "QueueEmpty",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "QueueEmpty",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "QueueEmpty",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "memory": false,
+        "outcome": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "packets": [
+          {
+            "tag": "OtherNotice",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "QueueEmpty",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "processes": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

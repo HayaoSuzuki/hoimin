@@ -5,6 +5,8 @@ mod root_signal;
 mod suspended;
 #[cfg(windows)]
 mod windows;
+#[cfg(any(windows, test))]
+mod windows_notifications;
 
 use hoimin_core::{ProcessLimits, ResourceMode};
 use std::ffi::OsString;
