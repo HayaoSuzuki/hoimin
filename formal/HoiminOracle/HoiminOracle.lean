@@ -159,6 +159,7 @@ import HoiminOracle.ProcessGroupDispatchModel
 import HoiminOracle.CgroupGroupHandleModel
 import HoiminOracle.CgroupLauncherResumeModel
 import HoiminOracle.CgroupProbeCleanupModel
+import HoiminOracle.CgroupDelegatedParentModel
 import HoiminOracle.GitRootReapModel
 import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel

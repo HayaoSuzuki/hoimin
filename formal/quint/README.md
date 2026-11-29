@@ -1805,6 +1805,16 @@ cargo test --locked -p hoimin-cli --lib migration_probe
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeCleanupModel:o')
 ```
 
+`cgroup_delegated_parent.qnt` models selection of the setup cgroup after
+verifying Hoimin's own membership. Without an explicit path it selects the
+current group. An explicit path must resolve to the direct parent within
+the cgroup2 mount. The mutant accepts more distant ancestors.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_delegated_parent_selection_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupDelegatedParentModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

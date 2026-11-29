@@ -311,6 +311,25 @@ fn resolve_unified_cgroup(
     Ok(mount.mountpoint.join(relative))
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn select_cgroup_parent<'a>(
+    mountpoint: &Path,
+    member: &'a Path,
+    configured: Option<&'a Path>,
+) -> Result<&'a Path, ResourceError> {
+    let Some(parent) = configured else {
+        return Ok(member);
+    };
+    if !parent.starts_with(mountpoint) || member.parent() != Some(parent) {
+        return Err(ResourceError::InvalidCgroupData(format!(
+            "HOIMIN_CGROUP_ROOT {} must be the direct parent of {} within the cgroup2 mount",
+            parent.display(),
+            member.display(),
+        )));
+    }
+    Ok(parent)
+}
+
 #[cfg(any(target_os = "linux", test))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CleanupStrategy {
@@ -575,8 +594,8 @@ mod platform {
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
         classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
         normalized_memory_limit, parse_member_pids, path_from_bytes, remove_cgroup_dir,
-        resolve_unified_cgroup, resume_launcher_with, signal_cgroup_group, signal_verified_member,
-        wrap_launcher_argv,
+        resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent, signal_cgroup_group,
+        signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{
         GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
@@ -700,7 +719,9 @@ mod platform {
                 &fs::read("/proc/self/cgroup")
                     .map_err(|error| ResourceError::io("read current unified cgroup", error))?,
             )?;
-            let parent = resolve_current_membership(&mountinfo, &current)?;
+            let configured = std::env::var_os("HOIMIN_CGROUP_ROOT");
+            let parent =
+                resolve_run_parent(&mountinfo, &current, configured.as_deref().map(Path::new))?;
             enable_required_controllers(&parent, diagnostics)?;
 
             let run_path = create_unique_child(&parent, "hoimin")?;
@@ -967,10 +988,22 @@ mod platform {
         path_from_bytes(line[3..].to_vec())
     }
 
-    fn resolve_current_membership(
+    fn resolve_run_parent(
         mountinfo: &[u8],
         current: &Path,
+        configured: Option<&Path>,
     ) -> Result<PathBuf, ResourceError> {
+        let configured = configured
+            .map(|path| {
+                if !path.is_absolute() {
+                    return Err(ResourceError::InvalidCgroupData(
+                        "HOIMIN_CGROUP_ROOT must be an absolute filesystem path".into(),
+                    ));
+                }
+                fs::canonicalize(path)
+                    .map_err(|error| ResourceError::io("canonicalize HOIMIN_CGROUP_ROOT", error))
+            })
+            .transpose()?;
         let mounts = find_unified_mounts(mountinfo)?;
         let mut failures = Vec::new();
         for mount in mounts {
@@ -978,16 +1011,18 @@ mod platform {
                 let resolved = resolve_unified_cgroup(&mount, current)?;
                 let mountpoint = fs::canonicalize(&mount.mountpoint)
                     .map_err(|error| ResourceError::io("canonicalize cgroup2 mount", error))?;
-                let parent = fs::canonicalize(resolved)
-                    .map_err(|error| ResourceError::io("canonicalize delegated cgroup", error))?;
-                if !parent.starts_with(&mountpoint) {
+                let member = fs::canonicalize(resolved)
+                    .map_err(|error| ResourceError::io("canonicalize current cgroup", error))?;
+                if !member.starts_with(&mountpoint) {
                     return Err(ResourceError::InvalidCgroupData(
                         "current cgroup escapes the cgroup2 mount".into(),
                     ));
                 }
-                verify_cgroup2_filesystem(&parent)?;
-                verify_member(&parent, std::process::id())?;
-                Ok(parent)
+                verify_cgroup2_filesystem(&member)?;
+                verify_member(&member, std::process::id())?;
+                let parent = select_cgroup_parent(&mountpoint, &member, configured.as_deref())?;
+                verify_cgroup2_filesystem(parent)?;
+                Ok(parent.to_owned())
             })();
             match candidate {
                 Ok(parent) => return Ok(parent),
@@ -2467,6 +2502,44 @@ mod tests {
     use std::path::PathBuf;
 
     use hoimin_core::ProcessTermination;
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::default(include_str!("../../../../formal/quint/traces/cgroup_delegated_parent_defaultStep_0.itf.json"))]
+    #[case::direct(include_str!("../../../../formal/quint/traces/cgroup_delegated_parent_directStep_0.itf.json"))]
+    #[case::distant(include_str!("../../../../formal/quint/traces/cgroup_delegated_parent_distantStep_0.itf.json"))]
+    #[case::outside_mount(include_str!("../../../../formal/quint/traces/cgroup_delegated_parent_outsideMountStep_0.itf.json"))]
+    fn cgroup_delegated_parent_selection_matches_quint(#[case] trace: &str) {
+        use std::path::Path;
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let evidence = &expected["evidence"];
+        let member = Path::new("/cgroup/delegated/parent/owner");
+        let mountpoint = if evidence["inMount"] == true {
+            Path::new("/cgroup/delegated")
+        } else {
+            member
+        };
+        let configured = (evidence["explicit"] == true).then(|| match evidence["relation"]["tag"]
+            .as_str()
+            .unwrap()
+        {
+            "DirectParent" => member.parent().unwrap(),
+            "DistantAncestor" => Path::new("/cgroup/delegated"),
+            tag => panic!("unexpected parent relation {tag}"),
+        });
+        let result = super::select_cgroup_parent(mountpoint, member, configured);
+        let choice = match result {
+            Ok(path) if path == member => "Current",
+            Ok(path) => {
+                assert_eq!(Some(path), configured);
+                "Delegated"
+            }
+            Err(_) => "Rejected",
+        };
+        assert_eq!(choice, expected["choice"]["tag"].as_str().unwrap());
+    }
 
     #[cfg(unix)]
     #[rstest::rstest]

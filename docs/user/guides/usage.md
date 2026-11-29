@@ -530,6 +530,16 @@ On Windows, each baseline or mutant root process and its descendants share their
 
 On Linux, delegated cgroup v2 enforces memory and task-count limits separately for each baseline or mutant root and its descendants. Each root cgroup receives the full `--max-memory` and `--max-processes` allowance; the latter also counts threads. With `--jobs J`, concurrent trees can approach `J × max-memory` and `J × max-processes` in total. Hoimin's parent run cgroup has no aggregate memory or task-count cap; limits imposed by ancestor cgroups remain effective.
 
+Linux cgroup v2 normally requires a leaf for the Hoimin process and an empty
+parent for distributing the `memory` and `pids` controllers. Ask the service
+manager to place Hoimin directly in a child of the delegated cgroup, then set
+`HOIMIN_CGROUP_ROOT` to the absolute filesystem path of that delegated parent.
+For example, systemd services can use `Delegate=memory pids` and
+`DelegateSubgroup=owner` to create this layout. Hoimin enables the controllers
+on the configured parent and creates its run cgroup beside `owner`. The
+parent's limits apply to both subgroups. Without `HOIMIN_CGROUP_ROOT`, Hoimin
+uses its current cgroup.
+
 When hard enforcement is unavailable, Unix uses best-effort process groups and non-macOS Unix also applies per-process `RLIMIT_AS`. Linux and macOS require explicit `--allow-best-effort-memory` approval for this policy. On macOS, the memory limit is not enforced. Hoimin uses monotonic wall-clock deadlines on portable Unix and, on timeout or cancellation while it owns a live root, terminates that process group and reaps the root. Cleanup of descendants after the root exits naturally is not guaranteed.
 
 Reports identify `hard` or `best_effort` resource mode. This describes enforcement strength, not aggregation scope: with Windows Job Objects or Linux cgroup v2, the memory and process limits in `normalized_config` apply per root tree.

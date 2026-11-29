@@ -695,6 +695,7 @@ jobs:
             HoiminOracle.CgroupGroupHandleModel
             HoiminOracle.CgroupLauncherResumeModel
             HoiminOracle.CgroupProbeCleanupModel
+            HoiminOracle.CgroupDelegatedParentModel
             HoiminOracle.GitRootReapModel
             HoiminOracle.DiskMonitorJoinModel
             HoiminOracle.ProcessOwnedDrainModel

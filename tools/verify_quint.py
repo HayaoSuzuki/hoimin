@@ -799,6 +799,14 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_delegated_parent.qnt",
+        "CgroupDelegatedParent",
+        "cgroup_delegated_parent",
+        "CgroupDelegatedParentChoosesDistant",
+        scenarios=("defaultStep", "directStep", "distantStep", "outsideMountStep"),
+        scenario_steps=2,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",
