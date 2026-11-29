@@ -268,7 +268,7 @@ impl Fixture {
                 },
             );
         }
-        let resumed = self.run.attach_root_with(
+        let (resumed, ()) = self.run.attach_root_with(
             &root,
             &signal,
             pid,
@@ -280,14 +280,14 @@ impl Fixture {
                 }
                 Ok(())
             },
-            |path, pid| {
+            |path, pid, ()| {
                 assert_eq!(path, self.target.join("cgroup.procs"));
                 assert_eq!(pid, PID);
                 self.perform(Phase::WriteMembership, fault)?;
                 fs::write(path, pid.to_string()).unwrap();
                 Ok(())
             },
-            |pid| {
+            |pid, ()| {
                 assert_eq!(pid, PID);
                 assert_eq!(
                     fs::read_to_string(self.target.join("cgroup.procs")).unwrap(),

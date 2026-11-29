@@ -1,0 +1,131 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupLauncherResume::CgroupLauncherResumeSpec::s": {
+        "captured": {
+          "tag": "Nobody",
+          "value": {
+            "#tup": []
+          }
+        },
+        "current": {
+          "tag": "Launcher",
+          "value": {
+            "#tup": []
+          }
+        },
+        "failed": false,
+        "input": {
+          "captured": true,
+          "descriptorWorks": true,
+          "stoppedAtAssignment": true,
+          "stoppedAtResume": true
+        },
+        "rechecked": false,
+        "resumed": {
+          "tag": "Nobody",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wroteMembership": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupLauncherResume::CgroupLauncherResumeSpec::s": {
+        "captured": {
+          "tag": "Launcher",
+          "value": {
+            "#tup": []
+          }
+        },
+        "current": {
+          "tag": "Launcher",
+          "value": {
+            "#tup": []
+          }
+        },
+        "failed": false,
+        "input": {
+          "captured": true,
+          "descriptorWorks": true,
+          "stoppedAtAssignment": false,
+          "stoppedAtResume": true
+        },
+        "rechecked": false,
+        "resumed": {
+          "tag": "Nobody",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Bound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wroteMembership": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupLauncherResume::CgroupLauncherResumeSpec::s": {
+        "captured": {
+          "tag": "Launcher",
+          "value": {
+            "#tup": []
+          }
+        },
+        "current": {
+          "tag": "Launcher",
+          "value": {
+            "#tup": []
+          }
+        },
+        "failed": true,
+        "input": {
+          "captured": true,
+          "descriptorWorks": true,
+          "stoppedAtAssignment": false,
+          "stoppedAtResume": true
+        },
+        "rechecked": false,
+        "resumed": {
+          "tag": "Nobody",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wroteMembership": false
+      }
+    }
+  ],
+  "vars": [
+    "CgroupLauncherResume::CgroupLauncherResumeSpec::s"
+  ]
+}

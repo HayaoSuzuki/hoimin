@@ -780,6 +780,17 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "cgroup_launcher_resume.qnt",
+        "CgroupLauncherResume",
+        "cgroup_launcher_resume",
+        "CgroupLauncherResumeUsesNumber",
+        scenarios=(
+            "pinnedStep", "pinnedFailureStep", "noDescriptorLostStep",
+            "noDescriptorStoppedStep", "lostBeforeAssignmentStep",
+        ),
+        scenario_steps=5,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

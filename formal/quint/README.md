@@ -1770,6 +1770,26 @@ cargo test --locked -p hoimin-cli --lib pidfd_group_flag_targets_an_owned_linux_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
 ```
 
+`cgroup_launcher_resume.qnt` follows the stopped Linux launcher across cgroup
+assignment and resume. The descriptor is captured before assignment and used
+to resume the same launcher. An unavailable descriptor permits numeric resume
+only after a fresh stop check. A failing descriptor signal ends the attempt.
+`CgroupLauncherResumeUsesNumber` sends to the current numeric PID after reuse.
+Linux pidfds report exit readiness independently of the numeric PID.
+[Linux pidfd documentation](https://man7.org/linux/man-pages/man2/pidfd_open.2.html)
+
+The Rust fixture compares the resume adapter's target and confirmation steps.
+Linux process fixtures verify stop, exit observation and descriptor-based
+resume. The stop recheck precedes the numeric cgroup membership write. The
+model treats each numeric operation and its preceding check as one step.
+An external reaper can still race either numeric syscall after the check.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resume_launcher_uses_a_pinned_child_or_checks_its_number_again
+cargo test --locked -p hoimin-cli --lib reaped_launcher_cannot_be_assigned_or_resumed
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherResumeModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

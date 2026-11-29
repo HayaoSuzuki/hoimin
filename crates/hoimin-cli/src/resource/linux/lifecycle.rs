@@ -89,18 +89,18 @@ impl LinuxRunCgroup {
         Ok((root, signal))
     }
 
-    pub(super) fn attach_root_with(
+    pub(super) fn attach_root_with<Launcher>(
         &self,
         root: &RootCgroup,
         signal: &Arc<RootSignal>,
         child_id: Option<u32>,
-        wait_for_stop: impl FnOnce(i32) -> Result<(), ResourceError>,
-        write_membership: impl FnOnce(&Path, i32) -> Result<(), ResourceError>,
-        resume: impl FnOnce(i32) -> Result<(), ResourceError>,
-    ) -> Result<i32, ResourceError> {
+        wait_for_stop: impl FnOnce(i32) -> Result<Launcher, ResourceError>,
+        write_membership: impl FnOnce(&Path, i32, &Launcher) -> Result<(), ResourceError>,
+        resume: impl FnOnce(i32, &Launcher) -> Result<(), ResourceError>,
+    ) -> Result<(i32, Launcher), ResourceError> {
         let pid = i32::try_from(child_id.ok_or(ResourceError::MissingProcessId)?)
             .map_err(|_| ResourceError::InvalidCgroupData("child pid overflow".into()))?;
-        wait_for_stop(pid)?;
+        let launcher = wait_for_stop(pid)?;
         let mut state = self
             .state
             .lock()
@@ -109,14 +109,14 @@ impl LinuxRunCgroup {
             return Err(ResourceError::RunClosed);
         }
         Self::refresh_events(&mut state)?;
-        write_membership(&root.path.join("cgroup.procs"), pid)?;
+        write_membership(&root.path.join("cgroup.procs"), pid, &launcher)?;
         let entry = state.roots.get_mut(&root.id).ok_or_else(|| {
             ResourceError::InvalidCgroupData("prepared root cgroup is missing".into())
         })?;
         entry.active = true;
         debug_assert!(Arc::ptr_eq(&entry.signal, signal));
-        resume(pid)?;
-        Ok(pid)
+        resume(pid, &launcher)?;
+        Ok((pid, launcher))
     }
 
     pub(super) fn terminate_root_with(

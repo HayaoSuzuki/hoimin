@@ -477,6 +477,23 @@ fn signal_cgroup_group<Handle>(
     Ok(())
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn resume_launcher_with<Handle>(
+    pid: i32,
+    descriptor: Option<&Handle>,
+    resume_descriptor: impl FnOnce(&Handle) -> io::Result<()>,
+    confirm_numeric: impl FnOnce(i32) -> Result<(), ResourceError>,
+    resume_numeric: impl FnOnce(i32) -> io::Result<()>,
+) -> Result<(), ResourceError> {
+    let result = if let Some(descriptor) = descriptor {
+        resume_descriptor(descriptor)
+    } else {
+        confirm_numeric(pid)?;
+        resume_numeric(pid)
+    };
+    result.map_err(|error| ResourceError::io("continue attached cgroup launcher", error))
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn unescape_mount_field(input: &[u8]) -> Result<Vec<u8>, ResourceError> {
     let mut output = Vec::with_capacity(input.len());
@@ -558,7 +575,8 @@ mod platform {
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
         classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
         normalized_memory_limit, parse_member_pids, path_from_bytes, remove_cgroup_dir,
-        resolve_unified_cgroup, signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
+        resolve_unified_cgroup, resume_launcher_with, signal_cgroup_group, signal_verified_member,
+        wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -826,28 +844,17 @@ mod platform {
             signal: &Arc<RootSignal>,
             child: &Child,
         ) -> Result<AttachedRoot, ResourceError> {
-            let mut descriptor = None;
-            let pid = self.attach_root_with(
+            let (pid, descriptor) = self.attach_root_with(
                 root,
                 signal,
                 child.id(),
-                wait_for_launcher_stop,
-                |path, pid| {
+                pin_stopped_launcher,
+                |path, pid, descriptor| {
+                    require_stopped_launcher(pid, descriptor.as_ref())?;
                     fs::write(path, pid.to_string())
                         .map_err(|error| ResourceError::io("attach stopped root to cgroup", error))
                 },
-                |pid| {
-                    // Capture the group leader while the assigned launcher is stopped.
-                    descriptor = open_pidfd(pid).ok();
-                    // SAFETY: pid is the stopped launcher child owned by this supervisor.
-                    if unsafe { libc::kill(pid, libc::SIGCONT) } != 0 {
-                        return Err(ResourceError::io(
-                            "continue attached cgroup launcher",
-                            io::Error::last_os_error(),
-                        ));
-                    }
-                    Ok(())
-                },
+                |pid, descriptor| resume_stopped_launcher(pid, descriptor.as_ref()),
             )?;
             Ok(AttachedRoot { pid, descriptor })
         }
@@ -1249,7 +1256,8 @@ mod platform {
             let pid_i32 = i32::try_from(pid).map_err(|_| {
                 ResourceError::InvalidCgroupData("migration probe pid overflow".into())
             })?;
-            wait_for_launcher_stop(pid_i32)?;
+            let descriptor = pin_stopped_launcher(pid_i32)?;
+            require_stopped_launcher(pid_i32, descriptor.as_ref())?;
             fs::write(guard.probe_path.join("cgroup.procs"), pid.to_string())
                 .map_err(|error| ResourceError::io("migrate stopped cgroup probe", error))?;
             verify_member(&guard.probe_path, pid)?;
@@ -1353,42 +1361,22 @@ mod platform {
         }
     }
 
-    fn wait_for_launcher_stop(pid: i32) -> Result<(), ResourceError> {
-        let launcher_id = libc::id_t::try_from(pid)
-            .map_err(|_| ResourceError::InvalidCgroupData("invalid cgroup launcher pid".into()))?;
+    fn pin_stopped_launcher(pid: i32) -> Result<Option<OwnedFd>, ResourceError> {
+        let descriptor = match open_pidfd(pid) {
+            Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {
+                return Err(ResourceError::io("pin cgroup launcher", error));
+            }
+            result => result.ok(),
+        };
+        wait_for_launcher_stop(pid, descriptor.as_ref())?;
+        Ok(descriptor)
+    }
+
+    fn wait_for_launcher_stop(pid: i32, descriptor: Option<&OwnedFd>) -> Result<(), ResourceError> {
         let deadline = Instant::now() + CONTROL_WAIT;
         loop {
-            let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
-            // SAFETY: launcher_id identifies our child, info points to writable storage, and
-            // WNOWAIT leaves child status owned by the caller's Child handle.
-            let result = unsafe {
-                libc::waitid(
-                    libc::P_PID,
-                    launcher_id,
-                    info.as_mut_ptr(),
-                    libc::WSTOPPED | libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
-                )
-            };
-            if result < 0 {
-                return Err(ResourceError::io(
-                    "wait for stopped cgroup launcher",
-                    io::Error::last_os_error(),
-                ));
-            }
-            // SAFETY: waitid returned success and therefore initialized the siginfo storage.
-            let info = unsafe { info.assume_init() };
-            // SAFETY: waitid populated siginfo with a SIGCHLD payload, or left the zeroed
-            // si_pid sentinel unchanged because WNOHANG found no matching state.
-            let observed_pid = unsafe { info.si_pid() };
-            if observed_pid != 0 {
-                // SAFETY: a nonzero si_pid denotes a populated SIGCHLD payload.
-                let status = unsafe { info.si_status() };
-                if info.si_code == libc::CLD_STOPPED && status == libc::SIGSTOP {
-                    return Ok(());
-                }
-                return Err(ResourceError::InvalidCgroupData(
-                    "cgroup launcher did not stop before target execution".into(),
-                ));
+            if launcher_stopped(pid, descriptor)? {
+                return Ok(());
             }
             if Instant::now() >= deadline {
                 return Err(ResourceError::io(
@@ -1398,6 +1386,99 @@ mod platform {
             }
             std::thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    fn require_stopped_launcher(
+        pid: i32,
+        descriptor: Option<&OwnedFd>,
+    ) -> Result<(), ResourceError> {
+        if launcher_stopped(pid, descriptor)? {
+            Ok(())
+        } else {
+            Err(ResourceError::InvalidCgroupData(
+                "cgroup launcher is no longer stopped".into(),
+            ))
+        }
+    }
+
+    fn launcher_stopped(pid: i32, descriptor: Option<&OwnedFd>) -> Result<bool, ResourceError> {
+        let launcher_id = libc::id_t::try_from(pid)
+            .map_err(|_| ResourceError::InvalidCgroupData("invalid cgroup launcher pid".into()))?;
+        let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
+        // SAFETY: launcher_id is the child number and info is writable. WNOWAIT
+        // leaves the child status for the owner even when the child has exited.
+        let result = unsafe {
+            libc::waitid(
+                libc::P_PID,
+                launcher_id,
+                info.as_mut_ptr(),
+                libc::WSTOPPED | libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+            )
+        };
+        if result < 0 {
+            return Err(ResourceError::io(
+                "wait for stopped cgroup launcher",
+                io::Error::last_os_error(),
+            ));
+        }
+        // SAFETY: the siginfo is initialized after successful waitid.
+        let info = unsafe { info.assume_init() };
+        // SAFETY: waitid supplies the SIGCHLD payload or leaves the zeroed sentinel.
+        let observed_pid = unsafe { info.si_pid() };
+        if observed_pid != 0 {
+            // SAFETY: a nonzero child PID identifies the waitid SIGCHLD payload.
+            let status = unsafe { info.si_status() };
+            if info.si_code != libc::CLD_STOPPED || status != libc::SIGSTOP {
+                return Err(ResourceError::InvalidCgroupData(
+                    "cgroup launcher did not stop before target execution".into(),
+                ));
+            }
+        }
+        if let Some(descriptor) = descriptor {
+            check_launcher_descriptor(descriptor)?;
+        }
+        Ok(observed_pid != 0)
+    }
+
+    fn check_launcher_descriptor(descriptor: &OwnedFd) -> Result<(), ResourceError> {
+        use std::os::fd::AsRawFd;
+
+        let mut query = libc::pollfd {
+            fd: descriptor.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        // SAFETY: query is writable, the descriptor stays open, and timeout zero polls once.
+        match unsafe { libc::poll(&raw mut query, 1, 0) } {
+            0 => Ok(()),
+            ready if ready > 0 => Err(ResourceError::InvalidCgroupData(
+                "cgroup launcher exited while stopped".into(),
+            )),
+            _ => Err(ResourceError::io(
+                "poll cgroup launcher",
+                io::Error::last_os_error(),
+            )),
+        }
+    }
+
+    fn resume_stopped_launcher(
+        pid: i32,
+        descriptor: Option<&OwnedFd>,
+    ) -> Result<(), ResourceError> {
+        resume_launcher_with(
+            pid,
+            descriptor,
+            |descriptor| send_pidfd_signal(descriptor, libc::SIGCONT, 0),
+            |pid| require_stopped_launcher(pid, None),
+            |pid| {
+                // SAFETY: the numeric fallback just checked that this child is stopped.
+                if unsafe { libc::kill(pid, libc::SIGCONT) } == 0 {
+                    Ok(())
+                } else {
+                    Err(io::Error::last_os_error())
+                }
+            },
+        )
     }
 
     fn cleanup_cgroup(path: &Path, group: Option<RootGroup<'_>>) -> Result<(), ResourceError> {
@@ -1489,15 +1570,19 @@ mod platform {
     }
 
     fn send_pidfd_sigkill(pidfd: &OwnedFd, flags: u32) -> io::Result<()> {
+        send_pidfd_signal(pidfd, libc::SIGKILL, flags)
+    }
+
+    fn send_pidfd_signal(pidfd: &OwnedFd, signal: i32, flags: u32) -> io::Result<()> {
         use std::os::fd::AsRawFd;
 
-        // SAFETY: the descriptor remains live, SIGKILL is valid, and null info asks
+        // SAFETY: the descriptor remains live, the signal is valid, and null info asks
         // the kernel to supply signal metadata for the selected scope.
         let result = unsafe {
             libc::syscall(
                 libc::SYS_pidfd_send_signal,
                 pidfd.as_raw_fd(),
-                libc::SIGKILL,
+                signal,
                 std::ptr::null::<libc::siginfo_t>(),
                 flags,
             )
@@ -1591,8 +1676,8 @@ mod platform {
         use std::time::Duration;
 
         use super::{
-            CgroupEventCounters, LinuxRunCgroup, RootCgroup, RootEntry, RootSignal, RunState,
-            kill_all_listed_pids_with, open_pidfd, send_pidfd_sigkill, send_sigkill,
+            CgroupEventCounters, LinuxRunCgroup, ResourceError, RootCgroup, RootEntry, RootSignal,
+            RunState, kill_all_listed_pids_with, open_pidfd, send_pidfd_sigkill, send_sigkill,
             signal_verified_member, system_page_size, wait_for_launcher_stop, write_memory_limit,
         };
 
@@ -2185,7 +2270,7 @@ mod platform {
             );
             let pid = i32::try_from(child.0.id()).expect("fixture pid fits i32");
 
-            let error = wait_for_launcher_stop(pid).unwrap_err();
+            let error = wait_for_launcher_stop(pid, None).unwrap_err();
             let status = child
                 .0
                 .wait()
@@ -2209,12 +2294,33 @@ mod platform {
             );
             let pid = i32::try_from(child.0.id()).expect("fixture pid fits i32");
 
-            wait_for_launcher_stop(pid).expect("observe SIGSTOP");
-            // SAFETY: pid still identifies the stopped child owned by this test.
-            assert_eq!(unsafe { libc::kill(pid, libc::SIGCONT) }, 0);
+            let descriptor = super::pin_stopped_launcher(pid).expect("observe SIGSTOP");
+            super::resume_stopped_launcher(pid, descriptor.as_ref()).expect("resume launcher");
             let status = child.0.wait().expect("reap continued launcher");
 
             assert_eq!(status.code(), Some(0));
+        }
+
+        #[test]
+        fn reaped_launcher_cannot_be_assigned_or_resumed_from_its_old_descriptor() {
+            let mut child = ReapingChild(
+                Command::new("sh")
+                    .args(["-c", "kill -STOP $$"])
+                    .spawn()
+                    .unwrap(),
+            );
+            let pid = i32::try_from(child.0.id()).unwrap();
+            let descriptor = super::pin_stopped_launcher(pid)
+                .unwrap()
+                .expect("pidfd support");
+            child.0.kill().unwrap();
+            child.0.wait().unwrap();
+
+            assert!(super::require_stopped_launcher(pid, Some(&descriptor)).is_err());
+            let error = super::resume_stopped_launcher(pid, Some(&descriptor)).unwrap_err();
+            assert!(
+                matches!(error, ResourceError::Io { source, .. } if source.raw_os_error() == Some(libc::ESRCH))
+            );
         }
     }
 }
@@ -2245,6 +2351,50 @@ mod tests {
     use std::path::PathBuf;
 
     use hoimin_core::ProcessTermination;
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::pinned(include_str!("../../../../formal/quint/traces/cgroup_launcher_resume_pinnedStep_0.itf.json"))]
+    #[case::pinned_failure(include_str!("../../../../formal/quint/traces/cgroup_launcher_resume_pinnedFailureStep_0.itf.json"))]
+    #[case::unavailable_and_lost(include_str!("../../../../formal/quint/traces/cgroup_launcher_resume_noDescriptorLostStep_0.itf.json"))]
+    #[case::unavailable_but_stopped(include_str!("../../../../formal/quint/traces/cgroup_launcher_resume_noDescriptorStoppedStep_0.itf.json"))]
+    fn resume_launcher_uses_a_pinned_child_or_checks_its_number_again(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let current = expected["current"]["tag"].as_str().unwrap();
+        let checked = Cell::new(false);
+        let sent = Cell::new("Nobody");
+
+        let result = super::resume_launcher_with(
+            41,
+            (input["captured"] == true).then_some(&"Launcher"),
+            |descriptor| {
+                if input["descriptorWorks"] == true {
+                    sent.set(*descriptor);
+                    Ok(())
+                } else {
+                    Err(std::io::Error::from_raw_os_error(libc::ESRCH))
+                }
+            },
+            |_| {
+                checked.set(true);
+                if input["stoppedAtResume"] == true && current == "Launcher" {
+                    Ok(())
+                } else {
+                    Err(ResourceError::MissingProcessId)
+                }
+            },
+            |_| {
+                sent.set(current);
+                Ok(())
+            },
+        );
+
+        assert_eq!(result.is_err(), expected["failed"] == true);
+        assert_eq!(checked.get(), expected["rechecked"] == true);
+        assert_eq!(sent.get(), expected["resumed"]["tag"].as_str().unwrap());
+    }
 
     use super::{
         BOTH_VIOLATIONS, CgroupEventCounters, CleanupStrategy, MEMORY_VIOLATION, PROCESS_VIOLATION,
