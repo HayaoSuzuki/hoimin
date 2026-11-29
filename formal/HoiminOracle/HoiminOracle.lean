@@ -156,6 +156,7 @@ import HoiminOracle.ProcessAttachmentCleanupModel
 import HoiminOracle.ProcessReapedRetryModel
 import HoiminOracle.ProcessWaitAuthorityModel
 import HoiminOracle.ProcessGroupDispatchModel
+import HoiminOracle.CgroupGroupHandleModel
 import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel
 import HoiminOracle.ProcessSpawnCutoffModel

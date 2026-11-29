@@ -446,6 +446,37 @@ fn cleanup_error(path: &Path, source: io::Error) -> ResourceError {
     }
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn cgroup_group_signal_result(path: &Path, result: io::Result<()>) -> Result<(), ResourceError> {
+    if let Err(error) = result
+        && !matches!(
+            error.raw_os_error(),
+            Some(libc::ESRCH | libc::EINVAL | libc::ENOSYS)
+        )
+    {
+        return Err(cleanup_error(path, error));
+    }
+    Ok(())
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn signal_cgroup_group<Handle>(
+    path: &Path,
+    pid: i32,
+    descriptor: &Handle,
+    read_membership: impl FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
+    try_signal: impl FnOnce(&Handle) -> Option<io::Result<()>>,
+) -> Result<(), ResourceError> {
+    let pid = u32::try_from(pid)
+        .map_err(|_| cleanup_error(path, io::Error::other("invalid live root pid")))?;
+    if read_membership(path)?.contains(&pid)
+        && let Some(result) = try_signal(descriptor)
+    {
+        cgroup_group_signal_result(path, result)?;
+    }
+    Ok(())
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn unescape_mount_field(input: &[u8]) -> Result<Vec<u8>, ResourceError> {
     let mut output = Vec::with_capacity(input.len());
@@ -506,6 +537,7 @@ mod platform {
     use std::ffi::{OsStr, OsString};
     use std::fs;
     use std::io;
+    use std::os::fd::OwnedFd;
     use std::os::unix::ffi::OsStrExt;
     use std::os::unix::process::CommandExt;
     use std::path::{Path, PathBuf};
@@ -526,7 +558,7 @@ mod platform {
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
         classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
         normalized_memory_limit, parse_member_pids, path_from_bytes, remove_cgroup_dir,
-        resolve_unified_cgroup, signal_verified_member, wrap_launcher_argv,
+        resolve_unified_cgroup, signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -783,7 +815,7 @@ mod platform {
                 run: Arc::clone(self),
                 root,
                 signal,
-                pid: None,
+                attached: None,
                 terminated: false,
             }))
         }
@@ -793,8 +825,9 @@ mod platform {
             root: &RootCgroup,
             signal: &Arc<RootSignal>,
             child: &Child,
-        ) -> Result<i32, ResourceError> {
-            self.attach_root_with(
+        ) -> Result<AttachedRoot, ResourceError> {
+            let mut descriptor = None;
+            let pid = self.attach_root_with(
                 root,
                 signal,
                 child.id(),
@@ -804,6 +837,8 @@ mod platform {
                         .map_err(|error| ResourceError::io("attach stopped root to cgroup", error))
                 },
                 |pid| {
+                    // Capture the group leader while the assigned launcher is stopped.
+                    descriptor = open_pidfd(pid).ok();
                     // SAFETY: pid is the stopped launcher child owned by this supervisor.
                     if unsafe { libc::kill(pid, libc::SIGCONT) } != 0 {
                         return Err(ResourceError::io(
@@ -813,7 +848,8 @@ mod platform {
                     }
                     Ok(())
                 },
-            )
+            )?;
+            Ok(AttachedRoot { pid, descriptor })
         }
 
         fn classify_root(
@@ -835,11 +871,10 @@ mod platform {
         fn terminate_root(
             &self,
             root: &RootCgroup,
-            pid: Option<i32>,
-            authority: &GroupSignalAuthority,
+            group: Option<RootGroup<'_>>,
         ) -> Result<(), ResourceError> {
-            self.terminate_root_with(root, pid, |path, pid| {
-                cleanup_cgroup(path, pid.map(|pid| (pid, authority)))
+            self.terminate_root_with(root, group.map(|root| root.pid), |path, _| {
+                cleanup_cgroup(path, group)
             })
         }
 
@@ -855,17 +890,30 @@ mod platform {
     }
 
     #[derive(Debug)]
+    struct AttachedRoot {
+        pid: i32,
+        descriptor: Option<OwnedFd>,
+    }
+
+    #[derive(Clone, Copy)]
+    struct RootGroup<'a> {
+        pid: i32,
+        descriptor: &'a OwnedFd,
+        authority: &'a GroupSignalAuthority,
+    }
+
+    #[derive(Debug)]
     pub(crate) struct LinuxSupervisor {
         run: Arc<LinuxRunCgroup>,
         root: Arc<RootCgroup>,
         signal: Arc<RootSignal>,
-        pid: Option<i32>,
+        attached: Option<AttachedRoot>,
         terminated: bool,
     }
 
     impl LinuxSupervisor {
         pub(crate) fn attach(&mut self, child: &Child) -> Result<(), ResourceError> {
-            self.pid = Some(self.run.attach_root(&self.root, &self.signal, child)?);
+            self.attached = Some(self.run.attach_root(&self.root, &self.signal, child)?);
             Ok(())
         }
 
@@ -883,12 +931,19 @@ mod platform {
             if self.terminated {
                 return Ok(());
             }
-            let pid = if matches!(authority, GroupSignalAuthority::None) {
-                None
-            } else {
-                self.pid
-            };
-            self.run.terminate_root(&self.root, pid, authority)?;
+            let group = self
+                .attached
+                .as_ref()
+                .filter(|_| !matches!(authority, GroupSignalAuthority::None))
+                .and_then(|root| {
+                    Some(RootGroup {
+                        pid: root.pid,
+                        descriptor: root.descriptor.as_ref()?,
+                        authority,
+                    })
+                });
+            self.run.terminate_root(&self.root, group)?;
+            self.attached = None;
             self.terminated = true;
             Ok(())
         }
@@ -900,9 +955,7 @@ mod platform {
 
     impl Drop for LinuxSupervisor {
         fn drop(&mut self) {
-            let _ = self
-                .run
-                .terminate_root(&self.root, None, &GroupSignalAuthority::None);
+            let _ = self.run.terminate_root(&self.root, None);
         }
     }
 
@@ -1347,23 +1400,16 @@ mod platform {
         }
     }
 
-    fn cleanup_cgroup(
-        path: &Path,
-        group: Option<(i32, &GroupSignalAuthority)>,
-    ) -> Result<(), ResourceError> {
+    fn cleanup_cgroup(path: &Path, group: Option<RootGroup<'_>>) -> Result<(), ResourceError> {
         match path.try_exists() {
             Ok(false) => return Ok(()),
             Ok(true) => {}
             Err(error) => return Err(cleanup_error(path, error)),
         }
         let strategy = begin_cgroup_member_cleanup(
-            group.map(|(pid, _)| pid),
+            group.map(|root| root.pid),
             || fs::write(path.join("cgroup.kill"), b"1").is_ok(),
-            |pid| {
-                group.map_or(Ok(()), |(_, authority)| {
-                    kill_verified_live_group(path, pid, authority)
-                })
-            },
+            |_| group.map_or(Ok(()), |root| kill_verified_live_group(path, root)),
             || kill_all_listed_pids(path),
         )?;
         let deadline = Instant::now() + CONTROL_WAIT;
@@ -1411,11 +1457,7 @@ mod platform {
                     &cgroup,
                     pid,
                     &mut open_pidfd,
-                    |path| {
-                        let procs = fs::read(path.join("cgroup.procs"))
-                            .map_err(|error| cleanup_error(path, error))?;
-                        parse_member_pids(&procs)
-                    },
+                    read_cgroup_members,
                     &mut send_signal,
                 )?;
             }
@@ -1423,7 +1465,13 @@ mod platform {
         Ok(())
     }
 
-    fn open_pidfd(pid: i32) -> io::Result<std::os::fd::OwnedFd> {
+    fn read_cgroup_members(path: &Path) -> Result<Vec<u32>, ResourceError> {
+        let procs =
+            fs::read(path.join("cgroup.procs")).map_err(|error| cleanup_error(path, error))?;
+        parse_member_pids(&procs)
+    }
+
+    fn open_pidfd(pid: i32) -> io::Result<OwnedFd> {
         use std::os::fd::FromRawFd;
 
         // SAFETY: pidfd_open receives a valid scalar PID and zero flags.
@@ -1436,18 +1484,22 @@ mod platform {
         Ok(unsafe { std::os::fd::OwnedFd::from_raw_fd(descriptor) })
     }
 
-    fn send_sigkill(pidfd: &std::os::fd::OwnedFd) -> io::Result<()> {
+    fn send_sigkill(pidfd: &OwnedFd) -> io::Result<()> {
+        send_pidfd_sigkill(pidfd, 0)
+    }
+
+    fn send_pidfd_sigkill(pidfd: &OwnedFd, flags: u32) -> io::Result<()> {
         use std::os::fd::AsRawFd;
 
-        // SAFETY: pidfd remains live for the call, the signal is valid, and null info with zero
-        // flags requests kill(2)-equivalent signal metadata.
+        // SAFETY: the descriptor remains live, SIGKILL is valid, and null info asks
+        // the kernel to supply signal metadata for the selected scope.
         let result = unsafe {
             libc::syscall(
                 libc::SYS_pidfd_send_signal,
                 pidfd.as_raw_fd(),
                 libc::SIGKILL,
                 std::ptr::null::<libc::siginfo_t>(),
-                0_u32,
+                flags,
             )
         };
         if result < 0 {
@@ -1457,43 +1509,18 @@ mod platform {
         }
     }
 
-    fn kill_verified_live_group(
-        path: &Path,
-        pid: i32,
-        authority: &GroupSignalAuthority,
-    ) -> Result<(), ResourceError> {
-        let procs =
-            fs::read(path.join("cgroup.procs")).map_err(|error| cleanup_error(path, error))?;
-        let pid_u32 = u32::try_from(pid)
-            .map_err(|_| cleanup_error(path, io::Error::other("invalid live root pid")))?;
-        if !parse_member_pids(&procs)?.contains(&pid_u32) {
-            return Ok(());
-        }
-        authority
-            .with_group(Some(pid), || {
-                // SAFETY: pid is a checked child of this process and a member of this cgroup.
-                let group = unsafe { libc::getpgid(pid) };
-                if group < 0 {
-                    let error = io::Error::last_os_error();
-                    return if error.raw_os_error() == Some(libc::ESRCH) {
-                        Ok(())
-                    } else {
-                        Err(cleanup_error(path, error))
-                    };
-                }
-                if group != pid {
-                    return Ok(());
-                }
-                // SAFETY: the live owned root is its verified process-group leader.
-                if unsafe { libc::kill(-pid, libc::SIGKILL) } != 0 {
-                    let error = io::Error::last_os_error();
-                    if error.raw_os_error() != Some(libc::ESRCH) {
-                        return Err(cleanup_error(path, error));
-                    }
-                }
-                Ok(())
-            })
-            .unwrap_or(Ok(()))
+    fn kill_verified_live_group(path: &Path, root: RootGroup<'_>) -> Result<(), ResourceError> {
+        signal_cgroup_group(
+            path,
+            root.pid,
+            root.descriptor,
+            read_cgroup_members,
+            |descriptor| {
+                root.authority.with_group(Some(root.pid), || {
+                    send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP)
+                })
+            },
+        )
     }
 
     fn cgroup_tree_empty(path: &Path) -> Result<bool, ResourceError> {
@@ -1556,6 +1583,7 @@ mod platform {
     mod tests {
         use std::cell::{Cell, RefCell};
         use std::io;
+        use std::os::unix::process::CommandExt;
         use std::os::unix::process::ExitStatusExt;
         use std::path::Path;
         use std::process::{Child, Command};
@@ -1564,8 +1592,8 @@ mod platform {
 
         use super::{
             CgroupEventCounters, LinuxRunCgroup, RootCgroup, RootEntry, RootSignal, RunState,
-            kill_all_listed_pids_with, open_pidfd, send_sigkill, signal_verified_member,
-            system_page_size, wait_for_launcher_stop, write_memory_limit,
+            kill_all_listed_pids_with, open_pidfd, send_pidfd_sigkill, send_sigkill,
+            signal_verified_member, system_page_size, wait_for_launcher_stop, write_memory_limit,
         };
 
         fn fake_run(path: &Path) -> Arc<LinuxRunCgroup> {
@@ -1902,6 +1930,30 @@ mod platform {
         }
 
         #[test]
+        fn pidfd_group_flag_targets_an_owned_linux_group() {
+            let mut child = ReapingChild(
+                Command::new("sleep")
+                    .arg("60")
+                    .process_group(0)
+                    .spawn()
+                    .expect("spawn pidfd group target"),
+            );
+            let pid = i32::try_from(child.0.id()).unwrap();
+            let descriptor = open_pidfd(pid).unwrap();
+
+            let result = send_pidfd_sigkill(&descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP);
+            if result.as_ref().is_err_and(|error| {
+                matches!(error.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS))
+            }) {
+                send_sigkill(&descriptor).unwrap();
+            } else {
+                result.unwrap();
+            }
+
+            assert_eq!(child.0.wait().unwrap().signal(), Some(libc::SIGKILL));
+        }
+
+        #[test]
         fn member_is_revalidated_after_pidfd_acquisition() {
             let events = RefCell::new(Vec::new());
             let signaled = Cell::new(false);
@@ -2201,6 +2253,83 @@ mod tests {
         normalized_memory_limit, remove_cgroup_dir, resolve_unified_cgroup,
         run_cleanup_after_accounting, violations_since, wrap_launcher_argv,
     };
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::unsupported_flag(libc::EINVAL, true)]
+    #[case::unavailable_syscall(libc::ENOSYS, true)]
+    #[case::reaped_group(libc::ESRCH, true)]
+    #[case::permission_denied(libc::EPERM, false)]
+    fn optional_pidfd_group_signal_respects_the_kernel_result(
+        #[case] errno: i32,
+        #[case] membership_allowed: bool,
+    ) {
+        let result = super::cgroup_group_signal_result(
+            std::path::Path::new("fixture-cgroup"),
+            Err(std::io::Error::from_raw_os_error(errno)),
+        );
+        assert_eq!(result.is_ok(), membership_allowed);
+    }
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::reused(include_str!("../../../../formal/quint/traces/cgroup_group_handle_stableHandleStep_0.itf.json"))]
+    #[case::missing(include_str!("../../../../formal/quint/traces/cgroup_group_handle_missingHandleStep_0.itf.json"))]
+    #[case::migrated(include_str!("../../../../formal/quint/traces/cgroup_group_handle_migratedStep_0.itf.json"))]
+    #[case::revoked(include_str!("../../../../formal/quint/traces/cgroup_group_handle_revokedStep_0.itf.json"))]
+    #[case::unsupported(include_str!("../../../../formal/quint/traces/cgroup_group_handle_unsupportedStep_0.itf.json"))]
+    #[case::denied(include_str!("../../../../formal/quint/traces/cgroup_group_handle_deniedStep_0.itf.json"))]
+    fn cgroup_group_fallback_uses_only_the_captured_descriptor(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let sent_to = Cell::new("NoTarget");
+        let scanned = Cell::new(false);
+        let cgroup = std::path::Path::new("fixture-cgroup");
+
+        let cleanup = begin_cgroup_member_cleanup(
+            (input["captured"] == true).then_some(41),
+            || false,
+            |pid| {
+                super::signal_cgroup_group(
+                    cgroup,
+                    pid,
+                    &"Original",
+                    |_| {
+                        Ok(if input["member"] == true {
+                            vec![41]
+                        } else {
+                            Vec::new()
+                        })
+                    },
+                    |descriptor| {
+                        (input["authorized"] == true).then(|| {
+                            sent_to.set(*descriptor);
+                            let errno = match input["reply"]["tag"].as_str().unwrap() {
+                                "Delivered" => return Ok(()),
+                                "Gone" => libc::ESRCH,
+                                "Unsupported" => libc::EINVAL,
+                                "Denied" => libc::EPERM,
+                                tag => panic!("unexpected group reply: {tag}"),
+                            };
+                            Err(std::io::Error::from_raw_os_error(errno))
+                        })
+                    },
+                )
+            },
+            || {
+                scanned.set(true);
+                Ok(())
+            },
+        );
+
+        assert_eq!(
+            sent_to.get(),
+            expected["groupTarget"]["tag"].as_str().unwrap()
+        );
+        assert_eq!(scanned.get(), expected["scanned"] == true);
+        assert_eq!(cleanup.is_err(), expected["groupFailure"] == true);
+    }
 
     #[cfg(not(target_os = "linux"))]
     #[test]

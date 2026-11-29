@@ -1750,6 +1750,26 @@ cargo test --locked -p hoimin-cli --lib releasing_the_owner_revokes_all_queued_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessGroupDispatchModel:o')
 ```
 
+`cgroup_group_handle.qnt` checks the Linux cgroup fallback after the kernel
+subtree kill is unavailable. The stopped launcher supplies an optional pidfd
+for group signaling. Cleanup verifies current cgroup membership and root
+authority before using that descriptor. A missing descriptor, a gone group,
+or an unsupported group flag still allows verified member cleanup.
+`CgroupGroupHandleUsesNumber` targets the process that currently holds the
+old numeric identifier. Linux 6.9 selects the process group using the pidfd
+when `PIDFD_SIGNAL_PROCESS_GROUP` is provided.
+[Linux 6.9 signal implementation](https://github.com/torvalds/linux/blob/v6.9/kernel/signal.c)
+
+The Rust fixture exercises the cleanup adapter with modeled membership,
+revocation, PID reuse and kernel responses. The Linux-only test sends
+through a real pidfd for a dedicated process group.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_group_fallback_uses_only_the_captured_descriptor
+cargo test --locked -p hoimin-cli --lib pidfd_group_flag_targets_an_owned_linux_group
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

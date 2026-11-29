@@ -761,6 +761,17 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "cgroup_group_handle.qnt",
+        "CgroupGroupHandle",
+        "cgroup_group_handle",
+        "CgroupGroupHandleUsesNumber",
+        scenarios=(
+            "stableHandleStep", "missingHandleStep", "migratedStep", "revokedStep",
+            "unsupportedStep", "deniedStep",
+        ),
+        scenario_steps=6,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",
