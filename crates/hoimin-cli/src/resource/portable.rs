@@ -292,7 +292,7 @@ pub(crate) struct PortableSupervisor {
     classification_failures: Arc<AtomicU8>,
     termination_failures: Arc<AtomicU8>,
     #[cfg(all(test, unix))]
-    quiescence_failure: Option<io::Error>,
+    quiescence_failures: std::collections::VecDeque<io::Error>,
     #[cfg(all(test, unix))]
     attachment_failure: u8,
 }
@@ -321,7 +321,7 @@ impl PortableSupervisor {
             classification_failures,
             termination_failures,
             #[cfg(all(test, unix))]
-            quiescence_failure: None,
+            quiescence_failures: std::collections::VecDeque::new(),
             #[cfg(all(test, unix))]
             attachment_failure: 0,
         })
@@ -413,8 +413,7 @@ impl PortableSupervisor {
         let reaped_root_quiescent = if live_root_owned {
             false
         } else {
-            self.process_group
-                .probe_after_root_reap(process_group_is_absent)?
+            self.probe_group_after_root_reap()?
         };
         #[cfg(not(unix))]
         let _ = live_root_owned;
@@ -462,7 +461,18 @@ impl PortableSupervisor {
 
     #[cfg(all(test, unix))]
     pub(crate) fn inject_quiescence_failure_for_tests(&mut self, error: io::Error) {
-        self.quiescence_failure = Some(error);
+        self.quiescence_failures.push_back(error);
+    }
+
+    #[cfg(unix)]
+    fn probe_group_after_root_reap(&mut self) -> Result<bool, ResourceError> {
+        #[cfg(test)]
+        if let Some(error) = self.quiescence_failures.pop_front() {
+            self.process_group.record_root_reaped();
+            return Err(ResourceError::io("probe portable process group", error));
+        }
+        self.process_group
+            .probe_after_root_reap(process_group_is_absent)
     }
 
     #[cfg_attr(
@@ -478,15 +488,9 @@ impl PortableSupervisor {
         if self.tree_quiescent {
             return Ok(true);
         }
-        #[cfg(all(test, unix))]
-        if let Some(error) = self.quiescence_failure.take() {
-            return Err(ResourceError::io("probe portable process group", error));
-        }
         #[cfg(unix)]
         {
-            self.tree_quiescent = self
-                .process_group
-                .probe_after_root_reap(process_group_is_absent)?;
+            self.tree_quiescent = self.probe_group_after_root_reap()?;
         }
         #[cfg(not(unix))]
         {

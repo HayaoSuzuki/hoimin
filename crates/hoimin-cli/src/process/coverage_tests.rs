@@ -1490,6 +1490,49 @@ async fn a_successful_termination_retry_preserves_the_original_failure_without_i
 }
 
 #[cfg(unix)]
+#[rstest::rstest]
+#[case::retry_clears(1, include_str!("../../../../formal/quint/traces/process_reaped_retry_retryClearedStep_0.itf.json"))]
+#[case::probe_clears(2, include_str!("../../../../formal/quint/traces/process_reaped_retry_evidenceAfterRetryErrorStep_0.itf.json"))]
+#[tokio::test]
+async fn natural_exit_keeps_reap_evidence_after_a_cleanup_error(
+    #[case] failed_probes: usize,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("/usr/bin/true");
+    command.kill_on_drop(true);
+    let mut limits = request(Vec::new()).process.limits;
+    limits.max_memory_bytes = 64 * 1024 * 1024;
+    let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+        .prepare(&mut command, limits)
+        .unwrap();
+    let mut child = command.spawn().unwrap();
+    supervisor.attach(&child).unwrap();
+    let exit = child.wait().await.unwrap();
+    for _ in 0..failed_probes {
+        inject_quiescence_failure(&mut supervisor);
+    }
+    let mut owner = BlockingOwner::for_tests(supervisor);
+
+    let (result, reaped) =
+        classify_and_terminate(EffectId(101), &mut owner, exit_termination(exit)).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(101)).await.unwrap();
+
+    assert_eq!(
+        error.failure.code() == "process.resource.terminate",
+        expected["primary"]["tag"] == "TerminationError",
+    );
+    assert!(failure_message(&error).contains("injected probe failure"));
+    assert_eq!(
+        failure_message(&error).contains("supervisor termination retry failed"),
+        expected["retryFailed"] == true,
+    );
+    assert_eq!(reaped, expected["reaped"] == true);
+}
+
+#[cfg(unix)]
 #[tokio::test(flavor = "current_thread")]
 async fn attachment_failure_after_external_reap_does_not_claim_a_cleanup_proof() {
     let directory = tempfile::tempdir().unwrap();

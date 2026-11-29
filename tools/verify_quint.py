@@ -720,6 +720,17 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_reaped_retry.qnt",
+        "ProcessReapedRetry",
+        "process_reaped_retry",
+        "ProcessReapedRetryLosesEvidence",
+        scenarios=(
+            "retryClearedStep", "evidenceAfterRetryErrorStep", "stillPresentStep",
+            "bothFailuresStep", "probeFailedStep",
+        ),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

@@ -1301,25 +1301,49 @@ async fn classify_and_terminate(
                 )
             })
         });
-    let termination = match terminate_supervised(id, supervisor, false).await {
-        Ok(true) => Ok(true),
-        Ok(false) => await_tree_quiescence_after_root_reap(id, supervisor).await,
-        Err(mut primary) => {
-            if let Err(retry) = terminate_supervised(id, supervisor, false).await {
-                append_cleanup_failure(&mut primary, "supervisor termination retry failed", &retry);
-            }
-            Err(primary)
-        }
-    };
-
-    let reaped = termination.as_ref().is_ok_and(|quiescent| *quiescent);
+    let (termination, reaped) = finish_reaped_tree(id, supervisor).await;
     let result = match (classification, termination) {
-        (Ok(classified), Ok(_)) => Ok(classified),
-        (Err(error), Ok(_)) | (Ok(_), Err(error)) => Err(error),
+        (Ok(classified), Ok(())) => Ok(classified),
+        (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
         (Err(mut primary), Err(cleanup)) => {
             append_cleanup_failure(&mut primary, "supervised termination also failed", &cleanup);
             Err(primary)
         }
+    };
+    (result, reaped)
+}
+
+async fn finish_reaped_tree(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+) -> (Result<(), EffectFailed>, bool) {
+    let termination_error = match terminate_supervised(id, supervisor, false).await {
+        Ok(true) => return (Ok(()), true),
+        Ok(false) => None,
+        Err(mut primary) => {
+            match terminate_supervised(id, supervisor, false).await {
+                Ok(true) => return (Err(primary), true),
+                Ok(false) => {}
+                Err(retry) => {
+                    append_cleanup_failure(
+                        &mut primary,
+                        "supervisor termination retry failed",
+                        &retry,
+                    );
+                }
+            }
+            Some(primary)
+        }
+    };
+    let probe = await_tree_quiescence_after_root_reap(id, supervisor).await;
+    let reaped = matches!(probe, Ok(true));
+    let result = if let Some(mut primary) = termination_error {
+        if let Err(probe_error) = probe {
+            append_cleanup_failure(&mut primary, "tree quiescence probe failed", &probe_error);
+        }
+        Err(primary)
+    } else {
+        probe.map(|_| ())
     };
     (result, reaped)
 }

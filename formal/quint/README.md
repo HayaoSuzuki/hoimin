@@ -1688,6 +1688,17 @@ cargo test --locked -p hoimin-cli --lib attachment_failure_requires_confirmed_su
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessAttachmentCleanupModel:o')
 ```
 
+`process_reaped_retry.qnt` starts after natural root exit and a failed
+supervisor operation. It retains the first diagnostic and accepts evidence
+from a successful retry or a subsequent probe. `ProcessReapedRetryLosesEvidence`
+discards the retry's proof. The portable Unix Rust fixture exercises both
+confirmation paths with a real reaped child and injected probe failures.
+
+```sh
+cargo test --locked -p hoimin-cli --lib natural_exit_keeps_reap_evidence_after_a_cleanup_error
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapedRetryModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against
