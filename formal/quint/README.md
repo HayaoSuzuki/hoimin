@@ -1298,6 +1298,29 @@ cargo test --locked -p hoimin-cli --lib reduce_observes_a_published_disk_stop_wi
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiskSampleDeadlineModel:o')
 ```
 
+## Reduce trial preparation ownership
+
+`reduce_trial_preparation.qnt` follows a trial from checkout of its managed
+worker through cancellation, process admission, or cleanup. The waiter can
+report the deadline or interrupt while restoration or a write still owns the
+worker. Cleanup needs evidence that the preparation task joined. The
+`prematureCleanupStep` control marks the root while that task still owns it.
+
+The Rust replay pauses an actual capacity check before a worker write. It
+checks the stop reason, the absence of child output, and root removal when
+preparation finishes within grace. If the task outlives grace, the replay
+checks that the root remains unmarked and that report admission refuses the
+unsettled disk usage. The worker uses the existing owned reset task and
+checks for cancellation between the reset, edits, and mutation.
+Lean's `ReduceTrialPreparationModel` checks the stop at exact equality, the
+cleanup cutoff, and the ownership requirements for dispatch, cleanup, and
+publication.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_stop_outlives_held_preparation
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPreparationModel:o')
+```
+
 ## Reduce workspace preparation ownership
 
 `reduce_workspace_preparation.qnt` models one preparation from root creation

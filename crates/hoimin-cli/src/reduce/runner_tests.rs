@@ -2,6 +2,24 @@ use super::*;
 use crate::reduce::ReduceArgs;
 use crate::reduce::session::publish_final_artifacts;
 use hoimin_core::DiskPolicy;
+use std::sync::atomic::{AtomicBool, Ordering};
+
+fn arm_trial_fault(
+    runner: &mut Runner,
+    point: &'static str,
+    action: impl FnOnce() -> std::io::Result<()> + Send + 'static,
+) -> Arc<AtomicBool> {
+    let reached = Arc::new(AtomicBool::new(false));
+    let recorded = Arc::clone(&reached);
+    runner.trial_io_fault = Some((
+        point,
+        Box::new(move || {
+            recorded.store(true, Ordering::Release);
+            action()
+        }),
+    ));
+    reached
+}
 
 async fn runner_fixture() -> (tempfile::TempDir, tempfile::TempDir, Runner) {
     runner_with_command(vec!["unused-test-command".into()]).await
@@ -220,18 +238,18 @@ async fn trial_remeasures_owned_bytes_after_reclaim_before_writing(#[case] recla
         let old = vec![b'#'; usize::try_from(remaining - 1024).unwrap()];
         worker.write("checks.py", &old).unwrap();
     }
-    let scanned = crate::io_faults::arm_action("workspace.write.owned.measure", 0, move || {
+    let scanned = arm_trial_fault(&mut runner, "workspace.write.owned.measure", move || {
         assert_eq!(std::fs::metadata(path)?.len(), 0);
         Ok(())
     });
     let size = if reclaims { 4096 } else { limit };
-    let files = [(
+    let files = Arc::new(vec![(
         Utf8PathBuf::from("checks.py"),
         vec![b'#'; usize::try_from(size).unwrap()],
-    )];
+    )]);
 
     let result = runner
-        .execute(0, &files, None, Duration::from_secs(5))
+        .execute(0, Arc::clone(&files), None, Duration::from_secs(5))
         .await;
     let contents = runner
         .workspace
@@ -245,7 +263,7 @@ async fn trial_remeasures_owned_bytes_after_reclaim_before_writing(#[case] recla
         .unwrap();
     runner.close().await.unwrap();
 
-    assert!(scanned.triggered());
+    assert!(scanned.load(Ordering::Acquire));
     if reclaims {
         result.unwrap();
         assert_eq!(contents, files[0].1);
@@ -303,7 +321,7 @@ async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: 
         "checks.py"
     };
     let destination = worker.root().join(file);
-    let sampled = crate::io_faults::arm_action("worker.reserve.measure", 0, move || {
+    let sampled = arm_trial_fault(&mut runner, "worker.reserve.measure", move || {
         assert_eq!(std::fs::metadata(destination)?.len(), 0);
         if measured {
             Ok(())
@@ -315,9 +333,14 @@ async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: 
     let candidate = (stage == "Mutation").then_some(&input.candidates[0]);
 
     let result = runner
-        .execute(0, files.as_slice(), candidate, Duration::from_secs(5))
+        .execute(
+            0,
+            Arc::new(files.into_iter().collect()),
+            candidate,
+            Duration::from_secs(5),
+        )
         .await;
-    assert!(sampled.triggered());
+    assert!(sampled.load(Ordering::Acquire));
     if !written && stage == "Restore" {
         assert!(runner.workspace.worker(0).is_none());
     } else {
@@ -374,7 +397,7 @@ async fn output_growth_stops_before_exceeding_workspace_capacity() {
     .unwrap();
 
     let stop = runner
-        .execute(0, &[], None, Duration::from_secs(10))
+        .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(10))
         .await
         .unwrap_err();
     let spool = runner.spool.as_ref().unwrap();
@@ -606,6 +629,142 @@ async fn disk_monitor_start_failure_releases_the_prepared_root() {
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_trial_preparation_deadlineRetainedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_trial_preparation_interruptWithinGraceStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_trial_preparation_interruptRetainedStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_trial_stop_outlives_held_preparation(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let interrupted = expected["stop"]["tag"] == "Interrupted";
+    let beyond_grace = expected["graceExpired"] == true;
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let root = runner.root.path().to_owned();
+    let original = runner
+        .workspace
+        .worker(0)
+        .unwrap()
+        .read("subject.py")
+        .unwrap();
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    if !interrupted {
+        runner.deadline = Instant::now() + Duration::from_secs(1);
+    }
+    let deadline = runner.deadline;
+    let (started, entered) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    arm_trial_fault(&mut runner, "worker.reserve.measure", move || {
+        started.send(()).unwrap();
+        gate.recv_timeout(Duration::from_secs(7)).unwrap();
+        Ok(())
+    });
+    let (report, mut stopped) = tokio::sync::oneshot::channel();
+    let mut execution = tokio::spawn(execute_and_finalize_held_trial(runner, report));
+    tokio::time::timeout(Duration::from_secs(3), entered)
+        .await
+        .unwrap()
+        .unwrap();
+    let stopped_at = if interrupted {
+        signals.send(Ok(())).unwrap();
+        Instant::now()
+    } else {
+        deadline
+    };
+    let observation =
+        tokio::time::timeout_at(stopped_at + Duration::from_millis(700), &mut stopped).await;
+    let Ok(Ok(stop)) = observation else {
+        release.send(()).unwrap();
+        let _ = execution.await;
+        panic!("the stopped trial did not return while preparation owned the worker");
+    };
+    let expected_stop = if interrupted {
+        (130, "cancelled")
+    } else {
+        (4, "total_timeout")
+    };
+    assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    let finalization = if beyond_grace {
+        Some(
+            tokio::time::timeout_at(
+                stopped_at + SHUTDOWN_GRACE + Duration::from_secs(1),
+                &mut execution,
+            )
+            .await
+            .unwrap()
+            .unwrap(),
+        )
+    } else {
+        None
+    };
+    assert!(root.exists());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    if let Some((runner, _)) = &finalization {
+        assert_trial_report_blocked(runner).await;
+    }
+    release.send(()).unwrap();
+    let (mut runner, close) = match finalization {
+        Some(settled) => settled,
+        None => tokio::time::timeout(Duration::from_secs(3), execution)
+            .await
+            .unwrap()
+            .unwrap(),
+    };
+    assert!(runner.observations.is_empty());
+    assert_eq!(close.is_err(), beyond_grace);
+    assert_eq!(root.exists(), beyond_grace);
+    if beyond_grace {
+        // Await the detached work only for fixture teardown.
+        runner
+            .join_trial_preparation(Instant::now() + Duration::from_secs(2))
+            .await
+            .unwrap();
+        assert!(!crate::workspace::cleanup_marker_authorized(&root));
+        assert_eq!(
+            runner
+                .workspace
+                .worker(0)
+                .unwrap()
+                .read("subject.py")
+                .unwrap(),
+            original
+        );
+    }
+}
+
+async fn execute_and_finalize_held_trial(
+    mut runner: Runner,
+    report: tokio::sync::oneshot::Sender<Stop>,
+) -> (Runner, Result<(), Stop>) {
+    let files = Arc::new(vec![
+        ("checks.py".into(), b"edited".to_vec()),
+        (
+            "subject.py".into(),
+            b"should not write after the stop".to_vec(),
+        ),
+    ]);
+    let stop = runner
+        .execute(0, files, None, Duration::from_secs(1))
+        .await
+        .unwrap_err();
+    report.send(stop.clone()).ok();
+    let _ = runner.finish_execution(Some(&stop)).await;
+    let close = runner.close().await;
+    (runner, close)
+}
+
+async fn assert_trial_report_blocked(runner: &Runner) {
+    let failure = runner.publish("report.json", b"{}").await.unwrap_err();
+    assert_eq!(
+        failure.reason,
+        "artifact admission requires joined trial preparation"
+    );
+    assert!(!runner.output.join("report.json").exists());
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_finishedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeniedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_collisionStep_0.itf.json"))]
@@ -632,7 +791,9 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         _ => None,
     };
 
-    let result = runner.execute(0, &[], None, Duration::from_secs(5)).await;
+    let result = runner
+        .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
+        .await;
 
     if let Some(fault) = fault {
         assert!(fault.triggered(), "the {expected_phase} fault was reached");
@@ -815,7 +976,7 @@ async fn quint_reduce_dispatch_requires_fresh_disk_sample(#[case] trace: &str) {
     };
 
     let result = runner
-        .execute(0, &files, None, Duration::from_secs(5))
+        .execute(0, Arc::new(files), None, Duration::from_secs(5))
         .await;
     let launched = marker.exists();
     runner.finish_execution(None).await.unwrap();
@@ -904,7 +1065,8 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
         Instant::now() + Duration::from_secs(crate::quint_itf::number(&expected["deadline"]));
     runner.deadline = deadline;
 
-    let mut execution = Box::pin(runner.execute(0, &[], None, Duration::from_secs(1)));
+    let mut execution =
+        Box::pin(runner.execute(0, Arc::new(Vec::new()), None, Duration::from_secs(1)));
     tokio::select! {
         result = &mut execution => panic!("execution finished before the sample: {result:?}"),
         () = entered.notified() => {},
@@ -1038,7 +1200,8 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
     let deadline = runner.deadline;
     let destination = runner.output.join("execution-0.bin");
     let spool = runner.spool.as_ref().unwrap().path().to_owned();
-    let mut execution = Box::pin(runner.execute(0, &[], None, Duration::from_secs(5)));
+    let mut execution =
+        Box::pin(runner.execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5)));
     tokio::select! {
         result = &mut execution => panic!("trial finished before its held output sample: {result:?}"),
         () = entered.notified() => {},

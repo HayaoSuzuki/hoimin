@@ -1,0 +1,171 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": false,
+        "launched": false,
+        "marked": false,
+        "returned": false,
+        "started": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "active": true,
+        "graceExpired": false,
+        "joined": false,
+        "launched": false,
+        "marked": false,
+        "returned": false,
+        "started": true,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "active": true,
+        "graceExpired": false,
+        "joined": false,
+        "launched": false,
+        "marked": false,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": false,
+        "launched": false,
+        "marked": false,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": true,
+        "launched": false,
+        "marked": false,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": true,
+        "launched": false,
+        "marked": true,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": true,
+        "launched": false,
+        "marked": true,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "active": false,
+        "graceExpired": false,
+        "joined": true,
+        "launched": false,
+        "marked": true,
+        "returned": true,
+        "started": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

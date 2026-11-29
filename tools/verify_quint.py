@@ -509,6 +509,15 @@ MODELS = (
         simulation_mutant_step="forgetOtherClaimsStep",
     ),
     Model(
+        "reduce_trial_preparation.qnt",
+        "ReduceTrialPreparation",
+        "reduce_trial_preparation",
+        scenarios=("deadlineRetainedStep", "interruptWithinGraceStep", "interruptRetainedStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="prematureCleanupStep",
+    ),
+    Model(
         "reduce_spool_write_budget.qnt",
         "ReduceSpoolWriteBudget",
         "reduce_spool_write_budget",

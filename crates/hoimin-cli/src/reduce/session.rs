@@ -14,7 +14,7 @@ use hoimin_core::reduce::{
 };
 use hoimin_core::{DiskPolicy, MutationCandidate, ProcessTermination};
 use serde_json::json;
-use std::{collections::VecDeque, path::Path, time::Duration};
+use std::{collections::VecDeque, path::Path, sync::Arc, time::Duration};
 use tokio::time::Instant;
 
 use super::input::Files;
@@ -263,13 +263,17 @@ fn publish_setup_report(
     Ok(())
 }
 
-async fn normal(runner: &mut Runner, id: u64, files: &Files) -> Result<Option<u128>, Stop> {
+async fn normal(runner: &mut Runner, id: u64, files: &Arc<Files>) -> Result<Option<u128>, Stop> {
     let result = runner
-        .execute(id, files, None, runner.normal_timeout())
+        .execute(id, Arc::clone(files), None, runner.normal_timeout())
         .await?;
     Ok(matches!(result.termination, ProcessTermination::Exit(0)).then_some(result.elapsed_ns))
 }
-async fn three(runner: &mut Runner, id: u64, files: &Files) -> Result<Option<[u128; 3]>, Stop> {
+async fn three(
+    runner: &mut Runner,
+    id: u64,
+    files: &Arc<Files>,
+) -> Result<Option<[u128; 3]>, Stop> {
     let mut times = [0; 3];
     for slot in &mut times {
         let Some(time) = normal(runner, id, files).await? else {
@@ -282,13 +286,15 @@ async fn three(runner: &mut Runner, id: u64, files: &Files) -> Result<Option<[u1
 async fn results(
     runner: &mut Runner,
     id: u64,
-    files: &Files,
+    files: &Arc<Files>,
     candidates: &[MutationCandidate],
     timeout: Duration,
 ) -> Result<Vec<ResultEntry>, Stop> {
     let mut results = Vec::new();
     for (i, candidate) in candidates.iter().enumerate() {
-        let observation = runner.execute(id, files, Some(candidate), timeout).await?;
+        let observation = runner
+            .execute(id, Arc::clone(files), Some(candidate), timeout)
+            .await?;
         let outcome = match observation.termination {
             ProcessTermination::Exit(0) => Outcome::Survived,
             ProcessTermination::Exit(_) => Outcome::Killed,
@@ -326,6 +332,7 @@ async fn search(
         .iter()
         .map(|s| (s.path.clone(), s.bytes.clone()))
         .collect();
+    let original_files = Arc::new(original_files);
     let originals = three(runner, 0, &original_files)
         .await?
         .ok_or_else(|| Stop {
@@ -394,6 +401,7 @@ async fn search(
                 continue;
             }
         };
+        let files = Arc::new(files);
         trials.push(json!({"id":id,"removed":attempt,"status":"evaluating","variant_hashes":files.iter().map(|(path,bytes)|json!({"path":path,"blake3":blake3::hash(bytes).to_hex().to_string()})).collect::<Vec<_>>()}));
         let Some(exploration) = three(runner, id, &files).await? else {
             trials.push(json!({"id":id,"removed":attempt,"rejected":"normal_test_failed"}));
@@ -464,7 +472,7 @@ async fn search(
             pair_count,
             completed_at: runner.tick(),
         };
-        let certified = record_trial(&context, state, trials, proposal, &files);
+        let certified = record_trial(&context, state, trials, proposal, files.as_slice());
         if state.stopped {
             return Err(Stop::budget());
         }

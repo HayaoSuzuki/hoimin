@@ -949,6 +949,13 @@ enum WorkspaceOwnership {
 }
 
 impl WorkspaceTaskCompletion {
+    pub(crate) fn active_worker_mut(&mut self) -> Option<&mut WorkerWorkspace> {
+        match &mut self.ownership {
+            WorkspaceOwnership::Active(_, workspace) => Some(workspace),
+            _ => None,
+        }
+    }
+
     fn from_operation(
         id: EffectId,
         worker: u32,

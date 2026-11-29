@@ -1,21 +1,21 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{
     artifacts::{Artifacts, disk_policy, fits_on_disk},
-    input::Input,
+    input::{Files, Input},
 };
 use crate::interrupt::InterruptMonitor;
 use crate::process::{
     PROCESS_RUN_DEADLINE_BEFORE_SPAWN, ProcessCancellation, ProcessHandler, ProcessRequest,
 };
 use crate::workspace::{
-    DiskMeter, DiskMonitor, DiskWriteBudget, ManagedChild, ManagedRunRoot, OwnedWriteBudget,
-    SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
+    DiskMeter, DiskMonitor, DiskWriteBudget, ManagedChild, ManagedRunRoot, SystemAvailableSpace,
+    WorkspaceError, WorkspaceHandler,
 };
 use camino::Utf8PathBuf;
 use hoimin_core::{
     BaselineContext, EffectFailed, EffectId, FILESYSTEM_RESERVE_REACHED, MutantContext,
-    MutationCandidate, ProcessFinished, ProcessLimits, ProcessTermination, ResetWorker, RunConfig,
-    RunProcess, WORKSPACE_SIZE_EXCEEDED,
+    MutationCandidate, ProcessFinished, ProcessLimits, ProcessTermination, RunConfig, RunProcess,
+    WORKSPACE_SIZE_EXCEEDED,
 };
 use serde::Serialize;
 use std::{collections::BTreeMap, ffi::OsString, sync::Arc, time::Duration};
@@ -23,6 +23,8 @@ use tokio::time::Instant;
 
 #[path = "runner_preparation.rs"]
 mod preparation;
+#[path = "runner_trial.rs"]
+mod trial;
 pub(super) use preparation::{SetupFailure, SetupReportRoots};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
@@ -139,8 +141,15 @@ enum ExecutionRootState {
     Removed,
 }
 
+#[cfg(test)]
+type TrialIoFault = (
+    &'static str,
+    Box<dyn FnOnce() -> std::io::Result<()> + Send>,
+);
+
 pub(super) struct Runner {
     workspace: WorkspaceHandler,
+    trial_preparation: Option<trial::TrialPreparation>,
     spool: Option<ManagedChild>,
     process: ProcessHandler,
     root: Arc<ManagedRunRoot>,
@@ -159,6 +168,8 @@ pub(super) struct Runner {
     pub deadline: Instant,
     interrupts: InterruptMonitor,
     interrupt_seen: bool,
+    #[cfg(test)]
+    trial_io_fault: Option<TrialIoFault>,
 }
 impl Runner {
     pub async fn new(
@@ -207,6 +218,7 @@ impl Runner {
         .await?;
         let runner = Self {
             workspace: prepared.workspace,
+            trial_preparation: None,
             root: prepared.rollback.transfer(),
             process: prepared.process,
             spool: Some(prepared.spool),
@@ -225,6 +237,8 @@ impl Runner {
             deadline,
             interrupts,
             interrupt_seen: false,
+            #[cfg(test)]
+            trial_io_fault: None,
         };
         Ok(runner)
     }
@@ -245,47 +259,6 @@ impl Runner {
         }
     }
 
-    fn prepare_trial(
-        &mut self,
-        owned_bytes: u64,
-        files: &[(Utf8PathBuf, Vec<u8>)],
-        mutant: Option<&MutationCandidate>,
-    ) -> Result<(), Stop> {
-        let budget = OwnedWriteBudget::new(
-            self.config.limits.max_workspace_size,
-            owned_bytes,
-            self.disk_meter()?,
-        );
-        self.workspace
-            .worker_mut(0)
-            .ok_or_else(|| Stop::infrastructure("worker unavailable before reset"))?
-            .set_write_budget(Some(budget));
-        let result = (|| {
-            self.workspace
-                .handle_reset_worker(ResetWorker {
-                    id: EffectId(3),
-                    worker: 0,
-                })
-                .map_err(|error| Stop::workspace_effect(&error))?;
-            let worker = self
-                .workspace
-                .worker_mut(0)
-                .ok_or_else(|| Stop::infrastructure("worker unavailable after reset"))?;
-            for (path, bytes) in files {
-                worker.write(path, bytes).map_err(Stop::workspace_write)?;
-            }
-            if let Some(candidate) = mutant {
-                worker
-                    .apply_mutation(candidate)
-                    .map_err(Stop::workspace_write)?;
-            }
-            Ok(())
-        })();
-        if let Some(worker) = self.workspace.worker_mut(0) {
-            worker.set_write_budget(None);
-        }
-        result
-    }
     #[allow(
         clippy::too_many_lines,
         reason = "cancellation, output preservation and process admission form one lifecycle"
@@ -293,12 +266,13 @@ impl Runner {
     pub async fn execute(
         &mut self,
         variant: u64,
-        files: &[(Utf8PathBuf, Vec<u8>)],
+        files: Arc<Files>,
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
         let owned_bytes = self.check_execution_disk().await?;
-        self.prepare_trial(owned_bytes, files, mutant)?;
+        self.prepare_trial(owned_bytes, files, mutant.cloned())
+            .await?;
         let mut environment = self
             .workspace
             .command_environment(0, &self.inherited)
@@ -476,13 +450,7 @@ impl Runner {
             biased;
             () = tokio::time::sleep_until(self.deadline) => Err(Stop::budget()),
             signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
-            evidence = published_stop.wait_for(Option::is_some) => match evidence {
-                Ok(failure) => Err(Stop::disk_failure(failure.as_ref().expect("watch selected a disk stop"))),
-                Err(_) => Err(Stop::disk_failure(&hoimin_core::DiskFailure {
-                    reason: hoimin_core::DiskFailureReason::MeasurementFailed("disk monitor stop channel closed".into()),
-                    secondary: Vec::new(),
-                })),
-            },
+            failure = wait_for_disk_stop(&mut published_stop) => Err(failure),
             result = Self::check_live_disk(&self.monitor) => result,
         };
         self.check_deadline()?;
@@ -554,6 +522,11 @@ impl Runner {
         bytes: u64,
         write: impl FnOnce(&Artifacts) -> std::io::Result<()>,
     ) -> Result<(), Stop> {
+        if self.trial_preparation.is_some() {
+            return Err(Stop::infrastructure(
+                "artifact admission requires joined trial preparation",
+            ));
+        }
         self.admit(bytes).await?;
         write(&self.artifacts).map_err(Stop::infrastructure)?;
         self.finish_artifact(name, self.sample().await)
@@ -645,6 +618,8 @@ impl Runner {
         if !matches!(self.execution_root, ExecutionRootState::Quiescent) {
             return interrupted.map_or(Ok(()), Err);
         }
+        self.join_trial_preparation(self.shutdown_deadline.unwrap_or(deadline))
+            .await?;
         self.workspace.release_managed_workers();
         drop(self.spool.take());
         self.root
@@ -703,6 +678,20 @@ impl Drop for Runner {
         // Only the root's bounded cleanup can delete these children once the
         // runner owns them. Drop can run with process or monitor work still live.
         self.workspace.retain_workers_for_janitor();
+    }
+}
+
+async fn wait_for_disk_stop(
+    published: &mut tokio::sync::watch::Receiver<Option<hoimin_core::DiskFailure>>,
+) -> Stop {
+    match published.wait_for(Option::is_some).await {
+        Ok(failure) => Stop::disk_failure(failure.as_ref().expect("watch selected a disk stop")),
+        Err(_) => Stop::disk_failure(&hoimin_core::DiskFailure {
+            reason: hoimin_core::DiskFailureReason::MeasurementFailed(
+                "disk monitor stop channel closed".into(),
+            ),
+            secondary: Vec::new(),
+        }),
     }
 }
 

@@ -1,0 +1,59 @@
+namespace HoiminOracle.ReduceTrialPreparation
+
+inductive OwnerState where
+  | active
+  | joined
+  deriving DecidableEq
+
+inductive TrialWait where
+  | prepared (tick : Nat)
+  | stopped (tick : Nat)
+  deriving DecidableEq
+
+def waitForPreparation (stop : Nat) (ready : Option Nat) : TrialWait :=
+  match ready with
+  | none => .stopped stop
+  | some tick => if tick < stop then .prepared tick else .stopped stop
+
+def canDispatch (stop : Option Nat) (owner : OwnerState) : Bool :=
+  decide (stop = none ∧ owner = .joined)
+
+def canAuthorizeCleanup (owner : OwnerState) (monitorJoined processQuiescent : Bool) : Bool :=
+  decide (owner = .joined ∧ monitorJoined = true ∧ processQuiescent = true)
+
+def canPublish (owner : OwnerState) (withinDiskLimits : Bool) : Bool :=
+  decide (owner = .joined ∧ withinDiskLimits = true)
+
+def waitForCleanup (cutoff : Nat) (join : Option Nat) : Option Nat :=
+  join.filter (· ≤ cutoff)
+
+theorem waiting_for_preparation_does_not_delay_the_stop (stop : Nat) :
+    waitForPreparation stop none = .stopped stop := rfl
+
+theorem completion_at_or_after_the_stop_cannot_win (stop ready : Nat)
+    (late : stop ≤ ready) : waitForPreparation stop (some ready) = .stopped stop := by
+  simp [waitForPreparation, Nat.not_lt.mpr late]
+
+theorem stopping_before_completion_precludes_dispatch (stop : Nat) (owner : OwnerState) :
+    canDispatch (some stop) owner = false := by
+  simp [canDispatch]
+
+theorem cleanup_authorization_requires_every_owner
+    (owner : OwnerState) (monitorJoined processQuiescent : Bool)
+    (authorized : canAuthorizeCleanup owner monitorJoined processQuiescent = true) :
+    owner = .joined ∧ monitorJoined = true ∧ processQuiescent = true := by
+  simpa [canAuthorizeCleanup] using authorized
+
+theorem cleanup_wait_uses_the_established_cutoff (cutoff joined : Nat)
+    (observed : waitForCleanup cutoff (some joined) ≠ none) : joined ≤ cutoff := by
+  by_cases allowed : joined ≤ cutoff
+  · exact allowed
+  · simp [waitForCleanup, Option.filter, allowed] at observed
+
+theorem a_capacity_sample_cannot_authorize_publication_while_preparing (reading : Bool) :
+    canPublish .active reading = false := by
+  simp [canPublish]
+
+example : canAuthorizeCleanup .active true true = false := by decide
+
+end HoiminOracle.ReduceTrialPreparation
