@@ -1579,9 +1579,14 @@ Reap and output-drain evidence remain available when close is skipped or
 times out. The Rust replay checks whether the backend actually ran using a
 one-shot fault. Lean proves the admission conditions and evidence preservation.
 A close that already entered a blocking system call can finish after cutoff.
+`process_close_retry.qnt` follows that case through a concurrent retry and the
+next funded attempt. The blocking worker retains exclusive admission across
+its caller's timeout. Waiting retries use their own cutoffs and consume no
+blocking thread. `ProcessCloseForgetsRunningAttempt` admits overlapping work.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib shutdown_budget_refuses_late_backend_close
+cargo test --locked -p hoimin-cli --lib shutdown_retry_waits_for_the_running_backend_close
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessCloseCutoffModel:o')
 ```
 

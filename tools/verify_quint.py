@@ -658,6 +658,12 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_close_retry.qnt",
+        "ProcessCloseRetry",
+        "process_close_retry",
+        "ProcessCloseForgetsRunningAttempt",
+    ),
+    Model(
         "process_owned_drain.qnt",
         "ProcessOwnedDrain",
         "process_owned_drain",

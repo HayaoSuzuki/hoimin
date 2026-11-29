@@ -723,6 +723,56 @@ async fn a_backend_close_error_does_not_erase_completed_reap_and_output_proofs()
     assert_eq!(retry_errors, Vec::<String>::new());
 }
 
+#[tokio::test]
+async fn shutdown_retry_waits_for_the_running_backend_close() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_close_retry_0.itf.json"
+    ));
+    let attempts = |stage: &str| {
+        let state = history
+            .iter()
+            .find(|state| state["s"]["stage"]["tag"] == stage)
+            .unwrap();
+        usize::try_from(crate::quint_itf::number(&state["s"]["attempts"])).unwrap()
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let (release, ready) = std::sync::mpsc::channel();
+    let pause = Arc::new(BackendClosePause {
+        attempts: AtomicUsize::new(0),
+        entered: Notify::new(),
+        release: Mutex::new(ready),
+    });
+    let mut handler = handler(directory.path());
+    handler.close_pause = Some(Arc::clone(&pause));
+    let retry_handler = handler.clone();
+    let mut first = Box::pin(handler.drain_for_shutdown(Duration::from_millis(200)));
+    tokio::select! {
+        () = pause.entered.notified() => {},
+        report = &mut first => panic!("close was not started: {report:?}"),
+    }
+
+    let timed_out = first.await;
+    let overlapping = retry_handler
+        .drain_for_shutdown(Duration::from_millis(20))
+        .await;
+    let attempts_before_release = pause.attempts.load(Ordering::Acquire);
+    release.send(()).unwrap();
+    let retried = retry_handler
+        .drain_for_shutdown(Duration::from_secs(2))
+        .await;
+
+    for report in [timed_out, overlapping] {
+        assert!(report.all_reaped && report.output_drains_joined);
+        assert_eq!(
+            report.secondary_errors,
+            ["process.resource.close: process resource close exceeded shutdown budget"]
+        );
+    }
+    assert_eq!(attempts_before_release, attempts("RetryWaitExpired"));
+    assert_eq!(retried.secondary_errors, Vec::<String>::new());
+    assert_eq!(pause.attempts.load(Ordering::Acquire), attempts("Finished"));
+}
+
 #[rstest::rstest]
 #[case::queued_before_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_queuedStep_0.itf.json"))]
 #[case::waiting_in_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_preparingStep_0.itf.json"))]

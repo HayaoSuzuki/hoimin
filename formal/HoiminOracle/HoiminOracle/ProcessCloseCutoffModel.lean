@@ -41,4 +41,17 @@ theorem reports_the_original_drain_evidence (attempt : Attempt) :
 
 example : outcome ⟨0, 3, 3, true, ⟨true, true⟩⟩ = .expired := by decide
 
+/-- The operation owns the permit. A waiter timing out does not release it. -/
+def tryClose (held : Bool) (now cutoff : Nat) : Bool × Bool :=
+  if held ∨ cutoff ≤ now then (held, false) else (true, true)
+
+theorem held_permit_prevents_retry (now cutoff : Nat) :
+    tryClose true now cutoff = (true, false) := by simp [tryClose]
+
+theorem freed_permit_before_cutoff_admits_retry (now cutoff : Nat) (funded : now < cutoff) :
+    tryClose false now cutoff = (true, true) := by simp [tryClose, Nat.not_le_of_gt funded]
+
+theorem freed_permit_at_cutoff_rejects_retry (cutoff : Nat) :
+    tryClose false cutoff cutoff = (false, false) := by simp [tryClose]
+
 end HoiminOracle.ProcessCloseCutoff

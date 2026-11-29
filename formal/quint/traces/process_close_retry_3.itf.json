@@ -1,0 +1,125 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "running": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "running": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "running": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "FirstWaitExpired",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "running": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "RetryWaitExpired",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "running": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessCloseRetry::ProcessCloseRetrySpec::s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "running": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ProcessCloseRetry::ProcessCloseRetrySpec::s"
+  ]
+}

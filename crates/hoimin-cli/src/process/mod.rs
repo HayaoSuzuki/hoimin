@@ -320,6 +320,7 @@ pub enum ProcessError {
 #[derive(Clone, Debug)]
 pub struct ProcessHandler {
     backend: ResourceBackend,
+    backend_close: Arc<tokio::sync::Mutex<()>>,
     output_dir: Utf8PathBuf,
     output_budget: Option<Arc<DiskWriteBudget>>,
     active_lifecycles: Arc<AtomicUsize>,
@@ -331,6 +332,8 @@ pub struct ProcessHandler {
     collector_pause: Option<Arc<ProcessPause>>,
     #[cfg(test)]
     setup_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    close_pause: Option<Arc<BackendClosePause>>,
 }
 
 #[cfg(test)]
@@ -338,6 +341,28 @@ pub struct ProcessHandler {
 struct ProcessPause {
     entered: Notify,
     release: Notify,
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+struct BackendClosePause {
+    attempts: AtomicUsize,
+    entered: Notify,
+    release: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+#[cfg(test)]
+impl BackendClosePause {
+    fn observe_attempt(&self) {
+        if self.attempts.fetch_add(1, Ordering::AcqRel) == 0 {
+            self.entered.notify_one();
+            self.release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+        }
+    }
 }
 
 /// Shutdown evidence observed by [`ProcessHandler::drain_for_shutdown`].
@@ -412,6 +437,7 @@ impl ProcessHandler {
     pub fn new(backend: ResourceBackend, output_dir: Utf8PathBuf) -> Self {
         Self {
             backend,
+            backend_close: Arc::new(tokio::sync::Mutex::new(())),
             output_dir,
             output_budget: None,
             active_lifecycles: Arc::new(AtomicUsize::new(0)),
@@ -423,6 +449,8 @@ impl ProcessHandler {
             collector_pause: None,
             #[cfg(test)]
             setup_pause: None,
+            #[cfg(test)]
+            close_pause: None,
         }
     }
 
@@ -484,6 +512,7 @@ impl ProcessHandler {
     /// shutdown deadline, rather than restarting its grace period. This is an async
     /// waiting deadline and a cutoff for starting backend close. A close already
     /// running can retain the backend after timeout while its blocking call finishes.
+    /// Concurrent drains wait for that call within their own deadlines before retrying.
     /// Inspect both flags and errors in the report; a close error does not erase
     /// completed reap/output observations.
     pub async fn drain_for_shutdown(&self, budget: Duration) -> ProcessDrainReport {
@@ -531,11 +560,28 @@ impl ProcessHandler {
         if tokio::time::Instant::now() >= deadline {
             return Some(EXPIRED.to_owned());
         }
+        let Ok(permit) =
+            tokio::time::timeout_at(deadline, Arc::clone(&self.backend_close).lock_owned()).await
+        else {
+            return Some(EXPIRED.to_owned());
+        };
+        if tokio::time::Instant::now() >= deadline {
+            return Some(EXPIRED.to_owned());
+        }
         let backend = self.backend.clone();
+        #[cfg(test)]
+        let pause = self.close_pause.clone();
         // Dropping the set aborts a queued job when the caller stops waiting.
         let mut tasks = tokio::task::JoinSet::new();
         tasks.spawn_blocking(move || {
-            (tokio::time::Instant::now() < deadline).then(|| backend.close())
+            let _permit = permit;
+            (tokio::time::Instant::now() < deadline).then(|| {
+                #[cfg(test)]
+                if let Some(pause) = pause {
+                    pause.observe_attempt();
+                }
+                backend.close()
+            })
         });
         let completion = async {
             tasks
