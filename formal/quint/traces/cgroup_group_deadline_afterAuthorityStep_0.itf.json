@@ -1,0 +1,283 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "authorized": false,
+        "budget": {
+          "#bigint": "0"
+        },
+        "calls": [],
+        "member": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [],
+        "member": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CheckingMembership",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CheckingAuthority",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckAuthority",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Sending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckAuthority",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckAuthority",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckAuthority",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "authorized": true,
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "ReadMembership",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckAuthority",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "member": true,
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

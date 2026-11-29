@@ -1970,6 +1970,21 @@ cargo test --locked -p hoimin-cli --lib cgroup_population_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
 ```
 
+`cgroup_group_deadline.qnt` follows the live-root group fallback after
+`cgroup.kill` fails. The population deadline is checked before reading
+membership, before entering the ownership check, and inside the ownership
+guard before sending to the captured pidfd. A timeout at those boundaries
+ends the attempt before the member sweep. A root that has lost authority
+still permits individual member cleanup while time remains. The legacy
+variant continues through the ownership check and signal once the membership
+read starts. Linux fixtures replay the expiry and revocation cases through
+population cleanup using a synthetic clock.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_group_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
+```
+
 `cgroup_member_deadline.qnt` follows a member after its pidfd open starts
 within the population budget. The membership recheck and signal each need
 a fresh check of the same deadline. If the deadline has expired, the scan

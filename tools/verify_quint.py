@@ -900,6 +900,15 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_group_deadline.qnt",
+        "CgroupGroupDeadline",
+        "cgroup_group_deadline",
+        scenarios=("beforeMembershipStep", "afterMembershipStep", "afterAuthorityStep", "completeStep", "revokedStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_member_deadline.qnt",
         "CgroupMemberDeadline",
         "cgroup_member_deadline",

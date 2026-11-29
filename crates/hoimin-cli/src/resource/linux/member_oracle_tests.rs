@@ -6,7 +6,7 @@ use std::path::Path;
 use serde::Deserialize;
 
 use super::{
-    MemberSignalError, ResourceError, cleanup_error, parse_member_pids, signal_verified_member,
+    CgroupSignalError, ResourceError, cleanup_error, parse_member_pids, signal_verified_member,
 };
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-member.jsonl");
@@ -178,7 +178,7 @@ fn replay(case: &Case) {
         },
         |_| Ok(()),
     )
-    .map_err(MemberSignalError::into_resource_error);
+    .map_err(CgroupSignalError::into_resource_error);
     assert_eq!(trace.into_inner(), case.trace, "{}", case.id);
     assert_eq!(failure(result, path), case.failure, "{}", case.id);
 }

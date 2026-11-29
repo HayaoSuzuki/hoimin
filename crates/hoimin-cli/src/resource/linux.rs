@@ -558,12 +558,16 @@ fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, SignalMembers>
 ) -> Result<StartedCgroupCleanup, ResourceError>
 where
     KernelGroupKill: FnOnce() -> bool,
-    ProcessGroupKill: FnOnce(i32) -> Result<(), ResourceError>,
+    ProcessGroupKill: FnOnce(i32) -> Result<(), CgroupSignalError>,
     SignalMembers: FnOnce() -> Result<MemberSweepOutcome, ResourceError>,
 {
     let strategy = cleanup_strategy(kernel_group_kill(), live_root_pid.is_some());
     let group_error = if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
-        process_group_kill(live_root_pid.expect("strategy requires a live pid")).err()
+        match process_group_kill(live_root_pid.expect("strategy requires a live pid")) {
+            Ok(()) => None,
+            Err(CgroupSignalError::Operation(error)) => Some(error),
+            Err(CgroupSignalError::Deadline(error)) => return Err(error),
+        }
     } else {
         None
     };
@@ -644,22 +648,22 @@ where
     }
 }
 
-#[cfg(any(target_os = "linux", all(test, unix)))]
+#[cfg(any(target_os = "linux", test))]
 #[derive(Debug)]
-enum MemberSignalError {
+enum CgroupSignalError {
     Operation(ResourceError),
     Deadline(ResourceError),
 }
 
-#[cfg(any(target_os = "linux", all(test, unix)))]
-impl From<ResourceError> for MemberSignalError {
+#[cfg(any(target_os = "linux", test))]
+impl From<ResourceError> for CgroupSignalError {
     fn from(error: ResourceError) -> Self {
         Self::Operation(error)
     }
 }
 
 #[cfg(all(test, unix))]
-impl MemberSignalError {
+impl CgroupSignalError {
     fn into_resource_error(self) -> ResourceError {
         match self {
             Self::Operation(error) | Self::Deadline(error) => error,
@@ -675,7 +679,7 @@ fn signal_verified_member<Handle, OpenPidfd, ReadMembership, SendSignal>(
     read_membership: ReadMembership,
     send_signal: SendSignal,
     check_budget: impl Fn(&Path) -> Result<(), ResourceError>,
-) -> Result<(), MemberSignalError>
+) -> Result<(), CgroupSignalError>
 where
     OpenPidfd: FnOnce(i32) -> io::Result<Handle>,
     ReadMembership: FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
@@ -688,11 +692,11 @@ where
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => return Ok(()),
         Err(error) => return Err(cleanup_error(cgroup, error).into()),
     };
-    check_budget(cgroup).map_err(MemberSignalError::Deadline)?;
+    check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
     if !read_membership(cgroup)?.contains(&pid) {
         return Ok(());
     }
-    check_budget(cgroup).map_err(MemberSignalError::Deadline)?;
+    check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
     match send_signal(&handle) {
         Ok(()) => Ok(()),
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(()),
@@ -730,7 +734,7 @@ fn scan_cgroup_members(
     walk: impl FnOnce(&mut CgroupVisitor<'_>) -> Result<(), ResourceError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, ResourceError>,
-    mut signal_member: impl FnMut(&Path, u32) -> Result<(), MemberSignalError>,
+    mut signal_member: impl FnMut(&Path, u32) -> Result<(), CgroupSignalError>,
 ) -> Result<(), ResourceError> {
     let mut first_error = None;
     let scanned = walk(&mut |cgroup| {
@@ -746,10 +750,10 @@ fn scan_cgroup_members(
             check_budget(cgroup)?;
             match signal_member(cgroup, pid) {
                 Ok(()) => {}
-                Err(MemberSignalError::Operation(error)) => {
+                Err(CgroupSignalError::Operation(error)) => {
                     first_error.get_or_insert(error);
                 }
-                Err(MemberSignalError::Deadline(error)) => return Err(error),
+                Err(CgroupSignalError::Deadline(error)) => return Err(error),
             }
         }
         Ok(())
@@ -779,16 +783,17 @@ fn signal_cgroup_group<Handle>(
     pid: i32,
     descriptor: &Handle,
     read_membership: impl FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
-    try_signal: impl FnOnce(&Handle) -> Option<io::Result<()>>,
-) -> Result<(), ResourceError> {
+    check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    try_signal: impl FnOnce(&Handle) -> Result<(), CgroupSignalError>,
+) -> Result<(), CgroupSignalError> {
+    check_budget(path).map_err(CgroupSignalError::Deadline)?;
     let pid = u32::try_from(pid)
         .map_err(|_| cleanup_error(path, io::Error::other("invalid live root pid")))?;
-    if read_membership(path)?.contains(&pid)
-        && let Some(result) = try_signal(descriptor)
-    {
-        cgroup_group_signal_result(path, result)?;
+    if !read_membership(path)?.contains(&pid) {
+        return Ok(());
     }
-    Ok(())
+    check_budget(path).map_err(CgroupSignalError::Deadline)?;
+    try_signal(descriptor)
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
@@ -1012,13 +1017,13 @@ mod platform {
     use super::lifecycle::RootEntry;
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
-        CgroupCapabilities, CgroupVisitor, INTERNAL_LAUNCHER_ARG, LauncherStopCheck,
-        begin_cgroup_member_cleanup, bounded_probe_reap_with, check_launcher_stop_with,
-        classify_violations, cleanup_error, confirm_cgroup_member_sweep,
-        enable_required_controllers_with, find_unified_mounts, finish_cgroup_member_cleanup,
-        migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
-        parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
-        probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
+        CgroupCapabilities, CgroupSignalError, CgroupVisitor, INTERNAL_LAUNCHER_ARG,
+        LauncherStopCheck, begin_cgroup_member_cleanup, bounded_probe_reap_with,
+        cgroup_group_signal_result, check_launcher_stop_with, classify_violations, cleanup_error,
+        confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
+        finish_cgroup_member_cleanup, migration_probe_reap_result, normalized_memory_limit,
+        observe_launcher_with_pidfd, parse_member_pids, parse_named_counters, path_from_bytes,
+        probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
         resume_launcher_with, scan_cgroup_members, select_cgroup_parent, signal_cgroup_group,
         signal_verified_member, wrap_launcher_argv,
     };
@@ -2041,8 +2046,9 @@ mod platform {
             group.map(|root| root.pid),
             || kill_cgroup_subtree(path).is_ok(),
             |_| {
-                check_budget(path)?;
-                group.map_or(Ok(()), |root| kill_verified_live_group(path, root))
+                group.map_or(Ok(()), |root| {
+                    kill_verified_live_group(path, root, &check_budget)
+                })
             },
             scan,
         )?;
@@ -2176,20 +2182,31 @@ mod platform {
         }
     }
 
-    fn kill_verified_live_group(path: &Path, root: RootGroup<'_>) -> Result<(), ResourceError> {
+    fn kill_verified_live_group(
+        path: &Path,
+        root: RootGroup<'_>,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<(), CgroupSignalError> {
         signal_cgroup_group(
             path,
             root.pid,
             root.descriptor,
             read_cgroup_members,
+            check_budget,
             |descriptor| {
                 // A failed root check leaves verified pidfd member cleanup available.
                 root.authority
                     .with_group(Some(root.pid), || {
-                        send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP)
+                        check_budget(path).map_err(CgroupSignalError::Deadline)?;
+                        cgroup_group_signal_result(
+                            path,
+                            send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP),
+                        )?;
+                        Ok(())
                     })
                     .ok()
                     .flatten()
+                    .unwrap_or(Ok(()))
             },
         )
     }
@@ -3087,6 +3104,64 @@ mod platform {
             assert_eq!(error, expected.first_error);
         }
 
+        #[rstest::rstest]
+        #[case::before_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_beforeMembershipStep_0.itf.json"))]
+        #[case::after_membership(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterMembershipStep_0.itf.json"))]
+        #[case::after_authority(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_afterAuthorityStep_0.itf.json"))]
+        #[case::revoked(include_str!("../../../../formal/quint/traces/cgroup_group_deadline_revokedStep_0.itf.json"))]
+        fn cgroup_group_substeps_follow_deadline(#[case] trace: &str) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let budget = crate::quint_itf::number(&expected["budget"]);
+            let fixture = tempfile::tempdir().unwrap();
+            let path = fixture.path();
+            std::fs::create_dir(path.join("cgroup.kill")).unwrap();
+            let membership = path.join("cgroup.procs");
+            std::fs::write(&membership, format!("{}\n", i32::MAX)).unwrap();
+            std::fs::write(path.join("cgroup.events"), b"populated 0\n").unwrap();
+            // A regular file cannot deliver a pidfd signal.
+            let descriptor = std::fs::File::open(&membership).unwrap().into();
+            let authority = if expected["authorized"] == true {
+                crate::resource::GroupSignalAuthority::for_tests()
+            } else {
+                crate::resource::GroupSignalAuthority::None
+            };
+            let group = super::RootGroup {
+                pid: i32::MAX,
+                descriptor: &descriptor,
+                authority: &authority,
+            };
+            let checks = Cell::new(0);
+            let result = super::settle_cgroup_population(
+                path,
+                Some(group),
+                || {
+                    let checked = checks.get();
+                    checks.set(checked + 1);
+                    // Kernel kill has its own admission before the modeled steps.
+                    if expected["outcome"]["tag"] == "TimedOut" && checked > budget {
+                        Duration::ZERO
+                    } else {
+                        Duration::from_secs(1)
+                    }
+                },
+                |_| panic!("no pause is needed"),
+            );
+            let outcome = if result.is_ok() {
+                "Settled"
+            } else {
+                population_result(result)
+            };
+            assert_eq!(outcome, expected["outcome"]["tag"]);
+            if outcome == "TimedOut" {
+                assert_eq!(
+                    checks.get(),
+                    budget + 2,
+                    "timeout must stop the cleanup immediately"
+                );
+            }
+        }
+
         #[test]
         fn cgroup_confirmation_uses_population_after_a_failed_scan() {
             let fixture = tempfile::tempdir().unwrap();
@@ -3868,11 +3943,7 @@ mod tests {
         let started = begin_cgroup_member_cleanup(
             Some(41),
             || false,
-            |_| {
-                Err(ResourceError::InvalidCgroupData(
-                    "group signal failed".into(),
-                ))
-            },
+            |_| Err(ResourceError::InvalidCgroupData("group signal failed".into()).into()),
             sweep,
         )
         .unwrap();
@@ -4542,18 +4613,24 @@ mod tests {
                             Vec::new()
                         })
                     },
+                    &|_| Ok(()),
                     |descriptor| {
-                        (input["authorized"] == true).then(|| {
-                            sent_to.set(*descriptor);
-                            let errno = match input["reply"]["tag"].as_str().unwrap() {
-                                "Delivered" => return Ok(()),
-                                "Gone" => libc::ESRCH,
-                                "Unsupported" => libc::EINVAL,
-                                "Denied" => libc::EPERM,
-                                tag => panic!("unexpected group reply: {tag}"),
-                            };
-                            Err(std::io::Error::from_raw_os_error(errno))
-                        })
+                        if input["authorized"] != true {
+                            return Ok(());
+                        }
+                        sent_to.set(*descriptor);
+                        let errno = match input["reply"]["tag"].as_str().unwrap() {
+                            "Delivered" => return Ok(()),
+                            "Gone" => libc::ESRCH,
+                            "Unsupported" => libc::EINVAL,
+                            "Denied" => libc::EPERM,
+                            tag => panic!("unexpected group reply: {tag}"),
+                        };
+                        super::cgroup_group_signal_result(
+                            cgroup,
+                            Err(std::io::Error::from_raw_os_error(errno)),
+                        )?;
+                        Ok(())
                     },
                 )
             },
@@ -5215,7 +5292,10 @@ mod tests {
         let result = begin_cgroup_member_cleanup(
             Some(41),
             || false,
-            |_| group_result.map_err(|message| ResourceError::InvalidCgroupData(message.into())),
+            |_| {
+                group_result
+                    .map_err(|message| ResourceError::InvalidCgroupData(message.into()).into())
+            },
             || {
                 calls.set(calls.get() + 1);
                 numeric_result
@@ -5230,6 +5310,28 @@ mod tests {
             expected.map_err(str::to_owned)
         );
         assert_eq!(actual_1, numeric_calls);
+    }
+
+    #[test]
+    fn expired_group_admission_does_not_enter_member_fallback() {
+        let path = std::path::PathBuf::from("fixture-cgroup");
+        let result = begin_cgroup_member_cleanup(
+            Some(41),
+            || false,
+            |_| {
+                Err(super::CgroupSignalError::Deadline(
+                    ResourceError::CgroupCleanup {
+                        path: path.clone(),
+                        source: std::io::ErrorKind::TimedOut.into(),
+                    },
+                ))
+            },
+            || panic!("an expired group phase must not enter the member fallback"),
+        );
+        assert!(
+            matches!(result, Err(ResourceError::CgroupCleanup { path: timed_out, source })
+            if timed_out == path && source.kind() == std::io::ErrorKind::TimedOut)
+        );
     }
 
     #[rstest::rstest]

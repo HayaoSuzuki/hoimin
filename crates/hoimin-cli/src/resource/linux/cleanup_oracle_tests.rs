@@ -184,7 +184,9 @@ fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<StartedCgroupClean
         |pid| {
             assert_eq!(pid, LIVE_ROOT);
             calls.borrow_mut().push(Call::GroupSignal);
-            Failure::GroupSignal.require(start.group_ok)
+            Failure::GroupSignal
+                .require(start.group_ok)
+                .map_err(Into::into)
         },
         || {
             calls.borrow_mut().push(Call::MemberScan);
