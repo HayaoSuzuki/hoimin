@@ -1934,6 +1934,27 @@ cargo test --locked -p hoimin-cli --lib cgroup_membership_read_distinguishes_rem
 (cd formal/HoiminOracle && lake build HoiminOracle.CgroupCleanupModel)
 ```
 
+`cgroup_subtree_removal.qnt` starts after the owned cgroup has been observed
+empty. A directory is removed after its children. A removal failure leaves
+its ancestors for retry and still allows removal of independent branches.
+The first failure remains the reported error. The walk holds paths for
+pending directories and active ancestors, with one directory iterator open
+at a time. A retry enumerates the surviving tree. The legacy variant stops
+at the first removal error.
+
+The model uses a four-directory tree, with faults supplied as removal
+outcomes. Lean proves the rules for a list of postorder candidates and
+generates four cases. The Linux fixture uses temporary directories and actual
+`rmdir` results to compare the Lean and Quint expectations with the attempted
+paths, first error, and surviving paths. This fixture uses the internal
+post-population removal entry point.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_subtree_removal_matches_oracles
+(cd formal/HoiminOracle && lake exe generate_cgroup_subtree_removal -- --check corpus/cgroup-subtree-removal.jsonl)
+(cd formal/HoiminOracle && lake exe generate_cgroup_subtree_removal -- --sensitivity)
+```
+
 `cgroup_population_deadline.qnt` models admission to each unit of work while
 waiting for an owned Linux cgroup to become empty. The kernel kill attempt,
 fallback traversal and member checks, population reads, and pauses share a

@@ -1918,12 +1918,55 @@ mod platform {
             || deadline.saturating_duration_since(Instant::now()),
             std::thread::sleep,
         )?;
-        let mut tree = cgroup_tree(path)?;
-        tree.sort_by_key(|candidate| std::cmp::Reverse(candidate.components().count()));
-        for cgroup in tree {
-            remove_cgroup_dir(&cgroup)?;
+        remove_empty_cgroup_subtree_with(path, remove_cgroup_dir)
+    }
+
+    fn remove_empty_cgroup_subtree_with(
+        root: &Path,
+        mut remove: impl FnMut(&Path) -> Result<(), ResourceError>,
+    ) -> Result<(), ResourceError> {
+        struct ActiveDirectory {
+            path: PathBuf,
+            other_pending: usize,
+            blocked: bool,
         }
-        Ok(())
+
+        let mut pending = vec![root.to_owned()];
+        let mut ancestors: Vec<ActiveDirectory> = Vec::new();
+        let mut first_error = None;
+        while let Some(path) = pending.pop() {
+            let other_pending = pending.len();
+            let scan = visit_cgroup_children(root, &path, &|_| Ok(()), |child| {
+                pending.push(child);
+                Ok(())
+            });
+            let blocked = scan.is_err();
+            if let Err(error) = scan {
+                first_error.get_or_insert(error);
+            }
+            ancestors.push(ActiveDirectory {
+                path,
+                other_pending,
+                blocked,
+            });
+            pending[other_pending..].reverse();
+
+            // A frame is ready when its children have left the pending stack.
+            while let Some(directory) = ancestors.last()
+                && directory.other_pending == pending.len()
+            {
+                let directory = ancestors.pop().expect("finished directory frame");
+                let mut blocked = directory.blocked;
+                if !blocked && let Err(error) = remove(&directory.path) {
+                    first_error.get_or_insert(error);
+                    blocked = true;
+                }
+                if blocked && let Some(parent) = ancestors.last_mut() {
+                    parent.blocked = true;
+                }
+            }
+        }
+        first_error.map_or(Ok(()), Err)
     }
 
     fn kill_cgroup_subtree(path: &Path) -> io::Result<()> {
@@ -2159,25 +2202,6 @@ mod platform {
             })?;
         }
         Ok(())
-    }
-
-    fn cgroup_tree(root: &Path) -> Result<Vec<PathBuf>, ResourceError> {
-        match root.try_exists() {
-            Ok(false) => return Ok(Vec::new()),
-            Ok(true) => {}
-            Err(error) => return Err(cleanup_error(root, error)),
-        }
-        let mut tree = vec![root.to_owned()];
-        let mut index = 0;
-        while index < tree.len() {
-            let parent = tree[index].clone();
-            visit_cgroup_children(root, &parent, &|_| Ok(()), |child| {
-                tree.push(child);
-                Ok(())
-            })?;
-            index += 1;
-        }
-        Ok(tree)
     }
 
     fn visit_cgroup_children(
@@ -2832,6 +2856,115 @@ mod platform {
             let visits = expected["visited"].as_array().unwrap().len();
             assert_eq!(outcome, expected["outcome"]["tag"]);
             assert_eq!(signaled.as_slice(), &[41, 42, 43][..visits]);
+        }
+
+        #[rstest::rstest]
+        #[case::complete("complete", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_completeStep_0.itf.json"))]
+        #[case::child_failure("childFailure", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_childFailureStep_0.itf.json"))]
+        #[case::two_failures("twoFailures", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_twoFailuresStep_0.itf.json"))]
+        #[case::retry("retry", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_retryStep_0.itf.json"))]
+        fn cgroup_subtree_removal_matches_oracles(#[case] name: &str, #[case] trace: &str) {
+            use crate::quint_itf::{number, states};
+
+            #[derive(serde::Deserialize)]
+            #[serde(rename_all = "camelCase")]
+            struct Case {
+                name: String,
+                faults: Vec<usize>,
+                absent: Vec<usize>,
+                remaining: Vec<usize>,
+                attempted: Vec<usize>,
+                first_error: Option<usize>,
+            }
+
+            let expected =
+                include_str!("../../../../formal/HoiminOracle/corpus/cgroup-subtree-removal.jsonl")
+                    .lines()
+                    .map(|line| serde_json::from_str::<Case>(line).unwrap())
+                    .find(|case| case.name == name)
+                    .unwrap();
+            let history = states(trace);
+            let model = &history.last().unwrap()["s"];
+            let ids = |values: &serde_json::Value| {
+                values
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .map(|id| usize::try_from(number(id)).unwrap())
+                    .collect::<Vec<_>>()
+            };
+            let mut remaining = ids(&model["remaining"]["#set"]);
+            remaining.sort_unstable();
+            assert_eq!(remaining, expected.remaining);
+            assert_eq!(ids(&model["attempted"]), expected.attempted);
+            let first_error = &model["firstError"];
+            if let Some(expected_error) = expected.first_error {
+                assert_eq!(number(first_error), u64::try_from(expected_error).unwrap());
+            } else {
+                assert_eq!(first_error["#bigint"], "-1");
+            }
+
+            let fixture = tempfile::tempdir().unwrap();
+            let root = fixture.path().join("root");
+            std::fs::create_dir_all(root.join("a")).unwrap();
+            std::fs::create_dir(root.join("b")).unwrap();
+            let mut children = std::fs::read_dir(&root).unwrap();
+            let branch = children.next().unwrap().unwrap().path();
+            let sibling = children.next().unwrap().unwrap().path();
+            drop(children);
+            let leaf = branch.join("leaf");
+            std::fs::create_dir(&leaf).unwrap();
+            let paths = [root, branch, leaf, sibling];
+            let root = &paths[0];
+
+            if !expected.absent.is_empty() {
+                let obstruction = paths[2].join("busy");
+                std::fs::write(&obstruction, b"active").unwrap();
+                super::remove_empty_cgroup_subtree_with(root, super::remove_cgroup_dir)
+                    .unwrap_err();
+                for id in expected.absent {
+                    assert!(
+                        !paths[id].exists(),
+                        "retry starts after independent cleanup of {id}"
+                    );
+                }
+                std::fs::remove_file(obstruction).unwrap();
+            }
+            for id in expected.faults {
+                std::fs::write(paths[id].join("busy"), b"active").unwrap();
+            }
+            let mut attempted = Vec::new();
+            let result = super::remove_empty_cgroup_subtree_with(root, |path| {
+                attempted.push(
+                    paths
+                        .iter()
+                        .position(|candidate| candidate == path)
+                        .unwrap(),
+                );
+                super::remove_cgroup_dir(path)
+            });
+            let error = match result {
+                Ok(()) => None,
+                Err(ResourceError::CgroupCleanup { path, source })
+                    if source.raw_os_error() == Some(libc::ENOTEMPTY) =>
+                {
+                    Some(
+                        paths
+                            .iter()
+                            .position(|candidate| candidate == &path)
+                            .unwrap(),
+                    )
+                }
+                other => panic!("unexpected subtree removal outcome: {other:?}"),
+            };
+            let remaining: Vec<_> = paths
+                .iter()
+                .enumerate()
+                .filter_map(|(id, path)| path.exists().then_some(id))
+                .collect();
+            assert_eq!(remaining, expected.remaining);
+            assert_eq!(attempted, expected.attempted);
+            assert_eq!(error, expected.first_error);
         }
 
         #[test]

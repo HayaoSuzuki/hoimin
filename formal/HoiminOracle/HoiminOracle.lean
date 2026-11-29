@@ -251,6 +251,7 @@ import HoiminOracle.CgroupPopulationDeadlineModel
 import HoiminOracle.CgroupMemberModel
 import HoiminOracle.CgroupMemberSweepModel
 import HoiminOracle.CgroupMemberTraversalModel
+import HoiminOracle.CgroupSubtreeRemovalModel
 import HoiminOracle.CgroupScanConfirmationModel
 import HoiminOracle.CgroupLifecycleModel
 import HoiminOracle.CgroupStartupModel

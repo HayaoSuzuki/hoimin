@@ -909,6 +909,15 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_subtree_removal.qnt",
+        "CgroupSubtreeRemoval",
+        "cgroup_subtree_removal",
+        scenarios=("completeStep", "childFailureStep", "twoFailuresStep", "retryStep"),
+        scenario_steps=8,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_scan_confirmation.qnt",
         "CgroupScanConfirmation",
         "cgroup_scan_confirmation",

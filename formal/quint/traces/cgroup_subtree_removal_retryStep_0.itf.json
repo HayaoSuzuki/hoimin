@@ -1,0 +1,368 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempted": [],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "0"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempted": [],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "0"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "1"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "2"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": [
+            {
+              "#bigint": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "3"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": [
+            {
+              "#bigint": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "4"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "4"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "4"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempted": [
+          {
+            "#bigint": "2"
+          },
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "0"
+          }
+        ],
+        "blocked": {
+          "#set": []
+        },
+        "cursor": {
+          "#bigint": "4"
+        },
+        "faults": {
+          "#set": []
+        },
+        "firstError": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remaining": {
+          "#set": []
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
