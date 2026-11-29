@@ -31,7 +31,7 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 
-use super::windows_notifications::{self, JobNotice};
+use super::windows_notifications::{self, DrainStop, JobNotice, MAX_NOTIFICATION_READS};
 use super::{ProcessSupervisor, ResourceError};
 
 const NOTIFICATION_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
@@ -104,10 +104,10 @@ impl WindowsBackend {
                 .state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            self.inner.drain_pending(&mut state)?;
             if state.closed {
                 return Err(ResourceError::RunClosed);
             }
+            self.inner.drain_before_admission(&mut state)?;
         }
         super::suspended::configure(command);
         let root_job = create_limited_root_job(limits)?;
@@ -207,10 +207,10 @@ impl WindowsRunJob {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        self.drain_pending(&mut state)?;
         if state.closed {
             return Err(ResourceError::RunClosed);
         }
+        self.drain_before_admission(&mut state)?;
         #[cfg(test)]
         if attach_fault == AttachFault::Assign {
             return Err(ResourceError::io(
@@ -305,13 +305,18 @@ impl WindowsRunJob {
         }
     }
 
-    fn drain_pending(&self, state: &mut RunState) -> Result<(), ResourceError> {
-        loop {
-            match self.next_notification(0)? {
-                Some((message, pid)) => self.record_notification(state, message, pid)?,
-                None => return Ok(()),
-            }
-        }
+    fn drain_before_admission(&self, state: &mut RunState) -> Result<(), ResourceError> {
+        self.drain_pending(state)?
+            .require_empty("drain Job Object notifications before process admission")
+    }
+
+    fn drain_pending(&self, state: &mut RunState) -> Result<DrainStop, ResourceError> {
+        // Packets left in the port can be drained later. Retained handles still pin their PIDs.
+        windows_notifications::drain(
+            MAX_NOTIFICATION_READS,
+            || self.next_notification(0),
+            |(message, pid)| self.record_notification(state, message, pid),
+        )
     }
 
     fn next_notification(&self, timeout_ms: u32) -> Result<Option<(u32, u32)>, ResourceError> {
@@ -498,7 +503,7 @@ impl WindowsSupervisor {
         &self,
         termination: ProcessTermination,
     ) -> Result<ProcessTermination, ResourceError> {
-        windows_notifications::classify(termination, || {
+        windows_notifications::classify(termination, MAX_NOTIFICATION_READS, || {
             WindowsRunJob::next_notification_from(self.completion_port.raw(), 0).map(|packet| {
                 packet.map(|(message, _)| match message {
                     JOB_OBJECT_MSG_JOB_MEMORY_LIMIT => JobNotice::MemoryLimit,

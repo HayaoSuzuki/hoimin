@@ -54,4 +54,68 @@ theorem completed_read_classifies_observed_notices (notices : List Notice)
 example : read {} [.notice .processes, .notice .memory, .empty] = .outOfMemory := by decide
 example : read {} [.notice .processes, .readError, .notice .memory] = .readFailed := by decide
 
+inductive DrainScope where
+  | registry | admission | root
+  deriving DecidableEq
+
+inductive DrainOutcome where
+  | pending | complete | deferred | timedOut | readFailed
+  deriving DecidableEq
+
+structure Batch (Packet : Type) where
+  outcome : DrainOutcome
+  reads : Nat
+  handled : List Packet
+
+def onLimit : DrainScope → DrainOutcome
+  | .registry => .deferred
+  | .admission | .root => .timedOut
+
+def drain (scope : DrainScope) : Nat → List (Except Unit (Option Packet)) → Batch Packet
+  | 0, _ => ⟨onLimit scope, 0, []⟩
+  | _ + 1, [] => ⟨.pending, 0, []⟩
+  | _ + 1, .error _ :: _ => ⟨.readFailed, 1, []⟩
+  | _ + 1, .ok none :: _ => ⟨.complete, 1, []⟩
+  | budget + 1, .ok (some packet) :: rest =>
+      let next := drain scope budget rest
+      ⟨next.outcome, next.reads + 1, packet :: next.handled⟩
+
+theorem drain_reads_fit_budget (scope : DrainScope) (budget : Nat)
+    (packets : List (Except Unit (Option Packet))) : (drain scope budget packets).reads ≤ budget := by
+  induction budget generalizing packets with
+  | zero => simp [drain]
+  | succ budget ih =>
+      cases packets with
+      | nil => simp [drain]
+      | cons head rest =>
+          cases head with
+          | error error => simp [drain]
+          | ok packet => cases packet <;> simp [drain, ih]
+
+theorem occupied_queue_only_processes_budgeted_prefix (scope : DrainScope) (admitted : List Packet)
+    (remaining : List (Except Unit (Option Packet))) :
+    drain scope admitted.length (admitted.map (fun packet => .ok (some packet)) ++ remaining) =
+      ⟨onLimit scope, admitted.length, admitted⟩ := by
+  induction admitted with
+  | nil => rfl
+  | cons packet rest ih => simp [drain, ih]
+
+theorem empty_queue_at_last_poll_completes (scope : DrainScope) (admitted : List Packet)
+    (remaining : List (Except Unit (Option Packet))) :
+    drain scope (admitted.length + 1)
+        (admitted.map (fun packet => .ok (some packet)) ++ .ok none :: remaining) =
+      ⟨.complete, admitted.length + 1, admitted⟩ := by
+  induction admitted with
+  | nil => rfl
+  | cons packet rest ih => simp [drain, ih]
+
+theorem read_error_at_last_poll_is_preserved (scope : DrainScope) (admitted : List Packet)
+    (remaining : List (Except Unit (Option Packet))) :
+    drain scope (admitted.length + 1)
+        (admitted.map (fun packet => .ok (some packet)) ++ .error () :: remaining) =
+      ⟨.readFailed, admitted.length + 1, admitted⟩ := by
+  induction admitted with
+  | nil => rfl
+  | cons packet rest ih => simp [drain, ih]
+
 end HoiminOracle.WindowsJobNotifications

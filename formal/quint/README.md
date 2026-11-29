@@ -1719,6 +1719,22 @@ cargo test --locked -p hoimin-cli --lib job_notification_classification_matches_
 On 64-bit Windows, run the completion-port fixture with
 `cargo test --locked -p hoimin-cli --lib malformed_nested_notification_is_a_classification_error`.
 
+`windows_job_notification_drain.qnt` bounds each completion-port drain to
+4,096 nonblocking reads, including the read that observes an empty queue.
+When a run-wide drain reaches the limit during exit observation, it leaves
+unread notifications in the queue for a later pass. Preparing or attaching
+a new process still requires observing an empty run-wide queue. Nested-job
+classification also requires an empty queue and returns a timeout when its
+read budget runs out. A read error remains visible even on the last
+admitted read. Lean proves the bound for arbitrary packet sequences and that
+an occupied queue leaves exactly the unread suffix. Rust replays the
+bounded prefixes, and Windows fixtures exercise the real completion ports.
+
+```sh
+cargo test --locked -p hoimin-cli --lib follows_notification_budget
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation
