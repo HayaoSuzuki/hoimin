@@ -540,6 +540,13 @@ on the configured parent and creates its run cgroup beside `owner`. The
 parent's limits apply to both subgroups. Without `HOIMIN_CGROUP_ROOT`, Hoimin
 uses its current cgroup.
 
+When the cgroup2 superblock has `memory_localevents` or `pids_localevents`,
+Hoimin reports the hard backend as unavailable. These options can hide
+events that occur in descendant cgroups from the root's counters. On older
+Linux kernels, `pids.events` can also count only local fork failures without
+the mount option. [Linux cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html),
+[Linux 6.8 PID controller](https://github.com/torvalds/linux/blob/v6.8/kernel/cgroup/pids.c)
+
 When hard enforcement is unavailable, Unix uses best-effort process groups and non-macOS Unix also applies per-process `RLIMIT_AS`. Linux and macOS require explicit `--allow-best-effort-memory` approval for this policy. On macOS, the memory limit is not enforced. Hoimin uses monotonic wall-clock deadlines on portable Unix and, on timeout or cancellation while it owns a live root, terminates that process group and reaps the root. Cleanup of descendants after the root exits naturally is not guaranteed.
 
 Reports identify `hard` or `best_effort` resource mode. This describes enforcement strength, not aggregation scope: with Windows Job Objects or Linux cgroup v2, the memory and process limits in `normalized_config` apply per root tree.

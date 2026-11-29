@@ -1,0 +1,62 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupEventMount::CgroupEventMountSpec::s": {
+        "flags": {
+          "memoryLocal": false,
+          "pidsLocal": false
+        },
+        "stage": {
+          "tag": "Fresh",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupEventMount::CgroupEventMountSpec::s": {
+        "flags": {
+          "memoryLocal": true,
+          "pidsLocal": true
+        },
+        "stage": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupEventMount::CgroupEventMountSpec::s": {
+        "flags": {
+          "memoryLocal": true,
+          "pidsLocal": true
+        },
+        "stage": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupEventMount::CgroupEventMountSpec::s"
+  ]
+}

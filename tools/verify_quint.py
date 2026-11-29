@@ -839,6 +839,14 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_event_mount.qnt",
+        "CgroupEventMount",
+        "cgroup_event_mount",
+        "CgroupEventMountIgnoresLocalOptions",
+        scenarios=("hierarchicalStep", "localMemoryStep", "localPidsStep", "bothLocalStep"),
+        scenario_steps=3,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

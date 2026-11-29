@@ -1868,6 +1868,17 @@ cargo test --locked -p hoimin-cli --lib close_preserves_readable_root_accounting
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupCloseAccountingModel:o')
 ```
 
+`cgroup_event_mount.qnt` checks hard-backend setup for the local accounting
+options `memory_localevents` and `pids_localevents`. With either option,
+setup stops before writing controllers or creating the run cgroup. The Rust
+fixture parses complete mountinfo lines and compares the decision with the
+trace. Lean also records the observability limit of a local counter.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_event_mount_admission_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupEventMountModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

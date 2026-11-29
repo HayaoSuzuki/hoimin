@@ -240,6 +240,24 @@ fn wrap_launcher_argv(launcher: OsString, argv: Vec<OsString>) -> Vec<OsString> 
 struct UnifiedMount {
     root: PathBuf,
     mountpoint: PathBuf,
+    memory_local_events: bool,
+    pids_local_events: bool,
+}
+
+#[cfg(any(target_os = "linux", test))]
+impl UnifiedMount {
+    fn require_subtree_events(&self) -> Result<(), ResourceError> {
+        let options = match (self.memory_local_events, self.pids_local_events) {
+            (false, false) => return Ok(()),
+            (true, false) => "memory_localevents",
+            (false, true) => "pids_localevents",
+            (true, true) => "memory_localevents,pids_localevents",
+        };
+        Err(ResourceError::InvalidCgroupData(format!(
+            "cgroup2 mount {} uses {options}; hard limits require subtree event accounting",
+            self.mountpoint.display(),
+        )))
+    }
 }
 
 #[cfg(test)]
@@ -260,8 +278,8 @@ fn find_unified_mounts(mountinfo: &[u8]) -> Result<Vec<UnifiedMount>, ResourceEr
             continue;
         };
         let before = &line[..separator];
-        let after = &line[separator + 3..];
-        if after.split(|byte| *byte == b' ').next() != Some(&b"cgroup2"[..]) {
+        let mut filesystem = line[separator + 3..].split(|byte| *byte == b' ');
+        if filesystem.next() != Some(&b"cgroup2"[..]) {
             continue;
         }
         let mut fields = before.split(|byte| *byte == b' ');
@@ -271,9 +289,26 @@ fn find_unified_mounts(mountinfo: &[u8]) -> Result<Vec<UnifiedMount>, ResourceEr
         let mountpoint = fields
             .next()
             .ok_or_else(|| ResourceError::InvalidCgroupData("mountinfo mount point".into()))?;
+        let super_options = filesystem
+            .nth(1)
+            .filter(|options| !options.is_empty())
+            .ok_or_else(|| {
+                ResourceError::InvalidCgroupData("mountinfo superblock options".into())
+            })?;
+        let mut memory_local_events = false;
+        let mut pids_local_events = false;
+        for option in super_options.split(|byte| *byte == b',') {
+            match option {
+                b"memory_localevents" => memory_local_events = true,
+                b"pids_localevents" => pids_local_events = true,
+                _ => {}
+            }
+        }
         mounts.push(UnifiedMount {
             root: unescape_mount_field(root).and_then(path_from_bytes)?,
             mountpoint: unescape_mount_field(mountpoint).and_then(path_from_bytes)?,
+            memory_local_events,
+            pids_local_events,
         });
     }
     Ok(mounts)
@@ -1023,6 +1058,7 @@ mod platform {
                 verify_member(&member, std::process::id())?;
                 let parent = select_cgroup_parent(&mountpoint, &member, configured.as_deref())?;
                 verify_cgroup2_filesystem(parent)?;
+                mount.require_subtree_events()?;
                 Ok(parent.to_owned())
             })();
             match candidate {
@@ -3024,6 +3060,10 @@ mod tests {
     #[rstest::rstest]
     #[case::root(b"1 2 3 - cgroup2 cgroup rw", "mountinfo root")]
     #[case::mountpoint(b"1 2 3 / - cgroup2 cgroup rw", "mountinfo mount point")]
+    #[case::super_options(
+        b"1 2 3 / /sys/fs/cgroup rw - cgroup2 cgroup",
+        "mountinfo superblock options"
+    )]
     fn cgroup_mount_parser_rejects_a_missing_field(#[case] input: &[u8], #[case] message: &str) {
         let error = find_unified_mounts(input).unwrap_err();
 
@@ -3071,6 +3111,8 @@ mod tests {
         let mount = super::UnifiedMount {
             root: PathBuf::from(root),
             mountpoint: PathBuf::from(mountpoint),
+            memory_local_events: false,
+            pids_local_events: false,
         };
 
         let error = resolve_unified_cgroup(&mount, std::path::Path::new(current)).unwrap_err();
@@ -3085,6 +3127,8 @@ mod tests {
         let mount = super::UnifiedMount {
             root: PathBuf::from("/delegated"),
             mountpoint: PathBuf::from("/sys/fs/cgroup"),
+            memory_local_events: false,
+            pids_local_events: false,
         };
 
         let error = resolve_unified_cgroup(&mount, std::path::Path::new("/other")).unwrap_err();
@@ -3255,6 +3299,34 @@ mod tests {
         assert_eq!(mounts.len(), 2);
         assert_eq!(mounts[0].root, std::path::PathBuf::from("/other"));
         assert_eq!(mounts[1].root, std::path::PathBuf::from("/delegated"));
+    }
+
+    #[rstest::rstest]
+    #[case::hierarchical(include_str!("../../../../formal/quint/traces/cgroup_event_mount_hierarchicalStep_0.itf.json"))]
+    #[case::memory(include_str!("../../../../formal/quint/traces/cgroup_event_mount_localMemoryStep_0.itf.json"))]
+    #[case::pids(include_str!("../../../../formal/quint/traces/cgroup_event_mount_localPidsStep_0.itf.json"))]
+    #[case::both(include_str!("../../../../formal/quint/traces/cgroup_event_mount_bothLocalStep_0.itf.json"))]
+    fn cgroup_event_mount_admission_matches_quint(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let flags = &expected["flags"];
+        let memory = flags["memoryLocal"] == true;
+        let pids = flags["pidsLocal"] == true;
+        let memory_option = if memory { ",memory_localevents" } else { "" };
+        let pids_option = if pids { ",pids_localevents" } else { "" };
+        // The mount source, VFS options, and similarly named keys are not superblock options.
+        let mountinfo = format!(
+            "31 23 0:27 / /sys/fs/cgroup rw,memory_localevents - \
+             cgroup2 pids_localevents rw,nsdelegate,pids_localevents_suffix{memory_option}{pids_option}\n"
+        );
+
+        let mount = find_unified_mount(mountinfo.as_bytes()).unwrap();
+        let result = mount.require_subtree_events();
+        assert_eq!(result.is_ok(), expected["stage"]["tag"] == "Started");
+        if let Err(ResourceError::InvalidCgroupData(message)) = result {
+            assert_eq!(message.contains("memory_localevents"), memory);
+            assert_eq!(message.contains("pids_localevents"), pids);
+        }
     }
 
     #[rstest::rstest]
