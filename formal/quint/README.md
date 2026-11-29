@@ -1784,6 +1784,24 @@ cargo test --locked -p hoimin-cli --lib follows_notification_budget
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
 
+`windows_root_exit_registry.qnt` models how the run-wide Job Object
+applies completion packets. An exit packet selects the oldest registration
+for its PID. The selected registration remains pending until its own
+process handle signals. A failed nonblocking wait preserves the
+registration and its diagnostic. Subsequent exit observations recheck that
+pending registration by UUID. A zero-process packet clears the registry
+when a valid accounting query confirms zero. The legacy variant removes a
+live registration on a matching PID alone. Lean proves the first-match and
+handle-confirmation rules for arbitrary lists. Rust replays the model with
+injected wait replies. A Windows fixture posts a matching packet while a
+real process is live. Packet delivery and OS timing are outside the model.
+[Windows Job Object notifications](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_associate_completion_port)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_exit_registry_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `windows_root_exit_barrier.qnt` follows the run-wide registration before
 and after waiting on the owned process handle. An already consumed exit
 notification completes the barrier immediately. After an attempted wait,

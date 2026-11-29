@@ -1371,9 +1371,11 @@ Current implementation and bounded verification evidence: see the change record.
 
 The run job derives consumed-root completion from absence in its active
 registrations. It no longer maintains a completed-UUID set or notification
-interest flag. Each retained UUID/PID registration keeps its owned process
-handle until the matching oldest-PID exit packet, or native confirmation of an
-empty run job, removes it.[^issues-1067-windows]
+interest flag. An exit packet selects the oldest registration with the same PID.
+The registration keeps its owned process handle until that handle signals and
+the packet is confirmed, or until accounting confirms that the run job is empty.
+A packet received while the handle is unsignaled stays pending and is rechecked
+by UUID on later exit observations.[^issues-1067-windows]
 
 A signaled process can satisfy the exit barrier while its registration and handle
 remain retained. Waiting clones the owned handle under the mutex, releases the
@@ -1383,9 +1385,10 @@ stale empty-job handling, independent nested-limit classification and assigned
 attachment-failure handle retention remain part of the contract. Recheck these
 conditions when changing packet handling or root generation ownership.
 
-[Implementation and native validation scope](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
-is recorded separately. Existing formal models do not establish all Win32 packet
-and PID-generation details; a successful model proof is not native execution.
+The [implementation and native validation record](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
+describes the earlier registry design. The
+[Quint registry model](../../../../formal/quint/windows_root_exit_registry.qnt)
+covers first-match selection and handle confirmation for delayed packets.
 
 [^issues-1067-windows]: [crates/hoimin-cli/src/resource/windows.rs](../../../../crates/hoimin-cli/src/resource/windows.rs).
 

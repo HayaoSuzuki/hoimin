@@ -6,6 +6,8 @@ mod suspended;
 #[cfg(windows)]
 mod windows;
 #[cfg(any(windows, test))]
+mod windows_exit_registry;
+#[cfg(any(windows, test))]
 mod windows_notifications;
 #[cfg(any(windows, test))]
 mod windows_startup;

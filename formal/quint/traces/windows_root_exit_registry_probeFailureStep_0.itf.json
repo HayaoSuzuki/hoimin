@@ -1,0 +1,296 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "1"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "failed": true,
+        "last": {
+          "tag": "Exit",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": true,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "failed": true,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": true,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

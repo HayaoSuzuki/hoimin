@@ -10,8 +10,8 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
 use windows_sys::Win32::System::Threading::{
     CREATE_SUSPENDED, GetProcessIdOfThread, OpenProcess, OpenThread,
-    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, ResumeThread,
-    THREAD_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+    ResumeThread, THREAD_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
 };
 
 use super::windows_startup::{self, SnapshotThread};
@@ -33,7 +33,10 @@ impl SuspendedChild {
         let process = OwnedHandle::new(
             unsafe {
                 OpenProcess(
-                    PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SET_QUOTA | PROCESS_TERMINATE,
+                    PROCESS_QUERY_LIMITED_INFORMATION
+                        | PROCESS_SET_QUOTA
+                        | PROCESS_SYNCHRONIZE
+                        | PROCESS_TERMINATE,
                     0,
                     pid,
                 )

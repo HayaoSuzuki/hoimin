@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use hoimin_core::{ProcessLimits, ProcessTermination};
 use proptest::prelude::*;
 use tokio::process::Command;
@@ -11,17 +13,14 @@ use windows_sys::Win32::System::SystemServices::{
 
 use super::super::{OwnedHandle, WindowsSupervisor};
 use super::{
-    ActiveRoot, RunState, WindowsBackend, record_notification, root_notification_consumed,
+    ActiveRoot, FixtureProcessHandle, RunState, WindowsBackend, record_notification,
+    root_notification_consumed,
 };
 use crate::resource::windows_notifications::{DrainStop, MAX_NOTIFICATION_READS};
 use crate::resource::{ProcessSupervisor, ResourceError};
 
 fn root(id: u128, pid: u32) -> ActiveRoot {
-    ActiveRoot {
-        id: Uuid::from_u128(id),
-        pid,
-        process: None,
-    }
+    ActiveRoot::new(Uuid::from_u128(id), pid, None)
 }
 
 #[rstest::rstest]
@@ -215,12 +214,23 @@ fn busy_root_port_returns_error_without_consuming_later_notices() {
 fn busy_registry_port_preserves_exit_for_the_next_batch() {
     let backend = WindowsBackend::new().unwrap();
     let port = &backend.inner.completion_port;
+    let mut child = std::process::Command::new("cmd.exe")
+        .args(["/D", "/C", "exit 0"])
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let process = Arc::new(FixtureProcessHandle::open(pid).0);
+    child.wait().unwrap();
     for _ in 0..MAX_NOTIFICATION_READS {
         post_notice(port, JOB_OBJECT_MSG_NEW_PROCESS, 0);
     }
-    post_notice(port, JOB_OBJECT_MSG_EXIT_PROCESS, 101);
+    post_notice(
+        port,
+        JOB_OBJECT_MSG_EXIT_PROCESS,
+        usize::try_from(pid).unwrap(),
+    );
     let mut state = RunState {
-        active: vec![root(1, 101)],
+        active: vec![ActiveRoot::new(Uuid::from_u128(1), pid, Some(process))],
         ..RunState::default()
     };
     let root_id = state.active[0].id;

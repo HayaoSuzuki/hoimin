@@ -1,0 +1,1050 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "1"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Exit",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "3"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "1"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "1"
+        },
+        "removedUnsignaled": false,
+        "roots": [],
+        "steps": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Zero",
+          "value": false
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "5"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Zero",
+          "value": false
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "6"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "7"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "8"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "9"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "2"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "10"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "2"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "11"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "12"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "2"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "13"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Zero",
+          "value": false
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "14"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "next": {
+          "#bigint": "3"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "15"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": false,
+            "target": {
+              "#bigint": "3"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "3"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "16"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "next": {
+          "#bigint": "4"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "17"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "3"
+          }
+        },
+        "next": {
+          "#bigint": "4"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "18"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Exit",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "3"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "4"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "19"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Exit",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "3"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "4"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "20"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "21"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Recheck",
+          "value": {
+            "checkOk": true,
+            "target": {
+              "#bigint": "2"
+            }
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": false
+          }
+        ],
+        "steps": {
+          "#bigint": "22"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "4"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "23"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "failed": false,
+        "last": {
+          "tag": "Signal",
+          "value": {
+            "#bigint": "4"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "removedUnsignaled": false,
+        "roots": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": false
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "2"
+            },
+            "signaled": true
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "notified": false,
+            "pid": {
+              "#bigint": "1"
+            },
+            "signaled": true
+          }
+        ],
+        "steps": {
+          "#bigint": "24"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

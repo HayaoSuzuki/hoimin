@@ -340,4 +340,81 @@ theorem root_job_termination_requires_complete_zero (requested accepted : Bool)
 
 example : (terminateRootJob false true (.error ())).quiescence = .error .accountingFailed := rfl
 
+namespace ExitRegistry
+
+structure Registration where
+  id : Nat
+  pid : Nat
+  notified : Bool
+  deriving DecidableEq
+
+structure ProbeResult where
+  retained : Option Registration
+  failed : Bool
+
+def confirm (root : Registration) : Except Unit Bool → ProbeResult
+  | .ok true => ⟨none, false⟩
+  | .ok false => ⟨some { root with notified := true }, false⟩
+  | .error _ => ⟨some { root with notified := true }, true⟩
+
+structure RegistryResult where
+  roots : List Registration
+  failed : Bool
+
+def checkFirst (selects : Registration → Bool) (wait : Registration → Except Unit Bool) :
+    List Registration → RegistryResult
+  | [] => ⟨[], false⟩
+  | root :: rest =>
+      if selects root then
+        let result := confirm root (wait root)
+        ⟨result.retained.toList ++ rest, result.failed⟩
+      else
+        let result := checkFirst selects wait rest
+        ⟨root :: result.roots, result.failed⟩
+
+def recordExit (pid : Nat) :=
+  checkFirst (fun root => root.pid == pid)
+
+def recheck (id : Nat) :=
+  checkFirst (fun root => root.id == id && root.notified)
+
+def recordEmpty (confirmed : Bool) (roots : List Registration) : List Registration :=
+  if confirmed then [] else roots
+
+theorem a_pid_packet_requires_its_own_signaled_handle (root : Registration)
+    (wait : Except Unit Bool) :
+    (confirm root wait).retained = none ↔ wait = .ok true := by
+  cases wait with
+  | error error => cases error <;> simp [confirm]
+  | ok signaled => cases signaled <;> simp [confirm]
+
+theorem a_probe_failure_preserves_the_pending_generation (root : Registration) :
+    confirm root (.error ()) = ⟨some { root with notified := true }, true⟩ := rfl
+
+theorem only_the_first_matching_generation_is_checked
+    (selects : Registration → Bool) (wait : Registration → Except Unit Bool)
+    (before after : List Registration) (root : Registration)
+    (earlier : ∀ entry ∈ before, selects entry = false) (found : selects root = true) :
+    checkFirst selects wait (before ++ root :: after) =
+      ⟨before ++ (confirm root (wait root)).retained.toList ++ after,
+        (confirm root (wait root)).failed⟩ := by
+  induction before with
+  | nil => simp [checkFirst, found]
+  | cons entry rest ih =>
+      have unmatched : selects entry = false := earlier entry (by simp)
+      have remaining : ∀ other ∈ rest, selects other = false := by
+        intro other member
+        exact earlier other (by simp [member])
+      simp [checkFirst, unmatched, ih remaining]
+
+theorem an_early_packet_is_rechecked_by_registration_id (root : Registration) :
+    let pending := (recordExit root.pid (fun _ => .ok false) [root]).roots
+    (recheck root.id (fun _ => .ok true) pending).roots = [] := by
+  simp [recordExit, recheck, checkFirst, confirm]
+
+theorem unconfirmed_zero_preserves_every_registration (roots : List Registration) :
+    recordEmpty false roots = roots := rfl
+
+end ExitRegistry
+
 end HoiminOracle.WindowsJobNotifications

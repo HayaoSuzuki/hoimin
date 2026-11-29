@@ -31,6 +31,9 @@ use windows_sys::Win32::System::Threading::{
     OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, WaitForSingleObject,
 };
 
+use super::windows_exit_registry::{
+    RegistryNotice, RootRegistration, recheck_notified_root, record_notice,
+};
 use super::windows_notifications::{
     self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation, RootJobTermination,
     RunJobClose, root_job_is_quiescent,
@@ -143,20 +146,8 @@ struct RunState {
     active: Vec<ActiveRoot>,
 }
 
-#[derive(Debug)]
-struct ActiveRoot {
-    id: Uuid,
-    pid: u32,
-    // Keeping the process object open prevents Windows from recycling its PID before the
-    // corresponding Job Object exit notification has been consumed.
-    process: Option<Arc<OwnedHandle>>,
-}
-
-impl Drop for ActiveRoot {
-    fn drop(&mut self) {
-        drop(self.process.take());
-    }
-}
+// An owned process handle pins the PID of the registered generation.
+type ActiveRoot = RootRegistration<Arc<OwnedHandle>>;
 
 impl WindowsRunJob {
     fn new() -> Result<Self, ResourceError> {
@@ -256,7 +247,10 @@ impl WindowsRunJob {
         wait: impl FnOnce(&OwnedHandle) -> Result<bool, ResourceError>,
     ) -> Result<(), ResourceError> {
         let observe = |state: &mut RunState| {
-            let drain = self.drain_pending(state);
+            let drain = self.drain_pending(state).and_then(|stop| {
+                recheck_notified_root(&mut state.active, root_id, check_registered_root_exit)?;
+                Ok(stop)
+            });
             RootExitObservation {
                 recorded: root_notification_consumed(state, root_id),
                 drain,
@@ -345,26 +339,35 @@ impl WindowsRunJob {
     ) -> Result<(), ResourceError> {
         let job_is_empty = message == JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO
             && active_process_count(self.job.raw())? == 0;
-        record_notification(state, message, pid, job_is_empty);
-        Ok(())
+        record_notice(
+            &mut state.active,
+            registry_notice(message, pid, job_is_empty),
+            check_registered_root_exit,
+        )
     }
 }
 
-fn record_notification(state: &mut RunState, message: u32, pid: u32, job_is_empty: bool) {
+fn registry_notice(message: u32, pid: u32, job_is_empty: bool) -> RegistryNotice {
     match message {
-        JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO if job_is_empty => {
-            state.active.clear();
-        }
+        JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO if job_is_empty => RegistryNotice::EmptyConfirmed,
         JOB_OBJECT_MSG_EXIT_PROCESS | JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS => {
-            if let Some(index) = state.active.iter().position(|root| root.pid == pid) {
-                state.active.remove(index);
-            }
+            RegistryNotice::Exit(pid)
         }
         // The run-wide job owns cleanup, not memory/process caps. Ignore its limit packets
         // along with other non-exit messages: they cannot identify an offending root.
         // Only each nested job's completion port classifies memory/process violations.
-        _ => {}
+        _ => RegistryNotice::Ignored,
     }
+}
+
+fn check_registered_root_exit(root: &ActiveRoot) -> Result<bool, ResourceError> {
+    let process = root.process.as_ref().ok_or_else(|| {
+        ResourceError::io(
+            "check registered root process exit",
+            io::Error::other("registered root has no process exit handle"),
+        )
+    })?;
+    wait_root_process(process, 0)
 }
 
 fn root_notification_consumed(state: &RunState, root_id: Uuid) -> bool {
@@ -407,19 +410,17 @@ fn register_root(
     let process = match open_root_exit_handle(pid, attach_fault) {
         Ok(process) => process,
         Err(error) => {
-            state.active.push(ActiveRoot {
-                id: root_id,
+            state.active.push(ActiveRoot::new(
+                root_id,
                 pid,
-                process: Some(Arc::new(original_process)),
-            });
+                Some(Arc::new(original_process)),
+            ));
             return Err(error);
         }
     };
-    state.active.push(ActiveRoot {
-        id: root_id,
-        pid,
-        process: Some(Arc::new(process)),
-    });
+    state
+        .active
+        .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process))));
     drop(original_process);
     Ok(())
 }
@@ -688,10 +689,27 @@ mod tests {
 
     use super::{
         ActiveRoot, AttachFault, OwnedHandle, RunState, WindowsBackend, active_process_count,
-        record_notification, root_notification_consumed, root_process_signaled,
+        check_registered_root_exit, record_notice, registry_notice, root_notification_consumed,
+        root_process_signaled,
     };
     use crate::process::ProcessHandler;
     use crate::resource::ResourceBackend;
+
+    fn record_notification(state: &mut RunState, message: u32, pid: u32, job_is_empty: bool) {
+        record_notice(
+            &mut state.active,
+            registry_notice(message, pid, job_is_empty),
+            |root| {
+                if root.process.is_some() {
+                    check_registered_root_exit(root)
+                } else {
+                    // Synthetic PID generations in the registry fixtures are already exited.
+                    Ok(true)
+                }
+            },
+        )
+        .unwrap();
+    }
 
     #[test]
     fn empty_job_accounting_covers_the_active_count() {
@@ -1564,6 +1582,10 @@ diagnostic.write('release observed\n')";
         assert_ne!(state.active[0].id, Uuid::nil());
         assert_ne!(state.active[0].pid, 0);
         assert!(state.active[0].process.is_some());
+        assert!(
+            root_process_signaled(&state, state.active[0].id).unwrap(),
+            "the retained assignment handle can confirm process exit"
+        );
     }
 
     #[tokio::test]
@@ -1632,11 +1654,7 @@ diagnostic.write('release observed\n')";
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .active
-            .push(ActiveRoot {
-                id: root_id,
-                pid,
-                process: Some(Arc::new(process.0)),
-            });
+            .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process.0))));
 
         let retained = backend.inner.state.lock().unwrap().active[0]
             .process
@@ -1684,11 +1702,7 @@ diagnostic.write('release observed\n')";
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .active
-            .push(ActiveRoot {
-                id: root_id,
-                pid,
-                process: Some(Arc::new(process.0)),
-            });
+            .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process.0))));
         // SAFETY: the completion port is live, and this test posts the same PID-shaped value that
         // the Job Object completion protocol supplies through the overlapped pointer.
         let posted = unsafe {
@@ -1712,6 +1726,56 @@ diagnostic.write('release observed\n')";
     }
 
     #[test]
+    fn queued_exit_for_live_root_waits_for_its_own_handle() {
+        let backend = WindowsBackend::new().unwrap();
+        let mut child = std::process::Command::new("ping.exe")
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let root_id = Uuid::from_u128(1_208);
+        let process = Arc::new(FixtureProcessHandle::open(pid).0);
+        let retained = Arc::downgrade(&process);
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(root_id, pid, Some(process)));
+
+        // SAFETY: this live port accepts the PID-shaped pointer used by Job Object packets.
+        let posted = unsafe {
+            PostQueuedCompletionStatus(
+                backend.inner.completion_port.raw(),
+                windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_EXIT_PROCESS,
+                0,
+                pid as usize as *mut _,
+            )
+        };
+        let first = backend.inner.wait_root_exit_with(root_id, |_| Ok(false));
+        let retained_while_live = retained.upgrade().is_some();
+        child.kill().unwrap();
+        child.wait().unwrap();
+
+        assert_ne!(posted, 0);
+        assert!(matches!(
+            first,
+            Err(super::ResourceError::Io { source, .. })
+                if source.kind() == std::io::ErrorKind::TimedOut
+        ));
+        assert!(retained_while_live);
+        backend
+            .inner
+            .wait_root_exit_with(root_id, |_| {
+                panic!("the saved notification should be confirmed by the unlocked wait's precheck")
+            })
+            .unwrap();
+        assert!(retained.upgrade().is_none());
+    }
+
+    #[test]
     fn root_exit_wait_releases_registry_and_retains_process_generation() {
         let backend = WindowsBackend::new().unwrap();
         let mut child = std::process::Command::new("ping.exe")
@@ -1723,11 +1787,13 @@ diagnostic.write('release observed\n')";
         let process = Arc::new(FixtureProcessHandle::open(pid).0);
         let retained = Arc::downgrade(&process);
         let root_id = Uuid::from_u128(1_204);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: root_id,
-            pid,
-            process: Some(process),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(root_id, pid, Some(process)));
 
         let result = backend.inner.wait_root_exit_with(root_id, |process| {
             let mut state = backend
@@ -1737,6 +1803,13 @@ diagnostic.write('release observed\n')";
                 .expect("root exit wait must not retain the registry mutex");
 
             assert!(state.active[0].process.is_some());
+            // SAFETY: the waiter has a cloned handle for this live process.
+            assert_eq!(
+                unsafe { WaitForSingleObject(process.raw(), 0) },
+                WAIT_TIMEOUT
+            );
+            child.kill().unwrap();
+            child.wait().unwrap();
             record_notification(
                 &mut state,
                 windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_EXIT_PROCESS,
@@ -1750,12 +1823,10 @@ diagnostic.write('release observed\n')";
             // SAFETY: the waiter owns the open process handle after registration removal.
             assert_eq!(
                 unsafe { WaitForSingleObject(process.raw(), 0) },
-                WAIT_TIMEOUT
+                WAIT_OBJECT_0
             );
             Ok(false)
         });
-        child.kill().unwrap();
-        child.wait().unwrap();
         result.unwrap();
         assert!(retained.upgrade().is_none());
     }
@@ -1772,13 +1843,21 @@ diagnostic.write('release observed\n')";
             .unwrap();
         let pid = child.id();
         let root_id = Uuid::from_u128(1_207);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: root_id,
-            pid,
-            process: Some(Arc::new(FixtureProcessHandle::open(pid).0)),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(
+                root_id,
+                pid,
+                Some(Arc::new(FixtureProcessHandle::open(pid).0)),
+            ));
 
         let result = backend.inner.wait_root_exit_with(root_id, |_| {
+            child.kill().unwrap();
+            child.wait().unwrap();
             // SAFETY: this live port accepts the PID-shaped pointer used by Job Object packets.
             assert_ne!(
                 unsafe {
@@ -1800,9 +1879,6 @@ diagnostic.write('release observed\n')";
                 Ok(false)
             }
         });
-        child.kill().unwrap();
-        child.wait().unwrap();
-
         result.expect("second drain consumes the exit packet queued during the wait");
         assert!(backend.inner.state.lock().unwrap().active.is_empty());
     }
@@ -1819,11 +1895,13 @@ diagnostic.write('release observed\n')";
         let process = FixtureProcessHandle::open(pid);
         child.wait().unwrap();
         let root_id = Uuid::from_u128(1_208);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: root_id,
-            pid,
-            process: Some(Arc::new(process.0)),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process.0))));
 
         backend
             .inner
@@ -1859,11 +1937,17 @@ diagnostic.write('release observed\n')";
             .unwrap();
         let pid = child.id();
         let root_id = Uuid::from_u128(1_205);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: root_id,
-            pid,
-            process: Some(Arc::new(FixtureProcessHandle::open(pid).0)),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(
+                root_id,
+                pid,
+                Some(Arc::new(FixtureProcessHandle::open(pid).0)),
+            ));
 
         let error = backend
             .inner
@@ -1894,11 +1978,13 @@ diagnostic.write('release observed\n')";
         let process = FixtureProcessHandle::open(pid);
         child.wait().unwrap();
         let root_id = Uuid::from_u128(1_206);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: root_id,
-            pid,
-            process: Some(Arc::new(process.0)),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process.0))));
 
         let error = backend
             .inner
@@ -1939,11 +2025,7 @@ diagnostic.write('release observed\n')";
 
         let root_id = Uuid::from_u128(1_203);
         let state = RunState {
-            active: vec![ActiveRoot {
-                id: root_id,
-                pid,
-                process: Some(Arc::new(process.0)),
-            }],
+            active: vec![ActiveRoot::new(root_id, pid, Some(Arc::new(process.0)))],
             ..RunState::default()
         };
 
@@ -1991,16 +2073,8 @@ diagnostic.write('release observed\n')";
         let crashed_id = Uuid::from_u128(401);
         let mut state = RunState {
             active: vec![
-                ActiveRoot {
-                    id: crashed_id,
-                    pid: 401,
-                    process: None,
-                },
-                ActiveRoot {
-                    id: Uuid::from_u128(402),
-                    pid: 402,
-                    process: None,
-                },
+                ActiveRoot::new(crashed_id, 401, None),
+                ActiveRoot::new(Uuid::from_u128(402), 402, None),
             ],
             ..RunState::default()
         };
@@ -2025,11 +2099,7 @@ diagnostic.write('release observed\n')";
         let first_id = Uuid::from_u128(501);
         let second_id = Uuid::from_u128(502);
         let mut state = RunState {
-            active: vec![ActiveRoot {
-                id: first_id,
-                pid: 501,
-                process: None,
-            }],
+            active: vec![ActiveRoot::new(first_id, 501, None)],
             ..RunState::default()
         };
 
@@ -2039,11 +2109,7 @@ diagnostic.write('release observed\n')";
             501,
             false,
         );
-        state.active.push(ActiveRoot {
-            id: second_id,
-            pid: 501,
-            process: None,
-        });
+        state.active.push(ActiveRoot::new(second_id, 501, None));
         record_notification(
             &mut state,
             windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_EXIT_PROCESS,
@@ -2061,11 +2127,7 @@ diagnostic.write('release observed\n')";
         let old_id = Uuid::from_u128(601);
         let new_id = Uuid::from_u128(602);
         let mut state = RunState {
-            active: vec![ActiveRoot {
-                id: old_id,
-                pid: 601,
-                process: None,
-            }],
+            active: vec![ActiveRoot::new(old_id, 601, None)],
             ..RunState::default()
         };
         record_notification(
@@ -2074,11 +2136,7 @@ diagnostic.write('release observed\n')";
             601,
             false,
         );
-        state.active.push(ActiveRoot {
-            id: new_id,
-            pid: 601,
-            process: None,
-        });
+        state.active.push(ActiveRoot::new(new_id, 601, None));
 
         assert!(root_notification_consumed(&state, old_id));
         assert!(!root_notification_consumed(&state, new_id));
@@ -2096,21 +2154,9 @@ diagnostic.write('release observed\n')";
         let new_id = Uuid::from_u128(703);
         let mut state = RunState {
             active: vec![
-                ActiveRoot {
-                    id: other_id,
-                    pid: 700,
-                    process: None,
-                },
-                ActiveRoot {
-                    id: old_id,
-                    pid: 701,
-                    process: None,
-                },
-                ActiveRoot {
-                    id: new_id,
-                    pid: 701,
-                    process: None,
-                },
+                ActiveRoot::new(other_id, 700, None),
+                ActiveRoot::new(old_id, 701, None),
+                ActiveRoot::new(new_id, 701, None),
             ],
             ..RunState::default()
         };
@@ -2150,21 +2196,19 @@ diagnostic.write('release observed\n')";
         child.wait().unwrap();
         let old_id = Uuid::from_u128(801);
         let new_id = Uuid::from_u128(802);
-        backend.inner.state.lock().unwrap().active.push(ActiveRoot {
-            id: old_id,
-            pid,
-            process: Some(process),
-        });
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(old_id, pid, Some(process)));
         backend.inner.wait_root_exit(old_id).unwrap();
 
         assert!(retained.upgrade().is_some());
         let mut state = backend.inner.state.lock().unwrap();
         // Simulate the delayed packet encountering another registration for the same PID.
-        state.active.push(ActiveRoot {
-            id: new_id,
-            pid,
-            process: None,
-        });
+        state.active.push(ActiveRoot::new(new_id, pid, None));
 
         record_notification(
             &mut state,
@@ -2184,11 +2228,7 @@ diagnostic.write('release observed\n')";
     fn stale_active_process_zero_does_not_clear_a_new_root() {
         let root_id = Uuid::from_u128(901);
         let mut state = RunState {
-            active: vec![ActiveRoot {
-                id: root_id,
-                pid: 901,
-                process: None,
-            }],
+            active: vec![ActiveRoot::new(root_id, 901, None)],
             ..RunState::default()
         };
 
@@ -2209,16 +2249,8 @@ diagnostic.write('release observed\n')";
         let second_id = Uuid::from_u128(1002);
         let mut state = RunState {
             active: vec![
-                ActiveRoot {
-                    id: first_id,
-                    pid: 1001,
-                    process: None,
-                },
-                ActiveRoot {
-                    id: second_id,
-                    pid: 1002,
-                    process: None,
-                },
+                ActiveRoot::new(first_id, 1001, None),
+                ActiveRoot::new(second_id, 1002, None),
             ],
             ..RunState::default()
         };
@@ -2249,16 +2281,8 @@ diagnostic.write('release observed\n')";
         let live_id = Uuid::from_u128(1102);
         let mut state = RunState {
             active: vec![
-                ActiveRoot {
-                    id: retained_id,
-                    pid,
-                    process: Some(process),
-                },
-                ActiveRoot {
-                    id: live_id,
-                    pid: 1102,
-                    process: None,
-                },
+                ActiveRoot::new(retained_id, pid, Some(process)),
+                ActiveRoot::new(live_id, 1102, None),
             ],
             ..RunState::default()
         };

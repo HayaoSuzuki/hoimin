@@ -811,6 +811,21 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_root_exit_registry.qnt",
+        "WindowsRootExitRegistry",
+        "windows_root_exit_registry",
+        scenarios=(
+            "earlyExitStep",
+            "recycledPidStep",
+            "probeFailureStep",
+            "oldestFirstStep",
+            "emptyProofStep",
+        ),
+        scenario_steps=9,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "windows_root_exit_barrier.qnt",
         "WindowsRootExitBarrier",
         "windows_root_exit_barrier",
