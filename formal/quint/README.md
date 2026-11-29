@@ -1626,6 +1626,24 @@ cargo test --locked -p hoimin-cli --lib quiescence_probe_does_not_start_after_it
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessProbeCutoffModel:o')
 ```
 
+## Disk monitor join across retries
+
+`disk_monitor_join.qnt` models a timed-out waiter followed by a retry against
+the same OS thread join. A funded waiter stays pending until the join completes.
+An expired waiter returns without establishing quiescence. A panicked monitor
+publishes failed join evidence. `DiskMonitorRefusesPendingRetry` returns failure
+before any evidence or expiry.
+
+The Rust replays hold a live scan, time out two waits, and release the scan while
+a funded retry is waiting. A separate replay confirms the sticky result after a
+thread panic. Lean characterizes the evidence and deadline for each result.
+
+```sh
+cargo test --locked -p hoimin-cli --lib timed_out_monitor_join_stays_unjoined_until_the_scan_exits
+cargo test --locked -p hoimin-cli --lib panicked_monitor_never_reports_join_success
+(cd formal/HoiminOracle && lake build '+HoiminOracle.DiskMonitorJoinModel:o')
+```
+
 ## Process spawn cutoff
 
 `process_spawn_cutoff.qnt` keeps the total deadline through process setup.

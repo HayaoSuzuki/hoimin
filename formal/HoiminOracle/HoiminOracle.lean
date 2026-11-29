@@ -149,6 +149,7 @@ import HoiminOracle.CleanupMeasurementEvidenceModel
 import HoiminOracle.CleanupThreadAdmissionModel
 import HoiminOracle.ProcessCloseCutoffModel
 import HoiminOracle.ProcessProbeCutoffModel
+import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel
 import HoiminOracle.ProcessSpawnCutoffModel
 import HoiminOracle.ExecutionDiskSampleModel

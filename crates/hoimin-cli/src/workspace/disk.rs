@@ -5,7 +5,6 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use std::io;
 use std::num::NonZeroU64;
-use std::sync::atomic::{AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
@@ -785,12 +784,8 @@ pub(crate) struct DiskMonitor {
     stop: tokio::sync::watch::Receiver<Option<hoimin_core::DiskFailure>>,
     stats: Arc<Mutex<DiskMonitorStats>>,
     thread: Mutex<Option<JoinHandle<()>>>,
-    join_status: Arc<AtomicU8>,
+    join_status: tokio::sync::watch::Sender<Option<bool>>,
 }
-
-const MONITOR_JOIN_PENDING: u8 = 0;
-const MONITOR_JOIN_SUCCEEDED: u8 = 1;
-const MONITOR_JOIN_FAILED: u8 = 2;
 
 impl DiskMonitor {
     pub(crate) fn start_unmeasured(
@@ -878,7 +873,7 @@ impl DiskMonitor {
         let (stop_sender, stop) = tokio::sync::watch::channel(None);
         let stats = Arc::new(Mutex::new(DiskMonitorStats::default()));
         let thread_stats = Arc::clone(&stats);
-        let join_status = Arc::new(AtomicU8::new(MONITOR_JOIN_PENDING));
+        let (join_status, _) = tokio::sync::watch::channel(None);
         let thread = spawner(Box::new(move || {
             monitor_loop(
                 meter,
@@ -928,29 +923,22 @@ impl DiskMonitor {
     }
 
     pub(crate) async fn stop_and_join(&self, budget: Duration) -> bool {
-        let _ = self.commands.send(MonitorCommand::Stop);
+        let mut completed = self.join_status.subscribe();
         let handle = self
             .thread
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .take();
-        let Some(handle) = handle else {
-            return self.join_status.load(Ordering::Acquire) == MONITOR_JOIN_SUCCEEDED;
-        };
-        let join_status = Arc::clone(&self.join_status);
-        let join = tokio::task::spawn_blocking(move || {
-            let joined = handle.join().is_ok();
-            join_status.store(
-                if joined {
-                    MONITOR_JOIN_SUCCEEDED
-                } else {
-                    MONITOR_JOIN_FAILED
-                },
-                Ordering::Release,
-            );
-            joined
-        });
-        matches!(tokio::time::timeout(budget, join).await, Ok(Ok(true)))
+        if let Some(handle) = handle {
+            let _ = self.commands.send(MonitorCommand::Stop);
+            let join_status = self.join_status.clone();
+            // Join the OS thread once. Every bounded waiter observes the same evidence.
+            tokio::task::spawn_blocking(move || {
+                join_status.send_replace(Some(handle.join().is_ok()))
+            });
+        }
+        let status = tokio::time::timeout(budget, completed.wait_for(Option::is_some)).await;
+        matches!(status, Ok(Ok(status)) if *status == Some(true))
     }
 }
 
@@ -2042,8 +2030,19 @@ mod tests {
         assert_eq!(error.to_string(), "injected monitor spawn failure");
     }
 
+    fn modeled_join_confirmed(trace: &str) -> bool {
+        let history = crate::quint_itf::states(trace);
+        history.last().unwrap()["s"]["retry"]["tag"] == "Confirmed"
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn timed_out_monitor_join_stays_unjoined_until_the_scan_exits() {
+        let expired = modeled_join_confirmed(include_str!(
+            "../../../../formal/quint/traces/disk_monitor_join_retryExpiredStep_0.itf.json"
+        ));
+        let confirmed = modeled_join_confirmed(include_str!(
+            "../../../../formal/quint/traces/disk_monitor_join_retryJoinedStep_0.itf.json"
+        ));
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let (entered_tx, entered_rx) = std::sync::mpsc::channel();
         let release =
@@ -2085,29 +2084,29 @@ mod tests {
         let second_join = monitor
             .stop_and_join(std::time::Duration::from_millis(10))
             .await;
+        let mut funded_retry = Box::pin(monitor.stop_and_join(std::time::Duration::from_secs(1)));
+        let initial_retry = std::future::poll_fn(|cx| {
+            std::task::Poll::Ready(std::future::Future::poll(funded_retry.as_mut(), cx))
+        })
+        .await;
 
         let (released, changed) = &*release;
         *released.lock().expect("release lock") = true;
         changed.notify_all();
         sampler.await.unwrap();
+        assert_eq!(second_join, expired);
         assert!(
-            !second_join,
-            "a missing JoinHandle must not masquerade as a completed monitor"
+            initial_retry.is_pending(),
+            "a funded retry returned before join settled"
         );
-        tokio::time::timeout(std::time::Duration::from_secs(1), async {
-            while !monitor
-                .stop_and_join(std::time::Duration::from_millis(10))
-                .await
-            {
-                tokio::task::yield_now().await;
-            }
-        })
-        .await
-        .expect("monitor eventually joined");
+        assert_eq!(funded_retry.await, confirmed);
     }
 
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn panicked_monitor_never_reports_join_success() {
+        let failed = modeled_join_confirmed(include_str!(
+            "../../../../formal/quint/traces/disk_monitor_join_retryFailedStep_0.itf.json"
+        ));
         let monitor = DiskMonitor::start_with_meter_and_interval(
             PanickingAfterInitialMeter {
                 calls: std::sync::atomic::AtomicUsize::new(0),
@@ -2128,11 +2127,11 @@ mod tests {
                 .stop_and_join(std::time::Duration::from_secs(1))
                 .await
         );
-        assert!(
-            !monitor
+        assert_eq!(
+            monitor
                 .stop_and_join(std::time::Duration::from_millis(10))
                 .await,
-            "a panicked monitor must never be reported as cleanly joined"
+            failed
         );
     }
 

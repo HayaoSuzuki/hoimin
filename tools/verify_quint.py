@@ -672,6 +672,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "disk_monitor_join.qnt",
+        "DiskMonitorJoin",
+        "disk_monitor_join",
+        "DiskMonitorRefusesPendingRetry",
+        scenarios=("retryJoinedStep", "retryFailedStep", "retryExpiredStep"),
+        scenario_steps=5,
+    ),
+    Model(
         "process_owned_drain.qnt",
         "ProcessOwnedDrain",
         "process_owned_drain",
