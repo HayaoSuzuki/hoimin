@@ -900,6 +900,23 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_kernel_kill_deadline.qnt",
+        "CgroupKernelKillDeadline",
+        "cgroup_kernel_kill_deadline",
+        scenarios=(
+            "beforeOpenStep",
+            "afterOpenStep",
+            "afterInterruptStep",
+            "retriedStep",
+            "openFailedStep",
+            "writeFailedStep",
+            "zeroWriteStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_group_deadline.qnt",
         "CgroupGroupDeadline",
         "cgroup_group_deadline",

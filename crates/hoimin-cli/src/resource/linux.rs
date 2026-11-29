@@ -557,11 +557,11 @@ fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, SignalMembers>
     signal_members: SignalMembers,
 ) -> Result<StartedCgroupCleanup, ResourceError>
 where
-    KernelGroupKill: FnOnce() -> bool,
+    KernelGroupKill: FnOnce() -> Result<bool, ResourceError>,
     ProcessGroupKill: FnOnce(i32) -> Result<(), CgroupPopulationError>,
     SignalMembers: FnOnce() -> Result<MemberSweepOutcome, ResourceError>,
 {
-    let strategy = cleanup_strategy(kernel_group_kill(), live_root_pid.is_some());
+    let strategy = cleanup_strategy(kernel_group_kill()?, live_root_pid.is_some());
     let group_error = if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
         match process_group_kill(live_root_pid.expect("strategy requires a live pid")) {
             Ok(()) => None,
@@ -2039,10 +2039,18 @@ mod platform {
             )
         };
 
-        check_budget(path)?;
         let started = begin_cgroup_member_cleanup(
             group.map(|root| root.pid),
-            || kill_cgroup_subtree(path).is_ok(),
+            || {
+                control_file::attempt_kernel_kill(
+                    || check_budget(path),
+                    || {
+                        fs::File::options()
+                            .write(true)
+                            .open(path.join("cgroup.kill"))
+                    },
+                )
+            },
             |_| {
                 group.map_or(Ok(()), |root| {
                     kill_verified_live_group(path, root, &check_budget)
@@ -3308,8 +3316,8 @@ mod platform {
                 None,
                 || {
                     let checked = checks.replace(checks.get() + 1);
-                    // The kernel kill has a separate admission before the modeled open.
-                    if checked <= limit {
+                    // Opening and writing cgroup.kill precede the modeled open.
+                    if checked < limit + 2 {
                         Duration::from_secs(1)
                     } else {
                         Duration::ZERO
@@ -3319,14 +3327,13 @@ mod platform {
             );
 
             assert_eq!(population_result(result), expected["outcome"]["tag"]);
-            assert_eq!(checks.get(), limit + 2);
+            assert_eq!(checks.get(), limit + 3);
         }
 
         #[test]
         fn cgroup_confirmation_uses_population_after_a_failed_scan() {
             let fixture = tempfile::tempdir().unwrap();
             let path = fixture.path();
-            std::fs::create_dir(path.join("cgroup.kill")).unwrap();
             std::fs::write(path.join("cgroup.procs"), b"malformed\n").unwrap();
             std::fs::write(path.join("cgroup.events"), b"populated 0\n").unwrap();
 
@@ -3337,6 +3344,34 @@ mod platform {
                 |_| panic!("confirmed emptiness must not need a wait"),
             )
             .unwrap();
+            assert!(!path.join("cgroup.kill").exists());
+        }
+
+        #[test]
+        fn cgroup_kill_does_not_write_after_deadline_expires_during_open() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_kernel_kill_deadline_afterOpenStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let fixture = tempfile::tempdir().unwrap();
+            let path = fixture.path();
+            let command = path.join("cgroup.kill");
+            std::fs::write(&command, b"0").unwrap();
+            let remaining_checks = Cell::new(crate::quint_itf::number(&expected["budget"]));
+
+            let result = super::settle_cgroup_population(
+                path,
+                None,
+                || {
+                    let checks = remaining_checks.get();
+                    remaining_checks.set(checks.saturating_sub(1));
+                    Duration::from_secs(checks)
+                },
+                |_| panic!("an expired kernel kill must not pause"),
+            );
+
+            assert_eq!(population_result(result), expected["outcome"]["tag"]);
+            assert_eq!(std::fs::read(command).unwrap(), b"0");
         }
 
         #[test]
@@ -3385,6 +3420,7 @@ mod platform {
             let fixture = tempfile::tempdir().unwrap();
             let cgroup = fixture.path();
             let events = cgroup.join("cgroup.events");
+            std::fs::write(cgroup.join("cgroup.kill"), b"0").unwrap();
             std::fs::write(&events, b"populated 1\n").unwrap();
             let initial = Duration::from_millis(crate::quint_itf::number(&expected["remaining"]));
             let remaining = Cell::new(initial);
@@ -4105,7 +4141,7 @@ mod tests {
         };
         let started = begin_cgroup_member_cleanup(
             Some(41),
-            || false,
+            || Ok(false),
             |_| Err(ResourceError::InvalidCgroupData("group signal failed".into()).into()),
             sweep,
         )
@@ -4764,7 +4800,7 @@ mod tests {
 
         let cleanup = begin_cgroup_member_cleanup(
             (input["captured"] == true).then_some(41),
-            || false,
+            || Ok(false),
             |pid| {
                 super::signal_cgroup_group(
                     cgroup,
@@ -5380,7 +5416,7 @@ mod tests {
 
         let started = begin_cgroup_member_cleanup(
             live_root,
-            || kernel_group.kill(kernel_succeeds),
+            || Ok(kernel_group.kill(kernel_succeeds)),
             |pid| {
                 signaled_group.set(Some(pid));
                 signals.signal_process_group(pid);
@@ -5449,7 +5485,7 @@ mod tests {
 
         let result = begin_cgroup_member_cleanup(
             Some(41),
-            || false,
+            || Ok(false),
             |_| {
                 group_result
                     .map_err(|message| ResourceError::InvalidCgroupData(message.into()).into())
@@ -5475,7 +5511,7 @@ mod tests {
         let path = std::path::PathBuf::from("fixture-cgroup");
         let result = begin_cgroup_member_cleanup(
             Some(41),
-            || false,
+            || Ok(false),
             |_| {
                 Err(super::CgroupPopulationError::Deadline(
                     ResourceError::CgroupCleanup {

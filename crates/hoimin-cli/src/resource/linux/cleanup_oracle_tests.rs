@@ -179,7 +179,7 @@ fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<StartedCgroupClean
         start.live_root.then_some(LIVE_ROOT),
         || {
             calls.borrow_mut().push(Call::KernelKill);
-            start.kernel_ok
+            Ok(start.kernel_ok)
         },
         |pid| {
             assert_eq!(pid, LIVE_ROOT);

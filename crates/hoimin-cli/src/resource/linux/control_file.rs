@@ -1,8 +1,26 @@
-use std::io::{self, Read};
+use std::io::{self, Read, Write};
 
 use super::{CgroupPopulationError, ResourceError};
 
 pub(super) const READ_BUFFER_SIZE: usize = 4096;
+
+pub(super) fn attempt_kernel_kill<Writer: Write>(
+    mut check_budget: impl FnMut() -> Result<(), ResourceError>,
+    open: impl FnOnce() -> io::Result<Writer>,
+) -> Result<bool, ResourceError> {
+    check_budget()?;
+    let Ok(mut control) = open() else {
+        return Ok(false);
+    };
+    loop {
+        check_budget()?;
+        match control.write(b"1") {
+            Ok(count) => return Ok(count == 1),
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => (),
+            Err(_) => return Ok(false),
+        }
+    }
+}
 
 pub(super) fn read_chunk(
     input: &mut impl Read,
@@ -60,12 +78,90 @@ pub(super) fn finish_optional_read<T>(
 
 #[cfg(test)]
 mod tests {
-    use std::io::{self, Read};
+    use std::cell::Cell;
+    use std::io::{self, Read, Write};
     use std::path::Path;
 
     use crate::quint_itf::{number, states};
 
-    use super::{CgroupPopulationError, ResourceError, finish_optional_read, read_to_end};
+    use super::{
+        CgroupPopulationError, ResourceError, attempt_kernel_kill, finish_optional_read,
+        read_to_end,
+    };
+
+    struct ScriptedWriter<'a> {
+        attempts: &'a Cell<usize>,
+        replies: &'a [serde_json::Value],
+    }
+
+    impl Write for ScriptedWriter<'_> {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            assert_eq!(bytes, b"1");
+            let attempt = self.attempts.replace(self.attempts.get() + 1);
+            match self.replies[attempt]["tag"].as_str().unwrap() {
+                "Written" => Ok(1),
+                "Interrupted" => Err(io::ErrorKind::Interrupted.into()),
+                "WriteFailed" => Err(io::ErrorKind::PermissionDenied.into()),
+                "NoProgress" => Ok(0),
+                tag => panic!("unexpected kernel kill write reply: {tag}"),
+            }
+        }
+
+        fn flush(&mut self) -> io::Result<()> {
+            panic!("writing cgroup.kill does not require a flush")
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::before_open(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_beforeOpenStep_0.itf.json"))]
+    #[case::after_open(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_afterOpenStep_0.itf.json"))]
+    #[case::after_interrupt(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_afterInterruptStep_0.itf.json"))]
+    #[case::retried(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_retriedStep_0.itf.json"))]
+    #[case::open_failed(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_openFailedStep_0.itf.json"))]
+    #[case::write_failed(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_writeFailedStep_0.itf.json"))]
+    #[case::zero_write(include_str!("../../../../../formal/quint/traces/cgroup_kernel_kill_deadline_zeroWriteStep_0.itf.json"))]
+    fn kernel_kill_deadline_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let replies = expected["script"].as_array().unwrap();
+        let budget = number(&expected["budget"]);
+        let attempts = Cell::new(0);
+        let mut checks = 0;
+        let result = attempt_kernel_kill(
+            || {
+                checks += 1;
+                if checks > budget {
+                    return Err(read_error(io::ErrorKind::TimedOut.into()));
+                }
+                Ok(())
+            },
+            || {
+                assert_eq!(attempts.replace(1), 0);
+                match replies[0]["tag"].as_str().unwrap() {
+                    "Opened" => Ok(ScriptedWriter {
+                        attempts: &attempts,
+                        replies,
+                    }),
+                    "OpenFailed" => Err(io::ErrorKind::NotFound.into()),
+                    tag => panic!("unexpected kernel kill open reply: {tag}"),
+                }
+            },
+        );
+        let outcome = match result {
+            Ok(true) => "Applied",
+            Ok(false) => "Fallback",
+            Err(ResourceError::CgroupCleanup { source, .. })
+                if source.kind() == io::ErrorKind::TimedOut =>
+            {
+                "TimedOut"
+            }
+            other => panic!("unexpected kernel kill outcome: {other:?}"),
+        };
+        let admitted = number(&expected["attempts"]);
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(u64::try_from(attempts.get()).unwrap(), admitted);
+        assert_eq!(checks, admitted + u64::from(outcome == "TimedOut"));
+    }
 
     struct ScriptedReader<'a>(std::slice::Iter<'a, serde_json::Value>);
 

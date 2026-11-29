@@ -1985,6 +1985,22 @@ cargo test --locked -p hoimin-cli --lib cgroup_population_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
 ```
 
+`cgroup_kernel_kill_deadline.qnt` follows the kernel kill attempt during
+population cleanup. Opening the existing `cgroup.kill` file and each write
+attempt require separate admission under the same deadline. An interrupted
+write can retry only while time remains. Failure to open or write enables
+the existing fallback, while an expired admission stops this attempt. Lean
+proves the admission bound for arbitrarily many interruptions. Rust
+fixtures replay the outcomes and check that the production population
+entry point leaves the control file untouched when the budget expires
+between the open and write.
+
+```sh
+cargo test --locked -p hoimin-cli --lib kernel_kill_deadline_matches_quint
+cargo test --locked -p hoimin-cli --lib cgroup_kill_does_not_write_after_deadline_expires_during_open
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
 `cgroup_control_file_deadline.qnt` follows a control file from open to EOF
 or a missing-file check. During population cleanup, `cgroup.events` and
 `cgroup.type` require separate admission to open and to each read. If opening
