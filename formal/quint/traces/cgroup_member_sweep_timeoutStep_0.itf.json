@@ -1,0 +1,613 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempted": [],
+        "firstFault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [],
+        "limit": {
+          "#bigint": "0"
+        },
+        "member": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [],
+        "timedOut": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempted": [],
+        "firstFault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Read",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [],
+        "timedOut": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempted": [],
+        "firstFault": {
+          "tag": "NoFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Members",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Members",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempted": [
+          {
+            "group": {
+              "#bigint": "0"
+            },
+            "member": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "firstFault": {
+          "tag": "MemberFault",
+          "value": {
+            "#tup": []
+          }
+        },
+        "group": {
+          "#bigint": "0"
+        },
+        "groups": [
+          {
+            "members": [
+              {
+                "tag": "Denied",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          },
+          {
+            "members": [
+              {
+                "tag": "Delivered",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "readable": true
+          }
+        ],
+        "limit": {
+          "#bigint": "2"
+        },
+        "member": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "timedOut": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

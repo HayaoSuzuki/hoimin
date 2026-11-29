@@ -890,6 +890,16 @@ MODELS = (
         simulation_mutant_step="legacyExpiryStep",
     ),
     Model(
+        "cgroup_member_sweep.qnt",
+        "CgroupMemberSweep",
+        "cgroup_member_sweep",
+        scenarios=("deniedStep", "unreadableStep", "firstFailureStep", "timeoutStep",
+                   "timeoutAloneStep", "cleanStep"),
+        scenario_steps=8,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_threaded_cleanup.qnt",
         "CgroupThreadedCleanup",
         "cgroup_threaded_cleanup",

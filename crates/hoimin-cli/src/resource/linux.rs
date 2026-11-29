@@ -547,7 +547,7 @@ where
     if strategy != CleanupStrategy::KernelRecursiveKill
         && let Err(cleanup) = signal_members()
     {
-        return Err(include_group_signal_error(group_error, cleanup));
+        return Err(include_prior_cgroup_error(group_error, cleanup));
     }
     Ok(StartedCgroupCleanup {
         strategy,
@@ -576,15 +576,15 @@ where
         }
         wait_for_cleanup()?;
     })();
-    result.map_err(|cleanup| include_group_signal_error(started.group_error, cleanup))
+    result.map_err(|cleanup| include_prior_cgroup_error(started.group_error, cleanup))
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn include_group_signal_error(
-    group_error: Option<ResourceError>,
+fn include_prior_cgroup_error(
+    prior_error: Option<ResourceError>,
     cleanup: ResourceError,
 ) -> ResourceError {
-    match group_error {
+    match prior_error {
         Some(operation) => ResourceError::CgroupOperationAndCleanup {
             operation: Box::new(operation),
             cleanup: Box::new(cleanup),
@@ -661,6 +661,39 @@ fn cleanup_error(path: &Path, source: io::Error) -> ResourceError {
     ResourceError::CgroupCleanup {
         path: path.to_owned(),
         source,
+    }
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn scan_cgroup_members(
+    cgroups: Vec<PathBuf>,
+    check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, ResourceError>,
+    mut signal_member: impl FnMut(&Path, u32) -> Result<(), ResourceError>,
+) -> Result<(), ResourceError> {
+    let mut first_error = None;
+    let scanned = (|| {
+        for cgroup in cgroups {
+            check_budget(&cgroup)?;
+            let members = match read_members(&cgroup) {
+                Ok(members) => members,
+                Err(error) => {
+                    first_error.get_or_insert(error);
+                    continue;
+                }
+            };
+            for pid in members {
+                check_budget(&cgroup)?;
+                if let Err(error) = signal_member(&cgroup, pid) {
+                    first_error.get_or_insert(error);
+                }
+            }
+        }
+        Ok(())
+    })();
+    match scanned {
+        Ok(()) => first_error.map_or(Ok(()), Err),
+        Err(deadline) => Err(include_prior_cgroup_error(first_error, deadline)),
     }
 }
 
@@ -921,8 +954,8 @@ mod platform {
         migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
         parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
         probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
-        resume_launcher_with, select_cgroup_parent, signal_cgroup_group, signal_verified_member,
-        wrap_launcher_argv,
+        resume_launcher_with, scan_cgroup_members, select_cgroup_parent, signal_cgroup_group,
+        signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -1918,40 +1951,44 @@ mod platform {
         OpenPidfd: FnMut(i32) -> io::Result<Handle>,
         SendSignal: FnMut(&Handle) -> io::Result<()>,
     {
-        for cgroup in cgroup_tree(path, check_budget)? {
-            check_budget(&cgroup)?;
-            let members = match read_cgroup_members(&cgroup) {
-                Err(error)
-                    if cgroup.as_path() != path
-                        && matches!(
-                            &error,
-                            ResourceError::CgroupCleanup { source, .. }
-                                if source.raw_os_error() == Some(libc::EOPNOTSUPP)
-                        ) =>
-                {
-                    // The threaded domain already accounts for these processes.
-                    if read_cgroup_file(&cgroup, "cgroup.type")?
-                        .as_deref()
-                        .is_none_or(|kind| kind.trim_ascii() == b"threaded")
-                    {
-                        continue;
-                    }
-                    return Err(error);
-                }
-                result => result?,
-            };
-            for pid in members {
-                check_budget(&cgroup)?;
+        scan_cgroup_members(
+            cgroup_tree(path, check_budget)?,
+            check_budget,
+            |cgroup| read_cleanup_members(path, cgroup),
+            |cgroup, pid| {
                 signal_verified_member(
-                    &cgroup,
+                    cgroup,
                     pid,
                     &mut open_pidfd,
                     read_cgroup_members,
                     &mut send_signal,
-                )?;
+                )
+            },
+        )
+    }
+
+    fn read_cleanup_members(root: &Path, path: &Path) -> Result<Vec<u32>, ResourceError> {
+        match read_cgroup_members(path) {
+            Err(error)
+                if path != root
+                    && matches!(
+                        &error,
+                        ResourceError::CgroupCleanup { source, .. }
+                            if source.raw_os_error() == Some(libc::EOPNOTSUPP)
+                    ) =>
+            {
+                // The threaded domain already accounts for these processes.
+                if read_cgroup_file(path, "cgroup.type")?
+                    .as_deref()
+                    .is_none_or(|kind| kind.trim_ascii() == b"threaded")
+                {
+                    Ok(Vec::new())
+                } else {
+                    Err(error)
+                }
             }
+            result => result,
         }
-        Ok(())
     }
 
     fn read_cgroup_members(path: &Path) -> Result<Vec<u32>, ResourceError> {
@@ -2624,6 +2661,40 @@ mod platform {
             .unwrap();
 
             assert_eq!(opened.get(), 1);
+        }
+
+        #[test]
+        fn cgroup_member_sweep_keeps_independent_linux_targets() {
+            let directory = tempfile::tempdir().unwrap();
+            let child = directory.path().join("child");
+            std::fs::create_dir(&child).unwrap();
+            std::fs::write(directory.path().join("cgroup.procs"), b"malformed\n").unwrap();
+            std::fs::write(child.join("cgroup.procs"), b"41\n42\n").unwrap();
+            let mut opened = Vec::new();
+            let mut signaled = Vec::new();
+
+            let result = kill_all_listed_pids_with(
+                directory.path(),
+                |pid| {
+                    opened.push(pid);
+                    if pid == 41 {
+                        return Err(io::Error::from_raw_os_error(libc::EPERM));
+                    }
+                    Ok(pid)
+                },
+                |pid| {
+                    signaled.push(*pid);
+                    Ok(())
+                },
+                &|_| Ok(()),
+            );
+
+            assert_eq!(opened, [41, 42]);
+            assert_eq!(signaled, [42]);
+            assert!(
+                matches!(result, Err(ResourceError::InvalidCgroupData(message))
+                if message == "invalid cgroup.procs pid")
+            );
         }
 
         #[test]
@@ -3303,6 +3374,115 @@ mod member_oracle_tests;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::denied(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_deniedStep_0.itf.json"))]
+    #[case::unreadable(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_unreadableStep_0.itf.json"))]
+    #[case::first_failure(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_firstFailureStep_0.itf.json"))]
+    #[case::failed_then_elapsed(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_timeoutStep_0.itf.json"))]
+    #[case::elapsed(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_timeoutAloneStep_0.itf.json"))]
+    #[case::clean(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_cleanStep_0.itf.json"))]
+    fn cgroup_member_sweep_matches_quint(#[case] trace: &str) {
+        use std::{io, path::PathBuf};
+
+        use crate::quint_itf::{number, states};
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let groups = expected["groups"].as_array().unwrap();
+        let limit = number(&expected["limit"]);
+        let admitted = Cell::new(0);
+        let mut reads = Vec::new();
+        let mut attempted = Vec::new();
+        let index = |path: &std::path::Path| path.to_str().unwrap().parse::<usize>().unwrap();
+
+        let result = super::scan_cgroup_members(
+            (0..groups.len())
+                .map(|group| PathBuf::from(group.to_string()))
+                .collect(),
+            &|path| {
+                if admitted.get() == limit {
+                    Err(super::cleanup_error(
+                        path,
+                        io::Error::from(io::ErrorKind::TimedOut),
+                    ))
+                } else {
+                    admitted.set(admitted.get() + 1);
+                    Ok(())
+                }
+            },
+            |path| {
+                let group = index(path);
+                reads.push(u64::try_from(group).unwrap());
+                if groups[group]["readable"] == false {
+                    return Err(super::cleanup_error(
+                        path,
+                        io::Error::from_raw_os_error(libc::EIO),
+                    ));
+                }
+                let members = groups[group]["members"].as_array().unwrap().len();
+                Ok((1..=u32::try_from(members).unwrap()).collect())
+            },
+            |path, pid| {
+                let group = index(path);
+                let member = usize::try_from(pid - 1).unwrap();
+                attempted.push((u64::try_from(group).unwrap(), u64::from(pid - 1)));
+                if groups[group]["members"][member]["tag"] == "Denied" {
+                    Err(super::cleanup_error(
+                        path,
+                        io::Error::from_raw_os_error(libc::EPERM),
+                    ))
+                } else {
+                    Ok(())
+                }
+            },
+        );
+
+        let (first_fault, timed_out) = observe_member_sweep(result);
+        assert_eq!(first_fault, expected["firstFault"]["tag"]);
+        assert_eq!(timed_out, expected["timedOut"] == true);
+        let expected_reads: Vec<_> = expected["reads"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(number)
+            .collect();
+        let expected_attempts: Vec<_> = expected["attempted"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|candidate| (number(&candidate["group"]), number(&candidate["member"])))
+            .collect();
+        assert_eq!(reads, expected_reads);
+        assert_eq!(attempted, expected_attempts);
+    }
+
+    #[cfg(unix)]
+    fn observe_member_sweep(result: Result<(), ResourceError>) -> (&'static str, bool) {
+        use std::io;
+
+        let classify = |error: &ResourceError| match error {
+            ResourceError::CgroupCleanup { source, .. } => match source.raw_os_error() {
+                Some(libc::EIO) => "ReadFault",
+                Some(libc::EPERM) => "MemberFault",
+                _ if source.kind() == io::ErrorKind::TimedOut => "TimedOut",
+                _ => panic!("unexpected sweep error: {source}"),
+            },
+            other => panic!("unexpected sweep result: {other:?}"),
+        };
+        match result {
+            Ok(()) => ("NoFault", false),
+            Err(ResourceError::CgroupOperationAndCleanup { operation, cleanup }) => {
+                assert_eq!(classify(&cleanup), "TimedOut");
+                (classify(&operation), true)
+            }
+            Err(error) => match classify(&error) {
+                "TimedOut" => ("NoFault", true),
+                fault => (fault, false),
+            },
+        }
+    }
+
     #[cfg(unix)]
     #[rstest::rstest]
     #[case::subtree(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_subtreeStep_0.itf.json"))]
