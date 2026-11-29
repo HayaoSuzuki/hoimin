@@ -417,4 +417,86 @@ theorem unconfirmed_zero_preserves_every_registration (roots : List Registration
 
 end ExitRegistry
 
+namespace RegistrySweep
+
+inductive Probe where
+  | running | signaled | failed
+  deriving DecidableEq
+
+def Probe.keep : Probe → Bool
+  | .running | .failed => true
+  | .signaled => false
+
+structure Batch where
+  retained : List Probe
+  pending : List Probe
+  checked : Nat
+
+def checkBatch : Nat → List Probe → Batch
+  | 0, roots => ⟨[], roots, 0⟩
+  | _ + 1, [] => ⟨[], [], 0⟩
+  | budget + 1, root :: rest =>
+      let result := checkBatch budget rest
+      ⟨if root.keep then root :: result.retained else result.retained,
+        result.pending, result.checked + 1⟩
+
+theorem batch_checks_only_the_budgeted_prefix (budget : Nat) (roots : List Probe) :
+    checkBatch budget roots =
+      ⟨(roots.take budget).filter Probe.keep, roots.drop budget, min budget roots.length⟩ := by
+  induction budget generalizing roots with
+  | zero => simp [checkBatch]
+  | succ budget ih =>
+      cases roots with
+      | nil => simp [checkBatch]
+      | cons head rest =>
+          cases head <;> simp [checkBatch, Probe.keep, ih, Nat.succ_min_succ]
+
+theorem batch_preserves_failed_probes (budget : Nat) (roots : List Probe) :
+    (checkBatch budget roots).retained.count .failed = (roots.take budget).count .failed := by
+  rw [batch_checks_only_the_budgeted_prefix]
+  induction roots.take budget with
+  | nil => rfl
+  | cons head rest ih => cases head <;> simp [Probe.keep, ih]
+
+theorem a_positive_batch_advances_a_pending_round (budget : Nat) (roots : List Probe)
+    (positive : 0 < budget) (nonempty : roots ≠ []) :
+    (checkBatch budget roots).pending.length < roots.length := by
+  rw [batch_checks_only_the_budgeted_prefix]
+  simp only [List.length_drop]
+  have lengthPositive : 0 < roots.length := by cases roots <;> simp_all
+  omega
+
+structure Round where
+  visited : List Probe
+  pending : List Probe
+  appended : List Probe
+
+def beginRound (round : Round) : Round :=
+  if round.pending.isEmpty then ⟨[], round.visited ++ round.appended, []⟩ else round
+
+def checkRound (round : Round) (budget : Nat) : Round :=
+  if budget = 0 then round
+  else
+    let current := beginRound round
+    let result := checkBatch budget current.pending
+    ⟨current.visited ++ result.retained, result.pending, current.appended⟩
+
+theorem new_registrations_do_not_extend_a_pending_round (round : Round)
+    (budget : Nat) (newRoots : List Probe) (openRound : round.pending.isEmpty = false) :
+    (checkRound { round with appended := round.appended ++ newRoots } budget).pending =
+      (checkRound round budget).pending := by
+  by_cases zero : budget = 0 <;> simp [checkRound, beginRound, openRound, zero]
+
+def cursorAfterRemoval (cursor removed : Nat) : Nat :=
+  cursor - if removed < cursor then 1 else 0
+
+theorem removal_preserves_sweep_boundary_order (next boundary size removed : Nat)
+    (ordered : next ≤ boundary) (inBounds : boundary ≤ size) (present : removed < size) :
+    cursorAfterRemoval next removed ≤ cursorAfterRemoval boundary removed ∧
+      cursorAfterRemoval boundary removed ≤ size - 1 := by
+  unfold cursorAfterRemoval
+  split <;> split <;> omega
+
+end RegistrySweep
+
 end HoiminOracle.WindowsJobNotifications

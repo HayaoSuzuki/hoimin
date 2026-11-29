@@ -1,0 +1,753 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "1"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "0"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "appended": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "2"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "1"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "appended": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "3"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "2"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "appended": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "4"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "3"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "appended": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Register",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "4"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "appended": [],
+        "checked": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "due": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "last": {
+          "tag": "Sweep",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "steps": {
+          "#bigint": "5"
+        },
+        "visited": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "SetReply",
+          "value": {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Signaled",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "steps": {
+          "#bigint": "6"
+        },
+        "visited": [
+          {
+            "id": {
+              "#bigint": "1"
+            },
+            "reply": {
+              "tag": "Signaled",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "RecordExit",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "steps": {
+          "#bigint": "7"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "SetReply",
+          "value": {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Signaled",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "3"
+            },
+            "reply": {
+              "tag": "Signaled",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "steps": {
+          "#bigint": "8"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "RecordExit",
+          "value": {
+            "#bigint": "3"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "steps": {
+          "#bigint": "9"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "appended": [],
+        "checked": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "due": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "last": {
+          "tag": "Sweep",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "10"
+        },
+        "visited": [
+          {
+            "id": {
+              "#bigint": "2"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "id": {
+              "#bigint": "4"
+            },
+            "reply": {
+              "tag": "Running",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "RecordEmpty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "11"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Sweep",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "12"
+        },
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "appended": [],
+        "checked": [],
+        "due": [],
+        "last": {
+          "tag": "Sweep",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "next": {
+          "#bigint": "5"
+        },
+        "pending": [],
+        "steps": {
+          "#bigint": "12"
+        },
+        "visited": []
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

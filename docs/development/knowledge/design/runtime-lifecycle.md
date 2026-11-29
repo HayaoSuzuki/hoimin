@@ -1372,10 +1372,14 @@ Current implementation and bounded verification evidence: see the change record.
 The run job derives consumed-root completion from absence in its active
 registrations. It no longer maintains a completed-UUID set or notification
 interest flag. An exit packet selects the oldest registration with the same PID.
-The registration keeps its owned process handle until that handle signals and
-the packet is confirmed, or until accounting confirms that the run job is empty.
+The registration keeps its owned process handle until exit is confirmed.
 A packet received while the handle is unsignaled stays pending and is rechecked
-by UUID on later exit observations.[^issues-1067-windows]
+by UUID on later exit observations. A zero-process packet releases all
+registrations when accounting confirms it. Admissions also probe at most 16
+registered handles in registration order to reclaim exits whose notifications
+were missed. Each round fixes its endpoint so that new registrations cannot
+extend it.
+[^issues-1067-windows]
 
 A signaled process can satisfy the exit barrier while its registration and handle
 remain retained. Waiting clones the owned handle under the mutex, releases the

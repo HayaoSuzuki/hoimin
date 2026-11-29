@@ -826,6 +826,15 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_root_registry_sweep.qnt",
+        "WindowsRootRegistrySweep",
+        "windows_root_registry_sweep",
+        scenarios=("missingNoticeStep", "failedProbeStep", "appendDuringRoundStep", "removalsStep"),
+        scenario_steps=13,
+        simulation_only=True,
+        simulation_mutant_step="packetOnlyStep",
+    ),
+    Model(
         "windows_root_exit_barrier.qnt",
         "WindowsRootExitBarrier",
         "windows_root_exit_barrier",

@@ -32,7 +32,7 @@ use windows_sys::Win32::System::Threading::{
 };
 
 use super::windows_exit_registry::{
-    RegistryNotice, RootRegistration, recheck_notified_root, record_notice,
+    RegistryNotice, RegistrySweep, RootRegistration, recheck_notified_root, record_notice,
 };
 use super::windows_notifications::{
     self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation, RootJobTermination,
@@ -41,6 +41,7 @@ use super::windows_notifications::{
 use super::{ProcessSupervisor, ResourceError, suspended, windows_startup};
 
 const NOTIFICATION_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
+const MAX_REGISTRY_SWEEP_CHECKS: usize = 16;
 
 #[derive(Clone, Debug)]
 pub struct WindowsBackend {
@@ -144,6 +145,7 @@ struct WindowsRunJob {
 struct RunState {
     close: RunJobClose,
     active: Vec<ActiveRoot>,
+    sweep: RegistrySweep,
 }
 
 // An owned process handle pins the PID of the registered generation.
@@ -248,7 +250,12 @@ impl WindowsRunJob {
     ) -> Result<(), ResourceError> {
         let observe = |state: &mut RunState| {
             let drain = self.drain_pending(state).and_then(|stop| {
-                recheck_notified_root(&mut state.active, root_id, check_registered_root_exit)?;
+                recheck_notified_root(
+                    &mut state.active,
+                    &mut state.sweep,
+                    root_id,
+                    check_registered_root_exit,
+                )?;
                 Ok(stop)
             });
             RootExitObservation {
@@ -284,7 +291,13 @@ impl WindowsRunJob {
 
     fn drain_before_admission(&self, state: &mut RunState) -> Result<(), ResourceError> {
         self.drain_pending(state)?
-            .require_empty("drain Job Object notifications before process admission")
+            .require_empty("drain Job Object notifications before process admission")?;
+        state.sweep.reap_exited(
+            &mut state.active,
+            MAX_REGISTRY_SWEEP_CHECKS,
+            check_registered_root_exit,
+        );
+        Ok(())
     }
 
     fn drain_pending(&self, state: &mut RunState) -> Result<DrainStop, ResourceError> {
@@ -341,6 +354,7 @@ impl WindowsRunJob {
             && active_process_count(self.job.raw())? == 0;
         record_notice(
             &mut state.active,
+            &mut state.sweep,
             registry_notice(message, pid, job_is_empty),
             check_registered_root_exit,
         )
@@ -698,6 +712,7 @@ mod tests {
     fn record_notification(state: &mut RunState, message: u32, pid: u32, job_is_empty: bool) {
         record_notice(
             &mut state.active,
+            &mut state.sweep,
             registry_notice(message, pid, job_is_empty),
             |root| {
                 if root.process.is_some() {
@@ -1675,6 +1690,52 @@ diagnostic.write('release observed\n')";
             state.active[0].process.as_ref().unwrap(),
             &retained
         ));
+    }
+
+    #[tokio::test]
+    async fn next_admission_reaps_an_exited_registration_without_an_exit_packet() {
+        let backend = WindowsBackend::new().unwrap();
+        let mut live_command = Command::new("ping.exe");
+        live_command
+            .args(["-n", "30", "127.0.0.1"])
+            .stdout(Stdio::null());
+        let mut live_supervisor = backend
+            .prepare(&mut live_command, fixture_limits())
+            .unwrap();
+        let mut live = live_command.spawn().unwrap();
+        live_supervisor.attach(&live).unwrap();
+        let live_pid = live.id().unwrap();
+
+        // This child is deliberately outside the run job, so no packet can announce its exit.
+        let mut exited = std::process::Command::new("cmd.exe")
+            .args(["/D", "/C", "exit 0"])
+            .spawn()
+            .unwrap();
+        let exited_pid = exited.id();
+        let exited_handle = Arc::new(FixtureProcessHandle::open(exited_pid).0);
+        let retained = Arc::downgrade(&exited_handle);
+        exited.wait().unwrap();
+        backend
+            .inner
+            .state
+            .lock()
+            .unwrap()
+            .active
+            .push(ActiveRoot::new(
+                Uuid::from_u128(1_209),
+                exited_pid,
+                Some(exited_handle),
+            ));
+
+        let next = backend.prepare(&mut Command::new("cmd.exe"), fixture_limits());
+        let live_still_registered = {
+            let state = backend.inner.state.lock().unwrap();
+            state.active.len() == 1 && state.active[0].pid == live_pid
+        };
+        live.kill().await.unwrap();
+        assert!(next.is_ok());
+        assert!(live_still_registered);
+        assert!(retained.upgrade().is_none());
     }
 
     #[test]

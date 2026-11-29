@@ -1802,6 +1802,25 @@ cargo test --locked -p hoimin-cli --lib windows_root_exit_registry_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
 
+`windows_root_registry_sweep.qnt` models the bounded registration check
+before each successful admission to a Windows run job. Job Object exit
+notifications can be lost. The admission check probes at most 16 owned
+handles and releases a registration when its handle signals. An
+unsignaled handle or a failed check stays registered. Each round has a
+fixed end, so appending roots does not postpone the next round.
+Notification-driven removals adjust the round's indices. Lean proves the
+probe bound, progress through a pending round, and preservation of the
+indices after removals. Rust replays both ordinary and adversarial
+schedules with injected handle replies. A Windows fixture exercises
+admission with a real exited process whose notification never reaches the
+run port.
+[Job Object notification delivery](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects#job-limits-and-notifications)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_registry_sweep_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `windows_root_exit_barrier.qnt` follows the run-wide registration before
 and after waiting on the owned process handle. An already consumed exit
 notification completes the barrier immediately. After an attempted wait,
