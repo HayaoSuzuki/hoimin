@@ -1787,6 +1787,7 @@ MODELS = (
         "reduce_final_publication.qnt",
         "ReduceFinalPublication",
         "reduce_final_publication",
+        "ReduceFinalPublicationRejectsUnobservedCompletion",
         scenarios=(
             "heldReportStep",
             "interruptReportStep",
@@ -1794,6 +1795,8 @@ MODELS = (
             "heldSetupReportStep",
             "queuedReportStep",
             "rejectedReportStep",
+            "installedReportInterruptStep",
+            "failedReportDeadlineStep",
         ),
         scenario_steps=8,
         simulation_mutant_step="blocksOnPublicationStep",

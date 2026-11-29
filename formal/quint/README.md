@@ -2912,18 +2912,23 @@ cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_
 `reduce_final_publication.qnt` follows publication of `proposal.diff` and
 `report.json` for a normal or stopped session, including a setup failure. It
 distinguishes a queued worker from a filesystem operation already admitted when
-the session reaches its cutoff or observes the first interrupt. If the session
-loses the report receipt, it keeps the diff that report may reference. If it
-loses the diff receipt, it withholds the report. A definite report failure
-allows rollback within the shared cutoff. The prior exit code takes precedence.
-CI checks the model's reachable states with TLC.
+the session reaches its cutoff or observes the first interrupt. The worker may
+still be running or may already have finished when the stop takes precedence
+over its receipt. If the session loses the report receipt, it keeps the diff
+that report may reference. If it loses the diff receipt, it withholds the
+report. A definite report failure allows rollback within the shared cutoff.
+The prior exit code takes precedence.
+CI checks the model's reachable states with TLC. Treating completed but unread
+receipts as definite failures lets the mutant roll back an installed report's diff.
 `blocksOnPublicationStep` violates the stop bound and
 `rollsBackUnconfirmedStep` violates the reference invariant.
 
 Rust replays pause the worker before or after admission and exercise a competing
-report installed immediately before admission. Lean's
-`ReduceFinalPublicationModel` proves the rollback permission, the behavior for
-an unconfirmed diff, and the exit precedence.
+report installed immediately before admission. Two replays make the completion
+and stop ready together and check which result the session observes. Lean's
+`ReduceFinalPublicationModel` shows that completed report installation keeps its
+diff either way, and completed failure permits rollback only once observed. It
+also proves the behavior for an unconfirmed diff and the exit precedence.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_name_

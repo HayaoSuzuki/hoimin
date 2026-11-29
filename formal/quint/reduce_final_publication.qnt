@@ -1,4 +1,6 @@
-module ReduceFinalPublication {
+module ReduceFinalPublicationSpec {
+  const REJECT_UNOBSERVED_COMPLETION: bool
+
   type Kind = Diff | Report | SetupReport
   type Work = Idle | Queued | Installing | Installed | Failed | Skipped
   type Outcome = Waiting | Confirmed | Rejected | Unconfirmed
@@ -39,10 +41,12 @@ module ReduceFinalPublication {
 
   action stop(at: int, signal: bool, blocks: bool): bool = all {
     s.outcome == Waiting,
-    s.work.in(Set(Queued, Installing)),
+    s.work.in(Set(Queued, Installing, Installed, Failed)),
     s.now <= at,
+    val completed = s.work.in(Set(Installed, Failed))
     val outcome = if (blocks and s.work == Installing) Waiting
-      else if (s.work == Installing) Unconfirmed else Rejected
+      else if (s.work == Queued or (REJECT_UNOBSERVED_COMPLETION and completed)) Rejected
+      else Unconfirmed
     s' = { ...s, now: at, signal: signal, outcome: outcome,
       exit: if (s.prior != 0) s.prior else if (at >= cutoff) 4 else 130 },
   }
@@ -89,6 +93,16 @@ module ReduceFinalPublication {
   action blocksOnPublicationStep = held(Report, 10, false, 0, true, false)
   action rollsBackUnconfirmedStep = held(Report, 3, true, 0, false, true)
 
+  action completedReportAtStop(installed: bool, at: int, signal: bool): bool =
+    if (s.work == Idle) queue(Report, true, 0)
+    else if (s.work == Queued) admit
+    else if (s.work == Installing) finish(installed)
+    else if (s.outcome == Waiting) stop(at, signal, false)
+    else s' = s
+
+  action installedReportInterruptStep = completedReportAtStop(true, 3, true)
+  action failedReportDeadlineStep = completedReportAtStop(false, 10, false)
+
   action queuedReportStep =
     if (s.work == Idle) queue(Report, true, 0)
     else if (s.outcome == Waiting) stop(3, true, false)
@@ -111,4 +125,12 @@ module ReduceFinalPublication {
     (s.report and s.mentionsDiff) implies s.diff,
     s.outcome == Unconfirmed implies not(s.rolledBack),
   }
+}
+
+module ReduceFinalPublication {
+  import ReduceFinalPublicationSpec(REJECT_UNOBSERVED_COMPLETION=false).*
+}
+
+module ReduceFinalPublicationRejectsUnobservedCompletion {
+  import ReduceFinalPublicationSpec(REJECT_UNOBSERVED_COMPLETION=true).*
 }

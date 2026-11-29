@@ -4,6 +4,15 @@ inductive Receipt
   | missing | installed | failed
   deriving DecidableEq
 
+inductive Worker
+  | queued | installing | installed | failed
+  deriving DecidableEq
+
+def Worker.receipt : Worker → Receipt
+  | .queued | .installing => .missing
+  | .installed => .installed
+  | .failed => .failed
+
 inductive Outcome
   | confirmed | rejected | unconfirmed
   deriving DecidableEq
@@ -13,6 +22,9 @@ def classify (admitted : Bool) (receipt : Receipt) : Outcome :=
   | .installed => .confirmed
   | .failed => .rejected
   | .missing => if admitted then .unconfirmed else .rejected
+
+def observe (worker : Worker) (acceptsReceipt : Bool) : Outcome :=
+  classify (decide (worker ≠ .queued)) (if acceptsReceipt then worker.receipt else .missing)
 
 def mayRollback (ownsDiff : Bool) (report : Outcome) : Bool :=
   ownsDiff && decide (report = .rejected)
@@ -42,6 +54,14 @@ theorem possible_report_keeps_its_diff (report : Outcome)
     (possible : report = .confirmed ∨ report = .unconfirmed) :
     retainsDiff true report = true := by
   rcases possible with rfl | rfl <;> rfl
+
+theorem completed_installation_keeps_its_diff (acceptsReceipt : Bool) :
+    retainsDiff true (observe .installed acceptsReceipt) = true := by
+  cases acceptsReceipt <;> rfl
+
+theorem completed_failure_permits_rollback_iff_observed (acceptsReceipt : Bool) :
+    mayRollback true (observe .failed acceptsReceipt) = acceptsReceipt := by
+  cases acceptsReceipt <;> rfl
 
 theorem unconfirmed_diff_blocks_a_new_report :
     mayPublishReportFor .unconfirmed = false := rfl

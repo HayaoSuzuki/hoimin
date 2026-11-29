@@ -146,3 +146,80 @@ impl<T: Send + 'static> FinalPublication<T> {
         FinalPublicationFailure { stop, unconfirmed }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use std::time::Duration;
+
+    use super::*;
+    use crate::{interrupt::monitor_with_ready_signal, reduce::artifacts::Artifacts};
+
+    #[rstest::rstest]
+    #[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_final_publication_installedReportInterruptStep_0.itf.json"))]
+    #[case::deadline(include_str!("../../../../formal/quint/traces/reduce_final_publication_failedReportDeadlineStep_0.itf.json"))]
+    #[tokio::test]
+    async fn quint_reduce_final_name_stop_wins_over_an_unread_receipt(#[case] trace: &str) {
+        let states = crate::quint_itf::states(trace);
+        let expected = &states.last().unwrap()["s"];
+        let installed = expected["report"] == true;
+        let expected_signal = expected["signal"] == true;
+        let temporary = tempfile::tempdir().unwrap();
+        let output = temporary.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let name = "report.json";
+        let staged = artifacts
+            .stage_write_checked(name, b"{}", || Ok(()))
+            .unwrap();
+        let fault: Option<PublicationFault> = if installed {
+            None
+        } else {
+            Some((
+                "reduce.final_output.publish",
+                0,
+                Box::new(|| Err(io::ErrorKind::PermissionDenied.into())),
+            ))
+        };
+        let cutoff = Instant::now() + Duration::from_secs(30);
+        let publication = FinalPublication::spawn(
+            name,
+            cutoff,
+            move |admit| staged.publish_final(name, admit),
+            fault,
+        );
+        tokio::time::timeout(Duration::from_secs(5), async {
+            while !publication.completion.is_finished() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("worker must settle before the stop is observed");
+        assert_eq!(output.join(name).exists(), installed);
+
+        // The receipt and the signal are both ready. In the deadline case all three are ready.
+        let mut monitor = monitor_with_ready_signal(Ok(()));
+        if !expected_signal {
+            tokio::time::pause();
+            tokio::time::advance(
+                cutoff.saturating_duration_since(Instant::now()) + Duration::from_millis(1),
+            )
+            .await;
+        }
+        let (result, interrupted) = publication.wait(&mut monitor, false).await;
+        let failure = result.unwrap_err();
+        assert_eq!(interrupted, expected_signal);
+        assert_eq!(
+            failure.unconfirmed,
+            expected["outcome"]["tag"] == "Unconfirmed"
+        );
+        assert_eq!(
+            failure.stop.exit_code,
+            i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap()
+        );
+        assert!(
+            failure
+                .stop
+                .reason
+                .contains("report.json publication was not confirmed")
+        );
+    }
+}
