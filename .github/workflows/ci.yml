@@ -690,6 +690,7 @@ jobs:
             HoiminOracle.ProcessUnattachedReapModel
             HoiminOracle.ProcessAttachmentCleanupModel
             HoiminOracle.ProcessReapedRetryModel
+            HoiminOracle.ProcessWaitAuthorityModel
             HoiminOracle.DiskMonitorJoinModel
             HoiminOracle.ProcessOwnedDrainModel
             HoiminOracle.ProcessSpawnCutoffModel

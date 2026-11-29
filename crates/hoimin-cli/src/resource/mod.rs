@@ -198,7 +198,7 @@ pub(crate) enum ProcessSupervisor {
 }
 
 impl ProcessSupervisor {
-    pub(crate) fn record_root_reaped(&mut self) {
+    pub(crate) fn disarm_root_signal(&mut self) {
         match self {
             Self::Portable(supervisor) => supervisor.record_root_reaped(),
             #[cfg(target_os = "linux")]

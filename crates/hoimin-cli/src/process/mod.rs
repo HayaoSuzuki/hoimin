@@ -30,6 +30,7 @@
 
 mod blocking;
 mod output;
+mod root;
 
 use std::borrow::Borrow;
 use std::ffi::OsString;
@@ -45,7 +46,9 @@ use hoimin_core::{
     PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE, ProcessFinished, ProcessOutputState, ProcessTermination,
     RunProcess, contract_ensure,
 };
-use tokio::process::{Child, Command};
+#[cfg(test)]
+use tokio::process::Child;
+use tokio::process::Command;
 use tokio::sync::Notify;
 use tracing::Instrument;
 use uuid::Uuid;
@@ -53,6 +56,7 @@ use uuid::Uuid;
 use crate::resource::{ProcessSupervisor, ResourceBackend, ResourceError};
 use crate::workspace::{CommandEnvironment, DiskWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
+use root::{OwnedRoot, root_is_unwaitable};
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
 const PROCESS_TREE_QUIESCENCE_GRACE: Duration = Duration::from_millis(250);
@@ -736,7 +740,6 @@ impl ProcessHandler {
         }
         command
             .env("PYTHONDONTWRITEBYTECODE", "1")
-            .kill_on_drop(true)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -779,7 +782,7 @@ impl ProcessHandler {
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
         let mut child = match command.spawn() {
-            Ok(child) => child,
+            Ok(child) => OwnedRoot::new(child),
             Err(error) => {
                 active_process.complete();
                 return Err(io_failure(
@@ -791,13 +794,13 @@ impl ProcessHandler {
                 ));
             }
         };
-        if let Err(error) = supervisor.value_mut(id)?.attach(&child) {
-            let signal = child.start_kill();
+        if let Err(error) = supervisor.value_mut(id)?.attach(&child.child) {
+            let signal = child.kill_root();
             drop(spawn_guard);
             drop(start_guard);
             let (root_result, root_reaped) = reap_unattached_root(id, &mut child, signal).await;
             if root_reaped {
-                supervisor.value_mut(id)?.record_root_reaped();
+                supervisor.value_mut(id)?.disarm_root_signal();
             }
             let supervisor_cleanup =
                 cleanup_after_failed_attachment(id, &mut supervisor, root_reaped).await;
@@ -820,10 +823,12 @@ impl ProcessHandler {
         // Backends configure supervision without changing stdio; this freshly spawned
         // child has not exposed either pipe to another owner.
         let stdout = child
+            .child
             .stdout
             .take()
             .expect("fresh command configured with piped stdout");
         let stderr = child
+            .child
             .stderr
             .take()
             .expect("fresh command configured with piped stderr");
@@ -883,17 +888,7 @@ impl ProcessHandler {
                     classify_and_terminate(id, &mut supervisor, exit_termination(status)).await
                 }
                 Err(error) => {
-                    let (cleanup, reaped) =
-                        terminate_and_reap(id, &mut supervisor, &mut child).await;
-                    (
-                        Err(preserve_primary_after_cleanup(
-                            io_failure(id, "process.wait", "wait for process", None, &error),
-                            "supervised cleanup after wait error failed",
-                            async { cleanup },
-                        )
-                        .await),
-                        reaped,
-                    )
+                    recover_after_wait_error(id, &mut supervisor, &mut child, error).await
                 }
             },
             ProcessSelection::Cancelled => {
@@ -1112,6 +1107,7 @@ trait TerminatingRoot: Send {
     fn kill_root(&mut self) -> std::io::Result<()>;
 }
 
+#[cfg(test)]
 impl TerminatingRoot for Child {
     async fn wait_root(&mut self) -> std::io::Result<()> {
         self.wait().await.map(|_| ())
@@ -1285,7 +1281,7 @@ async fn classify_and_terminate(
     termination: ProcessTermination,
 ) -> (Result<ProcessTermination, EffectFailed>, bool) {
     match supervisor.value_mut(id) {
-        Ok(supervisor) => supervisor.record_root_reaped(),
+        Ok(supervisor) => supervisor.disarm_root_signal(),
         Err(error) => return (Err(error), false),
     }
     let classification = supervisor
@@ -1348,6 +1344,31 @@ async fn finish_reaped_tree(
     (result, reaped)
 }
 
+async fn recover_after_wait_error(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+    child: &mut impl TerminatingRoot,
+    error: std::io::Error,
+) -> (Result<ProcessTermination, EffectFailed>, bool) {
+    let (cleanup, reaped) = if root_is_unwaitable(&error) {
+        let cleanup = async {
+            supervisor.value_mut(id)?.disarm_root_signal();
+            finish_reaped_tree(id, supervisor).await.0
+        }
+        .await;
+        (cleanup, false)
+    } else {
+        terminate_and_reap(id, supervisor, child).await
+    };
+    let failure = preserve_primary_after_cleanup(
+        io_failure(id, "process.wait", "wait for process", None, &error),
+        "supervised cleanup after wait error failed",
+        async { cleanup },
+    )
+    .await;
+    (Err(failure), reaped)
+}
+
 async fn terminate_and_reap(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
@@ -1364,7 +1385,7 @@ async fn terminate_and_reap(
     let (root_wait, root_reaped) = wait_after_termination_for(id, child).await;
     let tree_probe = if root_reaped {
         async {
-            supervisor.value_mut(id)?.record_root_reaped();
+            supervisor.value_mut(id)?.disarm_root_signal();
             await_tree_quiescence_after_root_reap(id, supervisor).await
         }
         .await

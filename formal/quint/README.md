@@ -1699,6 +1699,23 @@ cargo test --locked -p hoimin-cli --lib natural_exit_keeps_reap_evidence_after_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapedRetryModel:o')
 ```
 
+`process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
+wait error. `ECHILD` revokes authority to retry root operations or signal the
+numeric process group. A root dropped with no terminal wait observation
+requires a non-reaping child check before sending a signal.
+`ProcessWaitRetriesLostRoot` continues root recovery after `ECHILD`.
+
+The scripted Rust fixture checks retry attempts. Unix fixtures exercise a
+child reaped by a separate wait and a live child terminated when its owner is
+dropped. The model treats a later ownership check as an observation and does
+not model an independent reaper racing the kernel operation itself.
+
+```sh
+cargo test --locked -p hoimin-cli --lib external_reap_error_never_retries_root_operations
+cargo test --locked -p hoimin-cli --lib process::root::tests
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessWaitAuthorityModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

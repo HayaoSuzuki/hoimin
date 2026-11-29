@@ -515,6 +515,45 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
 }
 
 #[cfg(unix)]
+#[tokio::test]
+async fn external_reap_error_never_retries_root_operations() {
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_wait_authority_externalReapStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let supervisor =
+        ResourceBackend::Portable(PortableBackend::for_tests_with_termination_failure())
+            .prepare(&mut command, request(Vec::new()).process.limits)
+            .unwrap();
+    let mut supervisor = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Ready(Err(std::io::Error::from_raw_os_error(
+            libc::ECHILD,
+        )))]
+        .into(),
+        kill: Ok(()),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = recover_after_wait_error(
+        EffectId(91),
+        &mut supervisor,
+        &mut root,
+        std::io::Error::from_raw_os_error(libc::ECHILD),
+    )
+    .await;
+    let error = result.unwrap_err();
+    supervisor.finish(EffectId(91)).await.unwrap();
+
+    assert_eq!(error.failure.code(), "process.wait");
+    assert_eq!(reaped, expected["reapObserved"] == true);
+    assert_eq!(root.kill_count, 0);
+    assert_eq!(root.wait_count, usize::from(expected["waitsAgain"] == true));
+}
+
+#[cfg(unix)]
 #[tokio::test(flavor = "current_thread")]
 async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externally() {
     use std::os::unix::ffi::OsStrExt;
@@ -551,7 +590,7 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
 
     assert_eq!(externally_reaped_pid, pid);
     assert_eq!(wait_error_code, "process.wait");
-    assert!(cleanup_failure_reported);
+    assert!(!cleanup_failure_reported);
     assert!(reap_unproven);
     assert!(output_joined);
 }

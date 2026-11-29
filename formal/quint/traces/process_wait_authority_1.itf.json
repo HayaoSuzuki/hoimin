@@ -1,0 +1,139 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessWaitAuthority::ProcessWaitAuthoritySpec::s": {
+        "authority": true,
+        "dropSignals": false,
+        "input": {
+          "dropCheck": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wait": {
+            "tag": "ExternallyReaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "maySignalGroup": false,
+        "reapObserved": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waitsAgain": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessWaitAuthority::ProcessWaitAuthoritySpec::s": {
+        "authority": true,
+        "dropSignals": false,
+        "input": {
+          "dropCheck": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wait": {
+            "tag": "NoResult",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "maySignalGroup": false,
+        "reapObserved": false,
+        "stage": {
+          "tag": "Observed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waitsAgain": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessWaitAuthority::ProcessWaitAuthoritySpec::s": {
+        "authority": true,
+        "dropSignals": false,
+        "input": {
+          "dropCheck": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wait": {
+            "tag": "NoResult",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "maySignalGroup": false,
+        "reapObserved": false,
+        "stage": {
+          "tag": "Recovered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waitsAgain": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessWaitAuthority::ProcessWaitAuthoritySpec::s": {
+        "authority": true,
+        "dropSignals": true,
+        "input": {
+          "dropCheck": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wait": {
+            "tag": "NoResult",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "maySignalGroup": false,
+        "reapObserved": false,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waitsAgain": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessWaitAuthority::ProcessWaitAuthoritySpec::s"
+  ]
+}

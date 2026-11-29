@@ -731,6 +731,17 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_wait_authority.qnt",
+        "ProcessWaitAuthority",
+        "process_wait_authority",
+        "ProcessWaitRetriesLostRoot",
+        scenarios=(
+            "externalReapStep", "ownReapStep", "otherErrorStep",
+            "dropLiveStep", "dropMissingStep", "dropUnknownStep",
+        ),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",
