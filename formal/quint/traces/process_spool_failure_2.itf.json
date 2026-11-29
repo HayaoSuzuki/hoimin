@@ -1,0 +1,135 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "degraded": false,
+        "diagnostics": [],
+        "input": {
+          "collectorJoined": true,
+          "drain": {
+            "tag": "NoError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "observed": {
+            "tag": "NoError",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "quiescent": false,
+        "recorded": {
+          "tag": "NoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "degraded": false,
+        "diagnostics": [],
+        "input": {
+          "collectorJoined": false,
+          "drain": {
+            "tag": "JoinError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "observed": {
+            "tag": "SpoolError",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "quiescent": false,
+        "recorded": {
+          "tag": "SpoolError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Draining",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "degraded": false,
+        "diagnostics": [
+          {
+            "tag": "JoinError",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SpoolError",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "collectorJoined": false,
+          "drain": {
+            "tag": "JoinError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "observed": {
+            "tag": "SpoolError",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "quiescent": false,
+        "recorded": {
+          "tag": "SpoolError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

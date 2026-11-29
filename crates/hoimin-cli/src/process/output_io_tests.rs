@@ -118,6 +118,7 @@ async fn deferred_file_write_error_still_drains_to_eof() {
     let path = directory.path().join("readonly");
     std::fs::write(&path, b"unchanged").unwrap();
     let file = File::open(&path).await.unwrap();
+    let failure = SpoolFailure::new(EffectId(12));
     let (sender, receiver) = pipe_channel();
     let collector = tokio::spawn(collect_output_with_sink(
         "test".into(),
@@ -127,6 +128,7 @@ async fn deferred_file_write_error_still_drains_to_eof() {
             file,
             admission: None,
         }),
+        Some(failure.clone()),
     ));
     for _ in 0..32 {
         tokio::time::timeout(std::time::Duration::from_secs(2), sender.send(vec![1; 8]))
@@ -135,6 +137,10 @@ async fn deferred_file_write_error_still_drains_to_eof() {
             .unwrap();
     }
     assert!(!collector.is_finished(), "error is returned only after EOF");
+    let observed = failure
+        .observed()
+        .expect("write failure is known before EOF");
+    assert_eq!(observed.failure.code(), "process.output.write");
     drop(sender);
     assert!(
         tokio::time::timeout(std::time::Duration::from_secs(2), collector)

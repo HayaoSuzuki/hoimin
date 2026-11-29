@@ -47,6 +47,21 @@ theorem only_an_ordinary_timeout_can_be_degraded :
       ∀ refusal, mutantJoinDiagnostics (some refusal) (some .closeTimeout) false ≠ [] := by
   exact ⟨rfl, fun _ => List.cons_ne_nil _ _⟩
 
+theorem observed_spool_failure_precedes_join_timeout :
+    preserveObservedSpool (some .spool) (some .closeTimeout) = [.spool, .closeTimeout] := rfl
+
+theorem a_distinct_definite_drain_failure_remains_primary (drain : JoinDiagnostic)
+    (distinct : drain ≠ .spool) (definite : drain ≠ .closeTimeout) :
+    preserveObservedSpool (some .spool) (some drain) = [drain, .spool] := by
+  cases drain <;> simp_all [preserveObservedSpool]
+
+theorem a_matching_join_diagnostic_is_reported_once :
+    preserveObservedSpool (some .spool) (some .spool) = [.spool] := rfl
+
+theorem preserving_spool_failures_keeps_the_admission_priority (refusal : AdmissionRefusal)
+    (drain : Option JoinDiagnostic) :
+    (preserveObservedSpool (some (.admission refusal)) drain).head? = some (.admission refusal) := rfl
+
 theorem sensitivity_detects_broken_families : sensitivityPasses = true := by native_decide
 
 theorem definite_drain_failure_precedes_close_timeout (stdout stderr collector : OutputOutcome)

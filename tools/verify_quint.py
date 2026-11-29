@@ -688,6 +688,18 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "process_spool_failure.qnt",
+        "ProcessSpoolFailure",
+        "process_spool_failure",
+        scenarios=(
+            "expiredCollectorStep", "priorPipeErrorStep", "priorJoinErrorStep",
+            "duplicateCollectorErrorStep", "ordinaryTimeoutStep", "refusedAdmissionStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "process_termination_recovery.qnt",
         "ProcessTerminationRecovery",
         "process_termination_recovery",

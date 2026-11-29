@@ -1,16 +1,16 @@
 use std::{
     io::{self, SeekFrom},
-    sync::Arc,
+    sync::{Arc, OnceLock},
 };
 
 use camino::Utf8PathBuf;
-use hoimin_core::{EffectFailure, OutputSpoolRef};
+use hoimin_core::{EffectFailed, EffectId, OutputSpoolRef};
 use tokio::fs::{File, OpenOptions};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek, AsyncSeekExt, AsyncWrite, AsyncWriteExt};
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 use super::ProcessCancellation;
-use crate::workspace::{DiskWriteBudget, WorkspaceError};
+use crate::workspace::DiskWriteBudget;
 
 const PIPE_CHUNK_BYTES: usize = 8 * 1024;
 const PIPE_CHANNEL_CHUNKS: usize = 8;
@@ -37,41 +37,27 @@ where
     }
 }
 
-pub(super) struct SpoolBudget {
-    disk: Arc<DiskWriteBudget>,
-    cancellation: ProcessCancellation,
-    refusal: Option<oneshot::Sender<EffectFailure>>,
+#[derive(Clone)]
+pub(super) struct SpoolFailure {
+    id: EffectId,
+    failure: Arc<OnceLock<EffectFailed>>,
 }
 
-impl SpoolBudget {
-    pub(super) fn new(
-        disk: Arc<DiskWriteBudget>,
-        cancellation: ProcessCancellation,
-    ) -> (Self, oneshot::Receiver<EffectFailure>) {
-        let (refusal, recorded) = oneshot::channel();
-        (
-            Self {
-                disk,
-                cancellation,
-                refusal: Some(refusal),
-            },
-            recorded,
-        )
+impl SpoolFailure {
+    pub(super) fn new(id: EffectId) -> Self {
+        Self {
+            id,
+            failure: Arc::new(OnceLock::new()),
+        }
     }
 
-    fn cancel_after_reservation_error(&mut self, error: &io::Error) {
-        if let Some(workspace) = error
-            .get_ref()
-            .and_then(|cause| cause.downcast_ref::<WorkspaceError>())
-            && super::is_output_admission_refusal(workspace.code())
-            && let Some(refusal) = self.refusal.take()
-        {
-            let _ = refusal.send(EffectFailure::Other {
-                code: workspace.code().into(),
-                message: workspace.to_string(),
-            });
-        }
-        self.cancellation.cancel();
+    pub(super) fn record(&self, error: &io::Error) {
+        self.failure
+            .get_or_init(|| super::collector_failure(self.id, error));
+    }
+
+    pub(super) fn observed(&self) -> Option<EffectFailed> {
+        self.failure.get().cloned()
     }
 }
 
@@ -80,7 +66,8 @@ pub(super) async fn collect_output(
     token: String,
     max_retained: u64,
     receiver: mpsc::Receiver<Vec<u8>>,
-    budget: Option<SpoolBudget>,
+    budget: Option<(Arc<DiskWriteBudget>, ProcessCancellation)>,
+    failure: Option<SpoolFailure>,
 ) -> io::Result<OutputSpoolRef> {
     let spool = async {
         let file = OpenOptions::new()
@@ -90,10 +77,12 @@ pub(super) async fn collect_output(
             .write(true)
             .open(&path)
             .await?;
-        let admission = if let Some(budget) = budget {
+        let admission = if let Some((budget, cancellation)) = budget {
             let destination = file.try_clone().await?.into_std().await;
             Some(SpoolAdmission {
                 budget,
+                cancellation,
+                failure: failure.clone(),
                 path: Arc::new(path),
                 destination: Arc::new(destination),
                 retained: 0,
@@ -104,7 +93,7 @@ pub(super) async fn collect_output(
         Ok(FileOutputSink { file, admission })
     }
     .await;
-    collect_output_with_sink(token, max_retained, receiver, spool).await
+    collect_output_with_sink(token, max_retained, receiver, spool, failure).await
 }
 
 trait OutputSink: Send {
@@ -119,7 +108,9 @@ struct FileOutputSink {
 }
 
 struct SpoolAdmission {
-    budget: SpoolBudget,
+    budget: Arc<DiskWriteBudget>,
+    cancellation: ProcessCancellation,
+    failure: Option<SpoolFailure>,
     path: Arc<Utf8PathBuf>,
     destination: Arc<std::fs::File>,
     retained: u64,
@@ -142,7 +133,7 @@ impl SpoolAdmission {
             return write_ring(file, capacity, position, chunk).await;
         }
         let first_write = self.retained == 0;
-        let budget = Arc::clone(&self.budget.disk);
+        let budget = Arc::clone(&self.budget);
         let path = Arc::clone(&self.path);
         let destination = Arc::clone(&self.destination);
         let decision = tokio::task::spawn_blocking(move || {
@@ -152,8 +143,11 @@ impl SpoolAdmission {
         .map_err(io::Error::other)
         .and_then(|result| result.map_err(io::Error::other));
         if let Err(error) = &decision {
-            // Report the refusal before cancelling; draining to EOF may hit the join deadline.
-            self.budget.cancel_after_reservation_error(error);
+            // Publish the failure before requesting cancellation.
+            if let Some(failure) = &self.failure {
+                failure.record(error);
+            }
+            self.cancellation.cancel();
         }
         let claim = decision?;
         let next_position = write_ring(file, capacity, position, chunk).await?;
@@ -194,7 +188,13 @@ async fn collect_output_with_sink<S: OutputSink>(
     max_retained: u64,
     mut receiver: mpsc::Receiver<Vec<u8>>,
     mut spool: io::Result<S>,
+    failure: Option<SpoolFailure>,
 ) -> io::Result<OutputSpoolRef> {
+    if let Err(error) = &spool
+        && let Some(failure) = &failure
+    {
+        failure.record(error);
+    }
     let mut observed = 0_u64;
     let mut ring_position = 0_u64;
     while let Some(chunk) = receiver.recv().await {
@@ -203,7 +203,12 @@ async fn collect_output_with_sink<S: OutputSink>(
         if let Ok(file) = &mut spool {
             match file.write_ring(max_retained, ring_position, &chunk).await {
                 Ok(position) => ring_position = position,
-                Err(error) => spool = Err(error),
+                Err(error) => {
+                    if let Some(failure) = &failure {
+                        failure.record(&error);
+                    }
+                    spool = Err(error);
+                }
             }
         }
     }
@@ -756,10 +761,16 @@ mod tests {
             }
             drop(sender);
 
-            let output =
-                collect_output(path.clone(), case.id.clone(), case.capacity, receiver, None)
-                    .await
-                    .unwrap();
+            let output = collect_output(
+                path.clone(),
+                case.id.clone(),
+                case.capacity,
+                receiver,
+                None,
+                None,
+            )
+            .await
+            .unwrap();
             assert_eq!(output.observed, case.expected_observed, "{}", case.id);
             assert_eq!(output.retained, case.expected_retained, "{}", case.id);
             assert_eq!(fs::read(&path).unwrap(), case.expected_bytes, "{}", case.id);
@@ -851,6 +862,7 @@ mod tests {
             8,
             receiver,
             Ok(FirstWriteFails { code: 11 }),
+            None,
         ));
 
         for value in 0_u8..32 {
@@ -894,6 +906,7 @@ mod tests {
             8,
             receiver,
             Ok(sink),
+            None,
         ));
 
         // Act: keep the channel open while the failing write is consumed.
@@ -942,7 +955,7 @@ mod tests {
         drop(sender);
 
         // Act.
-        let error = collect_output_with_sink("token".into(), 8, receiver, Ok(sink))
+        let error = collect_output_with_sink("token".into(), 8, receiver, Ok(sink), None)
             .await
             .unwrap_err();
 
@@ -972,6 +985,7 @@ mod tests {
                 case.capacity,
                 receiver,
                 sink,
+                None,
             ));
             for chunk in &case.chunks {
                 sender.send(chunk.clone()).await.unwrap();
@@ -985,6 +999,52 @@ mod tests {
                 case.id
             );
         }
+    }
+
+    #[tokio::test]
+    async fn output_join_keeps_known_create_failure_when_eof_stalls() {
+        use std::time::Duration;
+
+        let directory = tempfile::tempdir().unwrap();
+        let invalid_path = camino::Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap();
+        let id = hoimin_core::EffectId(11);
+        let failure = super::SpoolFailure::new(id);
+        let (sender, receiver) = pipe_channel();
+        let collector = tokio::spawn(collect_output(
+            invalid_path,
+            "token".into(),
+            64,
+            receiver,
+            None,
+            Some(failure.clone()),
+        ));
+        // Sending past the channel capacity waits for the failed collector to start draining.
+        for _ in 0..=super::PIPE_CHANNEL_CHUNKS {
+            tokio::time::timeout(Duration::from_secs(2), sender.send(vec![1]))
+                .await
+                .unwrap()
+                .unwrap();
+        }
+        let outcome = super::super::await_output(
+            id,
+            tokio::spawn(async { Ok(()) }),
+            tokio::spawn(async { Ok(()) }),
+            collector,
+            tokio::time::Instant::now() + Duration::from_millis(25),
+            Some(&failure),
+        )
+        .await;
+        drop(sender);
+
+        assert!(!outcome.quiescent);
+        let error = outcome.result.unwrap_err();
+        assert_eq!(error.failure.code(), "process.output.write");
+        assert!(
+            error
+                .failure
+                .message()
+                .contains("timed out draining process output")
+        );
     }
 
     #[tokio::test]
@@ -1007,14 +1067,16 @@ mod tests {
             ),
         ));
         let cancellation = super::ProcessCancellation::new();
-        let (budget, refusal) = super::SpoolBudget::new(budget, cancellation.clone());
+        let id = hoimin_core::EffectId(9);
+        let failure = super::SpoolFailure::new(id);
         let (sender, receiver) = pipe_channel();
         let collector = tokio::spawn(collect_output(
             path.join("output"),
             "token".into(),
             8,
             receiver,
-            Some(budget),
+            Some((budget, cancellation.clone())),
+            Some(failure.clone()),
         ));
         sender.send(vec![1, 2]).await.unwrap();
         tokio::time::timeout(Duration::from_secs(3), cancellation.cancelled())
@@ -1025,12 +1087,12 @@ mod tests {
         let stdout = tokio::spawn(async { Err(std::io::Error::other("fixture stdout failure")) });
         let stderr = tokio::spawn(async { Ok(()) });
         let outcome = super::super::await_output(
-            hoimin_core::EffectId(9),
+            id,
             stdout,
             stderr,
             collector,
             tokio::time::Instant::now() + Duration::from_millis(35),
-            Some(refusal),
+            Some(&failure),
         )
         .await;
         drop(sender);
@@ -1055,6 +1117,7 @@ mod tests {
             "token".into(),
             64,
             receiver,
+            None,
             None,
         ));
 
@@ -1085,7 +1148,7 @@ mod tests {
         sender.send(b"-last".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 64, receiver, None)
+        let output = collect_output(path.clone(), "token".into(), 64, receiver, None, None)
             .await
             .unwrap();
 
@@ -1104,7 +1167,7 @@ mod tests {
         sender.send(b"-TAIL".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 64, receiver, None)
+        let output = collect_output(path.clone(), "token".into(), 64, receiver, None, None)
             .await
             .unwrap();
         let retained = fs::read(path).unwrap();
@@ -1140,6 +1203,7 @@ mod tests {
             capacity as u64,
             receiver,
             None,
+            None,
         )
         .await
         .unwrap();
@@ -1166,7 +1230,7 @@ mod tests {
         sender.send(b"head-tail".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 4, receiver, None)
+        let output = collect_output(path.clone(), "token".into(), 4, receiver, None, None)
             .await
             .unwrap();
 
@@ -1183,7 +1247,7 @@ mod tests {
         sender.send(b"discarded".to_vec()).await.unwrap();
         drop(sender);
 
-        let output = collect_output(path.clone(), "token".into(), 0, receiver, None)
+        let output = collect_output(path.clone(), "token".into(), 0, receiver, None, None)
             .await
             .unwrap();
 

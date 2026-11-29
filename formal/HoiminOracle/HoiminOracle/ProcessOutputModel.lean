@@ -67,7 +67,7 @@ inductive AdmissionRefusal
 
 inductive JoinDiagnostic
   | admission (refusal : AdmissionRefusal)
-  | pipe | closeTimeout | process
+  | spool | pipe | join | closeTimeout | process
   deriving DecidableEq
 
 def preferRecordedRefusal (recorded : Option AdmissionRefusal) (drain : Option JoinDiagnostic) :
@@ -84,6 +84,17 @@ def mutantJoinDiagnostics (recorded : Option AdmissionRefusal) (drain : Option J
   | .admission refusal :: rest =>
       .admission refusal :: (rest ++ if processFailed then [.process] else [])
   | errors => if processFailed then [.process] else errors.filter (fun error => decide (error ≠ .closeTimeout))
+
+def preserveObservedSpool (recorded drain : Option JoinDiagnostic) : List JoinDiagnostic :=
+  match recorded with
+  | none => drain.toList
+  | some (.admission refusal) => preferRecordedRefusal (some refusal) drain
+  | some known =>
+      match drain with
+      | none => [known]
+      | some .closeTimeout => [known, .closeTimeout]
+      | some error =>
+          if error = known then [known] else [error, known]
 
 structure Decision where
   failure : Option FailureSource := none

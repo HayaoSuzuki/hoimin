@@ -1648,6 +1648,23 @@ cargo test --locked -p hoimin-cli --lib output_join_preserves_disk_refusal_befor
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
 ```
 
+`process_spool_failure.qnt` models a collector that has observed an
+open or write failure while it is still draining output. The collector
+records its first such failure before continuing to EOF. If the join
+deadline expires, an already observed failure remains fatal and the
+timeout follows it. A distinct pipe or join failure retains its usual
+priority, with the spool failure attached as a diagnostic. The same
+observed and returned errors are reported once. The recorded failure
+does not establish that the collector joined. Lean proves the merge
+rules, and Rust checks both real file errors and model traces.
+
+```sh
+cargo test --locked -p hoimin-cli --lib observed_spool_failure_matches_quint
+cargo test --locked -p hoimin-cli --lib output_join_keeps_known_create_failure_when_eof_stalls
+cargo test --locked -p hoimin-cli --lib deferred_file_write_error_still_drains_to_eof
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
 ## Process recovery after a failed termination signal
 
 `process_termination_recovery.qnt` follows a failed process-tree signal through
