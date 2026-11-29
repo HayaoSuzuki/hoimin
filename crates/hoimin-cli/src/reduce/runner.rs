@@ -1,5 +1,6 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{
+    artifact_rollback::PublishedArtifact,
     artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
     input::{Files, Input},
 };
@@ -644,6 +645,28 @@ impl Runner {
     }
     /// Publication remains capability-relative and disk-admitted through its final write.
     pub async fn publish(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Stop> {
+        self.stage_final_output(name, bytes)
+            .await?
+            .publish(name)
+            .map_err(Stop::infrastructure)
+    }
+
+    pub(super) async fn publish_tracked(
+        &mut self,
+        name: &'static str,
+        bytes: Vec<u8>,
+    ) -> Result<PublishedArtifact, Stop> {
+        self.stage_final_output(name, bytes)
+            .await?
+            .publish_tracked(name)
+            .map_err(Stop::infrastructure)
+    }
+
+    async fn stage_final_output(
+        &mut self,
+        name: &str,
+        bytes: Vec<u8>,
+    ) -> Result<StagedArtifact, Stop> {
         if self.artifact_work.is_some() {
             return Err(Stop::infrastructure(
                 "artifact admission requires joined artifact work",
@@ -654,8 +677,7 @@ impl Runner {
                 "artifact admission requires joined trial preparation",
             ));
         }
-        let staged = self.prepare_final_artifact(name, bytes).await?;
-        staged.publish(name).map_err(Stop::infrastructure)
+        self.prepare_final_artifact(name, bytes).await
     }
     pub fn environment_hash(&self) -> String {
         let mut hash = blake3::Hasher::new();

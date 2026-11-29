@@ -1,6 +1,8 @@
 //! Artifact names stay relative to an owned directory even if its public path is
 //! renamed or replaced. Callers own disk admission before these writes.
-use super::{output_directory::OutputDirectory, runner::Stop};
+use super::{
+    artifact_rollback::PublishedArtifact, output_directory::OutputDirectory, runner::Stop,
+};
 use crate::interrupt::InterruptMonitor;
 use crate::workspace::MeterReading;
 use cap_std::fs::{Dir, OpenOptions};
@@ -57,6 +59,7 @@ pub(super) struct Artifacts {
 pub(super) struct StagedArtifact {
     directory: Arc<Dir>,
     name: Option<String>,
+    file: Option<cap_std::fs::File>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -74,6 +77,25 @@ pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
 
 impl StagedArtifact {
     pub(super) fn publish(mut self, destination: &str) -> io::Result<()> {
+        drop(self.file.take());
+        self.publish_name(destination)
+    }
+
+    pub(super) fn publish_tracked(
+        mut self,
+        destination: &'static str,
+    ) -> io::Result<PublishedArtifact> {
+        self.publish_name(destination)?;
+        Ok(PublishedArtifact::new(
+            Arc::clone(&self.directory),
+            destination,
+            self.file
+                .take()
+                .expect("finished artifact retains its file handle"),
+        ))
+    }
+
+    fn publish_name(&mut self, destination: &str) -> io::Result<()> {
         let source = self.name.as_deref().expect("owned staging name");
         #[cfg(windows)]
         {
@@ -124,6 +146,7 @@ impl StagedArtifact {
     }
 
     fn remove_staging_name(&mut self) -> io::Result<()> {
+        drop(self.file.take());
         if let Some(name) = self.name.as_deref() {
             match crate::io_faults::checked_io!(
                 "reduce.artifact.discard",
@@ -252,18 +275,29 @@ impl Artifacts {
             Err(error) => return Err(error),
         }
         let name = format!("{ARTIFACT_STAGE_PREFIX}{}", uuid::Uuid::new_v4());
-        let mut file = self
-            .directory
-            .open_with(&name, OpenOptions::new().write(true).create_new(true))?;
-        let staged = StagedArtifact {
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(windows)]
+        {
+            use cap_std::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES,
+            };
+
+            options.access_mode(FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES);
+        }
+        let mut file = self.directory.open_with(&name, &options)?;
+        let mut staged = StagedArtifact {
             directory: Arc::clone(&self.directory),
             name: Some(name),
+            file: None,
         };
         let result = write(&mut file).and_then(|()| file.sync_all());
-        drop(file);
         if let Err(error) = result {
+            drop(file);
             return Err(staged.reject(error));
         }
+        staged.file = Some(file);
         Ok(staged)
     }
     pub(super) fn stage_write_checked(
@@ -328,9 +362,6 @@ impl Artifacts {
     fn copy(&self, name: &str, source: &Path, expected: u64) -> io::Result<()> {
         self.stage_copy(name, source, expected, || Ok(()))?
             .publish(name)
-    }
-    pub fn remove(&self, name: &str) -> std::io::Result<()> {
-        self.directory.remove_file(name)
     }
 }
 

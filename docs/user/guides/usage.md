@@ -1387,7 +1387,9 @@ capped by the original deadline plus two seconds; changing cleanup stages
 does not restart it. Final source verification, generation of the diff and
 report, and staging their files use the same cutoff. Publication requires
 accepting the staged file before that cutoff. An unavailable report is diagnosed
-on standard error.
+on standard error. A failed report triggers rollback of the diff published by
+that session. If rollback captures a replacement and its original name is
+occupied, the diagnostic includes the retained path.
 A report published after incomplete cleanup records the failure. Inspect
 `exit_code` and `stop` as well as `best` before treating the whole command
 as successful.

@@ -1335,6 +1335,72 @@ async fn quint_reduce_final_artifact_staging_obeys_stop(#[case] trace: &str) {
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_beforeInspectionStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_afterInspectionStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_diff_rollback_preserves_a_replacement(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let before_inspection = history
+        .windows(2)
+        .find(|pair| pair[0]["s"]["replaced"] == false && pair[1]["s"]["replaced"] == true)
+        .expect("a replacement transition")[0]["s"]["phase"]["tag"]
+        == "Published";
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    let stop = Stop {
+        reason: "earlier timeout".into(),
+        exit_code: 4,
+    };
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+    let output = runner.output.clone();
+    let before_rollback = output.clone();
+    let after_inspect = output.clone();
+    let fault = (!before_inspection).then(|| {
+        crate::io_faults::arm_action("reduce.artifact.rollback.after_inspect", 0, move || {
+            replace_proposal(&after_inspect)
+        })
+    });
+
+    let error = publish_final_artifacts(
+        &mut runner,
+        Some(fixed_diff(b"session diff")),
+        Some(stop),
+        move |_, _| {
+            if before_inspection {
+                replace_proposal(&before_rollback).map_err(Stop::infrastructure)?;
+            }
+            Err(Stop::infrastructure("injected report render failure"))
+        },
+    )
+    .await
+    .unwrap_err();
+
+    if let Some(fault) = fault {
+        assert!(fault.triggered());
+    }
+    let expected_exit = i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap();
+    assert_eq!(error.exit_code, expected_exit);
+    assert!(error.reason.starts_with("earlier timeout"));
+    assert!(error.reason.contains("injected report render failure"));
+    assert_eq!(expected["publicEntry"]["tag"], "Replacement");
+    assert_eq!(
+        std::fs::read(output.join("proposal.diff")).unwrap(),
+        b"replacement"
+    );
+    assert_eq!(
+        std::fs::read(output.join("moved.diff")).unwrap(),
+        b"session diff"
+    );
+    assert!(!output.join("report.json").exists());
+}
+
+fn replace_proposal(output: &camino::Utf8Path) -> std::io::Result<()> {
+    std::fs::rename(output.join("proposal.diff"), output.join("moved.diff"))?;
+    std::fs::write(output.join("proposal.diff"), b"replacement")
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_completeStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_baselineCollisionStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_interruptedDiffCollisionStep_0.itf.json"))]

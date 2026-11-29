@@ -2837,9 +2837,9 @@ before disk admission and staging. The session can stop while a generator is
 held. A diff abandoned after an interrupt leaves room for a report within the
 shared cutoff. A report abandoned after this session published its diff triggers
 rollback of that diff. An earlier stop retains its exit code. The model assumes
-successful rollback and unchanged ownership of the published filename until
-rollback. `waitForRendererStep` delays a deadline while rendering and violates
-the invariant.
+successful rollback of the session's published file. The separate diff rollback
+model covers concurrent replacements. `waitForRendererStep` delays a deadline
+while rendering and violates the invariant.
 
 The Rust replays hold the generators across the deadline or first interrupt.
 They check the exit code, a report that records a stopped diff, and preservation
@@ -2851,6 +2851,28 @@ acceptance boundary, stop precedence, and file-ownership conditions for rollback
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_render_obeys_stop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactRenderModel:o')
+```
+
+## Reduce diff rollback after a concurrent replacement
+
+`reduce_diff_rollback.qnt` distinguishes an earlier inspection of the public
+name from the file actually captured for rollback. Removal requires the identity
+of this session's diff. A captured replacement is restored when the public name
+is empty. A collision preserves the new public occupant and the captured file.
+`checkThenUnlinkStep` deletes the public name after inspection and loses the
+replacement.
+
+The Rust replays replace the diff before and after the initial inspection. On
+Unix, rollback moves the current entry to a private directory before checking its
+identity and removing it. The restoration replay observes a public-name collision
+and checks the recovery path in the error. The model assumes exclusive access to
+the private rollback directory. On Windows, rollback checks the file identity and
+removes through the same handle. Lean's `ReduceDiffRollbackModel` proves the
+preservation of both files and the original stop.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_diff_rollback
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiffRollbackModel:o')
 ```
 
 ## Reduce setup failure reports

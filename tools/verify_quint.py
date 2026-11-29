@@ -1478,6 +1478,15 @@ MODELS = (
         simulation_mutant_step="latePublicationStep",
     ),
     Model(
+        "reduce_diff_rollback.qnt",
+        "ReduceDiffRollback",
+        "reduce_diff_rollback",
+        scenarios=("ownedStep", "beforeInspectionStep", "afterInspectionStep", "restoreCollisionStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="checkThenUnlinkStep",
+    ),
+    Model(
         "reduce_final_artifacts.qnt",
         "ReduceFinalArtifacts",
         "reduce_final_artifacts",

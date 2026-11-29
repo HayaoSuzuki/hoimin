@@ -1,0 +1,251 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": false,
+        "phase": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "SessionDiff",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": false,
+        "retained": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": false,
+        "phase": {
+          "tag": "Inspected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "SessionDiff",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": false,
+        "retained": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": false,
+        "phase": {
+          "tag": "Inspected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": true,
+        "retained": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": false,
+        "phase": {
+          "tag": "Captured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": true,
+        "retained": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": true,
+        "phase": {
+          "tag": "Captured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "NewOccupant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": true,
+        "retained": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "occupied": true,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "4"
+        },
+        "publicEntry": {
+          "tag": "NewOccupant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "removed": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replaced": true,
+        "retained": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

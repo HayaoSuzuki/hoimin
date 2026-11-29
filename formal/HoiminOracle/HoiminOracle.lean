@@ -133,6 +133,7 @@ import HoiminOracle.ReduceArtifactCopyModel
 import HoiminOracle.ReduceOutputPublicationModel
 import HoiminOracle.ReduceOutputCopyStopModel
 import HoiminOracle.ReduceFinalArtifactsModel
+import HoiminOracle.ReduceDiffRollbackModel
 import HoiminOracle.ReduceTrialCertificationModel
 import HoiminOracle.ReduceSetupReportModel
 import HoiminOracle.ReduceCopyReserveModel

@@ -1,6 +1,7 @@
 //! Runner-independent, bounded search for whole Python definition removals.
 //! Session owns immutable inputs and speculative evidence; only policy-certified
 //! evidence can become an applicable diff.
+mod artifact_rollback;
 mod artifacts;
 mod final_report;
 mod input;

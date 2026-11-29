@@ -202,11 +202,11 @@ pub(super) async fn publish_final_artifacts(
     let (diff, diff_error) = match diff {
         Some(render) => {
             let result = match runner.render_final_artifact(render).await {
-                Ok(bytes) => runner.publish("proposal.diff", bytes).await,
+                Ok(bytes) => runner.publish_tracked("proposal.diff", bytes).await,
                 Err(error) => Err(error),
             };
             match result {
-                Ok(()) => (Some("proposal.diff"), None),
+                Ok(published) => (Some(published), None),
                 Err(error) => (None, Some(error)),
             }
         }
@@ -214,7 +214,8 @@ pub(super) async fn publish_final_artifacts(
     };
     let context = FinalReportContext::capture(
         runner,
-        diff,
+        diff.as_ref()
+            .map(super::artifact_rollback::PublishedArtifact::name),
         stop.as_ref().or(diff_error.as_ref()).cloned(),
         diff_error.clone(),
     );
@@ -228,13 +229,13 @@ pub(super) async fn publish_final_artifacts(
     let stop = stop.or(diff_error);
     if let Err(error) = published {
         let mut diagnostic = format!("report.json unavailable ({})", error.reason);
-        if let Some(name) = diff
-            && let Err(rollback) = crate::io_faults::checked_io!(
-                "reduce.report.rollback_diff",
-                runner.artifacts.remove(name)
-            )
-        {
-            diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
+        if let Some(diff) = diff {
+            let name = diff.name();
+            if let Err(rollback) =
+                crate::io_faults::checked_io!("reduce.report.rollback_diff", diff.rollback())
+            {
+                diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
+            }
         }
         return Err(match stop {
             Some(stop) => Stop {

@@ -8,12 +8,14 @@ mod manifest;
 mod mutation;
 mod operation;
 mod owned;
-#[cfg(any(target_os = "linux", target_os = "macos"))]
+#[cfg(unix)]
 pub(crate) use owned::verify_current_user_owned_metadata;
 mod reset;
 mod root;
 #[cfg(windows)]
-pub(crate) use root::windows::rename_regular_file_noreplace;
+pub(crate) use root::windows::{
+    file_identity_io, remove_entry_io_checked, rename_regular_file_noreplace,
+};
 mod stream;
 #[cfg(all(test, unix))]
 mod test_file_size_limit;
