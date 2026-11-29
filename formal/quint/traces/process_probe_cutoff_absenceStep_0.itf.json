@@ -1,0 +1,159 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessProbeCutoff::ProcessProbeCutoffSpec::s": {
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "reply": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          }
+        },
+        "probed": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verdict": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessProbeCutoff::ProcessProbeCutoffSpec::s": {
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "reply": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          }
+        },
+        "probed": false,
+        "stage": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verdict": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessProbeCutoff::ProcessProbeCutoffSpec::s": {
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "reply": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          }
+        },
+        "probed": false,
+        "stage": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verdict": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessProbeCutoff::ProcessProbeCutoffSpec::s": {
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "reply": {
+            "tag": "Absent",
+            "value": {
+              "#tup": []
+            }
+          },
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          }
+        },
+        "probed": true,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verdict": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ProcessProbeCutoff::ProcessProbeCutoffSpec::s"
+  ]
+}

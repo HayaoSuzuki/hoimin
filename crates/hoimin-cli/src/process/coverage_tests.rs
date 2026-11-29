@@ -619,6 +619,65 @@ async fn quiescence_probe_errors_are_reported_and_an_unknown_tree_remains_unprov
     assert!(probe_grace_elapsed);
 }
 
+#[cfg(unix)]
+#[test]
+fn quiescence_probe_does_not_start_after_its_queue_expires() {
+    let expired = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_probe_cutoff_expiredQueueStep_0.itf.json"
+    ));
+    let retry = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_probe_cutoff_fundedErrorStep_0.itf.json"
+    ));
+    let expired = &expired.last().unwrap()["s"];
+    let retry = &retry.last().unwrap()["s"];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let backend = ResourceBackend::Portable(PortableBackend::for_tests());
+        let mut command = Command::new("unused");
+        let mut supervisor = backend
+            .prepare(&mut command, request(Vec::new()).process.limits)
+            .unwrap();
+        inject_quiescence_failure(&mut supervisor);
+        let mut owner = BlockingOwner::new(supervisor);
+        let (entered, ready) = tokio::sync::oneshot::channel();
+        let (release, held) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            held.recv().unwrap();
+        });
+        ready.await.unwrap();
+
+        let delayed = {
+            let mut delayed = Box::pin(await_tree_quiescence_after_root_reap(
+                EffectId(95),
+                &mut owner,
+            ));
+            std::future::poll_fn(|cx| {
+                assert!(std::future::Future::poll(delayed.as_mut(), cx).is_pending());
+                std::task::Poll::Ready(())
+            })
+            .await;
+            tokio::time::sleep(PROCESS_TREE_QUIESCENCE_GRACE).await;
+            release.send(()).unwrap();
+            blocker.await.unwrap();
+            delayed.await
+        };
+        assert_eq!(delayed.unwrap(), expired["verdict"]["tag"] == "Quiescent");
+
+        let funded = await_tree_quiescence_after_root_reap(EffectId(95), &mut owner)
+            .await
+            .unwrap_err();
+        assert_eq!(retry["verdict"]["tag"], "Error");
+        assert_eq!(funded.failure.code(), "process.resource.quiescence");
+        assert!(failure_message(&funded).contains("injected probe failure"));
+        owner.finish(EffectId(95)).await.unwrap();
+    });
+}
+
 #[rstest::rstest]
 #[case(
             vec![],

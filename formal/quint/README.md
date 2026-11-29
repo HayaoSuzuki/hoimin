@@ -1609,6 +1609,23 @@ cargo test --locked -p hoimin-cli --lib process_drain_accounts_for_owned_request
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnedDrainModel:o')
 ```
 
+## Process-tree quiescence probe cutoff
+
+`process_probe_cutoff.qnt` checks the quiescence cutoff before a probe is
+submitted and when it reaches a blocking worker. `ProcessProbeIgnoresQueueExpiry`
+starts a probe after its queued wait has expired. A skipped probe leaves tree
+absence unproven. An admitted probe can still return a real backend error.
+
+The Rust replay holds the blocking pool and verifies that an expired probe
+leaves the injected error available for a later funded probe. The rules cover
+probe admission and the delay between retries. An already running probe
+retains its supervisor until it returns.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quiescence_probe_does_not_start_after_its_queue_expires
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessProbeCutoffModel:o')
+```
+
 ## Process spawn cutoff
 
 `process_spawn_cutoff.qnt` keeps the total deadline through process setup.

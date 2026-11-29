@@ -1377,33 +1377,37 @@ async fn await_tree_quiescence_after_root_reap(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
 ) -> Result<bool, EffectFailed> {
-    // Keep this proof attempt strictly inside the shell's fixed two-second shutdown grace.
-    // Failure to prove absence is safe: the lifecycle retains the workspace for the janitor.
-    // Output drains and the completion channel still need time to settle after this check.
+    // Reserve time for the output drains and delivery within the shell's shutdown grace.
+    // A queued probe uses this cutoff when it reaches the worker. A probe already
+    // running keeps ownership of the supervisor until it returns.
     let deadline = tokio::time::Instant::now() + PROCESS_TREE_QUIESCENCE_GRACE;
-    loop {
+    while tokio::time::Instant::now() < deadline {
         let quiescent = supervisor
-            .run(
+            .run(id, move |supervisor| {
+                (tokio::time::Instant::now() < deadline)
+                    .then(|| supervisor.refresh_tree_quiescence_after_root_reap())
+            })
+            .await?;
+        let Some(quiescent) = quiescent else {
+            break;
+        };
+        if quiescent.map_err(|error| {
+            resource_failure(
                 id,
-                ProcessSupervisor::refresh_tree_quiescence_after_root_reap,
+                "process.resource.quiescence",
+                "verify process-tree quiescence after root reap",
+                &error,
             )
-            .await?
-            .map_err(|error| {
-                resource_failure(
-                    id,
-                    "process.resource.quiescence",
-                    "verify process-tree quiescence after root reap",
-                    &error,
-                )
-            })?;
-        if quiescent {
+        })? {
             return Ok(true);
         }
-        if tokio::time::Instant::now() >= deadline {
-            return Ok(false);
+        let now = tokio::time::Instant::now();
+        if now >= deadline {
+            break;
         }
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        tokio::time::sleep_until(deadline.min(now + Duration::from_millis(10))).await;
     }
+    Ok(false)
 }
 
 // Destruction failure invalidates the completion proof, while preserving the first process error.
