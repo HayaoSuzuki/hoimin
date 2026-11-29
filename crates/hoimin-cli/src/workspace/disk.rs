@@ -1668,6 +1668,9 @@ mod stats_tests;
 mod aggregation_tests;
 
 #[cfg(test)]
+mod monitor_queue_tests;
+
+#[cfg(test)]
 mod native_name_tests;
 
 #[cfg(all(test, windows))]

@@ -175,6 +175,7 @@ import HoiminOracle.CgroupEventMountModel
 import HoiminOracle.CgroupTerminalCountersModel
 import HoiminOracle.GitRootReapModel
 import HoiminOracle.DiskMonitorJoinModel
+import HoiminOracle.DiskMonitorQueueModel
 import HoiminOracle.ProcessOwnedDrainModel
 import HoiminOracle.ProcessSpawnCutoffModel
 import HoiminOracle.ExecutionDiskSampleModel

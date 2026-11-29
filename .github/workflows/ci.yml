@@ -713,6 +713,7 @@ jobs:
             HoiminOracle.CgroupTerminalCountersModel
             HoiminOracle.GitRootReapModel
             HoiminOracle.DiskMonitorJoinModel
+            HoiminOracle.DiskMonitorQueueModel
             HoiminOracle.ProcessOwnedDrainModel
             HoiminOracle.ProcessSpawnCutoffModel
             HoiminOracle.ExecutionDiskSampleModel

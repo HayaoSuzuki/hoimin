@@ -2481,6 +2481,30 @@ cargo test --locked -p hoimin-cli --lib panicked_monitor_never_reports_join_succ
 (cd formal/HoiminOracle && lake build '+HoiminOracle.DiskMonitorJoinModel:o')
 ```
 
+## Disk monitor sample queue
+
+`disk_monitor_queue.qnt` follows three explicit sample requests through the
+monitor's FIFO command queue. If the receiver closes while its command is
+queued, the monitor skips that command. After a scan begins, the monitor
+finishes it and publishes any disk stop even if the requester drops its
+receiver. A stop command ends the thread after earlier work. Requests already
+queued behind it lose their reply sender, while requests submitted after
+join fail when they try to send.
+
+The fixed histories hold a real monitor thread inside a scripted meter while
+their callers cancel a request or queue a stop. They compare replies, the
+published stop reason, and the number of completed readings. The model covers
+explicit sample commands and policy decisions on completed readings.
+`scanCanceledStep` detects starting a scan for a canceled receiver.
+Lean's `DiskMonitorQueueModel` proves the dispatch rule for a queue of any
+length and shows that canceling a receiver after admission preserves stop
+publication from that scan.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_disk_monitor_queue_preserves_scan_ownership
+(cd formal/HoiminOracle && lake build '+HoiminOracle.DiskMonitorQueueModel:o')
+```
+
 ## Process spawn cutoff
 
 `process_spawn_cutoff.qnt` keeps the total deadline through process setup.

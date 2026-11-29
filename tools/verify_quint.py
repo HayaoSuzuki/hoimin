@@ -1315,6 +1315,15 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "disk_monitor_queue.qnt",
+        "DiskMonitorQueue",
+        "disk_monitor_queue",
+        scenarios=("cancelQueuedStep", "cancelActiveStep", "requestAfterStopStep"),
+        scenario_steps=10,
+        simulation_only=True,
+        simulation_mutant_step="scanCanceledStep",
+    ),
+    Model(
         "process_owned_drain.qnt",
         "ProcessOwnedDrain",
         "process_owned_drain",
