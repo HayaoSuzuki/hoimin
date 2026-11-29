@@ -2,12 +2,16 @@ use std::collections::BTreeMap;
 use std::fs::{File, OpenOptions};
 use std::io::{BufRead, BufReader, Read, Seek, SeekFrom, Write};
 use std::path::Path;
+use std::sync::Arc;
 
+use camino::Utf8Path;
 use hoimin_core::{
     CandidateReadTarget, CandidateSpoolRef, ContractInvariant, MutationCandidate, contract_ensure,
 };
 use tempfile::NamedTempFile;
 use thiserror::Error;
+
+use crate::workspace::{DiskWriteBudget, DiskWriteClaim, DiskWriteReservation, WorkspaceError};
 
 // Production expands each boundary directly, preserving evaluation order.
 #[cfg(not(test))]
@@ -78,6 +82,8 @@ impl CandidateCursor {
 
 #[derive(Debug, Error)]
 pub enum StoreError {
+    #[error(transparent)]
+    Workspace(#[from] WorkspaceError),
     #[error("candidate payload exceeds internal limit {limit} bytes")]
     PayloadLimit { limit: usize },
     #[error("candidate limit {limit} exceeded")]
@@ -204,6 +210,7 @@ impl CandidateReplay {
 
 pub struct CandidateStore {
     payload: hoimin_python::payload::PayloadBudget,
+    disk_budget: Option<Arc<DiskWriteBudget>>,
     file: NamedTempFile,
     count: u64,
     max_candidates: u64,
@@ -240,6 +247,7 @@ impl CandidateStore {
     fn with_file(max_candidates: u64, file: NamedTempFile) -> Self {
         Self {
             payload: hoimin_python::payload::PayloadBudget::default(),
+            disk_budget: None,
             file,
             count: 0,
             max_candidates,
@@ -248,6 +256,11 @@ impl CandidateStore {
 
     pub(crate) fn with_payload(mut self, payload: hoimin_python::payload::PayloadBudget) -> Self {
         self.payload = payload;
+        self
+    }
+
+    pub(super) fn with_disk_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
+        self.disk_budget = Some(budget);
         self
     }
 
@@ -409,16 +422,36 @@ impl CandidateStore {
             }
         }
         record.push(b'\n');
-        self.file
-            .as_file_mut()
-            .write_all(&record)
-            .map_err(|error| io_error(&error))?;
+        self.write_record(&record)?;
         self.count = expected;
         contract_ensure!(
             "candidate_store.count.invariant",
             self.invariant(),
             (&self.count, &self.max_candidates),
         );
+        Ok(())
+    }
+
+    fn write_record(&mut self, record: &[u8]) -> Result<(), StoreError> {
+        let claim = self
+            .disk_budget
+            .as_ref()
+            .map(|budget| {
+                let path =
+                    Utf8Path::from_path(self.file.path()).ok_or(WorkspaceError::NonUtf8Path)?;
+                budget.reserve(
+                    path,
+                    record.len() as u64,
+                    self.file.as_file(),
+                    self.count == 0,
+                )
+            })
+            .transpose()?
+            .map(DiskWriteReservation::begin_write);
+        let written = self.file.as_file_mut().write_all(record);
+        let settled = claim.map_or(Ok(()), DiskWriteClaim::complete);
+        written.map_err(|error| io_error(&error))?;
+        settled?;
         Ok(())
     }
 
@@ -966,6 +999,85 @@ mod tests {
         assert_eq!(store.file.as_file().metadata().unwrap().len(), 513);
         let spool = FinishedSpool(store.finish().unwrap());
         assert_eq!(std::fs::read(&spool.0.token).unwrap(), expected);
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/candidate_spool_capacity_fitsStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/candidate_spool_capacity_ownedBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/candidate_spool_capacity_firstRecordBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/candidate_spool_capacity_filesystemBoundaryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/candidate_spool_capacity_invalidSequenceStep_0.itf.json"))]
+    fn quint_candidate_spool_admits_complete_records_before_writing(#[case] trace: &str) {
+        use crate::quint_itf::{number, states};
+        use crate::workspace::{DiskMeter, RootCapability, SystemAvailableSpace};
+        use std::num::NonZeroU64;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let read = |field: &str| number(&input[field]);
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap();
+        std::fs::write(
+            path.join("owned"),
+            vec![0; usize::try_from(read("outside")).unwrap()],
+        )
+        .unwrap();
+        let budget = DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: read("maxOwned").try_into().unwrap(),
+                min_free_bytes: if read("free") - read("minFree") == 513 {
+                    NonZeroU64::MAX
+                } else {
+                    NonZeroU64::MIN
+                },
+            },
+            None,
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        );
+        let mut store = CandidateStore::new_in(2, path)
+            .unwrap()
+            .with_disk_budget(Arc::new(budget));
+        let mut candidate = candidate_with_payload_len(512);
+        let mut candidates = Vec::new();
+        for expected in history.iter().skip(2).map(|state| &state["s"]) {
+            candidate.sequence = if candidates.is_empty() {
+                1
+            } else {
+                read("second")
+            };
+            let outcome = match store.push(&candidate) {
+                Ok(()) => {
+                    candidates.push(candidate.clone());
+                    "Written"
+                }
+                Err(StoreError::InvalidSequence { .. }) => "SequenceMismatch",
+                Err(StoreError::Workspace(WorkspaceError::OwnedWorkspaceLimit { .. })) => {
+                    "OwnedLimit"
+                }
+                Err(StoreError::Workspace(WorkspaceError::CopyFilesystemReserve { .. })) => {
+                    "FilesystemReserve"
+                }
+                Err(error) => panic!("append failed: {error}"),
+            };
+            assert_eq!(expected["outcome"]["tag"], outcome);
+            assert_eq!(store.count(), number(&expected["committed"]));
+            assert_eq!(
+                store.file.as_file().metadata().unwrap().len(),
+                number(&expected["length"])
+            );
+        }
+        if expected["published"] == true {
+            let spool = FinishedSpool(store.finish().unwrap());
+            assert_eq!(replay_from(&spool.0, CandidateCursor::START), candidates);
+        } else {
+            let unfinished = store.file.path().to_owned();
+            drop(store);
+            assert!(!unfinished.exists());
+        }
     }
 
     #[test]

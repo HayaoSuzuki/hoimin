@@ -1,0 +1,305 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Probing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "BeforeDrainError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": true,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "BeforeDrainError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": true,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "BeforeDrainError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": true,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "BeforeDrainError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": true,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "DrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "BeforeDrainError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": true,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

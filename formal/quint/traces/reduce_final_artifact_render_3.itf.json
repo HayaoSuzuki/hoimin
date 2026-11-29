@@ -1,0 +1,156 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "diffError": {
+          "#bigint": "0"
+        },
+        "existingDiff": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "interrupted": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "0"
+        },
+        "report": false,
+        "rollbackSkipped": false,
+        "sessionDiff": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "diffError": {
+          "#bigint": "0"
+        },
+        "existingDiff": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "RenderingDiff",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "report": false,
+        "rollbackSkipped": false,
+        "sessionDiff": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "diffError": {
+          "#bigint": "0"
+        },
+        "existingDiff": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "DiffReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "report": false,
+        "rollbackSkipped": false,
+        "sessionDiff": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "diffError": {
+          "#bigint": "0"
+        },
+        "existingDiff": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "RenderingReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "report": false,
+        "rollbackSkipped": false,
+        "sessionDiff": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "diffError": {
+          "#bigint": "0"
+        },
+        "existingDiff": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": {
+          "#bigint": "4"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "report": false,
+        "rollbackSkipped": true,
+        "sessionDiff": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

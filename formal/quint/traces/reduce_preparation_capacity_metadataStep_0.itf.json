@@ -1,0 +1,89 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "beforeWorker": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "100"
+        },
+        "logical": {
+          "#bigint": "0"
+        },
+        "metadata": {
+          "#bigint": "0"
+        },
+        "output": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": false,
+        "worker": false,
+        "workerOutput": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "beforeWorker": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "32"
+        },
+        "exitCode": {
+          "#bigint": "4"
+        },
+        "limit": {
+          "#bigint": "100"
+        },
+        "logical": {
+          "#bigint": "0"
+        },
+        "metadata": {
+          "#bigint": "36"
+        },
+        "output": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "snapshot": false,
+        "worker": false,
+        "workerOutput": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

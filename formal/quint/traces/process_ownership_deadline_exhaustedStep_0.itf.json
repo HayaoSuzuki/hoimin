@@ -1,0 +1,814 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "budget": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [],
+        "revoked": false,
+        "started": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "3"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "4"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "5"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "6"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "7"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Exhausted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Exhausted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "budget": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Exhausted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "replies": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "revoked": false,
+        "started": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 use super::{
-    CgroupEventCounters, ResourceError, parse_cgroup_event_counters, run_cleanup_after_accounting,
+    CgroupEventCounters, ResourceError, parse_event_counters, run_cleanup_after_accounting,
     violations_since,
 };
 
@@ -35,6 +35,22 @@ pub(super) struct RootEntry {
     pub(super) counters: CgroupEventCounters,
 }
 
+impl RootEntry {
+    fn refresh_events(&mut self) -> Result<(), ResourceError> {
+        if self.active {
+            let next = read_events(&self.root.path)?;
+            let violations = violations_since(self.counters, next);
+            self.counters = next;
+            if violations != 0 {
+                self.signal
+                    .violations
+                    .fetch_or(violations, Ordering::AcqRel);
+            }
+        }
+        Ok(())
+    }
+}
+
 #[derive(Debug)]
 pub(super) struct RootCgroup {
     pub(super) id: Uuid,
@@ -55,6 +71,7 @@ impl LinuxRunCgroup {
         create_root: impl FnOnce(&Path) -> Result<PathBuf, ResourceError>,
         write_memory: impl FnOnce(&Path) -> Result<(), ResourceError>,
         mut write_limit: impl FnMut(&Path, &[u8]) -> Result<(), ResourceError>,
+        remove_partial: impl FnOnce(&Path) -> Result<(), ResourceError>,
     ) -> Result<(Arc<RootCgroup>, Arc<RootSignal>), ResourceError> {
         let mut state = self
             .state
@@ -65,12 +82,25 @@ impl LinuxRunCgroup {
         }
         // Reject invalid limits before creating a root cgroup or launching a child.
         validate_limit()?;
-        Self::refresh_events(&mut state)?;
         let path = create_root(&self.path)?;
-        write_memory(&path.join("memory.max"))?;
-        write_limit(&path.join("pids.max"), max_processes.to_string().as_bytes())?;
-        write_limit(&path.join("memory.oom.group"), b"1")?;
-        let counters = read_events(&path)?;
+        let setup = (|| {
+            write_memory(&path.join("memory.max"))?;
+            write_limit(&path.join("pids.max"), max_processes.to_string().as_bytes())?;
+            write_limit(&path.join("memory.oom.group"), b"1")?;
+            read_events(&path)
+        })();
+        let counters = match setup {
+            Ok(counters) => counters,
+            Err(operation) => {
+                return Err(match remove_partial(&path) {
+                    Ok(()) => operation,
+                    Err(cleanup) => ResourceError::CgroupOperationAndCleanup {
+                        operation: Box::new(operation),
+                        cleanup: Box::new(cleanup),
+                    },
+                });
+            }
+        };
         let root = Arc::new(RootCgroup {
             id: Uuid::new_v4(),
             path,
@@ -89,18 +119,18 @@ impl LinuxRunCgroup {
         Ok((root, signal))
     }
 
-    pub(super) fn attach_root_with(
+    pub(super) fn attach_root_with<Launcher>(
         &self,
         root: &RootCgroup,
         signal: &Arc<RootSignal>,
         child_id: Option<u32>,
-        wait_for_stop: impl FnOnce(i32) -> Result<(), ResourceError>,
-        write_membership: impl FnOnce(&Path, i32) -> Result<(), ResourceError>,
-        resume: impl FnOnce(i32) -> Result<(), ResourceError>,
-    ) -> Result<i32, ResourceError> {
+        wait_for_stop: impl FnOnce(i32) -> Result<Launcher, ResourceError>,
+        write_membership: impl FnOnce(&Path, i32, &Launcher) -> Result<(), ResourceError>,
+        resume: impl FnOnce(i32, &Launcher) -> Result<(), ResourceError>,
+    ) -> Result<(i32, Launcher), ResourceError> {
         let pid = i32::try_from(child_id.ok_or(ResourceError::MissingProcessId)?)
             .map_err(|_| ResourceError::InvalidCgroupData("child pid overflow".into()))?;
-        wait_for_stop(pid)?;
+        let launcher = wait_for_stop(pid)?;
         let mut state = self
             .state
             .lock()
@@ -108,15 +138,14 @@ impl LinuxRunCgroup {
         if state.closed {
             return Err(ResourceError::RunClosed);
         }
-        Self::refresh_events(&mut state)?;
-        write_membership(&root.path.join("cgroup.procs"), pid)?;
         let entry = state.roots.get_mut(&root.id).ok_or_else(|| {
             ResourceError::InvalidCgroupData("prepared root cgroup is missing".into())
         })?;
-        entry.active = true;
         debug_assert!(Arc::ptr_eq(&entry.signal, signal));
-        resume(pid)?;
-        Ok(pid)
+        write_membership(&root.path.join("cgroup.procs"), pid, &launcher)?;
+        entry.active = true;
+        resume(pid, &launcher)?;
+        Ok((pid, launcher))
     }
 
     pub(super) fn terminate_root_with(
@@ -133,11 +162,9 @@ impl LinuxRunCgroup {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let accounting = (!state.cleaned)
-            .then(|| Self::refresh_events(&mut state).err())
-            .flatten();
+        let accounting = Self::refresh_root_events(&mut state, root.id).err();
         let Some(entry) = state.roots.get_mut(&root.id) else {
-            return accounting.map_or(Ok(()), Err);
+            return Ok(());
         };
         let was_active = entry.active;
         entry.active = false;
@@ -160,17 +187,11 @@ impl LinuxRunCgroup {
         result
     }
 
-    pub(super) fn refresh_events(state: &mut RunState) -> Result<(), ResourceError> {
-        for entry in state.roots.values_mut().filter(|entry| entry.active) {
-            let next = read_events(&entry.root.path)?;
-            let violations = violations_since(entry.counters, next);
-            entry.counters = next;
-            if violations != 0 {
-                entry
-                    .signal
-                    .violations
-                    .fetch_or(violations, Ordering::AcqRel);
-            }
+    pub(super) fn refresh_root_events(state: &mut RunState, id: Uuid) -> Result<(), ResourceError> {
+        if !state.cleaned
+            && let Some(entry) = state.roots.get_mut(&id)
+        {
+            entry.refresh_events()?;
         }
         Ok(())
     }
@@ -210,11 +231,14 @@ impl LinuxRunCgroup {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        let accounting = Self::refresh_events(&mut state).err();
+        let mut accounting = None;
         let active_roots: Vec<_> = state
             .roots
             .iter_mut()
             .filter_map(|(id, entry)| {
+                if let Err(error) = entry.refresh_events() {
+                    accounting.get_or_insert(error);
+                }
                 let was_active = entry.active;
                 entry.active = false;
                 was_active.then_some(*id)
@@ -255,10 +279,75 @@ impl LinuxRunCgroup {
     }
 }
 
-fn read_events(path: &Path) -> Result<CgroupEventCounters, ResourceError> {
+pub(super) fn read_events(path: &Path) -> Result<CgroupEventCounters, ResourceError> {
     let memory = fs::read(path.join("memory.events"))
         .map_err(|error| ResourceError::io("read cgroup memory events", error))?;
     let pids = fs::read(path.join("pids.events"))
         .map_err(|error| ResourceError::io("read cgroup process events", error))?;
-    parse_cgroup_event_counters(&memory, &pids)
+    parse_event_counters(&memory, &pids, true)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::sync::{Arc, Mutex};
+
+    use uuid::Uuid;
+
+    use super::{CgroupEventCounters, RootCgroup, RootEntry, RootSignal};
+    use crate::quint_itf::number;
+
+    #[rstest::rstest]
+    #[case::zero(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_zeroStep_0.itf.json"))]
+    #[case::positive(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_positiveStep_0.itf.json"))]
+    #[case::memory_missing(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_memoryMissingStep_0.itf.json"))]
+    #[case::processes_missing(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_processesMissingStep_0.itf.json"))]
+    #[case::memory_duplicate(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_memoryDuplicateStep_0.itf.json"))]
+    #[case::processes_duplicate(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_processesDuplicateStep_0.itf.json"))]
+    fn active_sample_requires_exactly_one_terminal_counter(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let before = &history[0]["s"];
+        let expected = &history.last().unwrap()["s"];
+        let evidence = &expected["evidence"];
+        let directory = tempfile::tempdir().unwrap();
+        for (file, key, field) in [
+            ("memory.events", "oom_kill", "memory"),
+            ("pids.events", "max", "processes"),
+        ] {
+            let contents = match evidence[field]["tag"].as_str().unwrap() {
+                "SingleZero" => format!("{key} 0\n"),
+                "SinglePositive" => format!("{key} 1\n"),
+                "Missing" => "unknown 0\n".to_owned(),
+                "Duplicate" => format!("{key} 0\n{key} 8\n"),
+                tag => panic!("unexpected counter shape {tag}"),
+            };
+            fs::write(directory.path().join(file), contents).unwrap();
+        }
+        let mut entry = RootEntry {
+            root: Arc::new(RootCgroup {
+                id: Uuid::nil(),
+                path: directory.path().to_owned(),
+                cleanup_gate: Mutex::new(()),
+            }),
+            signal: Arc::new(RootSignal::default()),
+            active: true,
+            counters: CgroupEventCounters {
+                oom_kill: number(&before["recordedMemory"]),
+                pids_max: number(&before["recordedProcesses"]),
+                ..CgroupEventCounters::default()
+            },
+        };
+
+        let result = entry.refresh_events();
+        assert_eq!(
+            result.is_ok(),
+            expected["outcome"]["tag"] == "Recorded",
+            "{result:?}"
+        );
+        assert_eq!(entry.counters.oom_kill, number(&expected["recordedMemory"]));
+        assert_eq!(
+            entry.counters.pids_max,
+            number(&expected["recordedProcesses"])
+        );
+    }
 }

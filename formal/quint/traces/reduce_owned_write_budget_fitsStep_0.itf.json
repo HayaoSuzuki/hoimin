@@ -1,0 +1,201 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "54"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "54"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "72"
+        },
+        "payload": {
+          "#bigint": "18"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "72"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": true,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "92"
+        },
+        "payload": {
+          "#bigint": "20"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "92"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "3"
+        },
+        "exitCode": {
+          "#bigint": "4"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "92"
+        },
+        "payload": {
+          "#bigint": "20"
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "92"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -1,0 +1,145 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": false,
+          "drainFailed": false,
+          "stop": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": false,
+          "drainFailed": true,
+          "stop": {
+            "tag": "Capacity",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Finalizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Capacity",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": false,
+          "drainFailed": true,
+          "stop": {
+            "tag": "Capacity",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Capacity",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": [
+          {
+            "tag": "DrainFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": false,
+          "drainFailed": true,
+          "stop": {
+            "tag": "Capacity",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Closed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Capacity",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": [
+          {
+            "tag": "DrainFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

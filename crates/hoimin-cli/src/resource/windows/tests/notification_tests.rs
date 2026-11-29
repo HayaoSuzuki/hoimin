@@ -1,3 +1,5 @@
+use std::sync::Arc;
+
 use hoimin_core::{ProcessLimits, ProcessTermination};
 use proptest::prelude::*;
 use tokio::process::Command;
@@ -6,20 +8,19 @@ use windows_sys::Win32::System::IO::PostQueuedCompletionStatus;
 use windows_sys::Win32::System::SystemServices::{
     JOB_OBJECT_MSG_ABNORMAL_EXIT_PROCESS, JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT,
     JOB_OBJECT_MSG_ACTIVE_PROCESS_ZERO, JOB_OBJECT_MSG_EXIT_PROCESS,
-    JOB_OBJECT_MSG_JOB_MEMORY_LIMIT,
+    JOB_OBJECT_MSG_JOB_MEMORY_LIMIT, JOB_OBJECT_MSG_NEW_PROCESS,
 };
 
+use super::super::{OwnedHandle, WindowsSupervisor};
 use super::{
-    ActiveRoot, RunState, WindowsBackend, record_notification, root_notification_consumed,
+    ActiveRoot, FixtureProcessHandle, RunState, WindowsBackend, record_notification,
+    root_notification_consumed,
 };
-use crate::resource::ProcessSupervisor;
+use crate::resource::windows_notifications::{DrainStop, MAX_NOTIFICATION_READS};
+use crate::resource::{ProcessSupervisor, ResourceError};
 
 fn root(id: u128, pid: u32) -> ActiveRoot {
-    ActiveRoot {
-        id: Uuid::from_u128(id),
-        pid,
-        process: None,
-    }
+    ActiveRoot::new(Uuid::from_u128(id), pid, None)
 }
 
 #[rstest::rstest]
@@ -161,36 +162,137 @@ fn nested_limit_notifications_choose_memory_before_process_limit(#[case] scenari
     .nth(scenario_index)
     .unwrap();
 
+    let supervisor = notification_supervisor();
+    for message in messages {
+        post_notice(&supervisor.completion_port, message, 0);
+    }
+
+    let actual = supervisor.classify_root_notification(input).unwrap();
+
+    assert_eq!(actual, expected);
+}
+
+#[cfg(target_pointer_width = "64")]
+#[test]
+fn malformed_nested_notification_is_a_classification_error() {
+    let supervisor = notification_supervisor();
+    let port = &supervisor.completion_port;
+    post_notice(port, JOB_OBJECT_MSG_ACTIVE_PROCESS_LIMIT, 0);
+    let invalid_pid = usize::try_from(u64::from(u32::MAX) + 1).unwrap();
+    post_notice(port, JOB_OBJECT_MSG_JOB_MEMORY_LIMIT, invalid_pid);
+
+    assert!(matches!(
+        supervisor.classify_root_notification(ProcessTermination::Exit(7)),
+        Err(ResourceError::InvalidLimit(
+            "Job Object notification process id"
+        ))
+    ));
+}
+
+#[test]
+fn busy_root_port_returns_error_without_consuming_later_notices() {
+    let supervisor = notification_supervisor();
+    let port = &supervisor.completion_port;
+    for _ in 0..MAX_NOTIFICATION_READS {
+        post_notice(port, JOB_OBJECT_MSG_NEW_PROCESS, 0);
+    }
+    post_notice(port, JOB_OBJECT_MSG_JOB_MEMORY_LIMIT, 0);
+
+    assert!(matches!(
+        supervisor.classify_root_notification(ProcessTermination::Exit(7)),
+        Err(ResourceError::Io { source, .. }) if source.kind() == std::io::ErrorKind::TimedOut
+    ));
+    assert_eq!(
+        supervisor
+            .classify_root_notification(ProcessTermination::Exit(7))
+            .unwrap(),
+        ProcessTermination::OutOfMemory
+    );
+}
+
+#[test]
+fn busy_registry_port_preserves_exit_for_the_next_batch() {
+    let backend = WindowsBackend::new().unwrap();
+    let port = &backend.inner.completion_port;
+    let mut child = std::process::Command::new("cmd.exe")
+        .args(["/D", "/C", "exit 0"])
+        .spawn()
+        .unwrap();
+    let pid = child.id();
+    let process = Arc::new(FixtureProcessHandle::open(pid).0);
+    child.wait().unwrap();
+    for _ in 0..MAX_NOTIFICATION_READS {
+        post_notice(port, JOB_OBJECT_MSG_NEW_PROCESS, 0);
+    }
+    post_notice(
+        port,
+        JOB_OBJECT_MSG_EXIT_PROCESS,
+        usize::try_from(pid).unwrap(),
+    );
+    let mut state = RunState {
+        active: vec![ActiveRoot::new(Uuid::from_u128(1), pid, Some(process))],
+        ..RunState::default()
+    };
+    let root_id = state.active[0].id;
+
+    assert!(matches!(
+        backend.inner.drain_pending(&mut state).unwrap(),
+        DrainStop::Limit
+    ));
+    assert!(!root_notification_consumed(&state, root_id));
+    assert!(matches!(
+        backend.inner.drain_pending(&mut state).unwrap(),
+        DrainStop::Empty
+    ));
+    assert!(root_notification_consumed(&state, root_id));
+}
+
+#[test]
+fn busy_registry_port_defers_preparation_until_a_later_attempt() {
     let backend = WindowsBackend::new().unwrap();
     let mut command = Command::new("cmd.exe");
-    let limits = ProcessLimits {
+    for _ in 0..MAX_NOTIFICATION_READS {
+        post_notice(
+            &backend.inner.completion_port,
+            JOB_OBJECT_MSG_NEW_PROCESS,
+            0,
+        );
+    }
+
+    assert!(matches!(
+        backend.prepare(&mut command, notification_limits()),
+        Err(ResourceError::Io { source, .. }) if source.kind() == std::io::ErrorKind::TimedOut
+    ));
+    assert!(backend.prepare(&mut command, notification_limits()).is_ok());
+}
+
+fn notification_limits() -> ProcessLimits {
+    ProcessLimits {
         timeout: std::time::Duration::from_secs(1),
         max_memory_bytes: 256 * 1024 * 1024,
         max_processes: 8,
         max_output_bytes: 64,
-    };
-    let ProcessSupervisor::Windows(supervisor) = backend.prepare(&mut command, limits).unwrap()
+    }
+}
+
+fn notification_supervisor() -> WindowsSupervisor {
+    let backend = WindowsBackend::new().unwrap();
+    let mut command = Command::new("cmd.exe");
+    let ProcessSupervisor::Windows(supervisor) = backend
+        .prepare(&mut command, notification_limits())
+        .unwrap()
     else {
         panic!("Windows supervisor required");
     };
-    for message in messages {
-        // SAFETY: the supervisor owns this live port; a null PID is sufficient for limit messages.
-        assert_ne!(
-            unsafe {
-                PostQueuedCompletionStatus(
-                    supervisor.completion_port.raw(),
-                    message,
-                    0,
-                    std::ptr::null(),
-                )
-            },
-            0
-        );
-    }
+    supervisor
+}
 
-    let actual = supervisor.classify_root_notification(input);
-
-    assert_eq!(actual, expected);
+fn post_notice(port: &OwnedHandle, message: u32, pid: usize) {
+    // SAFETY: the port is live. The queue treats the PID as an opaque value.
+    let posted = unsafe {
+        PostQueuedCompletionStatus(port.raw(), message, 0, std::ptr::without_provenance(pid))
+    };
+    assert_ne!(posted, 0);
 }
 
 proptest! {

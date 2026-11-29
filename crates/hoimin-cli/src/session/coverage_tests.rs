@@ -903,7 +903,7 @@ async fn replay_finish_wait(case: FinishWaitCase) {
     let dispatcher = SessionDispatcher {
         handler: Arc::new(Mutex::new(owner)),
     };
-    let handler = Arc::downgrade(&dispatcher.handler);
+    let worker = dispatcher.worker_witness(&mut dispatcher.handler.lock().unwrap());
     let mut finish = Box::pin(dispatcher.finish(request.clone()));
     tokio::select! {
         result = &mut finish => panic!("{id}: finish returned before the commit gate: {result:?}"),
@@ -911,7 +911,10 @@ async fn replay_finish_wait(case: FinishWaitCase) {
     }
 
     let mut check_pending = || {
-        assert!(handler.upgrade().is_some(), "{id}: worker lost its handler");
+        assert!(
+            worker.handler.upgrade().is_some(),
+            "{id}: worker lost its handler"
+        );
         assert_eq!(
             observe_finish_wait(&mut probe, run),
             case.pending,
@@ -953,7 +956,7 @@ async fn replay_finish_wait(case: FinishWaitCase) {
             drop(finish);
             drop(dispatcher);
             check_pending();
-            SessionDispatcher::wait_for_session_worker_drop(&handler).await;
+            worker.wait_for_close().await;
             None
         }
     };

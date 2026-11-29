@@ -1,0 +1,2029 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": false,
+        "tick": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Stop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Stop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Stop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "1"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Request",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": false,
+        "publishedStop": false,
+        "queue": [
+          {
+            "tag": "Halt",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Sample",
+            "value": {
+              "#bigint": "2"
+            }
+          }
+        ],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Waiting",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "active": {
+          "#bigint": "-1"
+        },
+        "command": {
+          "tag": "Dispatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "denied": {
+          "#set": []
+        },
+        "earlyCancellations": {
+          "#set": []
+        },
+        "exited": true,
+        "publishedStop": false,
+        "queue": [],
+        "replies": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "New",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Abandoned",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "samples": {
+          "#bigint": "0"
+        },
+        "starts": {
+          "#set": []
+        },
+        "stopQueued": true,
+        "tick": {
+          "#bigint": "4"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

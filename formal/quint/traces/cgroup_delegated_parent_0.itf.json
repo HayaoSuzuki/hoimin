@@ -1,0 +1,61 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupDelegatedParent::CgroupDelegatedParentSpec::s": {
+        "choice": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "evidence": {
+          "explicit": true,
+          "inMount": true,
+          "memberVerified": true,
+          "relation": {
+            "tag": "DirectParent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupDelegatedParent::CgroupDelegatedParentSpec::s": {
+        "choice": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "evidence": {
+          "explicit": false,
+          "inMount": true,
+          "memberVerified": false,
+          "relation": {
+            "tag": "DirectParent",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": true
+      }
+    }
+  ],
+  "vars": [
+    "CgroupDelegatedParent::CgroupDelegatedParentSpec::s"
+  ]
+}

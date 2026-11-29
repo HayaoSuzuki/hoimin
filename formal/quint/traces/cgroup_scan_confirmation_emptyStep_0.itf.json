@@ -1,0 +1,173 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "evidence": {
+          "tag": "Expired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "evidence": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Scan",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "evidence": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Confirm",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "evidence": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": true,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "evidence": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": true,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "evidence": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "inspected": true,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scanFailed": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

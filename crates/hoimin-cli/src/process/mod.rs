@@ -30,7 +30,9 @@
 
 mod blocking;
 mod output;
+mod root;
 
+use std::borrow::Borrow;
 use std::ffi::OsString;
 use std::future::Future;
 use std::process::Stdio;
@@ -44,17 +46,38 @@ use hoimin_core::{
     PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE, ProcessFinished, ProcessOutputState, ProcessTermination,
     RunProcess, contract_ensure,
 };
-use tokio::process::{Child, Command};
+#[cfg(test)]
+use tokio::process::Child;
+use tokio::process::Command;
 use tokio::sync::Notify;
 use tracing::Instrument;
 use uuid::Uuid;
 
-use crate::resource::{ProcessSupervisor, ResourceBackend, ResourceError};
-use crate::workspace::CommandEnvironment;
+use crate::resource::{
+    GroupSignalAuthority, ProcessSupervisor, ResourceBackend, ResourceError, root_is_unwaitable,
+};
+use crate::workspace::{CommandEnvironment, DiskWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
+pub(crate) use root::OwnedRoot;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
 const PROCESS_TREE_QUIESCENCE_GRACE: Duration = Duration::from_millis(250);
+pub(crate) const PROCESS_RUN_DEADLINE_BEFORE_SPAWN: &str = "process.deadline.before_spawn";
+
+fn check_run_deadline(
+    id: EffectId,
+    deadline: Option<tokio::time::Instant>,
+) -> Result<(), EffectFailed> {
+    if deadline.is_some_and(|cutoff| tokio::time::Instant::now() >= cutoff) {
+        Err(EffectFailed::other(
+            id,
+            PROCESS_RUN_DEADLINE_BEFORE_SPAWN,
+            "run deadline expired before process spawn",
+        ))
+    } else {
+        Ok(())
+    }
+}
 
 #[derive(Debug, Eq, PartialEq)]
 enum ProcessSelection<T> {
@@ -202,7 +225,9 @@ pub struct ProcessRequest {
     process: RunProcess<ExecutionContext>,
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
+    run_deadline: Option<tokio::time::Instant>,
     environment: Option<CommandEnvironment>,
+    output_budget: Option<Arc<DiskWriteBudget>>,
 }
 
 impl ProcessRequest {
@@ -218,9 +243,20 @@ impl ProcessRequest {
         self
     }
 
+    /// Caps spawn admission and the running child's wait by the original run deadline.
+    pub(crate) fn with_run_deadline(mut self, deadline: tokio::time::Instant) -> Self {
+        self.run_deadline = Some(deadline);
+        self
+    }
+
     #[must_use]
     pub fn with_environment(mut self, environment: CommandEnvironment) -> Self {
         self.environment = Some(environment);
+        self
+    }
+
+    pub(crate) fn with_output_budget(mut self, budget: DiskWriteBudget) -> Self {
+        self.output_budget = Some(Arc::new(budget));
         self
     }
 }
@@ -264,7 +300,9 @@ macro_rules! process_request_context {
                     },
                     cancellation: ProcessCancellation::new(),
                     start_gate: None,
+                    run_deadline: None,
                     environment: None,
+                    output_budget: None,
                 }
             }
         }
@@ -288,20 +326,49 @@ pub enum ProcessError {
 #[derive(Clone, Debug)]
 pub struct ProcessHandler {
     backend: ResourceBackend,
+    backend_close: Arc<tokio::sync::Mutex<()>>,
     output_dir: Utf8PathBuf,
+    output_budget: Option<Arc<DiskWriteBudget>>,
+    active_lifecycles: Arc<AtomicUsize>,
     active_processes: Arc<AtomicUsize>,
     active_output_drains: Arc<AtomicUsize>,
     process_reap_failed: Arc<AtomicBool>,
     output_drain_failed: Arc<AtomicBool>,
     #[cfg(test)]
-    collector_pause: Option<Arc<CollectorPause>>,
+    collector_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    setup_pause: Option<Arc<ProcessPause>>,
+    #[cfg(test)]
+    close_pause: Option<Arc<BackendClosePause>>,
 }
 
 #[cfg(test)]
 #[derive(Debug, Default)]
-struct CollectorPause {
+struct ProcessPause {
     entered: Notify,
     release: Notify,
+}
+
+#[cfg(test)]
+#[derive(Debug)]
+struct BackendClosePause {
+    attempts: AtomicUsize,
+    entered: Notify,
+    release: Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
+#[cfg(test)]
+impl BackendClosePause {
+    fn observe_attempt(&self) {
+        if self.attempts.fetch_add(1, Ordering::AcqRel) == 0 {
+            self.entered.notify_one();
+            self.release
+                .lock()
+                .unwrap()
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+        }
+    }
 }
 
 /// Shutdown evidence observed by [`ProcessHandler::drain_for_shutdown`].
@@ -312,7 +379,7 @@ struct CollectorPause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
-    /// Tracked process work settled without failed or unproven reap/cleanup.
+    /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
     pub all_reaped: bool,
     /// Output work settled without losing quiescence evidence.
@@ -323,17 +390,17 @@ pub struct ProcessDrainReport {
     pub secondary_errors: Vec<String>,
 }
 
-struct ActiveCounter<'a>(&'a AtomicUsize);
+struct ActiveCounter<C: Borrow<AtomicUsize>>(C);
 
-impl<'a> ActiveCounter<'a> {
-    fn enter(counter: &'a AtomicUsize) -> Self {
-        counter.fetch_add(1, Ordering::AcqRel);
+impl<C: Borrow<AtomicUsize>> ActiveCounter<C> {
+    fn enter(counter: C) -> Self {
+        counter.borrow().fetch_add(1, Ordering::AcqRel);
         Self(counter)
     }
 }
 
 struct CompletionGuard<'a> {
-    _active: ActiveCounter<'a>,
+    _active: ActiveCounter<&'a AtomicUsize>,
     failed: &'a AtomicBool,
     completed: bool,
 }
@@ -365,9 +432,9 @@ impl Drop for CompletionGuard<'_> {
     }
 }
 
-impl Drop for ActiveCounter<'_> {
+impl<C: Borrow<AtomicUsize>> Drop for ActiveCounter<C> {
     fn drop(&mut self) {
-        self.0.fetch_sub(1, Ordering::AcqRel);
+        self.0.borrow().fetch_sub(1, Ordering::AcqRel);
     }
 }
 
@@ -376,14 +443,26 @@ impl ProcessHandler {
     pub fn new(backend: ResourceBackend, output_dir: Utf8PathBuf) -> Self {
         Self {
             backend,
+            backend_close: Arc::new(tokio::sync::Mutex::new(())),
             output_dir,
+            output_budget: None,
+            active_lifecycles: Arc::new(AtomicUsize::new(0)),
             active_processes: Arc::new(AtomicUsize::new(0)),
             active_output_drains: Arc::new(AtomicUsize::new(0)),
             process_reap_failed: Arc::new(AtomicBool::new(false)),
             output_drain_failed: Arc::new(AtomicBool::new(false)),
             #[cfg(test)]
             collector_pause: None,
+            #[cfg(test)]
+            setup_pause: None,
+            #[cfg(test)]
+            close_pause: None,
         }
+    }
+
+    pub(crate) fn with_run_output_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
+        self.output_budget = Some(budget);
+        self
     }
 
     #[cfg(test)]
@@ -430,44 +509,41 @@ impl ProcessHandler {
     /// Waits for tracked process/output work to settle, then attempts backend close.
     ///
     /// The caller must stop new dispatch and request cancellation as needed before
-    /// calling. Coordinate in-flight setup as well: work not yet registered as
-    /// active can outlive an idle observation. This method neither cancels requests
-    /// nor seals the handler against later runs.
+    /// calling. Owned tasks count as active from the first poll of `run`, including
+    /// queued work and setup. A detached supervisor stays active through destruction.
+    /// This method neither cancels requests nor seals the handler against later runs.
     ///
     /// `budget` starts when this future is polled and covers observation plus the
     /// close wait under one deadline. Pass the remaining duration of an existing
     /// shutdown deadline, rather than restarting its grace period. This is an async
-    /// waiting deadline, not a hard wall-clock or blocking-cleanup lifetime limit:
-    /// scheduling can delay observation, and close retains the backend after timeout.
+    /// waiting deadline and a cutoff for starting backend close. A close already
+    /// running can retain the backend after timeout while its blocking call finishes.
+    /// Concurrent drains wait for that call within their own deadlines before retrying.
     /// Inspect both flags and errors in the report; a close error does not erase
     /// completed reap/output observations.
     pub async fn drain_for_shutdown(&self, budget: Duration) -> ProcessDrainReport {
         let deadline = tokio::time::Instant::now()
             .checked_add(budget)
             .unwrap_or_else(tokio::time::Instant::now);
+        self.drain_until(deadline).await
+    }
+
+    pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
         loop {
+            let lifecycle_tasks_settled = self.active_lifecycles.load(Ordering::Acquire) == 0;
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
-            if process_tasks_settled && output_tasks_settled {
+            if lifecycle_tasks_settled && process_tasks_settled && output_tasks_settled {
                 let all_reaped = !self.process_reap_failed.load(Ordering::Acquire);
                 let output_drains_joined = !self.output_drain_failed.load(Ordering::Acquire);
-                let backend = self.backend.clone();
-                let close = tokio::task::spawn_blocking(move || backend.close());
-                let secondary_errors = match tokio::time::timeout_at(deadline, close).await {
-                    Ok(Ok(Ok(()))) => Vec::new(),
-                    Ok(Ok(Err(error))) => vec![format!("process.resource.close: {error}")],
-                    Ok(Err(error)) => vec![format!(
-                        "process.resource.close: process resource close task failed: {error}"
-                    )],
-                    Err(_) => vec![
-                        "process.resource.close: process resource close exceeded shutdown budget"
-                            .to_owned(),
-                    ],
-                };
                 return ProcessDrainReport {
                     all_reaped,
                     output_drains_joined,
-                    secondary_errors,
+                    secondary_errors: self
+                        .close_backend_before(deadline)
+                        .await
+                        .into_iter()
+                        .collect(),
                 };
             }
             if tokio::time::Instant::now() >= deadline {
@@ -477,7 +553,55 @@ impl ProcessHandler {
                     secondary_errors: Vec::new(),
                 };
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            tokio::time::sleep_until(
+                deadline.min(tokio::time::Instant::now() + Duration::from_millis(10)),
+            )
+            .await;
+        }
+    }
+
+    async fn close_backend_before(&self, deadline: tokio::time::Instant) -> Option<String> {
+        const EXPIRED: &str =
+            "process.resource.close: process resource close exceeded shutdown budget";
+        if tokio::time::Instant::now() >= deadline {
+            return Some(EXPIRED.to_owned());
+        }
+        let Ok(permit) =
+            tokio::time::timeout_at(deadline, Arc::clone(&self.backend_close).lock_owned()).await
+        else {
+            return Some(EXPIRED.to_owned());
+        };
+        if tokio::time::Instant::now() >= deadline {
+            return Some(EXPIRED.to_owned());
+        }
+        let backend = self.backend.clone();
+        #[cfg(test)]
+        let pause = self.close_pause.clone();
+        // Dropping the set aborts a queued job when the caller stops waiting.
+        let mut tasks = tokio::task::JoinSet::new();
+        tasks.spawn_blocking(move || {
+            let _permit = permit;
+            (tokio::time::Instant::now() < deadline).then(|| {
+                #[cfg(test)]
+                if let Some(pause) = pause {
+                    pause.observe_attempt();
+                }
+                backend.close()
+            })
+        });
+        let completion = async {
+            tasks
+                .join_next()
+                .await
+                .expect("one backend close task was submitted")
+        };
+        match tokio::time::timeout_at(deadline, completion).await {
+            Ok(Ok(Some(Ok(())))) => None,
+            Ok(Ok(Some(Err(error)))) => Some(format!("process.resource.close: {error}")),
+            Ok(Err(error)) => Some(format!(
+                "process.resource.close: process resource close task failed: {error}"
+            )),
+            Ok(Ok(None)) | Err(_) => Some(EXPIRED.to_owned()),
         }
     }
 
@@ -517,8 +641,16 @@ impl ProcessHandler {
     pub async fn run(&self, request: ProcessRequest) -> Result<ProcessFinished, EffectFailed> {
         let id = request.process.id;
         let handler = self.clone();
+        let activity = ActiveCounter::enter(Arc::clone(&self.active_lifecycles));
         tracing::debug!("starting test process");
-        match tokio::spawn(async move { handler.run_owned(request).await }.in_current_span()).await
+        match tokio::spawn(
+            async move {
+                let _activity = activity;
+                handler.run_owned(request).await
+            }
+            .in_current_span(),
+        )
+        .await
         {
             Ok(result) => result,
             Err(error) => Err(EffectFailed::other(
@@ -536,7 +668,9 @@ impl ProcessHandler {
             process,
             cancellation,
             start_gate,
+            run_deadline,
             environment,
+            output_budget,
         } = request;
         let id = process.id;
         if cancellation.is_cancelled() {
@@ -546,6 +680,7 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        check_run_deadline(id, run_deadline)?;
         let argv = native_argv(&process.argv)
             .map_err(|message| EffectFailed::other(id, "process.argv.invalid", message))?;
         if argv.is_empty() {
@@ -578,6 +713,11 @@ impl ProcessHandler {
                 ));
             }
         };
+        #[cfg(test)]
+        if let Some(pause) = &self.setup_pause {
+            pause.entered.notify_one();
+            pause.release.notified().await;
+        }
         tokio::fs::create_dir_all(&self.output_dir)
             .await
             .map_err(|error| {
@@ -602,7 +742,6 @@ impl ProcessHandler {
         }
         command
             .env("PYTHONDONTWRITEBYTECODE", "1")
-            .kill_on_drop(true)
             .stdin(Stdio::null())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
@@ -618,9 +757,10 @@ impl ProcessHandler {
                 )
             },
         )?;
-        let mut supervisor = BlockingOwner::new(supervisor);
+        let mut supervisor = BlockingOwner::new(supervisor, Arc::clone(&self.active_lifecycles));
         let started = Instant::now();
-        let deadline = tokio::time::Instant::now() + process.limits.timeout;
+        let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
+        let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
         let start_guard = start_gate.as_ref().map(ProcessStartGate::begin_spawn);
         if start_gate
             .as_ref()
@@ -640,9 +780,10 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        check_run_deadline(id, run_deadline)?;
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
-        let mut child = match command.spawn() {
+        let mut child = match OwnedRoot::spawn(&mut command) {
             Ok(child) => child,
             Err(error) => {
                 active_process.complete();
@@ -655,18 +796,22 @@ impl ProcessHandler {
                 ));
             }
         };
-        if let Err(error) = supervisor.value_mut(id)?.attach(&child) {
-            let terminate_error = child.start_kill().err();
+        if let Err(error) = supervisor.value_mut(id)?.attach(&child.child) {
+            let signal = child.kill_root();
             drop(spawn_guard);
             drop(start_guard);
-            let cleanup_error = reap_unattached_root(&mut child, terminate_error).await;
-            if cleanup_error.is_none() {
-                supervisor.value_mut(id)?.record_root_reaped();
+            let (root_result, root_reaped) = reap_unattached_root(id, &mut child, signal).await;
+            if root_reaped {
+                supervisor.value_mut(id)?.disarm_root_signal();
             }
+            let supervisor_cleanup =
+                cleanup_after_failed_attachment(id, &mut supervisor, root_reaped).await;
             let (primary, reaped) = failed_attachment_outcome(
                 id,
                 &error,
-                cleanup_error.as_ref(),
+                root_result.as_ref().err(),
+                root_reaped,
+                supervisor_cleanup,
                 supervisor.finish(id).await,
             );
             if reaped {
@@ -674,16 +819,20 @@ impl ProcessHandler {
             }
             return Err(primary);
         }
+        #[cfg(unix)]
+        child.set_fallback_group(supervisor.value_mut(id)?.attached_portable_group());
         drop(spawn_guard);
         drop(start_guard);
 
         // Backends configure supervision without changing stdio; this freshly spawned
         // child has not exposed either pipe to another owner.
         let stdout = child
+            .child
             .stdout
             .take()
             .expect("fresh command configured with piped stdout");
         let stderr = child
+            .child
             .stderr
             .take()
             .expect("fresh command configured with piped stderr");
@@ -703,6 +852,14 @@ impl ProcessHandler {
         let stderr_task = tokio::spawn(output::drain_pipe(stderr, sender));
         #[cfg(test)]
         let collector_pause = self.collector_pause.clone();
+        // The shell may use one caller token for several requests. Surface the
+        // admission error from this child before the shell cancels the run.
+        let output_cancellation = ProcessCancellation::new();
+        let output_guard = output_budget
+            .or_else(|| self.output_budget.clone())
+            .map(|budget| (budget, output_cancellation.clone()));
+        let output_failure = output::SpoolFailure::new(id);
+        let collector_failure = output_failure.clone();
         let collector_task = tokio::spawn(async move {
             // A per-handler fixture gates the real collector before filesystem I/O.
             #[cfg(test)]
@@ -710,13 +867,25 @@ impl ProcessHandler {
                 pause.entered.notify_one();
                 pause.release.notified().await;
             }
-            output::collect_output(spool_path, token, process.limits.max_output_bytes, receiver)
-                .await
+            output::collect_output(
+                spool_path,
+                token,
+                process.limits.max_output_bytes,
+                receiver,
+                output_guard,
+                Some(collector_failure),
+            )
+            .await
         });
 
         let (mut process_result, mut process_reaped) = match select_process_result(
             child.wait(),
-            cancellation.cancelled(),
+            async {
+                tokio::select! {
+                    () = cancellation.cancelled() => {},
+                    () = output_cancellation.cancelled() => {},
+                }
+            },
             tokio::time::sleep_until(deadline),
         )
         .await
@@ -726,28 +895,16 @@ impl ProcessHandler {
                     classify_and_terminate(id, &mut supervisor, exit_termination(status)).await
                 }
                 Err(error) => {
-                    let cleanup = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                    let reaped = cleanup.as_ref().is_ok_and(|quiescent| *quiescent);
-                    (
-                        Err(preserve_primary_after_cleanup(
-                            io_failure(id, "process.wait", "wait for process", None, &error),
-                            "supervised cleanup after wait error failed",
-                            async { cleanup.map(|_| ()) },
-                        )
-                        .await),
-                        reaped,
-                    )
+                    recover_after_wait_error(id, &mut supervisor, &mut child, error).await
                 }
             },
             ProcessSelection::Cancelled => {
-                let result = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                let reaped = result.as_ref().is_ok_and(|quiescent| *quiescent);
-                (result.map(|_| ProcessTermination::Cancelled), reaped)
+                let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
+                (result.map(|()| ProcessTermination::Cancelled), reaped)
             }
             ProcessSelection::Timeout => {
-                let result = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                let reaped = result.as_ref().is_ok_and(|quiescent| *quiescent);
-                (result.map(|_| ProcessTermination::Timeout), reaped)
+                let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
+                (result.map(|()| ProcessTermination::Timeout), reaped)
             }
         };
 
@@ -767,6 +924,7 @@ impl ProcessHandler {
             stderr_task,
             collector_task,
             tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            Some(&output_failure),
         )
         .await;
         if output_outcome.quiescent {
@@ -826,6 +984,7 @@ async fn await_output(
     mut stderr_task: tokio::task::JoinHandle<std::io::Result<()>>,
     mut collector_task: tokio::task::JoinHandle<std::io::Result<OutputSpoolRef>>,
     deadline: tokio::time::Instant,
+    observed: Option<&output::SpoolFailure>,
 ) -> OutputDrainOutcome {
     let stdout = await_pipe_until(id, "stdout", &mut stdout_task, deadline).await;
     let stderr = if stdout
@@ -841,9 +1000,56 @@ async fn await_output(
     };
     let collector = await_collector(id, &mut collector_task, deadline).await;
     OutputDrainOutcome {
-        result: select_output_result(stdout, stderr, collector.result),
+        result: preserve_observed_output_failure(
+            select_output_result(stdout, stderr, collector.result),
+            observed.and_then(output::SpoolFailure::observed),
+        ),
         quiescent: collector.quiescent,
     }
+}
+
+fn is_output_admission_refusal(error: &EffectFailed) -> bool {
+    matches!(&error.failure, EffectFailure::Other { code, .. }
+        if matches!(code.as_str(), hoimin_core::WORKSPACE_SIZE_EXCEEDED | hoimin_core::FILESYSTEM_RESERVE_REACHED))
+}
+
+fn preserve_observed_output_failure(
+    result: Result<OutputSpoolRef, EffectFailed>,
+    observed: Option<EffectFailed>,
+) -> Result<OutputSpoolRef, EffectFailed> {
+    let Some(mut observed) = observed else {
+        return result;
+    };
+    match result {
+        Err(error) if error == observed => Err(error),
+        Err(mut error)
+            if !is_output_admission_refusal(&observed) && !output_close_timed_out(&error) =>
+        {
+            append_cleanup_failure(&mut error, "output spool failed", &observed);
+            Err(error)
+        }
+        Err(error) => {
+            append_cleanup_failure(&mut observed, "output drain failed", &error);
+            Err(observed)
+        }
+        Ok(_) => Err(observed),
+    }
+}
+
+fn collector_failure(id: EffectId, error: &std::io::Error) -> EffectFailed {
+    if let Some(workspace) = error
+        .get_ref()
+        .and_then(|cause| cause.downcast_ref::<WorkspaceError>())
+    {
+        return EffectFailed::other(id, workspace.code(), workspace.to_string());
+    }
+    io_failure(
+        id,
+        "process.output.write",
+        "write output spool",
+        None,
+        error,
+    )
 }
 
 fn output_close_timed_out(error: &EffectFailed) -> bool {
@@ -878,15 +1084,7 @@ async fn await_collector(
 ) -> OutputDrainOutcome {
     if let Ok(result) = tokio::time::timeout_at(deadline, &mut *collector_task).await {
         let result = match result {
-            Ok(result) => result.map_err(|error| {
-                io_failure(
-                    id,
-                    "process.output.write",
-                    "write output spool",
-                    None,
-                    &error,
-                )
-            }),
+            Ok(result) => result.map_err(|error| collector_failure(id, &error)),
             Err(error) => Err(EffectFailed::other(
                 id,
                 "process.output.join",
@@ -948,12 +1146,18 @@ async fn abort_and_join<T>(task: &mut tokio::task::JoinHandle<T>) {
 // The reap policy owns deadlines and error precedence; this boundary owns only root I/O.
 trait TerminatingRoot: Send {
     fn wait_root(&mut self) -> impl Future<Output = std::io::Result<()>> + Send;
+    fn group_signal_authority(&self) -> GroupSignalAuthority;
     fn kill_root(&mut self) -> std::io::Result<()>;
 }
 
+#[cfg(test)]
 impl TerminatingRoot for Child {
     async fn wait_root(&mut self) -> std::io::Result<()> {
         self.wait().await.map(|_| ())
+    }
+
+    fn group_signal_authority(&self) -> GroupSignalAuthority {
+        GroupSignalAuthority::for_tests()
     }
 
     fn kill_root(&mut self) -> std::io::Result<()> {
@@ -962,20 +1166,20 @@ impl TerminatingRoot for Child {
 }
 
 async fn reap_unattached_root(
+    id: EffectId,
     child: &mut impl TerminatingRoot,
-    terminate_error: Option<std::io::Error>,
-) -> Option<std::io::Error> {
-    match terminate_error {
-        Some(error) => Some(error),
-        None => match tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await {
-            Ok(Ok(())) => None,
-            Ok(Err(error)) => Some(error),
-            Err(_) => Some(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "timed out waiting for unattached child termination",
-            )),
-        },
-    }
+    signal: std::io::Result<()>,
+) -> (Result<(), EffectFailed>, bool) {
+    let signal_failure = signal
+        .err()
+        .map(|error| io_failure(id, "process.kill", "kill unattached root", None, &error));
+    let wait_failure = root_wait_failure(
+        id,
+        tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await,
+        "wait for unattached child termination",
+        "timed out waiting for unattached child termination",
+    );
+    root_reap_outcome(signal_failure, wait_failure)
 }
 
 #[cfg(test)]
@@ -983,7 +1187,7 @@ pub(crate) async fn wait_after_termination(
     id: EffectId,
     child: &mut Child,
 ) -> Result<(), EffectFailed> {
-    wait_after_termination_for(id, child).await
+    wait_after_termination_for(id, child).await.0
 }
 
 type RootWaitResult = Result<std::io::Result<()>, tokio::time::error::Elapsed>;
@@ -991,25 +1195,10 @@ type RootWaitResult = Result<std::io::Result<()>, tokio::time::error::Elapsed>;
 async fn wait_after_termination_for(
     id: EffectId,
     child: &mut impl TerminatingRoot,
-) -> Result<(), EffectFailed> {
-    if let Some(completed) = classify_initial_root_wait(
-        id,
-        tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await,
-    ) {
-        return completed;
-    }
-    let kill_result = child.kill_root();
-    let wait_result = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await;
-    classify_final_root_wait(id, kill_result, wait_result)
-}
-
-// Keep response classification independent of the root I/O implementation.
-fn classify_initial_root_wait(
-    id: EffectId,
-    result: RootWaitResult,
-) -> Option<Result<(), EffectFailed>> {
-    match result {
-        Ok(result) => Some(result.map_err(|error| {
+) -> (Result<(), EffectFailed>, bool) {
+    if let Ok(wait) = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await {
+        let reaped = wait.is_ok();
+        let result = wait.map_err(|error| {
             io_failure(
                 id,
                 "process.wait",
@@ -1017,16 +1206,19 @@ fn classify_initial_root_wait(
                 None,
                 &error,
             )
-        })),
-        Err(_) => None,
+        });
+        return (result, reaped);
     }
+    let kill_result = child.kill_root();
+    let wait_result = tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await;
+    classify_final_root_wait(id, kill_result, wait_result)
 }
 
 fn classify_final_root_wait(
     id: EffectId,
     kill_result: std::io::Result<()>,
     wait_result: RootWaitResult,
-) -> Result<(), EffectFailed> {
+) -> (Result<(), EffectFailed>, bool) {
     let kill_failure = kill_result.err().map(|error| {
         io_failure(
             id,
@@ -1036,30 +1228,46 @@ fn classify_final_root_wait(
             &error,
         )
     });
-    let wait_failure = match wait_result {
+    let wait_failure = root_wait_failure(
+        id,
+        wait_result,
+        "wait after root kill",
+        "timed out reaping root after kill",
+    );
+    root_reap_outcome(kill_failure, wait_failure)
+}
+
+fn root_wait_failure(
+    id: EffectId,
+    wait_result: RootWaitResult,
+    operation: &'static str,
+    timeout_message: &'static str,
+) -> Option<EffectFailed> {
+    match wait_result {
         Ok(Ok(())) => None,
-        Ok(Err(error)) => Some(io_failure(
-            id,
-            "process.wait",
-            "wait after root kill",
-            None,
-            &error,
-        )),
+        Ok(Err(error)) => Some(io_failure(id, "process.wait", operation, None, &error)),
         Err(_) => Some(EffectFailed::other(
             id,
             "process.wait.timeout",
-            "timed out reaping root after kill",
+            timeout_message,
         )),
-    };
+    }
+}
 
-    match (kill_failure, wait_failure) {
+fn root_reap_outcome(
+    kill_failure: Option<EffectFailed>,
+    wait_failure: Option<EffectFailed>,
+) -> (Result<(), EffectFailed>, bool) {
+    let reaped = wait_failure.is_none();
+    let result = match (kill_failure, wait_failure) {
         (None, None) => Ok(()),
         (Some(error), None) | (None, Some(error)) => Err(error),
         (Some(mut primary), Some(cleanup)) => {
             append_cleanup_failure(&mut primary, "root wait also failed", &cleanup);
             Err(primary)
         }
-    }
+    };
+    (result, reaped)
 }
 
 fn failure_message(failure: &EffectFailed) -> &str {
@@ -1120,7 +1328,7 @@ async fn classify_and_terminate(
     termination: ProcessTermination,
 ) -> (Result<ProcessTermination, EffectFailed>, bool) {
     match supervisor.value_mut(id) {
-        Ok(supervisor) => supervisor.record_root_reaped(),
+        Ok(supervisor) => supervisor.disarm_root_signal(),
         Err(error) => return (Err(error), false),
     }
     let classification = supervisor
@@ -1136,21 +1344,10 @@ async fn classify_and_terminate(
                 )
             })
         });
-    let termination = match terminate_supervised(id, supervisor, false).await {
-        Ok(true) => Ok(true),
-        Ok(false) => await_tree_quiescence_after_root_reap(id, supervisor).await,
-        Err(mut primary) => {
-            if let Err(retry) = terminate_supervised(id, supervisor, false).await {
-                append_cleanup_failure(&mut primary, "supervisor termination retry failed", &retry);
-            }
-            Err(primary)
-        }
-    };
-
-    let reaped = termination.as_ref().is_ok_and(|quiescent| *quiescent);
+    let (termination, reaped) = finish_reaped_tree(id, supervisor).await;
     let result = match (classification, termination) {
-        (Ok(classified), Ok(_)) => Ok(classified),
-        (Err(error), Ok(_)) | (Ok(_), Err(error)) => Err(error),
+        (Ok(classified), Ok(())) => Ok(classified),
+        (Err(error), Ok(())) | (Ok(_), Err(error)) => Err(error),
         (Err(mut primary), Err(cleanup)) => {
             append_cleanup_failure(&mut primary, "supervised termination also failed", &cleanup);
             Err(primary)
@@ -1159,31 +1356,106 @@ async fn classify_and_terminate(
     (result, reaped)
 }
 
+async fn finish_reaped_tree(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+) -> (Result<(), EffectFailed>, bool) {
+    let termination_error =
+        match terminate_supervised(id, supervisor, GroupSignalAuthority::None).await {
+            Ok(true) => return (Ok(()), true),
+            Ok(false) => None,
+            Err(mut primary) => {
+                match terminate_supervised(id, supervisor, GroupSignalAuthority::None).await {
+                    Ok(true) => return (Err(primary), true),
+                    Ok(false) => {}
+                    Err(retry) => {
+                        append_cleanup_failure(
+                            &mut primary,
+                            "supervisor termination retry failed",
+                            &retry,
+                        );
+                    }
+                }
+                Some(primary)
+            }
+        };
+    let probe = await_tree_quiescence_after_root_reap(id, supervisor).await;
+    let reaped = matches!(probe, Ok(true));
+    let result = if let Some(mut primary) = termination_error {
+        if let Err(probe_error) = probe {
+            append_cleanup_failure(&mut primary, "tree quiescence probe failed", &probe_error);
+        }
+        Err(primary)
+    } else {
+        probe.map(|_| ())
+    };
+    (result, reaped)
+}
+
+async fn recover_after_wait_error(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+    child: &mut impl TerminatingRoot,
+    error: std::io::Error,
+) -> (Result<ProcessTermination, EffectFailed>, bool) {
+    let (cleanup, reaped) = if root_is_unwaitable(&error) {
+        let cleanup = async {
+            supervisor.value_mut(id)?.disarm_root_signal();
+            finish_reaped_tree(id, supervisor).await.0
+        }
+        .await;
+        (cleanup, false)
+    } else {
+        terminate_and_reap(id, supervisor, child).await
+    };
+    let failure = preserve_primary_after_cleanup(
+        io_failure(id, "process.wait", "wait for process", None, &error),
+        "supervised cleanup after wait error failed",
+        async { cleanup },
+    )
+    .await;
+    (Err(failure), reaped)
+}
+
 async fn terminate_and_reap(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
     child: &mut impl TerminatingRoot,
-) -> Result<bool, EffectFailed> {
-    match terminate_supervised(id, supervisor, true).await {
-        Ok(_) => {
-            wait_after_termination_for(id, child).await?;
-            supervisor.value_mut(id)?.record_root_reaped();
-            await_tree_quiescence_after_root_reap(id, supervisor).await
-        }
+) -> (Result<(), EffectFailed>, bool) {
+    let fallback = match terminate_supervised(id, supervisor, child.group_signal_authority()).await
+    {
+        Ok(_) => None,
         Err(primary) => {
             let root_kill = child.kill_root();
-            let tree_retry = terminate_supervised(id, supervisor, true).await;
-            let root_wait = wait_after_termination_for(id, child).await;
-            if root_wait.is_ok()
-                && let Ok(supervisor) = supervisor.value_mut(id)
-            {
-                supervisor.record_root_reaped();
-            }
-            Err(combine_termination_cleanup_failures(
-                id, primary, root_kill, tree_retry, root_wait,
-            ))
+            let tree_retry =
+                terminate_supervised(id, supervisor, child.group_signal_authority()).await;
+            Some((primary, root_kill, tree_retry))
         }
-    }
+    };
+    let (root_wait, root_reaped) = wait_after_termination_for(id, child).await;
+    let tree_probe = if root_reaped {
+        async {
+            supervisor.value_mut(id)?.disarm_root_signal();
+            await_tree_quiescence_after_root_reap(id, supervisor).await
+        }
+        .await
+    } else {
+        Ok(false)
+    };
+    let reaped = matches!(tree_probe, Ok(true));
+    let result = match fallback {
+        Some((primary, root_kill, tree_retry)) => Err(combine_termination_cleanup_failures(
+            id, primary, root_kill, tree_retry, root_wait, tree_probe,
+        )),
+        None => match (root_wait, tree_probe) {
+            (Err(mut primary), Err(probe)) => {
+                append_cleanup_failure(&mut primary, "tree quiescence probe failed", &probe);
+                Err(primary)
+            }
+            (wait, probe) => wait.and(probe.map(|_| ())),
+        },
+    };
+    (result, reaped)
 }
 
 fn combine_termination_cleanup_failures(
@@ -1192,6 +1464,7 @@ fn combine_termination_cleanup_failures(
     root_kill: std::io::Result<()>,
     tree_retry: Result<bool, EffectFailed>,
     root_wait: Result<(), EffectFailed>,
+    tree_probe: Result<bool, EffectFailed>,
 ) -> EffectFailed {
     let root_kill = root_kill.err().map(|error| {
         io_failure(
@@ -1206,6 +1479,7 @@ fn combine_termination_cleanup_failures(
         ("direct root kill failed", root_kill),
         ("supervisor termination retry failed", tree_retry.err()),
         ("root reap failed", root_wait.err()),
+        ("tree quiescence probe failed", tree_probe.err()),
     ] {
         if let Some(cleanup) = cleanup {
             append_cleanup_failure(&mut primary, label, &cleanup);
@@ -1218,33 +1492,36 @@ async fn await_tree_quiescence_after_root_reap(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
 ) -> Result<bool, EffectFailed> {
-    // Keep this proof attempt strictly inside the shell's fixed two-second shutdown grace.
-    // Failure to prove absence is safe: the lifecycle retains the workspace for the janitor.
-    // Output drains and the completion channel still need time to settle after this check.
+    // Reserve time for the output drains and delivery within the shell's shutdown grace.
     let deadline = tokio::time::Instant::now() + PROCESS_TREE_QUIESCENCE_GRACE;
-    loop {
+    while tokio::time::Instant::now() < deadline {
         let quiescent = supervisor
-            .run(
+            .run_before(
                 id,
+                deadline,
                 ProcessSupervisor::refresh_tree_quiescence_after_root_reap,
             )
-            .await?
-            .map_err(|error| {
-                resource_failure(
-                    id,
-                    "process.resource.quiescence",
-                    "verify process-tree quiescence after root reap",
-                    &error,
-                )
-            })?;
-        if quiescent {
+            .await?;
+        let Some(quiescent) = quiescent else {
+            break;
+        };
+        if quiescent.map_err(|error| {
+            resource_failure(
+                id,
+                "process.resource.quiescence",
+                "verify process-tree quiescence after root reap",
+                &error,
+            )
+        })? {
             return Ok(true);
         }
-        if tokio::time::Instant::now() >= deadline {
-            return Ok(false);
+        let now = tokio::time::Instant::now();
+        if now >= deadline {
+            break;
         }
-        tokio::time::sleep(Duration::from_millis(10)).await;
+        tokio::time::sleep_until(deadline.min(now + Duration::from_millis(10))).await;
     }
+    Ok(false)
 }
 
 // Destruction failure invalidates the completion proof, while preserving the first process error.
@@ -1285,52 +1562,85 @@ fn combine_process_and_output(
             }
             Err(error) => Err(error),
         },
-        Err(error) => Err(error),
+        Err(error) => {
+            if let Err(mut refusal) = output
+                && is_output_admission_refusal(&refusal)
+            {
+                append_cleanup_failure(&mut refusal, "process shutdown failed", &error);
+                Err(refusal)
+            } else {
+                Err(error)
+            }
+        }
     }
 }
 
 fn attach_failure(
     id: EffectId,
     attach: &ResourceError,
-    cleanup: Option<&std::io::Error>,
+    cleanup: Option<&EffectFailed>,
 ) -> EffectFailed {
-    let mut message = attach.to_string();
-    if let Some(cleanup) = cleanup {
-        message.push_str("; spawned-child cleanup failed: ");
-        message.push_str(&cleanup.to_string());
-    }
-    EffectFailed {
+    let mut failure = resource_failure(
         id,
-        failure: EffectFailure::Io {
-            code: "process.resource.attach".into(),
-            operation: "attach resource supervisor".into(),
-            path: None,
-            message,
-        },
+        "process.resource.attach",
+        "attach resource supervisor",
+        attach,
+    );
+    if let Some(cleanup) = cleanup {
+        append_cleanup_failure(&mut failure, "spawned-child cleanup failed", cleanup);
     }
+    failure
 }
 
 fn failed_attachment_outcome(
     id: EffectId,
     attach: &ResourceError,
-    root_cleanup: Option<&std::io::Error>,
-    supervisor_cleanup: Result<(), EffectFailed>,
+    root_error: Option<&EffectFailed>,
+    root_reaped: bool,
+    supervisor_cleanup: Result<bool, EffectFailed>,
+    disposal: Result<(), EffectFailed>,
 ) -> (EffectFailed, bool) {
-    let reaped = root_cleanup.is_none() && supervisor_cleanup.is_ok();
-    let mut primary = attach_failure(id, attach, root_cleanup);
+    let reaped = root_reaped && matches!(supervisor_cleanup, Ok(true)) && disposal.is_ok();
+    let mut primary = attach_failure(id, attach, root_error);
     if let Err(cleanup) = supervisor_cleanup {
+        append_cleanup_failure(&mut primary, "supervisor cleanup failed", &cleanup);
+    }
+    if let Err(cleanup) = disposal {
         append_cleanup_failure(&mut primary, "supervisor destruction failed", &cleanup);
     }
     (primary, reaped)
 }
 
+async fn cleanup_after_failed_attachment(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+    root_reaped: bool,
+) -> Result<bool, EffectFailed> {
+    let cleared = supervisor
+        .run(id, ProcessSupervisor::terminate_after_failed_attachment)
+        .await?
+        .map_err(|error| {
+            resource_failure(
+                id,
+                "process.resource.terminate",
+                "clean up supervisor after failed attachment",
+                &error,
+            )
+        })?;
+    if cleared || !root_reaped {
+        Ok(cleared)
+    } else {
+        await_tree_quiescence_after_root_reap(id, supervisor).await
+    }
+}
+
 async fn terminate_supervised(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
-    live_root_owned: bool,
+    authority: GroupSignalAuthority,
 ) -> Result<bool, EffectFailed> {
     supervisor
-        .run(id, move |supervisor| supervisor.terminate(live_root_owned))
+        .run(id, move |supervisor| supervisor.terminate(&authority))
         .await?
         .map_err(|error| {
             resource_failure(
@@ -1463,6 +1773,88 @@ mod tests {
         assert_eq!(report.secondary_errors, Vec::<String>::new());
     }
 
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_fundedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_expiredOnEntryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_expiredInQueueStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_cancelledStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_priorFailureStep_0.itf.json"))]
+    fn shutdown_budget_refuses_late_backend_close(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let closed = expected["closed"].as_bool().unwrap();
+        let queued = expected["queued"].as_bool().unwrap();
+        let waiting = expected["input"]["waiting"].as_bool().unwrap();
+        let reaped = expected["input"]["reaped"].as_bool().unwrap();
+        let output_joined = expected["input"]["outputJoined"].as_bool().unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let backend = PortableBackend::for_tests_with_close_failure();
+        let handler = ProcessHandler::new(
+            ResourceBackend::Portable(backend.clone()),
+            camino::Utf8PathBuf::from_path_buf(output.path().to_owned()).unwrap(),
+        );
+        handler
+            .process_reap_failed
+            .store(!reaped, Ordering::Release);
+        handler
+            .output_drain_failed
+            .store(!output_joined, Ordering::Release);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        let report = runtime.block_on(async {
+            if closed {
+                Some(handler.drain_for_shutdown(Duration::from_secs(1)).await)
+            } else if queued {
+                let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+                let (release_tx, release_rx) = std::sync::mpsc::channel();
+                let blocker = tokio::task::spawn_blocking(move || {
+                    entered_tx.send(()).unwrap();
+                    release_rx.recv().unwrap();
+                });
+                entered_rx.await.unwrap();
+                let report = if waiting {
+                    Some(handler.drain_for_shutdown(Duration::from_millis(20)).await)
+                } else {
+                    let mut drain = Box::pin(handler.drain_for_shutdown(Duration::from_secs(1)));
+                    std::future::poll_fn(|cx| {
+                        assert!(std::future::Future::poll(drain.as_mut(), cx).is_pending());
+                        std::task::Poll::Ready(())
+                    })
+                    .await;
+                    drop(drain);
+                    None
+                };
+                release_tx.send(()).unwrap();
+                blocker.await.unwrap();
+                report
+            } else {
+                Some(handler.drain_for_shutdown(Duration::ZERO).await)
+            }
+        });
+        drop(runtime);
+
+        assert_eq!(!backend.take_close_failure_for_tests(), closed);
+        assert_eq!(report.is_some(), waiting);
+        if let Some(report) = report {
+            assert_eq!(report.all_reaped, expected["reaped"].as_bool().unwrap());
+            assert_eq!(
+                report.output_drains_joined,
+                expected["outputJoined"].as_bool().unwrap()
+            );
+            let diagnostic = if closed {
+                "injected portable close failure"
+            } else {
+                "process resource close exceeded shutdown budget"
+            };
+            assert_eq!(report.secondary_errors.len(), 1);
+            assert!(report.secondary_errors[0].contains(diagnostic));
+        }
+    }
+
     #[test]
     fn shutdown_close_timeout_does_not_erase_completed_reap_proof() {
         let output = tempfile::tempdir().unwrap();
@@ -1588,6 +1980,7 @@ mod tests {
             stderr,
             collector,
             tokio::time::Instant::now() + Duration::from_millis(20),
+            None,
         )
         .await;
         assert!(!outcome.quiescent);
@@ -1612,6 +2005,7 @@ mod tests {
             stderr,
             collector,
             tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            None,
         )
         .await;
 
@@ -1673,6 +2067,217 @@ mod tests {
                 _ => panic!("incomplete expected drain failure: {case:?}"),
             };
             assert_eq!(actual, expected, "{case:?}");
+        }
+    }
+
+    fn workspace_refusal_fixture(tag: &str) -> Option<crate::workspace::WorkspaceError> {
+        use crate::workspace::WorkspaceError;
+
+        match tag {
+            "NoError" => None,
+            "OwnedLimit" => Some(WorkspaceError::OwnedWorkspaceLimit {
+                planned: 12,
+                limit: 10,
+            }),
+            "Reserve" => Some(WorkspaceError::CopyFilesystemReserve {
+                available: 4,
+                reserve: 3,
+                additional: 2,
+            }),
+            other => panic!("unknown modeled refusal {other}"),
+        }
+    }
+
+    fn admission_diagnostic_fixture(tag: &str) -> (&'static str, String) {
+        match tag {
+            "PipeError" => ("process.stdout.read", "fixture stdout failure".into()),
+            "CloseTimeout" => (
+                PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE,
+                "timed out draining process output after termination".into(),
+            ),
+            "ProcessError" => (
+                "process.resource.terminate",
+                "fixture process failure".into(),
+            ),
+            refusal => {
+                let error = workspace_refusal_fixture(refusal).unwrap();
+                (error.code(), error.to_string())
+            }
+        }
+    }
+
+    fn spool_failure_fixture(tag: &str) -> Option<EffectFailed> {
+        let id = EffectId(48);
+        match tag {
+            "NoError" => None,
+            "SpoolError" => Some(super::collector_failure(
+                id,
+                &std::io::Error::other("fixture spool failure"),
+            )),
+            "AdmissionRefused" => Some(super::collector_failure(
+                id,
+                &std::io::Error::other(workspace_refusal_fixture("OwnedLimit").unwrap()),
+            )),
+            "JoinError" => Some(EffectFailed::other(
+                id,
+                "process.output.join",
+                "fixture join failure",
+            )),
+            tag => {
+                let (code, message) = admission_diagnostic_fixture(tag);
+                Some(EffectFailed::other(id, code, message))
+            }
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::expired_collector(include_str!("../../../../formal/quint/traces/process_spool_failure_expiredCollectorStep_0.itf.json"))]
+    #[case::prior_pipe_error(include_str!("../../../../formal/quint/traces/process_spool_failure_priorPipeErrorStep_0.itf.json"))]
+    #[case::prior_join_error(include_str!("../../../../formal/quint/traces/process_spool_failure_priorJoinErrorStep_0.itf.json"))]
+    #[case::duplicate_error(include_str!("../../../../formal/quint/traces/process_spool_failure_duplicateCollectorErrorStep_0.itf.json"))]
+    #[case::ordinary_timeout(include_str!("../../../../formal/quint/traces/process_spool_failure_ordinaryTimeoutStep_0.itf.json"))]
+    #[case::refused_admission(include_str!("../../../../formal/quint/traces/process_spool_failure_refusedAdmissionStep_0.itf.json"))]
+    #[case::seed_0(include_str!("../../../../formal/quint/traces/process_spool_failure_0.itf.json"))]
+    #[case::seed_1(include_str!("../../../../formal/quint/traces/process_spool_failure_1.itf.json"))]
+    #[case::seed_2(include_str!("../../../../formal/quint/traces/process_spool_failure_2.itf.json"))]
+    #[case::seed_3(include_str!("../../../../formal/quint/traces/process_spool_failure_3.itf.json"))]
+    fn observed_spool_failure_matches_quint(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let drain = spool_failure_fixture(expected["input"]["drain"]["tag"].as_str().unwrap());
+        let observed = spool_failure_fixture(expected["recorded"]["tag"].as_str().unwrap());
+        let result = super::preserve_observed_output_failure(
+            drain.map_or_else(|| Ok(output_ref()), Err),
+            observed,
+        );
+        let diagnostics = expected["diagnostics"].as_array().unwrap();
+        if let Some(primary) = diagnostics.first() {
+            let error = result.as_ref().unwrap_err();
+            let primary = spool_failure_fixture(primary["tag"].as_str().unwrap()).unwrap();
+            assert_eq!(error.failure.code(), primary.failure.code());
+            let message = super::failure_message(error);
+            assert_eq!(message.matches("; ").count(), diagnostics.len() - 1);
+            let mut remaining = message;
+            for item in diagnostics {
+                let expected = spool_failure_fixture(item["tag"].as_str().unwrap()).unwrap();
+                let detail = super::failure_message(&expected);
+                assert_eq!(message.matches(detail).count(), 1);
+                remaining = remaining
+                    .split_once(detail)
+                    .expect("diagnostics are in order")
+                    .1;
+            }
+        } else {
+            assert!(result.is_ok());
+        }
+        let classified = combine_process_and_output(
+            Ok(ProcessTermination::Exit(0)),
+            result,
+            &execution_context("mutant"),
+            output_ref(),
+        );
+        let degraded = expected["degraded"] == true;
+        assert_eq!(classified.is_err(), !diagnostics.is_empty() && !degraded);
+        assert_eq!(
+            matches!(classified, Ok((_, _, ProcessOutputState::CloseTimedOut))),
+            degraded,
+        );
+    }
+
+    #[rstest::rstest]
+    #[case::cutoff(include_str!("../../../../formal/quint/traces/process_output_admission_lostAtCutoffStep_0.itf.json"))]
+    #[case::pipe(include_str!("../../../../formal/quint/traces/process_output_admission_lostToPipeStep_0.itf.json"))]
+    #[case::simultaneous(include_str!("../../../../formal/quint/traces/process_output_admission_simultaneousStep_0.itf.json"))]
+    #[case::duplicate(include_str!("../../../../formal/quint/traces/process_output_admission_duplicateStep_0.itf.json"))]
+    #[case::ordinary_timeout(include_str!("../../../../formal/quint/traces/process_output_admission_ordinaryTimeoutStep_0.itf.json"))]
+    #[case::ordinary_errors(include_str!("../../../../formal/quint/traces/process_output_admission_ordinaryErrorsStep_0.itf.json"))]
+    #[case::seed_0(include_str!("../../../../formal/quint/traces/process_output_admission_0.itf.json"))]
+    #[case::seed_1(include_str!("../../../../formal/quint/traces/process_output_admission_1.itf.json"))]
+    #[case::seed_2(include_str!("../../../../formal/quint/traces/process_output_admission_2.itf.json"))]
+    #[case::seed_3(include_str!("../../../../formal/quint/traces/process_output_admission_3.itf.json"))]
+    #[tokio::test(start_paused = true)]
+    async fn process_output_admission_matches_quint(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let id = EffectId(48);
+        let pipe_failed = input["pipeFailed"] == true;
+        let stdout = tokio::spawn(async move {
+            if pipe_failed {
+                Err(std::io::Error::other("fixture stdout failure"))
+            } else {
+                Ok(())
+            }
+        });
+        let collector_timed_out = input["collectorTimedOut"] == true;
+        let workspace_error = workspace_refusal_fixture(input["refusal"]["tag"].as_str().unwrap());
+        let collector = tokio::spawn(async move {
+            if collector_timed_out {
+                pending().await
+            } else {
+                workspace_error.map_or_else(
+                    || Ok(output_ref()),
+                    |error| Err(std::io::Error::other(error)),
+                )
+            }
+        });
+        let published = workspace_refusal_fixture(expected["published"]["tag"].as_str().unwrap())
+            .map(|error| {
+                let observed = super::output::SpoolFailure::new(id);
+                observed.record(&std::io::Error::other(error));
+                observed
+            });
+        let joined = await_output(
+            id,
+            stdout,
+            tokio::spawn(async { Ok(()) }),
+            collector,
+            tokio::time::Instant::now() + Duration::from_millis(20),
+            published.as_ref(),
+        )
+        .await;
+        assert_eq!(joined.quiescent, expected["quiescent"] == true);
+        let process = if input["processFailed"] == true {
+            Err(EffectFailed::other(
+                id,
+                "process.resource.terminate",
+                "fixture process failure",
+            ))
+        } else {
+            Ok(ProcessTermination::Exit(0))
+        };
+        let actual = combine_process_and_output(
+            process,
+            joined.result,
+            &execution_context("mutant"),
+            output_ref(),
+        );
+        let diagnostics = expected["diagnostics"].as_array().unwrap();
+        if diagnostics.is_empty() {
+            let (_, _, state) = actual.unwrap();
+            assert_eq!(
+                state == ProcessOutputState::CloseTimedOut,
+                expected["degraded"] == true
+            );
+        } else {
+            let error = actual.unwrap_err();
+            let primary = admission_diagnostic_fixture(diagnostics[0]["tag"].as_str().unwrap());
+            assert_eq!(error.failure.code(), primary.0);
+            let message = error.failure.message();
+            let mut offset = 0;
+            for diagnostic in diagnostics {
+                let (_, detail) = admission_diagnostic_fixture(diagnostic["tag"].as_str().unwrap());
+                let start = message[offset..]
+                    .find(&detail)
+                    .expect("diagnostic appears in model order");
+                assert_eq!(message.matches(&detail).count(), 1);
+                offset += start + detail.len();
+            }
+            assert_eq!(
+                message.contains("; "),
+                diagnostics.len() > 1,
+                "only distinct diagnostics are appended"
+            );
         }
     }
 
@@ -1741,14 +2346,14 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn native_test_arg(value: &OsStr) -> CommandArg {
+    pub(super) fn native_test_arg(value: &OsStr) -> CommandArg {
         use std::os::unix::ffi::OsStrExt;
 
         CommandArg::Unix(value.as_bytes().to_vec())
     }
 
     #[cfg(windows)]
-    fn native_test_arg(value: &OsStr) -> CommandArg {
+    pub(super) fn native_test_arg(value: &OsStr) -> CommandArg {
         use std::os::windows::ffi::OsStrExt;
 
         CommandArg::Windows(value.encode_wide().collect())
@@ -1865,6 +2470,31 @@ mod tests {
         };
         let context = execution_context(&case.execution);
         combine_process_and_output(process, output, &context, fallback)
+    }
+
+    #[test]
+    fn output_admission_refusal_preserves_the_supervisor_failure_as_secondary() {
+        let admission = EffectFailed::other(
+            EffectId(7),
+            hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+            "spool write refused",
+        );
+        let supervisor = EffectFailed::other(
+            EffectId(7),
+            "process.resource.terminate",
+            "termination denied",
+        );
+
+        let failure = combine_process_and_output(
+            Err(supervisor),
+            Err(admission),
+            &ExecutionContext::Probe(hoimin_core::ProbeContext),
+            output_ref(),
+        )
+        .unwrap_err();
+
+        assert_eq!(failure.failure.code(), hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+        assert!(failure.failure.message().contains("termination denied"));
     }
 
     #[test]
@@ -2305,7 +2935,8 @@ mod tests {
 
     #[test]
     fn attach_failure_preserves_cleanup_failure_detail() {
-        let cleanup = std::io::Error::new(std::io::ErrorKind::TimedOut, "cleanup timed out");
+        let cleanup =
+            EffectFailed::other(EffectId(43), "process.wait.timeout", "cleanup timed out");
 
         let attach = ResourceError::MissingProcessId;
 

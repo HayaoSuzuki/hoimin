@@ -86,9 +86,9 @@ use crate::resource::ResourceBackend;
 use crate::session::{SessionArtifacts, SessionDispatcher};
 use crate::target::TargetHandler;
 use crate::workspace::{
-    CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, FilesystemKey,
-    ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
-    WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
+    CleanupDisposition, CleanupEvidence, CleanupRecord, CopyOptions, DiskMonitor, DiskWriteBudget,
+    FilesystemKey, ManagedChild, ManagedRootCoordinator, ManagedRunRoot, OwnerKind, ReclaimReport,
+    WorkspaceError, WorkspaceHandler, WorkspaceManifest, WorkspaceTask, WorkspaceTaskCompletion,
     available_for_managed_roots, measure_managed_roots, truncate_diagnostic_detail,
 };
 #[cfg(test)]
@@ -219,6 +219,14 @@ impl ShutdownBudget {
 
     const fn deadline(self) -> tokio::time::Instant {
         self.deadline
+    }
+
+    fn bounded_by(self, limit: Self) -> Self {
+        if self.deadline < limit.deadline {
+            self
+        } else {
+            limit
+        }
     }
 
     async fn wait<F: Future>(&self, future: F) -> Result<F::Output, tokio::time::error::Elapsed> {
@@ -1562,6 +1570,9 @@ fn prepare_shell_setup_sync_in(
     prepare_shell_setup_controlled(config, temporary_parent, boundary, None).map_err(|error| {
         match error {
             PreparationError::Failed(error) => error,
+            PreparationError::DiskAdmission(failure) => {
+                format!("{}: {:?}", failure.code(), failure.reason)
+            }
             PreparationError::Stopped(cause) => {
                 // This synchronous adapter passes timing=None: every check is
                 // Ok and owner I/O errors convert only to Failed. Keep the
@@ -1584,6 +1595,23 @@ fn preparation_check(timing: Option<&PreparationToken>) -> Result<(), Preparatio
     timing.map_or(Ok(()), PreparationToken::check)
 }
 
+fn marker_admission_error(error: &WorkspaceError) -> PreparationError {
+    let message = error.to_string();
+    let reason = match error {
+        WorkspaceError::OwnedWorkspaceLimit { .. } => {
+            hoimin_core::DiskFailureReason::OwnedAdmissionRefused(message)
+        }
+        WorkspaceError::CopyFilesystemReserve { .. } => {
+            hoimin_core::DiskFailureReason::FilesystemAdmissionRefused(message)
+        }
+        _ => return PreparationError::Failed(message),
+    };
+    PreparationError::DiskAdmission(hoimin_core::DiskFailure {
+        reason,
+        secondary: Vec::new(),
+    })
+}
+
 fn prepare_shell_setup_controlled(
     config: RunConfig,
     temporary_parent: &Utf8Path,
@@ -1592,7 +1620,12 @@ fn prepare_shell_setup_controlled(
 ) -> Result<PreparedShellSetup, PreparationError> {
     preparation_check(timing)?;
     let (rollback, execution_root, delivery_root, execution_spool, delivery_spool, startup_reclaim) =
-        create_managed_shell_roots_controlled(temporary_parent, &|_| {}, timing)?;
+        create_managed_shell_roots_controlled(
+            temporary_parent,
+            &|_| {},
+            timing,
+            Some(shell_disk_policy(&config)),
+        )?;
     boundary(ShellSetupBoundary::RootsCreated);
     preparation_check(timing)?;
     boundary(ShellSetupBoundary::DiskPolicyVerified);
@@ -1619,6 +1652,10 @@ fn prepare_shell_setup_controlled(
             }
         };
     };
+    let disk_budget = Arc::new(DiskWriteBudget::for_managed_roots(
+        shell_disk_policy(&config),
+        [Arc::clone(&execution_root), Arc::clone(&delivery_root)],
+    ));
     let workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -1631,14 +1668,17 @@ fn prepare_shell_setup_controlled(
     )
     .with_import_roots(config.import_roots.clone())
     .with_managed_root(Arc::clone(&execution_root))
-    .with_max_owned_bytes(config.limits.max_workspace_size.get())
+    .with_copy_disk_budget(Arc::clone(&disk_budget))
     .with_max_copy_bytes(config.limits.max_copy_size.get());
     boundary(ShellSetupBoundary::WorkspaceCreated);
     preparation_check(timing)?;
     let backend = resource_backend(&config).map_err(|error| error.to_string())?;
     boundary(ShellSetupBoundary::BackendCreated);
     preparation_check(timing)?;
-    let process = Arc::new(ProcessHandler::new(backend, spool_path.join("process")));
+    let process = Arc::new(
+        ProcessHandler::new(backend, spool_path.join("process"))
+            .with_run_output_budget(Arc::clone(&disk_budget)),
+    );
     boundary(ShellSetupBoundary::ProcessCreated);
     preparation_check(timing)?;
     let analyzer = AnalyzerHandler::new(
@@ -1647,7 +1687,7 @@ fn prepare_shell_setup_controlled(
         config.profile,
         config.limits.max_candidates,
     )
-    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool))
+    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool), disk_budget)
     .with_exception_project(&config);
     boundary(ShellSetupBoundary::AnalyzerCreated);
     preparation_check(timing)?;
@@ -1701,9 +1741,12 @@ fn create_managed_shell_roots_in(
     ),
     String,
 > {
-    create_managed_shell_roots_controlled(temporary_parent, boundary, None).map_err(|error| {
+    create_managed_shell_roots_controlled(temporary_parent, boundary, None, None).map_err(|error| {
         match error {
             PreparationError::Failed(error) => error,
+            PreparationError::DiskAdmission(failure) => {
+                format!("{}: {:?}", failure.code(), failure.reason)
+            }
             PreparationError::Stopped(cause) => {
                 // This synchronous adapter passes timing=None: every check is
                 // Ok and owner I/O errors convert only to Failed. Keep the
@@ -1730,6 +1773,7 @@ fn create_managed_shell_roots_controlled(
     temporary_parent: &Utf8Path,
     boundary: &impl Fn(ManagedRootSetupBoundary),
     timing: Option<&PreparationToken>,
+    policy: Option<DiskPolicy>,
 ) -> Result<
     (
         SetupRollback,
@@ -1759,11 +1803,24 @@ fn create_managed_shell_roots_controlled(
     #[cfg(test)]
     boundary(ManagedRootSetupBoundary::ReclaimFinished);
     preparation_check(timing)?;
+    let (execution_markers, delivery_markers) = match policy {
+        Some(policy) => {
+            let (execution, delivery) = ManagedRunRoot::admit_shell_markers(&coordinator, policy)
+                .map_err(|error| marker_admission_error(&error))?;
+            (Some(execution), Some(delivery))
+        }
+        None => (None, None),
+    };
+    preparation_check(timing)?;
+    let publish = |owner, markers| match markers {
+        Some(markers) => ManagedRunRoot::create_with_admitted_markers(&coordinator, markers),
+        None => ManagedRunRoot::create(&coordinator, owner),
+    };
     let execution_root = Arc::new(
         shell_owner_operation!(
             ExecutionRoot,
             temporary_parent,
-            ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution)
+            publish(OwnerKind::PublicExecution, execution_markers)
         )
         .map_err(|error| error.to_string())?,
     );
@@ -1775,7 +1832,7 @@ fn create_managed_shell_roots_controlled(
         shell_owner_operation!(
             DeliveryRoot,
             temporary_parent,
-            ManagedRunRoot::create(&coordinator, OwnerKind::PublicDelivery)
+            publish(OwnerKind::PublicDelivery, delivery_markers)
         )
         .map_err(|error| error.to_string())?,
     );
@@ -1814,16 +1871,20 @@ fn create_managed_shell_roots_controlled(
     ))
 }
 
+fn shell_disk_policy(config: &RunConfig) -> DiskPolicy {
+    DiskPolicy {
+        max_owned_bytes: config.limits.max_workspace_size,
+        min_free_bytes: config.limits.min_free_space,
+    }
+}
+
 fn begin_disk_monitor(
     context: &PreparedShellSetup,
     control: &RunControl,
 ) -> Result<DiskMonitor, String> {
     #[cfg(not(test))]
     let _ = control;
-    let policy = DiskPolicy {
-        max_owned_bytes: context.config.limits.max_workspace_size,
-        min_free_bytes: context.config.limits.min_free_space,
-    };
+    let policy = shell_disk_policy(&context.config);
     let roots = context.spool_dir.monitor_roots();
     #[cfg(test)]
     if let Some(meter) = control.disk_meter() {
@@ -1852,15 +1913,57 @@ fn is_disk_guarded_dispatch(effect: &RunEffect) -> bool {
     )
 }
 
-async fn sample_after_process_drain(
+async fn observe_execution_disk(
     monitor: &DiskMonitor,
-    process_completion: bool,
-) -> Option<hoimin_core::DiskFailure> {
-    if process_completion {
-        monitor.sample_now().await
-    } else {
-        None
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    deadline: tokio::time::Instant,
+) -> Result<Option<RunEvent>, String> {
+    let ready_stop = || {
+        if control.is_cancelled() {
+            Some(RunEvent::CancellationRequested)
+        } else if tokio::time::Instant::now() >= deadline {
+            Some(RunEvent::DeadlineReached)
+        } else {
+            None
+        }
+    };
+    if let Some(event) = ready_stop() {
+        return Ok(Some(event));
     }
+    let failure = tokio::select! {
+        biased;
+        () = control.cancelled() => return Ok(Some(RunEvent::CancellationRequested)),
+        () = tokio::time::sleep_until(deadline) => return Ok(Some(RunEvent::DeadlineReached)),
+        signal = interrupts.first() => {
+            #[cfg(test)]
+            control.observe_finalization_event("interrupt_observed");
+            return first_interrupt_event(signal).map(Some);
+        },
+        failure = monitor.sample_now() => failure,
+    };
+    Ok(ready_stop().or_else(|| {
+        failure.map(|failure| RunEvent::DiskStopRequested(DiskStopRequested { failure }))
+    }))
+}
+
+async fn observe_post_process_disk(
+    process_completion: bool,
+    monitor: &DiskMonitor,
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    deadline: tokio::time::Instant,
+) -> Result<Option<RunEvent>, String> {
+    if !process_completion {
+        return Ok(None);
+    }
+    #[cfg(test)]
+    if let Some(failure) = control.take_post_drain_disk_failure() {
+        return Ok(Some(RunEvent::DiskStopRequested(DiskStopRequested {
+            failure,
+        })));
+    }
+    observe_execution_disk(monitor, control, interrupts, deadline).await
 }
 
 type CleanupThreadJob = Box<dyn FnOnce() + Send + 'static>;
@@ -1868,14 +1971,22 @@ type CleanupThreadJob = Box<dyn FnOnce() + Send + 'static>;
 #[derive(Debug, PartialEq, Eq)]
 enum CleanupThreadFailure {
     Spawn(String),
+    ExpiredBeforeStart,
     TimedOut,
     Stopped,
 }
 
 impl CleanupThreadFailure {
+    const fn expired(&self) -> bool {
+        matches!(self, Self::ExpiredBeforeStart | Self::TimedOut)
+    }
+
     fn message(&self) -> String {
         match self {
             Self::Spawn(error) => format!("cleanup thread could not start: {error}"),
+            Self::ExpiredBeforeStart => {
+                "cleanup deadline expired before the operation started".to_owned()
+            }
             Self::TimedOut => "cleanup operation timed out".to_owned(),
             Self::Stopped => "cleanup thread stopped without a result".to_owned(),
         }
@@ -1884,7 +1995,7 @@ impl CleanupThreadFailure {
 
 impl std::fmt::Display for CleanupThreadFailure {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        let code = if matches!(self, Self::TimedOut) {
+        let code = if self.expired() {
             hoimin_core::WORKSPACE_CLEANUP_DEFERRED
         } else {
             hoimin_core::WORKSPACE_CLEANUP_FAILED
@@ -1915,16 +2026,28 @@ async fn run_cleanup_thread_with_spawner<T: Send + 'static>(
     operation: impl FnOnce() -> T + Send + 'static,
     spawner: impl FnOnce(CleanupThreadJob) -> std::io::Result<()>,
 ) -> Result<T, CleanupThreadFailure> {
+    let deadline = budget.deadline();
+    if tokio::time::Instant::now() >= deadline {
+        return Err(CleanupThreadFailure::ExpiredBeforeStart);
+    }
     let (sender, receiver) = tokio::sync::oneshot::channel();
     spawner(Box::new(move || {
-        let _ = sender.send(operation());
+        if sender.is_closed() {
+            return;
+        }
+        let result = if tokio::time::Instant::now() < deadline {
+            Ok(operation())
+        } else {
+            Err(CleanupThreadFailure::ExpiredBeforeStart)
+        };
+        let _ = sender.send(result);
     }))
     .map_err(|error| CleanupThreadFailure::Spawn(error.to_string()))?;
     budget
         .wait(receiver)
         .await
         .map_err(|_| CleanupThreadFailure::TimedOut)?
-        .map_err(|_| CleanupThreadFailure::Stopped)
+        .map_err(|_| CleanupThreadFailure::Stopped)?
 }
 
 /// Local attempt progress, distinct from `DiskLifecycle`'s safety/admission state.
@@ -1958,8 +2081,7 @@ fn recordless_cleanup_outcome(
     stable_remaining_root: Option<Utf8PathBuf>,
 ) -> ManagedCleanupOutcome {
     // A failed wait cannot certify the root identity after cleanup may have renamed it.
-    let deferred =
-        matches!(failure, CleanupThreadFailure::TimedOut) || stable_remaining_root.is_none();
+    let deferred = failure.expired() || stable_remaining_root.is_none();
     let detail = failure.to_string();
     let error = if deferred {
         format!(
@@ -1992,8 +2114,11 @@ fn cleanup_thread_failure_outcome(
     root: &ManagedRunRoot,
     failure: &CleanupThreadFailure,
 ) -> ManagedCleanupOutcome {
-    let stable_remaining_root =
-        matches!(failure, CleanupThreadFailure::Spawn(_)).then(|| root.path().to_owned());
+    let stable_remaining_root = matches!(
+        failure,
+        CleanupThreadFailure::Spawn(_) | CleanupThreadFailure::ExpiredBeforeStart
+    )
+    .then(|| root.path().to_owned());
     recordless_cleanup_outcome(failure, stable_remaining_root)
 }
 
@@ -2058,10 +2183,7 @@ async fn cleanup_managed_root(
             }
         };
     loop {
-        let remaining = budget
-            .deadline()
-            .saturating_duration_since(tokio::time::Instant::now());
-        if remaining.is_zero() {
+        if tokio::time::Instant::now() >= budget.deadline() {
             let record = root.abandon_for_janitor("managed-root cleanup budget expired".to_owned());
             return attach_cleanup_ready_error(
                 ManagedCleanupOutcome {
@@ -2073,8 +2195,9 @@ async fn cleanup_managed_root(
             );
         }
         let cleanup_root = Arc::clone(&root);
+        let deadline = budget.deadline().into_std();
         let cleanup = match run_cleanup_thread(budget, move || {
-            cleanup_with_panic_recovery(&cleanup_root, || cleanup_root.cleanup(remaining))
+            cleanup_with_panic_recovery(&cleanup_root, || cleanup_root.cleanup_before(deadline))
         })
         .await
         {
@@ -2087,7 +2210,9 @@ async fn cleanup_managed_root(
             }
         };
         if cleanup.retryable_contention() && tokio::time::Instant::now() < budget.deadline() {
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            let _ = budget
+                .wait(tokio::time::sleep(Duration::from_millis(10)))
+                .await;
             continue;
         }
         let detail = format!(
@@ -2635,7 +2760,7 @@ fn worker_process_request<C: WorkspaceProcessContext>(
     id: EffectId,
     mut request: RunProcess<C>,
     cancellation: ProcessCancellation,
-    start_gate: Option<ProcessStartGate>,
+    admission: Option<(ProcessStartGate, tokio::time::Instant)>,
 ) -> Result<PreparedWorkerProcess, EffectFailed>
 where
     ProcessRequest: From<RunProcess<C>>,
@@ -2655,8 +2780,11 @@ where
         .request
         .with_environment(environment)
         .with_cancellation(cancellation);
-    if let Some(start_gate) = start_gate {
-        prepared.request = prepared.request.with_start_gate(start_gate);
+    if let Some((start_gate, deadline)) = admission {
+        prepared.request = prepared
+            .request
+            .with_start_gate(start_gate)
+            .with_run_deadline(deadline);
     }
     Ok(prepared)
 }
@@ -2943,6 +3071,11 @@ where
     .await
     {
         Ok(prepared) => prepared,
+        Err(PreparationError::DiskAdmission(failure)) => {
+            return timing
+                .report_disk_admission(verified.config, verified.selection, failure, stdout, stderr)
+                .await;
+        }
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
@@ -3017,6 +3150,11 @@ where
     .await
     {
         Ok(prepared) => prepared,
+        Err(PreparationError::DiskAdmission(failure)) => {
+            return timing
+                .report_disk_admission(config, candidate_selection, failure, stdout, stderr)
+                .await;
+        }
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
@@ -3332,45 +3470,21 @@ async fn run_loop_context(
                     io_in_flight = 0;
                     disk_stop_drain_pending = false;
                 }
-                if matches!(effect, RunEffect::Cleanup(_)) && !finalization.safety_proven() {
+                let cleaning = matches!(effect, RunEffect::Cleanup(_));
+                if cleaning && finalization.inner_drains_pending() {
                     let monitor = disk_monitor
                         .as_ref()
                         .expect("disk monitor started before cleanup");
                     let cleanup_budget = shutdown_budget.unwrap_or_else(|| {
                         ShutdownBudget::for_total_timeout_with_grace(deadline, shutdown_grace)
                     });
-                    match cleanup_budget.wait(monitor.sample_now()).await {
-                        Ok(Some(failure)) if !disk_stop_delivered => {
-                            effects.push_front(effect);
-                            cancellation.cancel();
-                            stop_signalled = true;
-                            disk_stop_delivered = true;
-                            let event =
-                                RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                            control.establish_event_shutdown_budget(
-                                &mut shutdown_budget,
-                                &event,
-                                deadline,
-                                tokio::time::Instant::now(),
-                                shutdown_grace,
-                            );
-                            priority_event = Some(event);
-                            break;
-                        }
-                        Ok(_) => {}
-                        Err(_) => finalization_errors.push(
-                            "disk.measurement.failed: final pre-clean sample exceeded the shutdown budget"
-                                .to_owned(),
-                        ),
-                    }
                     let remaining = cleanup_budget
                         .deadline()
                         .saturating_duration_since(tokio::time::Instant::now());
                     let git_drain = context.git.drain_for_shutdown(remaining).await;
-                    let remaining = cleanup_budget.deadline().saturating_duration_since(tokio::time::Instant::now());
                     let mut process_drain = context
                         .process
-                        .drain_for_shutdown(remaining)
+                        .drain_until(cleanup_budget.deadline())
                         .await;
                     if let Err(error) = git_drain {
                         process_drain.all_reaped = false;
@@ -3413,13 +3527,12 @@ async fn run_loop_context(
                                     secondary: Vec::new(),
                                 },
                             });
-                            control.establish_event_shutdown_budget(
-                                &mut shutdown_budget,
-                                &event,
-                                deadline,
+                            let failure_budget = ShutdownBudget::after_observation_with_grace(
+                                ShutdownCause::Failure,
                                 tokio::time::Instant::now(),
                                 shutdown_grace,
                             );
+                            establish_shutdown_budget(&mut shutdown_budget, failure_budget.bounded_by(cleanup_budget));
                             priority_event = Some(event);
                             break;
                         }
@@ -3427,9 +3540,25 @@ async fn run_loop_context(
                             "disk.measurement.failed: final execution measurement failed: {error}"
                         )),
                     }
+                    let policy_failure = if let Ok(failure) = cleanup_budget.wait(monitor.sample_now()).await {
+                        failure
+                    } else {
+                        finalization_errors.push(
+                            "disk.measurement.failed: final pre-clean sample exceeded the shutdown budget"
+                                .to_owned(),
+                        );
+                        None
+                    };
+                    if !disk_stop_delivered && policy_failure.is_some() {
+                        let observed_at = tokio::time::Instant::now();
+                        let failure_budget = ShutdownBudget::after_observation_with_grace(
+                            ShutdownCause::Failure, observed_at, shutdown_grace,
+                        );
+                        establish_shutdown_budget(&mut shutdown_budget, failure_budget.bounded_by(cleanup_budget));
+                    }
                     #[cfg(test)]
                     control.observe_finalization_event("monitor_stopped");
-                    let remaining = cleanup_budget
+                    let remaining = shutdown_budget.unwrap_or(cleanup_budget)
                         .deadline()
                         .saturating_duration_since(tokio::time::Instant::now());
                     #[cfg(test)]
@@ -3450,47 +3579,70 @@ async fn run_loop_context(
                     if monitor_joined {
                         control.observe_finalization_event("monitor_joined");
                     }
-                    let safe = finalization.observe_inner_drains(DrainEvidence {
+                    finalization.observe_inner_drains(DrainEvidence {
                         process_reaped: process_drain.all_reaped,
                         output_drained: process_drain.output_drains_joined,
                         monitor_joined,
                     })?;
-                    if !safe {
-                        let id = effect.id();
-                        finalization.defer_without_attempt(
-                            context.spool_dir.execution_root.path().to_owned(),
-                        );
-                        serial_completion = Some(ShellCompletion::Serial(RunEvent::EffectFailed(
-                            EffectFailed::other(
-                                id,
-                                hoimin_core::WORKSPACE_CLEANUP_DEFERRED,
-                                CLEANUP_QUIESCENCE_UNPROVEN,
-                            ),
-                        )));
-                        effects.push_front(effect);
-                        break;
-                    }
-
-                }
-                if is_disk_guarded_dispatch(&effect) {
-                    let failure = disk_monitor
-                        .as_ref()
-                        .expect("disk monitor started before effect dispatch")
-                        .sample_now()
-                        .await;
-                    if let Some(failure) = failure {
+                    let final_failure = disk_stop.borrow().clone().or(policy_failure).map(|mut failure| {
+                        failure.prefer_observed_limit();
+                        failure
+                    });
+                    if let Some(failure) = final_failure
+                        && (!disk_stop_delivered || (state.disk_summary().stop.is_none()
+                            && failure.reason.is_capacity_observation()))
+                    {
                         effects.push_front(effect);
                         cancellation.cancel();
                         stop_signalled = true;
                         disk_stop_delivered = true;
-                        let event = RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                        control.establish_event_shutdown_budget(
-                            &mut shutdown_budget,
-                            &event,
-                            deadline,
-                            tokio::time::Instant::now(),
-                            shutdown_grace,
-                        );
+                        if tokio::time::Instant::now() >= deadline {
+                            establish_shutdown_budget(&mut shutdown_budget, cleanup_budget);
+                        }
+                        priority_event = Some(RunEvent::DiskStopRequested(DiskStopRequested { failure }));
+                        break;
+                    }
+                }
+                if cleaning && !finalization.safety_proven() {
+                    let id = effect.id();
+                    finalization.defer_without_attempt(
+                        context.spool_dir.execution_root.path().to_owned(),
+                    );
+                    serial_completion = Some(ShellCompletion::Serial(RunEvent::EffectFailed(
+                        EffectFailed::other(
+                            id,
+                            hoimin_core::WORKSPACE_CLEANUP_DEFERRED,
+                            CLEANUP_QUIESCENCE_UNPROVEN,
+                        ),
+                    )));
+                    effects.push_front(effect);
+                    break;
+                }
+                if is_disk_guarded_dispatch(&effect) {
+                    let monitor = disk_monitor
+                        .as_ref()
+                        .expect("disk monitor started before effect dispatch");
+                    let event = match observe_execution_disk(monitor, &control, &mut interrupts, deadline).await {
+                        Ok(event) => event,
+                        Err(error) => {
+                            signal_failure = Some(error);
+                            Some(RunEvent::CancellationRequested)
+                        }
+                    };
+                    if let Some(event) = event {
+                        effects.push_front(effect);
+                        cancellation.cancel();
+                        stop_signalled = true;
+                        disk_stop_delivered |= matches!(event, RunEvent::DiskStopRequested(_));
+                        if signal_failure.is_none() {
+                            control.establish_event_shutdown_budget(
+                                &mut shutdown_budget,
+                                &event,
+                                deadline,
+                                tokio::time::Instant::now(),
+                                shutdown_grace,
+                            );
+                        }
                         priority_event = Some(event);
                         break;
                     }
@@ -3523,7 +3675,7 @@ async fn run_loop_context(
                             id,
                             request,
                             cancellation.clone(),
-                            Some(control.start_gate()),
+                            Some((control.start_gate(), deadline)),
                         ) {
                             Ok(request) => {
                                 let Some(dispatch) = control.begin_dispatch() else {
@@ -3571,7 +3723,7 @@ async fn run_loop_context(
                             id,
                             request,
                             cancellation.clone(),
-                            Some(control.start_gate()),
+                            Some((control.start_gate(), deadline)),
                         ) {
                             Ok(request) => {
                                 let Some(dispatch) = accept_process_dispatch(
@@ -4318,39 +4470,38 @@ async fn run_loop_context(
                 }
             };
             let mut completion = completion;
-            let post_drain_failure = if stop_signalled
-                || !matches!(completion, ShellCompletion::Process { .. })
-            {
-                None
-            } else {
-                #[cfg(test)]
-                if let Some(failure) = control.take_post_drain_disk_failure() {
-                    Some(failure)
-                } else {
-                    sample_after_process_drain(
-                        disk_monitor
-                            .as_ref()
-                            .expect("disk monitor started before process completion"),
-                        true,
-                    )
-                    .await
+            let post_drain_stop = observe_post_process_disk(
+                !stop_signalled && matches!(completion, ShellCompletion::Process { .. }),
+                disk_monitor.as_ref().expect("disk monitor started before process completion"),
+                &control, &mut interrupts, deadline,
+            ).await;
+            let post_drain_event = match post_drain_stop {
+                Ok(event) => event,
+                Err(error) => {
+                    signal_failure = Some(error);
+                    Some(RunEvent::CancellationRequested)
                 }
-                #[cfg(not(test))]
-                sample_after_process_drain(
-                    disk_monitor
-                        .as_ref()
-                        .expect("disk monitor started before process completion"),
-                    true,
-                )
-                .await
             };
-            if let Some(mut failure) = post_drain_failure {
-                if let ShellCompletion::Process {
-                    event: RunEvent::EffectFailed(error),
-                    ..
-                } = &completion
+            if let Some(mut event) = post_drain_event {
+                cancellation.cancel();
+                stop_signalled = true;
+                disk_stop_delivered |= matches!(event, RunEvent::DiskStopRequested(_));
+                if signal_failure.is_none() {
+                    control.establish_event_shutdown_budget(
+                        &mut shutdown_budget,
+                        &event,
+                        deadline,
+                        tokio::time::Instant::now(),
+                        shutdown_grace,
+                    );
+                }
+                if let RunEvent::DiskStopRequested(stop) = &mut event
+                    && let ShellCompletion::Process {
+                        event: RunEvent::EffectFailed(error),
+                        ..
+                    } = &completion
                 {
-                    failure.secondary.push(hoimin_core::DiskSecondary::Error {
+                    stop.failure.secondary.push(hoimin_core::DiskSecondary::Error {
                         code: error.failure.code().to_owned(),
                         message: error.failure.message(),
                     });
@@ -4361,10 +4512,14 @@ async fn run_loop_context(
                     None => Some("process completion had no task".to_owned()),
                 };
                 if let Some(error) = process_failure {
-                    failure.secondary.push(hoimin_core::DiskSecondary::Error {
-                        code: "process.drain.failed".to_owned(),
-                        message: error,
-                    });
+                    if let RunEvent::DiskStopRequested(stop) = &mut event {
+                        stop.failure.secondary.push(hoimin_core::DiskSecondary::Error {
+                            code: "process.drain.failed".to_owned(),
+                            message: error,
+                        });
+                    } else {
+                        finalization_errors.push(format!("process.drain.failed: {error}"));
+                    }
                 }
                 if let ShellCompletion::Process {
                     context: WorkerProcessContext::Baseline(worker) | WorkerProcessContext::Mutant(worker),
@@ -4375,17 +4530,6 @@ async fn run_loop_context(
                     });
                 }
                 in_flight = in_flight.saturating_sub(1);
-                cancellation.cancel();
-                stop_signalled = true;
-                disk_stop_delivered = true;
-                let event = RunEvent::DiskStopRequested(DiskStopRequested { failure });
-                control.establish_event_shutdown_budget(
-                    &mut shutdown_budget,
-                    &event,
-                    deadline,
-                    tokio::time::Instant::now(),
-                    shutdown_grace,
-                );
                 completion = ShellCompletion::Serial(event);
             }
             #[cfg(test)]
@@ -4584,10 +4728,15 @@ async fn run_loop_context(
                     | RunEvent::DiskStopRequested(_)
             );
             let deadline_stop = matches!(event, RunEvent::DeadlineReached);
-            if let RunEvent::DiskStopRequested(stop) = &event {
-                finalization.record_disk_primary(&stop.failure.reason);
+            let proposed_disk_primary = if let RunEvent::DiskStopRequested(stop) = &mut event {
                 disk_stop_drain_pending = true;
-            }
+                if previous_phase == RunPhase::Cleaning {
+                    stop.failure.prefer_observed_limit();
+                }
+                state.disk_summary().stop.is_none().then(|| stop.failure.reason.clone())
+            } else {
+                None
+            };
             let failed = matches!(event, RunEvent::EffectFailed(_));
             let failed_primary = failed_event_primary(&event);
             if !external_stop
@@ -4647,6 +4796,9 @@ async fn run_loop_context(
                 }
             };
             state = next;
+            if state.disk_summary().stop.is_some() && let Some(reason) = proposed_disk_primary {
+                finalization.record_disk_primary(&reason);
+            }
             #[cfg(test)]
             if final_output_completed {
                 control.observe_finalization_event("output_acknowledged");
@@ -4835,14 +4987,7 @@ async fn run_loop_context(
                         .saturating_duration_since(tokio::time::Instant::now()),
                 )
                 .await;
-            let mut report = context
-                .process
-                .drain_for_shutdown(
-                    budget
-                        .deadline()
-                        .saturating_duration_since(tokio::time::Instant::now()),
-                )
-                .await;
+            let mut report = context.process.drain_until(budget.deadline()).await;
             if let Err(error) = git_drain {
                 report.all_reaped = false;
                 report.secondary_errors.push(error);
@@ -5992,6 +6137,37 @@ mod tests {
         stop: Arc<AtomicBool>,
     }
 
+    struct RecoveringFinalDiskMeter {
+        mode: Arc<std::sync::atomic::AtomicU8>,
+        failed: std::sync::mpsc::Sender<()>,
+    }
+
+    impl DiskMeasurement for RecoveringFinalDiskMeter {
+        fn measure(&self) -> std::io::Result<MeterReading> {
+            if self
+                .mode
+                .compare_exchange(1, 2, Ordering::AcqRel, Ordering::Acquire)
+                .is_ok()
+            {
+                self.failed.send(()).unwrap();
+                return Err(std::io::Error::other("temporary cleanup sample error"));
+            }
+            Ok(MeterReading {
+                owned_bytes: 1200,
+                available_by_filesystem: BTreeMap::from([(
+                    FilesystemKey(7),
+                    if self.mode.load(Ordering::Acquire) == 2 {
+                        1
+                    } else {
+                        10_000
+                    },
+                )]),
+                conservative_entries: false,
+                elapsed: Duration::from_millis(1),
+            })
+        }
+    }
+
     impl DiskMeasurement for SwitchingDiskMeter {
         fn measure(&self) -> std::io::Result<MeterReading> {
             Ok(MeterReading {
@@ -6394,6 +6570,75 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn shell_collectors_share_one_output_budget() {
+        let project = tempfile::tempdir().unwrap();
+        let managed = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
+        let python = std::env::var_os("PYTHON")
+            .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+        let config = parse_host_independent_shell_test_config(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--max-workspace-size".into(),
+            "32768B".into(),
+            "--".into(),
+            python,
+            "-c".into(),
+            "import sys; sys.stdout.buffer.write(b'x' * 20000); sys.stdout.flush()".into(),
+        ])
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let prepared = prepare_shell_setup_controlled(
+            config,
+            Utf8Path::from_path(managed.path()).unwrap(),
+            &|_| {},
+            None,
+        )
+        .unwrap();
+        let caller = ProcessCancellation::new();
+        let request = |id| {
+            ProcessRequest::from(RunProcess {
+                id: EffectId(id),
+                context: hoimin_core::ProbeContext,
+                argv: prepared.config.test_argv.clone(),
+                cwd: prepared.config.selection.root.clone(),
+                limits: hoimin_core::ProcessLimits {
+                    timeout: Duration::from_secs(10),
+                    max_output_bytes: 65536,
+                    max_memory_bytes: prepared.config.limits.max_memory.get(),
+                    max_processes: 8,
+                },
+            })
+            .with_cancellation(caller.clone())
+        };
+
+        let (first, second) = tokio::join!(
+            prepared.process.run(request(1)),
+            prepared.process.run(request(2))
+        );
+
+        assert!(first.is_err() || second.is_err());
+        assert!(!caller.is_cancelled());
+        for result in [first, second] {
+            match result {
+                Ok(finished) => assert_eq!(finished.output.retained, 20_000),
+                Err(error) => assert_eq!(
+                    error.failure.code(),
+                    hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+                    "{error:?}"
+                ),
+            }
+        }
+        let reading = measure_managed_roots(&prepared.spool_dir.monitor_roots()).unwrap();
+        assert!(reading.owned_bytes < 32768, "{reading:?}");
+    }
+
+    #[tokio::test]
     async fn initial_disk_stop_prevents_the_first_effect_dispatch() {
         let project = tempfile::tempdir().unwrap();
         let config = shell_setup_test_config(&project);
@@ -6415,7 +6660,194 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn real_initial_threshold_is_a_typed_stop_after_start_requested() {
+    async fn pre_cleanup_disk_stop_is_preserved_in_the_final_report() {
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--jobs".into(),
+            "1".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let sample = |available| MeterReading {
+            owned_bytes: 1200,
+            available_by_filesystem: BTreeMap::from([(FilesystemKey(7), available)]),
+            conservative_entries: false,
+            elapsed: Duration::from_millis(1),
+        };
+        // Setup, baseline dispatch and drain, and analysis dispatch all fit.
+        let samples = std::iter::repeat_n(sample(10_000), 4)
+            .chain(std::iter::repeat_n(sample(1), 2))
+            .collect();
+        let control = RunControl::with_disk_meter_and_interval(
+            ScriptedDiskMeter(std::sync::Mutex::new(samples)),
+            Duration::from_secs(60),
+        );
+        let stdout = CollectingWriter::default();
+        let result = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        let document: serde_json::Value =
+            crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let stop = &document["summary"]["disk"]["stop"];
+
+        assert_eq!(result.unwrap(), 2);
+        assert_eq!(document["summary"]["complete"], false);
+        assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
+        assert_eq!(stop["owned_bytes"], 1200);
+        assert_eq!(stop["available_bytes"], 1);
+    }
+
+    #[tokio::test]
+    async fn a_failed_cleanup_sample_does_not_hide_a_later_measured_stop() {
+        use std::sync::atomic::AtomicU8;
+
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let mode = Arc::new(AtomicU8::new(0));
+        let (failed, reported_failure) = std::sync::mpsc::channel();
+        let mut control = RunControl::with_disk_meter_and_interval(
+            RecoveringFinalDiskMeter {
+                mode: Arc::clone(&mode),
+                failed,
+            },
+            Duration::from_millis(10),
+        );
+        let (hook, pause) = FinalMeasurementPause::new();
+        control.final_measurement_pause = Some(hook);
+        let observer = std::thread::spawn(move || {
+            pause.wait_until_entered().unwrap();
+            mode.store(1, Ordering::Release);
+            reported_failure
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap();
+            pause.release().unwrap();
+        });
+        let stdout = CollectingWriter::default();
+        let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        observer.join().unwrap();
+
+        let document: serde_json::Value =
+            crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let stop = &document["summary"]["disk"]["stop"];
+        assert_eq!(exit.unwrap(), 2);
+        assert_eq!(stop["code"], hoimin_core::FILESYSTEM_RESERVE_REACHED);
+        assert_eq!(stop["owned_bytes"], 1200);
+        assert_eq!(stop["available_bytes"], 1);
+        let secondary: Vec<hoimin_core::DiskSecondary> =
+            serde_json::from_value(stop["secondary"].clone()).unwrap();
+        assert!(
+            secondary
+                .iter()
+                .any(|detail| detail.code() == hoimin_core::DISK_MEASUREMENT_FAILED),
+            "{secondary:?}"
+        );
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/final_disk_sample_healthyStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/final_disk_sample_lateReserveStep_0.itf.json"))]
+    #[tokio::test]
+    async fn final_disk_sample_observes_capacity_after_the_execution_scan(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let crosses_during_scan = expected["input"]["crossesDuringScan"].as_bool().unwrap();
+        let project = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), b"pass\n").unwrap();
+        let mut args = vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+        ];
+        args.extend(successful_test_command());
+        let config = parse_host_independent_shell_test_config(args);
+        let stop = Arc::new(AtomicBool::new(false));
+        let mut control = RunControl::with_disk_meter_and_interval(
+            SwitchingDiskMeter {
+                stop: Arc::clone(&stop),
+            },
+            Duration::from_secs(60),
+        );
+        let (hook, pause) = FinalMeasurementPause::new();
+        control.final_measurement_pause = Some(hook);
+        let writer = std::thread::spawn(move || {
+            pause.wait_until_entered().unwrap();
+            stop.store(crosses_during_scan, Ordering::Release);
+            pause.release().unwrap();
+        });
+        let observed = control.clone();
+        let stdout = CollectingWriter::default();
+        let exit = run_loop_with_control(config, stdout.clone(), Vec::new(), control).await;
+        writer.join().unwrap();
+
+        let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
+        let disk = &report["summary"]["disk"];
+        if expected["stopReported"] == true {
+            assert_eq!(exit.unwrap(), 2);
+            assert_eq!(
+                disk["stop"]["code"],
+                hoimin_core::FILESYSTEM_RESERVE_REACHED
+            );
+            assert_eq!(disk["stop"]["available_bytes"], 1);
+        } else {
+            assert_eq!(exit.unwrap(), 0);
+            assert!(disk["stop"].is_null());
+        }
+        assert_eq!(
+            disk["sample_count"],
+            4 + crate::quint_itf::number(&expected["samples"])
+        );
+        let events = observed.finalization_events();
+        for event in [
+            "root_reaped",
+            "output_drained",
+            "monitor_joined",
+            "workspace_cleanup_requested_once",
+        ] {
+            assert_eq!(
+                events.iter().filter(|entry| **entry == event).count(),
+                1,
+                "{events:?}"
+            );
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::reserve(
+        "18446744073709551615B",
+        "18446744073709551615B",
+        hoimin_core::FILESYSTEM_RESERVE_REACHED
+    )]
+    #[case::aggregate("300B", "1B", hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+    #[tokio::test]
+    async fn real_initial_threshold_is_a_typed_stop_after_start_requested(
+        #[case] max_owned: &str,
+        #[case] min_free: &str,
+        #[case] code: &str,
+    ) {
         let project = tempfile::tempdir().unwrap();
         std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
         let config = crate::cli::parse_config_from([
@@ -6425,8 +6857,10 @@ mod tests {
             project.path().as_os_str().to_owned(),
             OsString::from("--file"),
             OsString::from("target.py"),
+            OsString::from("--max-workspace-size"),
+            OsString::from(max_owned),
             OsString::from("--min-free-space"),
-            OsString::from("18446744073709551615B"),
+            OsString::from(min_free),
             OsString::from("--allow-best-effort-memory"),
             OsString::from("--"),
             OsString::from("unused-test-command"),
@@ -6443,9 +6877,64 @@ mod tests {
         assert_ne!(exit, 0);
         assert_eq!(observed.dispatched_effect_count(), 0);
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
-        assert_eq!(
-            report["summary"]["disk"]["stop"]["code"],
-            hoimin_core::FILESYSTEM_RESERVE_REACHED
+        let disk = &report["summary"]["disk"];
+        assert_eq!(disk["stop"]["code"], code);
+        assert!(disk["stop"]["owned_bytes"].is_null());
+        assert!(disk["stop"]["message"].is_string());
+        assert_eq!(disk["peak_owned_bytes"], 0);
+    }
+
+    #[rstest::rstest]
+    #[case::single_pair(65, 1, hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+    #[case::both_pairs(300, 1, hoimin_core::WORKSPACE_SIZE_EXCEEDED)]
+    #[case::reserve(u64::MAX, u64::MAX, hoimin_core::FILESYSTEM_RESERVE_REACHED)]
+    fn shell_admits_both_marker_pairs_before_opening_the_first_lease(
+        #[case] max_owned: u64,
+        #[case] min_free: u64,
+        #[case] code: &str,
+    ) {
+        let project = tempfile::tempdir().unwrap();
+        let managed = tempfile::tempdir().unwrap();
+        let parent = Utf8Path::from_path(managed.path()).unwrap();
+        std::fs::write(project.path().join("target.py"), b"value = 1\n").unwrap();
+        let config = crate::cli::parse_config_from(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--allow-best-effort-memory".into(),
+            "--max-workspace-size".into(),
+            format!("{max_owned}B").into(),
+            "--min-free-space".into(),
+            format!("{min_free}B").into(),
+            "--".into(),
+            "unused-test-command".into(),
+        ])
+        .unwrap()
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let fault = crate::io_faults::arm("lease.create");
+
+        let stopped = prepare_shell_setup_controlled(config, parent, &|_| {}, None);
+
+        assert!(
+            !fault.triggered(),
+            "lease creation preceded startup capacity admission"
+        );
+        let error = stopped.err().expect("startup should be refused");
+        assert!(
+            matches!(error, PreparationError::DiskAdmission(ref failure) if failure.code() == code),
+            "{error:?}"
+        );
+        let namespace = parent.join("hoimin-workspaces-v2");
+        assert!(
+            std::fs::read_dir(namespace).unwrap().all(|entry| entry
+                .unwrap()
+                .file_type()
+                .unwrap()
+                .is_file())
         );
     }
 
@@ -6677,6 +7166,132 @@ mod tests {
         );
     }
 
+    #[rstest::rstest]
+    #[case::before_dispatch(include_str!("../../../formal/quint/traces/execution_disk_sample_heldDispatchCancelStep_0.itf.json"), 2)]
+    #[case::after_process(include_str!("../../../formal/quint/traces/execution_disk_sample_heldCompletionCancelStep_0.itf.json"), 4)]
+    #[tokio::test]
+    async fn cancellation_bounds_a_held_execution_disk_sample(
+        #[case] trace: &str,
+        #[case] block_at: usize,
+    ) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let project = tempfile::tempdir().unwrap();
+        let config = output_failure_test_config(&project);
+        let (entered_tx, entered_rx) = std::sync::mpsc::channel();
+        let release = Arc::new((std::sync::Mutex::new(false), std::sync::Condvar::new()));
+        let _release_guard = ReleaseBlockedMeter(Arc::clone(&release));
+        let mut control = RunControl::with_disk_meter_and_interval(
+            BlockingAfterCallMeter {
+                calls: Arc::new(AtomicUsize::new(0)),
+                block_at,
+                entered: entered_tx,
+                release,
+            },
+            Duration::from_secs(60),
+        );
+        control.shutdown_grace = Duration::from_millis(50);
+        let observed = control.clone();
+        let mut run = Box::pin(run_loop_with_control(
+            config,
+            Vec::new(),
+            Vec::new(),
+            control,
+        ));
+        wait_for_live_process(&mut run, || entered_rx.try_recv().is_ok())
+            .await
+            .unwrap();
+        assert_eq!(
+            observed.max_process_tasks() != 0,
+            expected["processRetired"].as_bool().unwrap(),
+        );
+        let dispatched = observed.dispatched_effect_count();
+
+        assert_eq!(expected["result"]["tag"], "Cancelled");
+        observed.cancel();
+        let result = tokio::time::timeout(Duration::from_secs(2), &mut run)
+            .await
+            .expect("runtime disk sample kept the run alive past the shutdown grace");
+
+        assert!(result.unwrap_err().contains("workspace.cleanup.deferred"));
+        assert_eq!(observed.dispatched_effect_count(), dispatched);
+        let roots = observed.managed_root_paths();
+        assert_eq!(roots.len(), 2);
+        assert!(roots.iter().all(|root| root.exists()));
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_completionDeadlineStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_dispatchInterruptStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_signalFailureStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_healthyStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/execution_disk_sample_diskStopStep_0.itf.json"))]
+    #[tokio::test]
+    async fn execution_disk_sample_replays_stop_priority(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let denied = input["reading"]["tag"] == "Denied";
+        let monitor = DiskMonitor::start_unmeasured_with_meter(
+            FixedDiskMeter(MeterReading {
+                owned_bytes: 0,
+                available_by_filesystem: BTreeMap::from([(
+                    FilesystemKey(7),
+                    if denied { 1 } else { 4 },
+                )]),
+                conservative_entries: false,
+                elapsed: Duration::ZERO,
+            }),
+            DiskPolicy {
+                max_owned_bytes: std::num::NonZeroU64::MAX,
+                min_free_bytes: std::num::NonZeroU64::new(2).unwrap(),
+            },
+            Vec::new(),
+            Duration::from_secs(60),
+        )
+        .unwrap();
+        let control = RunControl::new();
+        let (_send, receive) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = match input["signal"]["tag"].as_str().unwrap() {
+            "NoSignal" => {
+                crate::interrupt::spawn_test_monitor(receive, |_| panic!("unexpected signal"))
+            }
+            "Received" => crate::interrupt::monitor_with_ready_signal(Ok(())),
+            "Failed" => {
+                crate::interrupt::monitor_with_ready_signal(Err("signal fixture failed".to_owned()))
+            }
+            tag => panic!("unexpected signal fixture {tag}"),
+        };
+        let now = tokio::time::Instant::now();
+        let deadline = if input["expired"] == true {
+            now
+        } else {
+            now + Duration::from_secs(5)
+        };
+        let event = if input["site"]["tag"] == "AfterProcess" {
+            observe_post_process_disk(true, &monitor, &control, &mut interrupts, deadline).await
+        } else {
+            observe_execution_disk(&monitor, &control, &mut interrupts, deadline).await
+        };
+        let outcome = match event {
+            Ok(None) => "Admitted",
+            Ok(Some(RunEvent::DeadlineReached)) => "Deadline",
+            Ok(Some(RunEvent::CancellationRequested)) => "Interrupt",
+            Ok(Some(RunEvent::DiskStopRequested(_))) => "DiskStop",
+            Err(error) => {
+                assert_eq!(error, "signal fixture failed");
+                "SignalFailure"
+            }
+            value => panic!("unexpected disk admission result {value:?}"),
+        };
+        assert_eq!(expected["result"]["tag"], outcome);
+        assert_eq!(
+            monitor.stats().sample_count,
+            u64::from(matches!(outcome, "Admitted" | "DiskStop"))
+        );
+        assert!(monitor.stop_and_join(Duration::from_secs(5)).await);
+    }
+
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn blocked_monitor_join_defers_both_roots_without_recursive_cleanup() {
         let project = tempfile::tempdir().unwrap();
@@ -6761,9 +7376,18 @@ mod tests {
         .await
         .expect("monitor thread starts");
 
-        let failure = sample_after_process_drain(&monitor, true)
-            .await
-            .expect("post-drain reserve stop");
+        let event = observe_post_process_disk(
+            true,
+            &monitor,
+            &RunControl::new(),
+            &mut crate::interrupt::InterruptMonitor::spawn(),
+            tokio::time::Instant::now() + Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
+        let Some(RunEvent::DiskStopRequested(DiskStopRequested { failure })) = event else {
+            panic!("missing post-drain reserve stop: {event:?}");
+        };
 
         assert_eq!(
             failure.reason.kind(),
@@ -7792,6 +8416,59 @@ mod tests {
         assert!(!operation_ran.load(Ordering::Acquire));
     }
 
+    #[rstest::rstest]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_beforeCutoffStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_expiredBeforeSpawnStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_expiredInQueueStep_0.itf.json"))]
+    #[case(include_str!("../../../formal/quint/traces/cleanup_thread_admission_cancelledInQueueStep_0.itf.json"))]
+    #[tokio::test(start_paused = true)]
+    async fn cleanup_thread_obeys_the_admission_window(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let at = |field: &str| Duration::from_millis(crate::quint_itf::number(&input[field]));
+        let budget = ShutdownBudget::after_observation_with_grace(
+            ShutdownCause::Failure,
+            tokio::time::Instant::now(),
+            at("deadline"),
+        );
+        tokio::time::advance(at("submit")).await;
+        let (send, ready) = tokio::sync::oneshot::channel();
+        let ran = Arc::new(AtomicBool::new(false));
+        let operation_ran = Arc::clone(&ran);
+        let mut wait = Box::pin(run_cleanup_thread_with_spawner(
+            &budget,
+            move || operation_ran.store(true, Ordering::Release),
+            move |job| {
+                assert!(send.send(job).is_ok());
+                Ok(())
+            },
+        ));
+        let queued = tokio::select! {
+            biased;
+            result = &mut wait => {
+                assert_eq!(result, Err(CleanupThreadFailure::ExpiredBeforeStart));
+                None
+            },
+            ready = ready => Some(ready.unwrap()),
+        };
+        assert_eq!(queued.is_some(), expected["spawned"].as_bool().unwrap());
+        if let Some(job) = queued {
+            tokio::time::advance(at("start").checked_sub(at("submit")).unwrap()).await;
+            if input["waiting"] == true {
+                job();
+                assert_eq!(wait.await.is_err(), expected["timedOut"].as_bool().unwrap());
+            } else {
+                drop(wait);
+                job();
+            }
+        }
+        assert_eq!(
+            ran.load(Ordering::Acquire),
+            expected["ran"].as_bool().unwrap()
+        );
+    }
+
     #[test]
     fn cleanup_spawn_failure_is_failed_with_the_stable_active_root() {
         let parent = tempfile::tempdir().unwrap();
@@ -7985,6 +8662,7 @@ mod tests {
                 }
             },
             Some(&timing),
+            None,
         );
         assert!(matches!(
             result,
@@ -9164,7 +9842,7 @@ mod tests {
             reject_commit: (!case.commit).then(|| session.clone()),
         };
         let mut run = Box::pin(run_loop_with_control(config, writer, Vec::new(), control));
-        let handler = tokio::select! {
+        let worker = tokio::select! {
             result = &mut run => panic!("{id}: run returned before finish entered: {result:?}"),
             entered = tokio::time::timeout(Duration::from_secs(5), ready) => entered.unwrap().unwrap(),
         };
@@ -9211,11 +9889,11 @@ mod tests {
         );
         if expired {
             assert!(
-                handler.upgrade().is_some(),
+                worker.handler.upgrade().is_some(),
                 "{id}: running commit retains the session"
             );
             release.send(()).unwrap();
-            SessionDispatcher::wait_for_session_worker_drop(&handler).await;
+            worker.wait_for_close().await;
         }
         let settled = snapshot();
         assert_eq!(
@@ -9561,7 +10239,7 @@ mod tests {
             Vec::new(),
             control,
         ));
-        let handler = tokio::select! {
+        let worker = tokio::select! {
             result = &mut run => panic!("{id}: run returned before persist entered: {result:?}"),
             entered = tokio::time::timeout(Duration::from_secs(5), ready) => entered.unwrap().unwrap(),
         };
@@ -9611,11 +10289,11 @@ mod tests {
         );
         if case.release == FinishRelease::AfterGrace {
             assert!(
-                handler.upgrade().is_some(),
+                worker.handler.upgrade().is_some(),
                 "{id}: persist operation retains the session"
             );
             release.send(()).unwrap();
-            SessionDispatcher::wait_for_session_worker_drop(&handler).await;
+            worker.wait_for_close().await;
         }
         let settled = readback();
         assert_persist_snapshot(
@@ -9787,8 +10465,9 @@ mod tests {
                     for entry in std::fs::read_dir(parent.join("hoimin-workspaces-v2")).unwrap() {
                         let entry = entry.unwrap();
                         if entry.file_name().to_string_lossy().starts_with("run-") {
-                            std::fs::create_dir(entry.path().join(".hoimin-cleanup-ready.json"))
-                                .unwrap();
+                            let marker = entry.path().join(".hoimin-cleanup-ready.json");
+                            std::fs::remove_file(&marker).unwrap();
+                            std::fs::create_dir(marker).unwrap();
                         }
                     }
                     control.cancel();
@@ -9847,7 +10526,7 @@ mod tests {
         assert!(
             roots
                 .iter()
-                .all(|root| root.join(".hoimin-cleanup-ready.json").is_file())
+                .all(|root| crate::workspace::cleanup_marker_authorized(root))
         );
         assert_eq!(timing.rollback_remaining(), Duration::ZERO);
     }
@@ -10107,6 +10786,56 @@ mod tests {
         assert!(
             roots.iter().all(|root| !root.exists()),
             "prepared setup leaked managed roots before monitor start: {roots:?}"
+        );
+    }
+
+    #[test]
+    fn shell_preflight_admits_snapshot_and_workers_against_both_managed_roots() {
+        let project = tempfile::tempdir().unwrap();
+        let managed_parent = tempfile::tempdir().unwrap();
+        std::fs::write(project.path().join("target.py"), [b'#'; 400]).unwrap();
+        let config = parse_host_independent_shell_test_config(vec![
+            "hoimin".into(),
+            "run".into(),
+            "--root".into(),
+            project.path().as_os_str().to_owned(),
+            "--file".into(),
+            "target.py".into(),
+            "--jobs".into(),
+            "1".into(),
+            "--max-workspace-size".into(),
+            "1000".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+            "unused-test-command".into(),
+        ])
+        .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+        .unwrap();
+        let prepared = prepare_shell_setup_sync_in(
+            config,
+            Utf8Path::from_path(managed_parent.path()).unwrap(),
+            &|_| {},
+        )
+        .unwrap();
+        let mut context = ShellContext::from_prepared(prepared, std::io::sink(), std::io::sink());
+        context.resolved_targets = Some(vec![TargetSlice {
+            path: "target.py".into(),
+            lines: Vec::new(),
+            symbols: Vec::new(),
+        }]);
+        let task = prepare_blocking_effect(
+            &mut context,
+            RunEffect::Preflight(Preflight { id: EffectId(30) }),
+        )
+        .unwrap();
+        let _fault = crate::io_faults::arm("copy.snapshot.root");
+        let BlockingEffectCompletion::OwnedWorkspace { event, .. } = task.execute() else {
+            panic!("preflight must return workspace ownership");
+        };
+        assert!(
+            matches!(*event, RunEvent::EffectFailed(ref error)
+            if error.failure.code() == hoimin_core::WORKSPACE_SIZE_EXCEEDED),
+            "{event:?}"
         );
     }
 

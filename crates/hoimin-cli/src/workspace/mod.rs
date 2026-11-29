@@ -8,8 +8,14 @@ mod manifest;
 mod mutation;
 mod operation;
 mod owned;
+#[cfg(unix)]
+pub(crate) use owned::verify_current_user_owned_metadata;
 mod reset;
 mod root;
+#[cfg(windows)]
+pub(crate) use root::windows::{
+    file_identity_io, remove_entry_io_checked_with_guard, rename_regular_file_noreplace,
+};
 mod stream;
 #[cfg(all(test, unix))]
 mod test_file_size_limit;
@@ -32,14 +38,15 @@ use hoimin_core::{
     VerifyOriginals, WorkerCreated, WorkerReset,
 };
 
-use copy::ValidatedPreflightError;
 pub use copy::WorkspacePlan;
 #[cfg(test)]
 pub(crate) use copy::{MaterializationPause, MaterializationPauseController};
+use copy::{PreflightStorage, ValidatedPreflightError};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, FilesystemKey, MeterReading, RootCapability, SystemAvailableSpace,
+    DiskMeter, DiskMonitor, DiskWriteBudget, DiskWriteClaim, DiskWriteReservation, FilesystemKey,
+    MeterReading, OwnedWriteBudget, RootCapability, RunRootMarkerBudget, SystemAvailableSpace,
     available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;
@@ -47,6 +54,8 @@ pub use manifest::{ManifestEntry, WorkspaceManifest};
 #[cfg(test)]
 pub(crate) use manifest::{reset_source_content_metrics, source_content_metrics};
 use operation::{WorkerOperationOutcome, create_worker, reset_worker};
+#[cfg(test)]
+pub(crate) use owned::cleanup_marker_authorized;
 pub(crate) use owned::{
     CleanupDisposition, CleanupEvidence, CleanupRecord, ManagedChild, ManagedRootCoordinator,
     ManagedRunRoot, OwnerKind, ReclaimReport, truncate_diagnostic_detail,
@@ -130,6 +139,14 @@ pub enum WorkspaceError {
     CopyAllowanceExceeded { observed: u64, allowance: u64 },
     #[error("planned owned workspace reaches {planned} bytes, limit is {limit}")]
     OwnedWorkspaceLimit { planned: u64, limit: u64 },
+    #[error(
+        "write needs {additional} bytes with {available} bytes free and a {reserve}-byte reserve"
+    )]
+    CopyFilesystemReserve {
+        available: u64,
+        reserve: u64,
+        additional: u64,
+    },
     #[error("worker {worker} already exists")]
     WorkerAlreadyExists { worker: u32 },
     #[error("original workspace changed: {path}")]
@@ -194,6 +211,7 @@ impl WorkspaceError {
             | Self::CopyAllowanceExceeded { .. }
             | Self::CopySizeOverflow => "workspace.copy.limit",
             Self::OwnedWorkspaceLimit { .. } => hoimin_core::WORKSPACE_SIZE_EXCEEDED,
+            Self::CopyFilesystemReserve { .. } => hoimin_core::FILESYSTEM_RESERVE_REACHED,
             Self::PreflightMismatch { .. } => "workspace.preflight.mismatch",
             Self::WorkerOutOfRange { .. } => "workspace.worker.out_of_range",
             Self::AllowanceMismatch { .. } => "workspace.allowance.mismatch",
@@ -377,20 +395,23 @@ pub(crate) struct DiskSnapshot {
     files: BTreeMap<Utf8PathBuf, SnapshotFile>,
 }
 
-struct SnapshotReader(File);
+struct SnapshotReader {
+    data: crate::finite_file::SnapshotReader,
+    expected_size: u64,
+}
 
-impl std::io::Read for SnapshotReader {
-    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
-        let count = std::io::Read::read(&mut self.0, buffer)?;
-        #[cfg(test)]
-        record_reset_snapshot_bytes(count);
-        Ok(count)
+impl SnapshotReader {
+    fn rewind(&mut self) -> std::io::Result<()> {
+        self.data.rewind_with_length(self.expected_size)
     }
 }
 
-impl std::io::Seek for SnapshotReader {
-    fn seek(&mut self, position: std::io::SeekFrom) -> std::io::Result<u64> {
-        std::io::Seek::seek(&mut self.0, position)
+impl std::io::Read for SnapshotReader {
+    fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+        let count = std::io::Read::read(&mut self.data, buffer)?;
+        #[cfg(test)]
+        record_reset_snapshot_bytes(count);
+        Ok(count)
     }
 }
 
@@ -398,6 +419,7 @@ impl DiskSnapshot {
     fn with_file<T>(
         &self,
         path: &Utf8Path,
+        expected_size: u64,
         consume: impl FnOnce(&mut SnapshotReader) -> Result<T, WorkspaceError>,
     ) -> Result<T, WorkspaceError> {
         let file = self
@@ -411,7 +433,22 @@ impl DiskSnapshot {
                 },
                 error => error,
             })?;
-        consume(&mut SnapshotReader(file))
+        let observed = file
+            .metadata()
+            .map_err(|error| WorkspaceError::io("inspect shared snapshot", path, error))?
+            .len();
+        if observed != expected_size {
+            return Err(WorkspaceError::WorkspaceRestore {
+                path: path.to_owned(),
+                message: format!(
+                    "shared snapshot length is {observed} bytes, expected {expected_size}"
+                ),
+            });
+        }
+        consume(&mut SnapshotReader {
+            data: crate::finite_file::SnapshotReader::with_length(file, expected_size),
+            expected_size,
+        })
     }
 }
 
@@ -482,6 +519,15 @@ pub struct WorkerWorkspace {
 }
 
 impl WorkerWorkspace {
+    pub(crate) fn set_write_budget(&mut self, budget: Option<OwnedWriteBudget>) {
+        self.root.set_write_budget(budget);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn set_test_write_reserve(&mut self, reserve: std::num::NonZeroU64) {
+        self.root.set_write_reserve(Some(reserve));
+    }
+
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn from_materialized(
         temp: OwnedWorkspaceDirectory,
@@ -821,6 +867,7 @@ pub struct WorkspaceHandler {
     plan: Option<Arc<WorkspacePlan>>,
     workers: BTreeMap<u32, WorkerSlot>,
     managed_root: Option<Arc<ManagedRunRoot>>,
+    copy_budget: Option<Arc<DiskWriteBudget>>,
     preflight_limits: copy::PreflightLimits,
     #[cfg(test)]
     materialization_pause: Option<MaterializationPause>,
@@ -908,6 +955,13 @@ enum WorkspaceOwnership {
 }
 
 impl WorkspaceTaskCompletion {
+    pub(crate) fn active_worker_mut(&mut self) -> Option<&mut WorkerWorkspace> {
+        match &mut self.ownership {
+            WorkspaceOwnership::Active(_, workspace) => Some(workspace),
+            _ => None,
+        }
+    }
+
     fn from_operation(
         id: EffectId,
         worker: u32,
@@ -1033,6 +1087,7 @@ impl WorkspaceHandler {
             plan: None,
             workers: BTreeMap::new(),
             managed_root: None,
+            copy_budget: None,
             preflight_limits: copy::PreflightLimits {
                 copy: None,
                 owned: None,
@@ -1057,8 +1112,9 @@ impl WorkspaceHandler {
     }
 
     #[must_use]
-    pub(crate) const fn with_max_owned_bytes(mut self, limit: u64) -> Self {
-        self.preflight_limits.owned = Some(limit);
+    pub(crate) fn with_copy_disk_budget(mut self, budget: Arc<DiskWriteBudget>) -> Self {
+        self.preflight_limits.owned = Some(budget.policy().max_owned_bytes.get());
+        self.copy_budget = Some(budget);
         self
     }
 
@@ -1092,28 +1148,7 @@ impl WorkspaceHandler {
         &mut self,
         request: Preflight,
     ) -> Result<PreflightCompleted, EffectFailed> {
-        let id = request.id;
-        WorkspacePlan::preflight_validated_in(
-            &self.original_root,
-            id,
-            self.requested_workers,
-            self.options.clone(),
-            self.managed_root.clone(),
-            self.preflight_limits,
-            |_, _| Ok::<_, std::convert::Infallible>(()),
-        )
-        .map_err(|error| match error {
-            ValidatedPreflightError::Workspace(error) => error,
-            ValidatedPreflightError::Validation(never) => match never {},
-        })
-        .map(|plan| {
-            #[cfg(test)]
-            let plan = plan.with_materialization_pause(self.materialization_pause.clone());
-            let completed = plan.completed();
-            self.plan = Some(Arc::new(plan));
-            completed
-        })
-        .map_err(|error| effect_failed(id, error))
+        self.handle_preflight_validated(request, |_, _| Ok(()))
     }
 
     #[allow(
@@ -1130,13 +1165,19 @@ impl WorkspaceHandler {
             pause.wait();
         }
         let id = request.id;
-        match WorkspacePlan::preflight_validated_in(
+        match WorkspacePlan::preflight_with_storage(
             &self.original_root,
             id,
             self.requested_workers,
             self.options.clone(),
             self.managed_root.clone(),
-            self.preflight_limits,
+            (
+                self.preflight_limits,
+                PreflightStorage {
+                    budget: self.copy_budget.clone(),
+                    ..PreflightStorage::default()
+                },
+            ),
             validate,
         ) {
             Ok(plan) => {
@@ -1227,6 +1268,13 @@ impl WorkspaceHandler {
             .ok_or(WorkspaceError::WorkerMissing { worker: 0 })
             .map_err(|error| effect_failed(id, error))?;
         Ok(WorkspaceTask::Verify { request, plan })
+    }
+
+    pub(crate) fn prepare_originals_check(&self) -> Result<copy::OriginalsCheck, WorkspaceError> {
+        self.plan
+            .as_ref()
+            .map(|plan| plan.originals_check())
+            .ok_or(WorkspaceError::WorkerMissing { worker: 0 })
     }
 
     pub(crate) fn accept_task_completion(
@@ -1489,6 +1537,12 @@ impl WorkspaceHandler {
         }
     }
 
+    pub(crate) fn take_managed_workers_for_cleanup(&mut self) -> impl Send + 'static + use<> {
+        debug_assert!(self.managed_root.is_some());
+        self.retain_workers_for_janitor();
+        (std::mem::take(&mut self.workers), self.plan.take())
+    }
+
     // Admission must not remove a pending slot: its cleanup and copy charge are still owned here.
     fn take_active(&mut self, worker: u32) -> Option<WorkerWorkspace> {
         if self.worker(worker).is_some() {
@@ -1545,7 +1599,7 @@ fn validate_copied_import_roots(
     Ok(())
 }
 
-fn effect_failed(id: EffectId, error: WorkspaceError) -> EffectFailed {
+pub(crate) fn effect_failed(id: EffectId, error: WorkspaceError) -> EffectFailed {
     let code = error.code().to_owned();
     let message = error.to_string();
     let failure = match error {
@@ -2212,6 +2266,84 @@ mod task_tests {
         assert_eq!(handler.worker(0).unwrap().root(), worker_root);
         assert_eq!(handler.worker_count(), 1);
         assert_eq!(handler.pending_cleanup_count(), 0);
+        handler.close().unwrap();
+    }
+
+    #[test]
+    fn managed_mutation_checks_owned_capacity_before_writing_replacement() {
+        use std::sync::Arc;
+
+        use super::{
+            DiskWriteBudget, ManagedRootCoordinator, ManagedRunRoot, OwnerKind,
+            measure_managed_roots,
+        };
+
+        let project = tempfile::tempdir().unwrap();
+        std::fs::create_dir(project.path().join("pkg")).unwrap();
+        std::fs::write(project.path().join("pkg/a.py"), b"original\n").unwrap();
+        let parent = tempfile::tempdir().unwrap();
+        let coordinator =
+            ManagedRootCoordinator::open(Utf8Path::from_path(parent.path()).unwrap()).unwrap();
+        let execution =
+            Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap());
+        let delivery =
+            Arc::new(ManagedRunRoot::create(&coordinator, OwnerKind::PublicDelivery).unwrap());
+        let roots = [Arc::clone(&execution), Arc::clone(&delivery)];
+        let capacity = 2048;
+        let budget = DiskWriteBudget::for_managed_roots(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: capacity.try_into().unwrap(),
+                min_free_bytes: std::num::NonZeroU64::MIN,
+            },
+            roots.clone(),
+        );
+        let mut handler = WorkspaceHandler::new(
+            Utf8Path::from_path(project.path()).unwrap().to_owned(),
+            Vec::new(),
+            1,
+            CopyOptions::default(),
+        )
+        .with_managed_root(execution)
+        .with_copy_disk_budget(Arc::new(budget));
+        let completed = handler
+            .handle_preflight(Preflight { id: EffectId(1) })
+            .unwrap();
+        let mut ledger = BudgetLedger::new(RunBudgets {
+            memory: 1,
+            copy: completed.aggregate_logical_bytes,
+            processes: 1,
+        });
+        let grant = reserve_workspace_copy(&mut ledger, &completed).unwrap();
+        handler
+            .handle_create_worker(grant.create_worker(EffectId(2), 0).unwrap())
+            .unwrap();
+        let observed = measure_managed_roots(&roots).unwrap().owned_bytes;
+        let filler = usize::try_from(capacity - observed - 1).unwrap();
+        std::fs::write(delivery.path().join("late-file"), vec![0; filler]).unwrap();
+        let mut candidate = candidate(&handler);
+        candidate.replacement = "original_but_longer".into();
+        candidate.id = stable_mutant_id(&CandidateIdentity {
+            schema_version: CANDIDATE_SCHEMA_VERSION,
+            file_hash: candidate.file_hash.clone(),
+            path: candidate.path.clone(),
+            span: candidate.span,
+            operator: candidate.operator.clone(),
+            replacement: candidate.replacement.clone(),
+        })
+        .to_string();
+
+        let error = apply_request(
+            &mut handler,
+            ApplyMutation {
+                id: EffectId(3),
+                worker: 0,
+                candidate,
+            },
+            true,
+        )
+        .unwrap_err();
+        assert_eq!(error.failure.code(), hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+        assert!(measure_managed_roots(&roots).unwrap().owned_bytes < capacity);
         handler.close().unwrap();
     }
 

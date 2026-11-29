@@ -1,0 +1,76 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupLauncherPidfdWait::CgroupLauncherPidfdWaitSpec::s": {
+        "calls": [],
+        "input": {
+          "captured": true,
+          "liveAfter": true,
+          "liveBefore": true,
+          "reply": {
+            "tag": "Observed",
+            "value": {
+              "#tup": []
+            }
+          },
+          "stopped": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupLauncherPidfdWait::CgroupLauncherPidfdWaitSpec::s": {
+        "calls": [
+          {
+            "tag": "WaitDescriptor",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CheckDescriptor",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "captured": true,
+          "liveAfter": true,
+          "liveBefore": true,
+          "reply": {
+            "tag": "Observed",
+            "value": {
+              "#tup": []
+            }
+          },
+          "stopped": true
+        },
+        "outcome": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupLauncherPidfdWait::CgroupLauncherPidfdWaitSpec::s"
+  ]
+}

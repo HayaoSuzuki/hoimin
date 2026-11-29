@@ -38,6 +38,7 @@ structure Observation where
   strategy : Option Strategy
   cleanup : Progress
   accountingFailed : Bool
+  groupError : Bool
   deriving DecidableEq
 
 def choose (start : Start) : Strategy :=
@@ -47,8 +48,7 @@ def beginCleanup (start : Start) : Progress :=
   match choose start with
   | .kernel => ⟨[.kernelKill], none⟩
   | .liveGroup =>
-    if !start.groupOk then ⟨[.kernelKill, .groupSignal], some .groupSignal⟩
-    else ⟨[.kernelKill, .groupSignal, .memberScan],
+    ⟨[.kernelKill, .groupSignal, .memberScan],
       if start.membersOk then none else some .memberScan⟩
   | .membership =>
     ⟨[.kernelKill, .memberScan], if start.membersOk then none else some .memberScan⟩
@@ -71,14 +71,18 @@ def finishCleanup (strategy : Strategy) : List Round → Progress
         let next := finishCleanup strategy rest
         ⟨calls ++ [.wait] ++ next.calls, next.failure⟩
 
+def groupErrorReported (start : Start) (failure : Option Failure) : Bool :=
+  decide (choose start = .liveGroup) && !start.groupOk && failure.isSome
+
 def run (start : Start) (rounds : List Round) (accountingFailed : Bool) : Observation :=
   let startResult := beginCleanup start
   match startResult.failure with
-  | some _ => ⟨none, startResult, accountingFailed⟩
+  | some _ => ⟨none, startResult, accountingFailed, groupErrorReported start startResult.failure⟩
   | none =>
     let strategy := choose start
     let finishResult := finishCleanup strategy rounds
-    ⟨some strategy, ⟨startResult.calls ++ finishResult.calls, finishResult.failure⟩, accountingFailed⟩
+    ⟨some strategy, ⟨startResult.calls ++ finishResult.calls, finishResult.failure⟩, accountingFailed,
+      groupErrorReported start finishResult.failure⟩
 
 theorem startup_does_not_signal_a_group_without_a_live_root (start : Start)
     (noLiveRoot : start.liveRoot = false) : Call.groupSignal ∉ (beginCleanup start).calls := by
@@ -134,11 +138,49 @@ theorem unreadable_tree_stops_before_scanning_or_waiting (strategy : Strategy) (
     finishCleanup strategy (⟨.unreadable, membersOk, waitOk⟩ :: later) =
       ⟨[.inspect .unreadable], some .inspect⟩ := rfl
 
-theorem group_signal_error_precedes_member_scan_and_inspection (start : Start) (rounds : List Round)
-    (kernelFailed : start.kernelOk = false) (liveRoot : start.liveRoot = true)
-    (groupFailed : start.groupOk = false) (accountingFailed : Bool) :
-    run start rounds accountingFailed = ⟨none, ⟨[.kernelKill, .groupSignal], some .groupSignal⟩,
-      accountingFailed⟩ := by
-  simp [run, beginCleanup, choose, kernelFailed, liveRoot, groupFailed]
+theorem failed_group_still_tries_members (members : Bool) :
+    (beginCleanup ⟨false, true, false, members⟩).calls =
+      [.kernelKill, .groupSignal, .memberScan] := rfl
+
+theorem recovered_group_failure_is_cleared (start : Start) (rounds : List Round)
+    (accountingFailed : Bool) (settled : (run start rounds accountingFailed).cleanup.failure = none) :
+    (run start rounds accountingFailed).groupError = false := by
+  cases startup : (beginCleanup start).failure <;> simp_all [run, groupErrorReported]
+
+theorem fallback_failure_preserves_the_failed_group_attempt (start : Start) (rounds : List Round)
+    (accountingFailed : Bool) (kernelFailed : start.kernelOk = false) (liveRoot : start.liveRoot = true)
+    (groupFailed : start.groupOk = false) (failed : (run start rounds accountingFailed).cleanup.failure.isSome = true) :
+    (run start rounds accountingFailed).groupError = true := by
+  cases startup : (beginCleanup start).failure <;>
+    simp_all [run, groupErrorReported, choose]
+
+namespace DirectoryRead
+
+inductive Read | empty | members | missing | unreadable
+  deriving DecidableEq
+
+inductive Directory | present | removed | unknown
+  deriving DecidableEq
+
+inductive Result | empty | populated | readError | existenceError
+  deriving DecidableEq
+
+def inspect : Read → Directory → Result
+  | .empty, _ => .empty
+  | .members, _ => .populated
+  | .missing, .removed => .empty
+  | .missing, .unknown => .existenceError
+  | _, _ => .readError
+
+theorem missing_membership_is_empty_only_after_confirmed_removal (directory : Directory)
+    (empty : inspect .missing directory = .empty) : directory = .removed := by
+  revert empty
+  cases directory <;> decide
+
+theorem unreadable_membership_preserves_error (directory : Directory) :
+    inspect .unreadable directory = .readError := by
+  cases directory <;> rfl
+
+end DirectoryRead
 
 end HoiminOracle.CgroupCleanup

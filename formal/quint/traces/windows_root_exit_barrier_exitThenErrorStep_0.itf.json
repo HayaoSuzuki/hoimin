@@ -1,0 +1,305 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "after": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": false,
+        "retained": true,
+        "stage": {
+          "tag": "Rechecking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "after": {
+          "tag": "ExitThenDrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": true,
+        "retained": false,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "after": {
+          "tag": "ExitThenDrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": true,
+        "retained": false,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "after": {
+          "tag": "ExitThenDrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": true,
+        "retained": false,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "after": {
+          "tag": "ExitThenDrainFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Registered",
+          "value": {
+            "#tup": []
+          }
+        },
+        "haveHandle": true,
+        "outcome": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "probed": false,
+        "rechecked": true,
+        "retained": false,
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wait": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

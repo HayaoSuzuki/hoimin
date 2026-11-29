@@ -66,13 +66,11 @@
         "index": 1
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Ack",
+        "tag": "Probe",
         "value": {
-          "outcome": {
-            "#bigint": "1"
-          },
+          "kind": "worker",
           "worker": {
-            "#bigint": "1"
+            "#bigint": "0"
           }
         }
       },
@@ -103,7 +101,7 @@
             "#bigint": "0"
           },
           {
-            "#bigint": "1"
+            "#bigint": "0"
           }
         ],
         "started": [
@@ -128,9 +126,11 @@
         "index": 2
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
+        "tag": "Ack",
         "value": {
-          "kind": "wrong",
+          "outcome": {
+            "#bigint": "2"
+          },
           "worker": {
             "#bigint": "1"
           }
@@ -188,9 +188,11 @@
         "index": 3
       },
       "WorkersSession::WorkersModel::dispatch": {
-        "tag": "Probe",
+        "tag": "Ack",
         "value": {
-          "kind": "wrong",
+          "outcome": {
+            "#bigint": "1"
+          },
           "worker": {
             "#bigint": "0"
           }
@@ -220,7 +222,7 @@
         "queue": [],
         "stages": [
           {
-            "#bigint": "0"
+            "#bigint": "1"
           },
           {
             "#bigint": "1"
@@ -251,13 +253,13 @@
         "tag": "Stop",
         "value": {
           "cause": {
-            "#bigint": "0"
+            "#bigint": "1"
           }
         }
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -323,7 +325,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -389,7 +391,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -452,7 +454,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -515,7 +517,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -572,7 +574,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -629,7 +631,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -686,7 +688,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -743,7 +745,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {
@@ -800,7 +802,7 @@
       },
       "WorkersSession::WorkersModel::s": {
         "cause": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "counted": [
           {

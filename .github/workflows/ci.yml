@@ -420,6 +420,10 @@ jobs:
           }
 
           modules=(
+            HoiminOracle.ReduceConfirmationReserveModel
+            HoiminOracle.ReduceShutdownCleanupModel
+            HoiminOracle.ReduceRootCleanupIoModel
+            HoiminOracle.ReduceFinalizationStopModel
             HoiminOracle.ReduceSpecModel
             HoiminOracle.ReduceSpecProofs
             HoiminOracle.ReduceSpecCases
@@ -462,6 +466,16 @@ jobs:
             HoiminOracle.CleanupCapabilityModel
             HoiminOracle.EmptyDirectoryModel
             HoiminOracle.DiskGuardModel
+            HoiminOracle.ReduceDispatchDiskModel
+            HoiminOracle.ReduceTrialPreparationModel
+            HoiminOracle.ReduceFinalIntegrityModel
+            HoiminOracle.ReduceFinalArtifactStagingModel
+            HoiminOracle.ReduceFinalArtifactRenderModel
+            HoiminOracle.ReduceDiskSampleDeadlineModel
+            HoiminOracle.ReduceWorkspacePreparationModel
+            HoiminOracle.ReduceInputStopModel
+            HoiminOracle.ReduceVariantPreparationModel
+            HoiminOracle.ReduceOutputDirectoryModel
             HoiminOracle.FactIndexModel
             HoiminOracle.Model
             HoiminOracle.MutationScoreExitPolicyModel
@@ -498,6 +512,7 @@ jobs:
             HoiminOracle.MutationScoreExitPolicyProofs
             HoiminOracle.NestedTryFlowModel
             HoiminOracle.OutputRetentionProofs
+            HoiminOracle.OutputRingFinalizationModel
             HoiminOracle.ProcessOutputProofs
             HoiminOracle.ProgressDecisionProofs
             HoiminOracle.Proofs
@@ -658,6 +673,69 @@ jobs:
             HoiminOracle.ResourceSizeModel
             HoiminOracle.ResourceSizeCases
             HoiminOracle.SnapshotReadModel
+            HoiminOracle.ReduceArtifactCopyModel
+            HoiminOracle.ReduceOutputPublicationModel
+            HoiminOracle.ReduceTrialPublicationModel
+            HoiminOracle.ReduceTrialSpoolRemovalModel
+            HoiminOracle.ReduceOutputCapacityScanModel
+            HoiminOracle.ReduceOutputCopyStopModel
+            HoiminOracle.ReduceFinalArtifactsModel
+            HoiminOracle.ReduceFinalPublicationModel
+            HoiminOracle.ReduceDiffRollbackModel
+            HoiminOracle.ReduceDiffRollbackDeadlineModel
+            HoiminOracle.ReduceTrialCertificationModel
+            HoiminOracle.ReduceSetupReportModel
+            HoiminOracle.ReduceCopyReserveModel
+            HoiminOracle.ReduceRootMarkerBudgetModel
+            HoiminOracle.ShellRootMarkerBudgetModel
+            HoiminOracle.CleanupReadyCapacityModel
+            HoiminOracle.SharedSpoolReservationsModel
+            HoiminOracle.ReducePreparationCapacityModel
+            HoiminOracle.ShellWorkspaceCopyCapacityModel
+            HoiminOracle.CandidateSpoolCapacityModel
+            HoiminOracle.ShellWorkerWriteCapacityModel
+            HoiminOracle.ProjectedDiskStopModel
+            HoiminOracle.CleanupDiskStopModel
+            HoiminOracle.FinalDiskSampleModel
+            HoiminOracle.SessionWorkerCloseModel
+            HoiminOracle.CleanupMeasurementEvidenceModel
+            HoiminOracle.CleanupThreadAdmissionModel
+            HoiminOracle.ProcessCloseCutoffModel
+            HoiminOracle.ProcessProbeCutoffModel
+            HoiminOracle.ProcessTerminationRecoveryModel
+            HoiminOracle.ProcessRootWaitModel
+            HoiminOracle.WindowsRootStartupModel
+            HoiminOracle.WindowsJobNotificationsModel
+            HoiminOracle.ProcessUnattachedReapModel
+            HoiminOracle.ProcessAttachmentCleanupModel
+            HoiminOracle.ProcessReapedRetryModel
+            HoiminOracle.ProcessWaitAuthorityModel
+            HoiminOracle.ProcessGroupDispatchModel
+            HoiminOracle.ProcessReapSignalOrderModel
+            HoiminOracle.ProcessOwnershipInterruptsModel
+            HoiminOracle.CgroupGroupHandleModel
+            HoiminOracle.CgroupLauncherResumeModel
+            HoiminOracle.CgroupLauncherStopCheckModel
+            HoiminOracle.CgroupLauncherPidfdWaitModel
+            HoiminOracle.CgroupProbeCleanupModel
+            HoiminOracle.CgroupProbeReapWaitModel
+            HoiminOracle.CgroupTerminationAdmissionModel
+            HoiminOracle.CgroupDelegatedParentModel
+            HoiminOracle.CgroupControllerSetupModel
+            HoiminOracle.CgroupThreadedCleanupModel
+            HoiminOracle.CgroupCloseAccountingModel
+            HoiminOracle.CgroupEventMountModel
+            HoiminOracle.CgroupTerminalCountersModel
+            HoiminOracle.GitRootReapModel
+            HoiminOracle.DiskMonitorJoinModel
+            HoiminOracle.DiskMonitorQueueModel
+            HoiminOracle.ProcessOwnedDrainModel
+            HoiminOracle.ProcessSpawnCutoffModel
+            HoiminOracle.ExecutionDiskSampleModel
+            HoiminOracle.ReduceWorkerWriteReserveModel
+            HoiminOracle.ReduceOwnedWriteBudgetModel
+            HoiminOracle.ReduceSpoolWriteBudgetModel
+            HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
             HoiminOracle.BoundedFileReadCases
@@ -708,6 +786,7 @@ jobs:
             HoiminOracle.PlanVerifyModel
             HoiminOracle.PlanVerifyCases
             PlanVerifyAuditMain
+            HoiminOracle.ReducePlanSnapshotModel
             HoiminOracle.PlanDiscoveryBudgetModel
             HoiminOracle.PlanDiscoveryBudgetCases
             PlanDiscoveryBudgetAuditMain
@@ -793,9 +872,15 @@ jobs:
             HoiminOracle.ProcessGroupCases
             ProcessGroupAuditMain
             HoiminOracle.CgroupCleanupModel
+            HoiminOracle.CgroupPopulationDeadlineModel
             HoiminOracle.CgroupCleanupCases
             CgroupCleanupAuditMain
             HoiminOracle.CgroupMemberModel
+            HoiminOracle.CgroupMemberSweepModel
+            HoiminOracle.CgroupMemberTraversalModel
+            HoiminOracle.CgroupSubtreeRemovalModel
+            CgroupSubtreeRemovalAuditMain
+            HoiminOracle.CgroupScanConfirmationModel
             HoiminOracle.CgroupMemberCases
             CgroupMemberAuditMain
             HoiminOracle.CgroupLifecycleModel
@@ -919,6 +1004,7 @@ jobs:
             'generate_process_group|corpus/process-group.jsonl|sensitivity'
             'generate_cgroup_cleanup|corpus/cgroup-cleanup.jsonl|sensitivity'
             'generate_cgroup_member|corpus/cgroup-member.jsonl|sensitivity'
+            'generate_cgroup_subtree_removal|corpus/cgroup-subtree-removal.jsonl|sensitivity'
             'generate_cgroup_lifecycle|corpus/cgroup-lifecycle.jsonl|sensitivity'
             'generate_cgroup_startup|corpus/cgroup-startup.jsonl|sensitivity'
             'generate_exception_hierarchy|corpus/exception-hierarchy.jsonl|sensitivity'

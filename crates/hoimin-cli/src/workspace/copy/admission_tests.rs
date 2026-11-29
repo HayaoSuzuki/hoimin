@@ -159,6 +159,7 @@ fn copy_source_growth_after_inventory_rolls_back_without_writes() {
             owned: None,
         },
         Some(&root),
+        SnapshotSpace::default(),
     );
 
     assert_eq!(snapshot_write_metrics(), (0, 0));
@@ -296,6 +297,7 @@ fn copy_added_file_crossing_cap_rolls_back_partial_snapshot() {
             owned: None,
         },
         Some(&root),
+        SnapshotSpace::default(),
     );
 
     assert_eq!(snapshot_write_metrics(), (1, 4));

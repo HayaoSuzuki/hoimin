@@ -1,0 +1,275 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Admission",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": true,
+        "worker": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": true,
+        "worker": {
+          "tag": "WithinPolicy",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": true,
+        "worker": {
+          "tag": "WithinPolicy",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "advanced": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "PostCopy",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "signal": false,
+        "staged": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

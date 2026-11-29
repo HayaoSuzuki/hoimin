@@ -1,0 +1,323 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": false,
+          "kernelOk": false,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Unverified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Unverified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Migrate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Unverified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Kernel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Subtree",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Cleanup",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Subtree",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Subtree",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Subtree",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "input": {
+          "cleanupOk": true,
+          "descriptor": true,
+          "kernelOk": true,
+          "member": {
+            "tag": "Denied",
+            "value": {
+              "#tup": []
+            }
+          },
+          "migrated": true
+        },
+        "outcome": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "route": {
+          "tag": "Subtree",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "triedDescriptor": false,
+        "triedKernel": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

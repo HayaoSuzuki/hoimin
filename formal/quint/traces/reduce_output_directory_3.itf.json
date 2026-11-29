@@ -1,0 +1,245 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": true,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": false,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

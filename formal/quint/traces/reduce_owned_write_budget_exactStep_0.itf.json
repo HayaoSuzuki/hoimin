@@ -1,0 +1,125 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "92"
+        },
+        "payload": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "0"
+        },
+        "scans": {
+          "#bigint": "0"
+        },
+        "upper": {
+          "#bigint": "92"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "4"
+        },
+        "lastWrite": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "88"
+        },
+        "payload": {
+          "#bigint": "12"
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": {
+          "#bigint": "4"
+        },
+        "scans": {
+          "#bigint": "1"
+        },
+        "upper": {
+          "#bigint": "92"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

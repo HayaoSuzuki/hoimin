@@ -41,6 +41,12 @@ module WorkersModel {
   action stop(c:int): bool = all {s.mode==0,s.cause<0,
     s'=if(c==2) s.with("mode",7).with("cause",c) else drain(s.with("cause",c)),
     dispatch'=Stop({cause:c})}
+  action measuredDuringCleanup = all {
+    s.mode==3,
+    s.cause!=2,
+    s'=s.with("cause",if(s.cause==0) 0 else 2),
+    dispatch'=Stop({cause:2}),
+  }
   action drainAck = {
     val w=s.queue.nth(0)
     val count=if(s.drainStart) s.counted.nth(w)
@@ -64,7 +70,7 @@ module WorkersModel {
     nondet r=(if(s.stages.nth(w)==2) Set(1,2,4) else Set(1,2)).oneOf()
     nondet c=Set(0,1,2).oneOf()
     nondet k=Set("identity","worker","wrong").oneOf()
-    any {complete(w,r),stop(c),drainAck,finish,probe(k,w)}
+    any {complete(w,r),stop(c),measuredDuringCleanup,drainAck,finish,probe(k,w)}
   }
   action reverseWith(outcome:int): bool = any {
     all {s.mode==0,s.stages.nth(1)!=7,complete(1,outcome)},
@@ -87,6 +93,11 @@ module WorkersModel {
     all {s.mode==0,s.stages.nth(0)==2,s.stages.nth(1)<2,complete(1,1)},
     all {s.mode==0,s.stages.nth(0)==2,s.stages.nth(1)==2,stop(2)},drainAck,finish,
   }
+  action measuredCleanupStep =
+    if(s.mode==0) stop(1)
+    else if(s.mode==3 and s.cause==1) measuredDuringCleanup
+    else if(s.mode==1) drainAck
+    else finish
   val timeoutFinished = s.mode == 6 and s.status.nth(1) == 4 and s.counted.nth(1) == 1
   val timeoutPreservedOnStop = timeoutFinished and s.status.nth(0) == 3 and s.cause == 0
   val Safety=all {
@@ -94,6 +105,7 @@ module WorkersModel {
     Set(0,1).forall(i=>s.timedOut.contains(i) == (s.status.nth(i)==4)),
     Set(0,1).forall(i=>not(s.finished.nth(i)) or (s.started.nth(i) and s.counted.nth(i)==1)),
     not(Set(2,3,4,5,6).contains(s.mode)) or Set(0,1).forall(i=>s.finished.nth(i)),
+    (s.mode==3 and dispatch==Stop({cause:2})) implies Set(0,2).contains(s.cause),
   }
 }
 module Workers { import WorkersModel(SESSION=false,DOUBLE_COUNT=false).* }

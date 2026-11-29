@@ -40,6 +40,7 @@ pub(super) struct PreparationToken {
 pub(super) enum PreparationError {
     Stopped(ShutdownCause),
     Failed(String),
+    DiskAdmission(hoimin_core::DiskFailure),
 }
 
 impl From<String> for PreparationError {
@@ -218,7 +219,7 @@ impl PreparationToken {
                 match result {
                     Ok(value) => self.dispose(value).await?,
                     Err(PreparationError::Failed(error)) => return Err(PreparationError::Failed(error)),
-                    Err(PreparationError::Stopped(_)) => {}
+                    Err(PreparationError::Stopped(_) | PreparationError::DiskAdmission(_)) => {}
                 }
                 Err(stopped)
             }
@@ -335,6 +336,11 @@ impl PreparationToken {
                         format!("{} during preparation", cause.label())
                     }
                     PreparationError::Failed(error) => format!("preparation failed: {error}"),
+                    PreparationError::DiskAdmission(failure) => format!(
+                        "{} during preparation: {:?}",
+                        failure.code(),
+                        failure.reason
+                    ),
                 };
                 let message = if failures.is_empty() {
                     primary
@@ -365,6 +371,108 @@ impl PreparationToken {
         }
         result
     }
+
+    pub(super) async fn report_disk_admission<Stdout, Stderr>(
+        &self,
+        config: hoimin_core::RunConfig,
+        selection: hoimin_core::RunSelection,
+        failure: hoimin_core::DiskFailure,
+        stdout: Stdout,
+        stderr: Stderr,
+    ) -> Result<i32, String>
+    where
+        Stdout: Write + Send + 'static,
+        Stderr: Write + Send + 'static,
+    {
+        let budget = self.failure_budget();
+        let code = failure.code();
+        let task = tokio::task::spawn_blocking(move || {
+            emit_disk_admission_report(
+                config,
+                selection,
+                failure,
+                stdout,
+                stderr,
+                budget.deadline(),
+            )
+        });
+        match budget.wait(task).await {
+            Ok(Ok(result)) => result.map_err(|error| format!("{code}: {error}")),
+            Ok(Err(error)) => Err(format!("{code}: startup disk report task failed: {error}")),
+            Err(_) => Err(format!(
+                "{code}: startup disk report exceeded shutdown grace"
+            )),
+        }
+    }
+}
+
+fn emit_disk_admission_report(
+    config: hoimin_core::RunConfig,
+    selection: hoimin_core::RunSelection,
+    failure: hoimin_core::DiskFailure,
+    stdout: impl Write,
+    stderr: impl Write,
+    deadline: tokio::time::Instant,
+) -> Result<i32, String> {
+    use hoimin_core::{
+        CleanupFinished, DiskStopRequested, OutputEvent, ReportVersions, ResourceControl,
+        ResourceMode, RunEffect, RunEvent, RunPhase, RunState, StartRequested, transition,
+    };
+
+    let mut report = crate::report::ReportHandler::new(stdout, stderr);
+    let state = RunState::with_selection(
+        uuid::Uuid::new_v4().to_string(),
+        config,
+        selection,
+        ResourceControl {
+            mode: ResourceMode::BestEffort,
+            mechanism: "not_started".into(),
+        },
+    );
+    let (state, _) = transition(state, RunEvent::StartRequested(StartRequested))
+        .map_err(|error| error.to_string())?;
+    let (mut state, mut effects) = transition(
+        state,
+        RunEvent::DiskStopRequested(DiskStopRequested { failure }),
+    )
+    .map_err(|error| error.to_string())?;
+    while state.phase() != RunPhase::Finished {
+        if tokio::time::Instant::now() >= deadline {
+            return Err("startup disk report exceeded shutdown grace".to_owned());
+        }
+        let [effect]: [RunEffect; 1] = effects
+            .try_into()
+            .map_err(|_| "startup disk stop must yield one terminal effect".to_owned())?;
+        let event = match effect {
+            RunEffect::EmitOutput(mut output) => {
+                if let OutputEvent::RunStarted(started) = &mut output.event {
+                    started.versions = ReportVersions {
+                        os: std::env::consts::OS.into(),
+                        hoimin: env!("CARGO_PKG_VERSION").into(),
+                    };
+                }
+                RunEvent::OutputEmitted(
+                    report
+                        .handle(output)
+                        .map_err(|error| error.failure.message())?,
+                )
+            }
+            // Admission refused before either root or any copy grant existed.
+            RunEffect::Cleanup(cleanup) if cleanup.reservations.is_empty() => {
+                RunEvent::CleanupFinished(CleanupFinished {
+                    id: cleanup.id,
+                    released_reservations: Vec::new(),
+                })
+            }
+            _ => {
+                return Err(
+                    "startup disk stop scheduled an effect requiring a managed root".into(),
+                );
+            }
+        };
+        (state, effects) = transition(state, event).map_err(|error| error.to_string())?;
+    }
+    Ok(state.exit_code())
 }
 
 #[cfg(test)]

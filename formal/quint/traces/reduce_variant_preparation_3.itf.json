@@ -1,0 +1,95 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "3"
+        },
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "decision": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": true,
+        "now": {
+          "#bigint": "3"
+        },
+        "signal": true,
+        "submitted": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -530,6 +530,23 @@ On Windows, each baseline or mutant root process and its descendants share their
 
 On Linux, delegated cgroup v2 enforces memory and task-count limits separately for each baseline or mutant root and its descendants. Each root cgroup receives the full `--max-memory` and `--max-processes` allowance; the latter also counts threads. With `--jobs J`, concurrent trees can approach `J × max-memory` and `J × max-processes` in total. Hoimin's parent run cgroup has no aggregate memory or task-count cap; limits imposed by ancestor cgroups remain effective.
 
+Linux cgroup v2 normally requires a leaf for the Hoimin process and an empty
+parent for distributing the `memory` and `pids` controllers. Ask the service
+manager to place Hoimin directly in a child of the delegated cgroup, then set
+`HOIMIN_CGROUP_ROOT` to the absolute filesystem path of that delegated parent.
+For example, systemd services can use `Delegate=memory pids` and
+`DelegateSubgroup=owner` to create this layout. Hoimin enables the controllers
+on the configured parent and creates its run cgroup beside `owner`. The
+parent's limits apply to both subgroups. Without `HOIMIN_CGROUP_ROOT`, Hoimin
+uses its current cgroup.
+
+When the cgroup2 superblock has `memory_localevents` or `pids_localevents`,
+Hoimin reports the hard backend as unavailable. These options can hide
+events that occur in descendant cgroups from the root's counters. On older
+Linux kernels, `pids.events` can also count only local fork failures without
+the mount option. [Linux cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html),
+[Linux 6.8 PID controller](https://github.com/torvalds/linux/blob/v6.8/kernel/cgroup/pids.c)
+
 When hard enforcement is unavailable, Unix uses best-effort process groups and non-macOS Unix also applies per-process `RLIMIT_AS`. Linux and macOS require explicit `--allow-best-effort-memory` approval for this policy. On macOS, the memory limit is not enforced. Hoimin uses monotonic wall-clock deadlines on portable Unix and, on timeout or cancellation while it owns a live root, terminates that process group and reaps the root. Cleanup of descendants after the root exits naturally is not guaranteed.
 
 Reports identify `hard` or `best_effort` resource mode. This describes enforcement strength, not aggregation scope: with Windows Job Objects or Linux cgroup v2, the memory and process limits in `normalized_config` apply per root tree.
@@ -1344,9 +1361,11 @@ an otherwise removable function. A parametrized function is one removal unit.
 Mutation scope and execution settings come from the saved plan; reduction files
 must not overlap its mutation sources or explicit fingerprint inputs.
 
-The time budget includes original-suite evaluation, grouped/split search,
-repeated measurements, and final confirmation. Candidate ranking uses the median
-of three ordinary executions. Confirmation alternates original and reduced suites
+The time budget includes original-suite evaluation, candidate generation,
+grouped/split search, repeated measurements, and final confirmation. The search
+abandons an in-progress candidate at the deadline, on Ctrl+C, or on a disk stop.
+Candidate ranking uses the median of three ordinary executions.
+Confirmation alternates original and reduced suites
 for three pairs; every pair must meet the threshold. The default reduction is
 5%; a decimal percentage with up to six fractional digits must be strictly
 between 0 and 100. An automatic mutant timeout is fixed from the first original
@@ -1364,12 +1383,33 @@ cancellation. Earlier confirmed evidence can survive a later stop. Reserving the
 remaining time for confirmation can also end an incomplete search before the
 absolute deadline.
 
+When an execution output's final name is being installed, a stop can return
+while that filesystem operation is still active. The session records a
+successful publication confirmed during shutdown. It withholds the report
+while publication remains unconfirmed. If the publication wait reaches the
+shutdown deadline, the diagnostic identifies the pending output by name.
+An already started operation may finish after the session returns.
+
 After a completed search, cleanup uses the remaining total budget and the
 two-second shutdown grace. A stopped search gets only the shutdown grace,
 capped by the original deadline plus two seconds; changing cleanup stages
-does not restart it. If cleanup cannot finish, the report retains its failure
-and any previously confirmed proposal. Inspect `exit_code` and `stop` as well
-as `best` before treating the whole command as successful.
+does not restart it. Final source verification, generation of the diff and
+report, and staging their files use the same cutoff. The session stops waiting
+for publication at that cutoff. An already started filesystem operation may
+finish later. If report publication is unconfirmed, the session keeps the diff
+referenced by that report. If diff publication is unconfirmed, the session
+withholds the report. Standard error identifies the unconfirmed file. A
+confirmed report failure triggers rollback of the diff published by that
+session while the same cutoff still permits it. A diff may remain when
+rollback cannot begin or finish by the cutoff. If the rollback may have moved
+the file, the diagnostic lists where to check for it. A restore collision
+preserves the replacement in the isolation directory and reports its location.
+A report published after incomplete cleanup records the failure. Inspect
+`exit_code` and `stop` as well as `best` before treating the whole command
+as successful.
+If the session reaches the cutoff while workspace cleanup is still in progress,
+it reports that cleanup is unconfirmed and skips artifact measurement. A cleanup
+marker written by the settled worker can authorize later janitor recovery.
 Cleanup checks for the first Ctrl+C between bounded waits and removal slices;
 an observed interrupt shortens the existing deadline and is reported as cancellation.
 

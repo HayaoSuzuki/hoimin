@@ -1,0 +1,434 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [],
+        "started": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "1"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "4"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "41"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

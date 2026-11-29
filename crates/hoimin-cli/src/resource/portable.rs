@@ -7,6 +7,8 @@ use std::sync::{
 use hoimin_core::{ProcessLimits, ResourceMode};
 use tokio::process::{Child, Command};
 
+#[cfg(windows)]
+use super::windows_notifications::{RootJobTermination, root_job_is_quiescent};
 use super::{ProcessSupervisor, ResourceError};
 
 #[cfg(all(windows, test))]
@@ -96,6 +98,14 @@ impl PortableBackend {
         Self {
             attachment_failures: Arc::new(AtomicU8::new(1)),
             ..Self::default()
+        }
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn for_tests_with_attachment_and_termination_failure() -> Self {
+        Self {
+            termination_failures: Arc::new(AtomicU8::new(1)),
+            ..Self::for_tests_with_attachment_failure()
         }
     }
 
@@ -277,14 +287,22 @@ pub(crate) struct PortableSupervisor {
     process_group: ProcessGroup,
     #[cfg(windows)]
     job: isize,
+    #[cfg(windows)]
+    job_termination: RootJobTermination,
+    #[cfg(all(windows, test))]
+    job_accounting_replies: std::collections::VecDeque<Result<u32, ResourceError>>,
     #[cfg(all(windows, test))]
     attach_fault: AttachFault,
+    #[cfg(not(windows))]
     terminated: bool,
+    #[cfg(not(windows))]
     tree_quiescent: bool,
     classification_failures: Arc<AtomicU8>,
     termination_failures: Arc<AtomicU8>,
     #[cfg(all(test, unix))]
-    quiescence_failure: Option<io::Error>,
+    quiescence_failures: std::collections::VecDeque<io::Error>,
+    #[cfg(all(test, unix))]
+    group_signal_attempts: Option<Arc<std::sync::atomic::AtomicUsize>>,
     #[cfg(all(test, unix))]
     attachment_failure: u8,
 }
@@ -306,14 +324,22 @@ impl PortableSupervisor {
             process_group: ProcessGroup::None,
             #[cfg(windows)]
             job,
+            #[cfg(windows)]
+            job_termination: RootJobTermination::default(),
+            #[cfg(all(windows, test))]
+            job_accounting_replies: std::collections::VecDeque::new(),
             #[cfg(all(windows, test))]
             attach_fault,
+            #[cfg(not(windows))]
             terminated: false,
+            #[cfg(not(windows))]
             tree_quiescent: false,
             classification_failures,
             termination_failures,
             #[cfg(all(test, unix))]
-            quiescence_failure: None,
+            quiescence_failures: std::collections::VecDeque::new(),
+            #[cfg(all(test, unix))]
+            group_signal_attempts: None,
             #[cfg(all(test, unix))]
             attachment_failure: 0,
         })
@@ -397,41 +423,33 @@ impl PortableSupervisor {
         suspended.assign(self.job as _, "assign spawned process to job")
     }
 
+    #[cfg(not(windows))]
+    pub(crate) fn termination_result(&self) -> Option<bool> {
+        self.terminated.then_some(self.tree_quiescent)
+    }
+
+    #[cfg(not(windows))]
     pub(crate) fn terminate(&mut self, live_root_owned: bool) -> Result<bool, ResourceError> {
-        if self.terminated {
-            return Ok(self.tree_quiescent);
+        if let Some(quiescent) = self.termination_result() {
+            return Ok(quiescent);
         }
         #[cfg(unix)]
         let reaped_root_quiescent = if live_root_owned {
             false
         } else {
-            self.process_group
-                .probe_after_root_reap(process_group_is_absent)?
+            self.probe_group_after_root_reap()?
         };
         #[cfg(not(unix))]
         let _ = live_root_owned;
-        if self
-            .termination_failures
-            .try_update(Ordering::AcqRel, Ordering::Acquire, |remaining| {
-                remaining.checked_sub(1)
-            })
-            .is_ok()
-        {
-            return Err(ResourceError::io(
-                "terminate portable supervisor",
-                io::Error::other("injected portable termination failure"),
-            ));
-        }
+        check_injected_termination_failure(&self.termination_failures)?;
         #[cfg(unix)]
         if live_root_owned
             && let ProcessGroup::Signalable(group) = self.process_group
-            && let Err(error) = kill_process_group(group, libc::SIGKILL)
+            && let Err(error) = self.signal_attached_group(group)
             && error.raw_os_error() != Some(libc::ESRCH)
         {
             return Err(ResourceError::io("terminate process group", error));
         }
-        #[cfg(windows)]
-        terminate_job(self.job)?;
         self.terminated = true;
         #[cfg(unix)]
         {
@@ -444,16 +462,88 @@ impl PortableSupervisor {
         Ok(self.tree_quiescent)
     }
 
-    #[cfg(all(test, unix))]
-    pub(crate) fn inject_quiescence_failure_for_tests(&mut self, error: io::Error) {
-        self.quiescence_failure = Some(error);
+    #[cfg(windows)]
+    pub(crate) fn terminate(&mut self, _live_root_owned: bool) -> Result<bool, ResourceError> {
+        let job = self.job;
+        self.job_termination.terminate(
+            || {
+                check_injected_termination_failure(&self.termination_failures)?;
+                super::windows::terminate_job(job as _, "terminate process job")
+            },
+            || {
+                portable_job_active_process_count(
+                    job,
+                    #[cfg(test)]
+                    &mut self.job_accounting_replies,
+                )
+            },
+        )
     }
 
+    #[cfg(unix)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            clippy::unused_self,
+            reason = "the test fixture observes signals for this supervisor"
+        )
+    )]
+    fn signal_attached_group(&self, group: i32) -> io::Result<()> {
+        #[cfg(test)]
+        if let Some(attempts) = &self.group_signal_attempts {
+            attempts.fetch_add(1, Ordering::AcqRel);
+            return Ok(());
+        }
+        signal_portable_group(group)
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn observe_group_signals_for_tests(
+        &mut self,
+    ) -> Arc<std::sync::atomic::AtomicUsize> {
+        let attempts = Arc::default();
+        self.group_signal_attempts = Some(Arc::clone(&attempts));
+        attempts
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn terminate_after_failed_attachment(&mut self) -> Result<bool, ResourceError> {
+        // Portable Unix attachment installs the group as its final step.
+        let unassigned = matches!(self.process_group, ProcessGroup::None);
+        self.terminate(false)
+            .map(|quiescent| unassigned || quiescent)
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn attached_process_group(&self) -> Option<i32> {
+        match self.process_group {
+            ProcessGroup::Signalable(group) => Some(group),
+            ProcessGroup::None | ProcessGroup::ProbeOnly(_) => None,
+        }
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn inject_quiescence_failure_for_tests(&mut self, error: io::Error) {
+        self.quiescence_failures.push_back(error);
+    }
+
+    #[cfg(unix)]
+    fn probe_group_after_root_reap(&mut self) -> Result<bool, ResourceError> {
+        #[cfg(test)]
+        if let Some(error) = self.quiescence_failures.pop_front() {
+            self.process_group.record_root_reaped();
+            return Err(ResourceError::io("probe portable process group", error));
+        }
+        self.process_group
+            .probe_after_root_reap(process_group_is_absent)
+    }
+
+    #[cfg(not(windows))]
     #[cfg_attr(
         not(unix),
         allow(
             clippy::unnecessary_wraps,
-            reason = "the shared supervisor API is fallible on Unix but infallible on Windows"
+            reason = "the shared supervisor API is infallible on unsupported platforms"
         )
     )]
     pub(crate) fn refresh_tree_quiescence_after_root_reap(
@@ -462,22 +552,42 @@ impl PortableSupervisor {
         if self.tree_quiescent {
             return Ok(true);
         }
-        #[cfg(all(test, unix))]
-        if let Some(error) = self.quiescence_failure.take() {
-            return Err(ResourceError::io("probe portable process group", error));
-        }
         #[cfg(unix)]
         {
-            self.tree_quiescent = self
-                .process_group
-                .probe_after_root_reap(process_group_is_absent)?;
+            self.tree_quiescent = self.probe_group_after_root_reap()?;
         }
         #[cfg(not(unix))]
         {
-            self.tree_quiescent = true;
+            self.tree_quiescent = self.terminated;
         }
         Ok(self.tree_quiescent)
     }
+
+    #[cfg(windows)]
+    pub(crate) fn refresh_tree_quiescence_after_root_reap(
+        &mut self,
+    ) -> Result<bool, ResourceError> {
+        root_job_is_quiescent(portable_job_active_process_count(
+            self.job,
+            #[cfg(test)]
+            &mut self.job_accounting_replies,
+        ))
+    }
+}
+
+fn check_injected_termination_failure(failures: &AtomicU8) -> Result<(), ResourceError> {
+    if failures
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |remaining| {
+            remaining.checked_sub(1)
+        })
+        .is_ok()
+    {
+        return Err(ResourceError::io(
+            "terminate portable supervisor",
+            io::Error::other("injected portable termination failure"),
+        ));
+    }
+    Ok(())
 }
 
 #[cfg(unix)]
@@ -493,6 +603,11 @@ fn kill_process_group(group: i32, signal: i32) -> io::Result<()> {
     } else {
         Err(io::Error::last_os_error())
     }
+}
+
+#[cfg(unix)]
+pub(crate) fn signal_portable_group(group: i32) -> io::Result<()> {
+    kill_process_group(group, libc::SIGKILL)
 }
 
 #[cfg(all(test, unix))]
@@ -511,10 +626,10 @@ fn process_group_is_absent(group: i32) -> Result<bool, ResourceError> {
     }
 }
 
+#[cfg(windows)]
 impl Drop for PortableSupervisor {
     fn drop(&mut self) {
         let _ = self.terminate(true);
-        #[cfg(windows)]
         close_job(self.job);
     }
 }
@@ -532,7 +647,7 @@ mod unix_tests {
 
     use super::{PortableBackend, ProcessGroup};
     use crate::process::wait_after_termination;
-    use crate::resource::ProcessSupervisor;
+    use crate::resource::{GroupSignalAuthority, ProcessSupervisor, UnixRootSignal};
 
     const EXPECTED_CPU_SOFT: &str = "HOIMIN_TEST_EXPECTED_CPU_SOFT";
     const EXPECTED_CPU_HARD: &str = "HOIMIN_TEST_EXPECTED_CPU_HARD";
@@ -720,7 +835,10 @@ mod unix_tests {
     ) -> Vec<String> {
         let mut errors = Vec::new();
         if terminate_group {
-            if let Err(error) = supervisor.terminate(true) {
+            let authority = child.id().map_or(GroupSignalAuthority::None, |pid| {
+                GroupSignalAuthority::Root(UnixRootSignal::new(pid))
+            });
+            if let Err(error) = supervisor.terminate(&authority) {
                 errors.push(format!("terminate probe group: {error}"));
                 if let Err(error) = child.start_kill() {
                     errors.push(format!("kill probe root: {error}"));
@@ -733,7 +851,7 @@ mod unix_tests {
             errors.push(format!("reap probe root: {error:?}"));
         }
         if child.id().is_none()
-            && let Err(error) = supervisor.terminate(false)
+            && let Err(error) = supervisor.terminate(&GroupSignalAuthority::None)
         {
             errors.push(format!("disarm reaped probe supervisor: {error}"));
         }
@@ -817,7 +935,7 @@ mod unix_tests {
         let mut diagnostics = Vec::new();
         let outcome = match tokio::time::timeout(Duration::from_secs(10), child.wait()).await {
             Ok(Ok(status)) => supervisor
-                .terminate(false)
+                .terminate(&GroupSignalAuthority::None)
                 .map(|_| status)
                 .map_err(|error| format!("disarm RLIMIT_CPU supervisor: {error}")),
             Ok(Err(error)) => {
@@ -945,7 +1063,7 @@ mod unix_tests {
         child.wait().await.unwrap();
         assert_eq!(child.id(), None);
 
-        assert!(!supervisor.terminate(false).unwrap());
+        assert!(!supervisor.terminate(&GroupSignalAuthority::None).unwrap());
 
         tokio::time::timeout(Duration::from_secs(1), async {
             while !marker.exists() {
@@ -1062,17 +1180,15 @@ fn create_kill_on_close_job() -> Result<isize, ResourceError> {
 }
 
 #[cfg(windows)]
-fn terminate_job(job: isize) -> Result<(), ResourceError> {
-    use windows_sys::Win32::System::JobObjects::TerminateJobObject;
-
-    // SAFETY: job is a live handle owned by this supervisor.
-    if unsafe { TerminateJobObject(job as _, 1) } == 0 {
-        return Err(ResourceError::io(
-            "terminate process job",
-            io::Error::last_os_error(),
-        ));
+fn portable_job_active_process_count(
+    job: isize,
+    #[cfg(test)] replies: &mut std::collections::VecDeque<Result<u32, ResourceError>>,
+) -> Result<u32, ResourceError> {
+    #[cfg(test)]
+    if let Some(reply) = replies.pop_front() {
+        return reply;
     }
-    Ok(())
+    super::windows::active_process_count(job as _)
 }
 
 #[cfg(windows)]
@@ -1087,7 +1203,12 @@ fn close_job(job: isize) {
 mod tests {
     use std::ffi::OsStr;
     use std::fs;
+    use std::io;
     use std::os::windows::ffi::OsStrExt;
+    use std::sync::{
+        Arc,
+        atomic::{AtomicU8, Ordering},
+    };
     use std::time::{Duration, Instant};
 
     use camino::{Utf8Path, Utf8PathBuf};
@@ -1097,9 +1218,53 @@ mod tests {
         OpenProcess, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE, TerminateProcess, WaitForSingleObject,
     };
 
-    use super::PortableBackend;
+    use super::{AttachFault, PortableBackend, PortableSupervisor};
     use crate::process::ProcessHandler;
-    use crate::resource::ResourceBackend;
+    use crate::resource::{ResourceBackend, ResourceError};
+
+    #[test]
+    fn portable_job_requires_fresh_accounting_after_termination_request() {
+        let failures = Arc::new(AtomicU8::new(1));
+        let mut supervisor =
+            PortableSupervisor::new(Arc::default(), Arc::clone(&failures), AttachFault::None)
+                .unwrap();
+        let query_operation = "query active Job Object process count";
+        supervisor.job_accounting_replies.extend([
+            Ok(2),
+            Err(ResourceError::io(
+                query_operation,
+                io::Error::from_raw_os_error(6),
+            )),
+            Ok(1),
+            Ok(0),
+        ]);
+
+        assert!(matches!(
+            supervisor.terminate(false),
+            Err(ResourceError::Io {
+                operation: "terminate portable supervisor",
+                ..
+            })
+        ));
+        assert!(!supervisor.terminate(false).unwrap());
+        failures.store(1, Ordering::Release);
+        assert!(matches!(
+            supervisor.terminate(false),
+            Err(ResourceError::Io { operation, source })
+                if operation == query_operation && source.raw_os_error() == Some(6)
+        ));
+        assert!(
+            !supervisor
+                .refresh_tree_quiescence_after_root_reap()
+                .unwrap()
+        );
+        assert!(
+            supervisor
+                .refresh_tree_quiescence_after_root_reap()
+                .unwrap()
+        );
+        assert_eq!(failures.load(Ordering::Acquire), 1);
+    }
 
     fn arg(value: impl AsRef<OsStr>) -> CommandArg {
         CommandArg::Windows(value.as_ref().encode_wide().collect())

@@ -1,0 +1,3105 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Idle",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "0"
+        },
+        "tick": {
+          "#bigint": "0"
+        },
+        "upperOwned": {
+          "#bigint": "4"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Reserve",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "3"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "1"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "5"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "2"
+          },
+          "id": {
+            "#bigint": "1"
+          },
+          "operation": {
+            "tag": "Reserve",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "5"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "5"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "2"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "5"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "2"
+          },
+          "operation": {
+            "tag": "Reserve",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "5"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "3"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Unused",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "5"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Cancel",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "5"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "4"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Unused",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "5"
+                },
+                "phase": {
+                  "tag": "Unused",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "1"
+          },
+          "operation": {
+            "tag": "Cancel",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "5"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "5"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "3"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Unused",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "5"
+                },
+                "phase": {
+                  "tag": "Unused",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "2"
+          },
+          "operation": {
+            "tag": "Cancel",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "5"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "3"
+        },
+        "tick": {
+          "#bigint": "6"
+        },
+        "upperOwned": {
+          "#bigint": "7"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "0"
+        },
+        "tick": {
+          "#bigint": "7"
+        },
+        "upperOwned": {
+          "#bigint": "4"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "2"
+          },
+          "id": {
+            "#bigint": "3"
+          },
+          "operation": {
+            "tag": "Reserve",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "8"
+          },
+          "payload": {
+            "#bigint": "8"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "8"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "claims": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "destination": {
+                  "#bigint": "1"
+                },
+                "owned": {
+                  "#bigint": "0"
+                },
+                "payload": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Fresh",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "destination": {
+                  "#bigint": "2"
+                },
+                "owned": {
+                  "#bigint": "8"
+                },
+                "payload": {
+                  "#bigint": "8"
+                },
+                "phase": {
+                  "tag": "Reserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "visible": false
+              }
+            ]
+          ]
+        },
+        "command": {
+          "destination": {
+            "#bigint": "1"
+          },
+          "id": {
+            "#bigint": "0"
+          },
+          "operation": {
+            "tag": "Measure",
+            "value": {
+              "#tup": []
+            }
+          },
+          "owned": {
+            "#bigint": "0"
+          },
+          "payload": {
+            "#bigint": "0"
+          },
+          "refresh": false
+        },
+        "freeOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "10"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "10"
+              }
+            ]
+          ]
+        },
+        "outcome": {
+          "tag": "Ok",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pendingOn": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "8"
+              }
+            ]
+          ]
+        },
+        "pendingOwned": {
+          "#bigint": "8"
+        },
+        "tick": {
+          "#bigint": "9"
+        },
+        "upperOwned": {
+          "#bigint": "12"
+        },
+        "visibleOwned": {
+          "#bigint": "4"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

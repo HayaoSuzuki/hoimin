@@ -1,0 +1,138 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": false,
+          "drainFailed": false,
+          "stop": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": true,
+          "drainFailed": false,
+          "stop": {
+            "tag": "Cancelled",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Finalizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": true,
+          "drainFailed": false,
+          "stop": {
+            "tag": "Cancelled",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "input": {
+          "cleanupFailed": true,
+          "drainFailed": false,
+          "stop": {
+            "tag": "Cancelled",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Closed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "secondary": [
+          {
+            "tag": "CleanupFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

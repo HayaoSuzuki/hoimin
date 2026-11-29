@@ -168,6 +168,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_process_group": "corpus/process-group.jsonl",
     "generate_cgroup_cleanup": "corpus/cgroup-cleanup.jsonl",
     "generate_cgroup_member": "corpus/cgroup-member.jsonl",
+    "generate_cgroup_subtree_removal": "corpus/cgroup-subtree-removal.jsonl",
     "generate_cgroup_lifecycle": "corpus/cgroup-lifecycle.jsonl",
     "generate_cgroup_startup": "corpus/cgroup-startup.jsonl",
     "generate_exception_hierarchy": "corpus/exception-hierarchy.jsonl",
@@ -2297,6 +2298,13 @@ def test_windows_resource_scope_runs_native_acceptance_independently() -> None:
                 "run": (
                     "cargo test -p hoimin-cli --all-features "
                     "--lib resource::windows::tests -- --nocapture"
+                )
+            },
+            {
+                "run": (
+                    "cargo test -p hoimin-cli --all-features --lib "
+                    "portable_job_requires_fresh_accounting_after_termination_request "
+                    "-- --nocapture"
                 )
             },
             {

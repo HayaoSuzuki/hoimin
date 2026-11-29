@@ -1,0 +1,65 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceDiskSampleDeadline::ReduceDiskSampleDeadlineSpec::s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "interrupted": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedStop": false,
+        "reply": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceDiskSampleDeadline::ReduceDiskSampleDeadlineSpec::s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "interrupted": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Expired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedStop": false,
+        "reply": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceDiskSampleDeadline::ReduceDiskSampleDeadlineSpec::s"
+  ]
+}

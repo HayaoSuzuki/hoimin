@@ -1,0 +1,198 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "5"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "6"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "7"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "8"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s"
+  ]
+}

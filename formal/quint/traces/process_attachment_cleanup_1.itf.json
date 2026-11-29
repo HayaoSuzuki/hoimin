@@ -1,0 +1,115 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessAttachmentCleanup::ProcessAttachmentCleanupSpec::s": {
+        "allReaped": false,
+        "cleanupError": false,
+        "input": {
+          "cleanup": {
+            "tag": "Cleared",
+            "value": {
+              "#tup": []
+            }
+          },
+          "disposed": true,
+          "rootReaped": true
+        },
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorCleared": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessAttachmentCleanup::ProcessAttachmentCleanupSpec::s": {
+        "allReaped": false,
+        "cleanupError": false,
+        "input": {
+          "cleanup": {
+            "tag": "BackendError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "disposed": false,
+          "rootReaped": false
+        },
+        "stage": {
+          "tag": "RootObserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorCleared": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessAttachmentCleanup::ProcessAttachmentCleanupSpec::s": {
+        "allReaped": false,
+        "cleanupError": true,
+        "input": {
+          "cleanup": {
+            "tag": "BackendError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "disposed": false,
+          "rootReaped": false
+        },
+        "stage": {
+          "tag": "SupervisorObserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorCleared": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessAttachmentCleanup::ProcessAttachmentCleanupSpec::s": {
+        "allReaped": false,
+        "cleanupError": true,
+        "input": {
+          "cleanup": {
+            "tag": "BackendError",
+            "value": {
+              "#tup": []
+            }
+          },
+          "disposed": false,
+          "rootReaped": false
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorCleared": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessAttachmentCleanup::ProcessAttachmentCleanupSpec::s"
+  ]
+}

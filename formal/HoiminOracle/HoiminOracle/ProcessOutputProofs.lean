@@ -20,6 +20,48 @@ theorem process_failure_remains_primary (execution : ExecutionKind)
     (decideOutcome execution .failed output).failure = some .process := by
   cases execution <;> cases output <;> rfl
 
+theorem refused_admission_keeps_process_failure_as_secondary :
+    failureDiagnostics true true true = [.output, .process] := rfl
+
+theorem ordinary_output_failure_keeps_process_primary :
+    failureDiagnostics true true false = [.process] := rfl
+
+theorem a_recorded_refusal_survives_any_drain (refusal : AdmissionRefusal)
+    (drain : Option JoinDiagnostic) (processFailed : Bool) :
+    (mutantJoinDiagnostics (some refusal) drain processFailed).head? = some (.admission refusal) := rfl
+
+theorem a_recorded_refusal_keeps_distinct_drain_failures (refusal : AdmissionRefusal)
+    (drain : JoinDiagnostic) (distinct : drain ≠ .admission refusal) (processFailed : Bool) :
+    mutantJoinDiagnostics (some refusal) (some drain) processFailed =
+      .admission refusal :: drain :: (if processFailed then [.process] else []) := by
+  simp [mutantJoinDiagnostics, preferRecordedRefusal, distinct]
+
+theorem a_matching_collector_failure_does_not_repeat_the_refusal (refusal : AdmissionRefusal)
+    (processFailed : Bool) :
+    mutantJoinDiagnostics (some refusal) (some (.admission refusal)) processFailed =
+      .admission refusal :: (if processFailed then [.process] else []) := by
+  simp [mutantJoinDiagnostics, preferRecordedRefusal]
+
+theorem only_an_ordinary_timeout_can_be_degraded :
+    mutantJoinDiagnostics none (some .closeTimeout) false = [] ∧
+      ∀ refusal, mutantJoinDiagnostics (some refusal) (some .closeTimeout) false ≠ [] := by
+  exact ⟨rfl, fun _ => List.cons_ne_nil _ _⟩
+
+theorem observed_spool_failure_precedes_join_timeout :
+    preserveObservedSpool (some .spool) (some .closeTimeout) = [.spool, .closeTimeout] := rfl
+
+theorem a_distinct_definite_drain_failure_remains_primary (drain : JoinDiagnostic)
+    (distinct : drain ≠ .spool) (definite : drain ≠ .closeTimeout) :
+    preserveObservedSpool (some .spool) (some drain) = [drain, .spool] := by
+  cases drain <;> simp_all [preserveObservedSpool]
+
+theorem a_matching_join_diagnostic_is_reported_once :
+    preserveObservedSpool (some .spool) (some .spool) = [.spool] := rfl
+
+theorem preserving_spool_failures_keeps_the_admission_priority (refusal : AdmissionRefusal)
+    (drain : Option JoinDiagnostic) :
+    (preserveObservedSpool (some (.admission refusal)) drain).head? = some (.admission refusal) := rfl
+
 theorem sensitivity_detects_broken_families : sensitivityPasses = true := by native_decide
 
 theorem definite_drain_failure_precedes_close_timeout (stdout stderr collector : OutputOutcome)

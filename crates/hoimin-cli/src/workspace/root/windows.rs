@@ -304,6 +304,24 @@ pub(crate) fn open_regular_file_for_update_pinned(
     Ok(file)
 }
 
+pub(crate) fn open_regular_file_for_marker_write(
+    parent: &(impl AsRawHandle + ?Sized),
+    name: &OsStr,
+) -> io::Result<File> {
+    let file = open_relative(
+        parent,
+        name,
+        SYNCHRONIZE | READ_CONTROL | FILE_READ_ATTRIBUTES | FILE_READ_DATA | FILE_WRITE_DATA,
+        FILE_NON_DIRECTORY_FILE | FILE_OPEN_REPARSE_POINT | FILE_SYNCHRONOUS_IO_NONALERT,
+        NativeSharePolicy::Pinned,
+    )?;
+    let metadata = file.metadata()?;
+    if !metadata.is_file() || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+        return Err(io::Error::other("managed entry is not a regular file"));
+    }
+    Ok(file)
+}
+
 pub(crate) fn open_regular_file_for_delete_pinned(
     parent: &(impl AsRawHandle + ?Sized),
     name: &OsStr,
@@ -334,17 +352,35 @@ pub(crate) fn rename_open_entry_relative_with_guard(
     expected_identity: (u64, u64),
     before_next_operation: &impl Fn() -> io::Result<()>,
 ) -> io::Result<()> {
+    rename_open_entry_relative(
+        parent,
+        source,
+        destination,
+        expected_identity,
+        before_next_operation,
+        before_next_operation,
+    )
+}
+
+fn rename_open_entry_relative(
+    parent: &(impl AsRawHandle + ?Sized),
+    source: &(impl AsRawHandle + ?Sized),
+    destination: &OsStr,
+    expected_identity: (u64, u64),
+    before_preparation: &impl Fn() -> io::Result<()>,
+    before_rename: &dyn Fn() -> io::Result<()>,
+) -> io::Result<()> {
     if !windows_final_name_units_are_valid(&encode_final_name(destination)) {
         return Err(io::Error::new(
             io::ErrorKind::InvalidInput,
             "invalid destination path component",
         ));
     }
-    before_next_operation()?;
+    before_preparation()?;
     if file_identity_io(source)? != expected_identity {
         return Err(io::Error::other("rename source identity changed"));
     }
-    before_next_operation()?;
+    before_preparation()?;
     let destination = encode_final_name(destination);
     let name_bytes = destination
         .len()
@@ -368,7 +404,9 @@ pub(crate) fn rename_open_entry_relative_with_guard(
             destination.len(),
         );
     }
-    before_next_operation()?;
+    let buffer_bytes = u32::try_from(buffer_bytes)
+        .map_err(|_| io::Error::other("rename buffer length overflow"))?;
+    before_rename()?;
     // SAFETY: source is live, io_status is writable, and buffer contains a correctly sized
     // FILE_RENAME_INFORMATION record whose target is anchored to the live parent handle.
     let status = unsafe {
@@ -377,8 +415,7 @@ pub(crate) fn rename_open_entry_relative_with_guard(
             source.as_raw_handle() as HANDLE,
             ptr::from_mut(&mut io_status),
             buffer.as_ptr().cast(),
-            u32::try_from(buffer_bytes)
-                .map_err(|_| io::Error::other("rename buffer length overflow"))?,
+            buffer_bytes,
             FileRenameInformation,
         )
     };
@@ -387,6 +424,24 @@ pub(crate) fn rename_open_entry_relative_with_guard(
     } else {
         Ok(())
     }
+}
+
+pub(crate) fn rename_regular_file_noreplace(
+    parent: &(impl AsRawHandle + ?Sized),
+    source: &OsStr,
+    destination: &OsStr,
+    before_rename: &dyn Fn() -> io::Result<()>,
+) -> io::Result<()> {
+    let file = open_regular_file_for_delete_pinned(parent, source)?;
+    let identity = file_identity_io(&file)?;
+    rename_open_entry_relative(
+        parent,
+        &file,
+        destination,
+        identity,
+        &|| Ok(()),
+        before_rename,
+    )
 }
 
 pub(crate) fn file_identity_io(file: &(impl AsRawHandle + ?Sized)) -> io::Result<(u64, u64)> {

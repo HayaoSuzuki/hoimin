@@ -659,7 +659,7 @@ while not (directory / 'release').exists():
     }
 
     #[tokio::test]
-    async fn exited_root_is_observed_before_its_descendant_is_cleaned() {
+    async fn natural_root_exit_cleans_its_live_descendant() {
         let output = tempfile::tempdir().unwrap();
         let output_dir = Utf8Path::from_path(output.path()).unwrap();
         let capabilities = probe_linux_cgroup_with_launcher(
@@ -676,7 +676,22 @@ while not (directory / 'release').exists():
             let release_file = output_dir.join("release-root");
             let root_guard = FixtureChildGuard::new(root_pid_file.clone());
             let descendant_guard = FixtureChildGuard::new(descendant_pid_file.clone());
-            let code = "import os,pathlib,subprocess,sys,time; root=pathlib.Path(sys.argv[1]); descendant=pathlib.Path(sys.argv[2]); release=pathlib.Path(sys.argv[3]); child=subprocess.Popen([sys.executable,'-c','import time; time.sleep(30)'],stdin=subprocess.DEVNULL,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,start_new_session=True); pending=descendant.with_suffix('.pending'); pending.write_text(str(child.pid)); os.replace(pending,descendant); pending=root.with_suffix('.pending'); pending.write_text(str(os.getpid())); os.replace(pending,root);\nwhile not release.exists(): time.sleep(0.005)";
+            let code = r"
+import os, pathlib, subprocess, sys, time
+root, descendant, release = map(pathlib.Path, sys.argv[1:])
+child = subprocess.Popen(
+    [sys.executable, '-c', 'import time; time.sleep(30)'],
+    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+for path, pid in [(descendant, child.pid), (root, os.getpid())]:
+    pending = path.with_suffix('.pending')
+    pending.write_text(str(pid))
+    os.replace(pending, path)
+while not release.exists():
+    time.sleep(0.005)
+sys.exit(0 if child.poll() is None else 42)
+";
             let started = Instant::now();
 
             tokio::time::timeout(Duration::from_secs(6), async {
@@ -696,19 +711,10 @@ while not (directory / 'release').exists():
                 });
                 tokio::pin!(handle);
 
-                let (root_pid, descendant_pid) =
+                let (_, descendant_pid) =
                     wait_for_fixture_pair(&root_guard, &descendant_guard, handle.as_mut()).await;
+                assert!(process_exists(descendant_pid));
                 fs::write(&release_file, b"exit").unwrap();
-
-                assert!(
-                    wait_until_process_is_zombie(root_pid).await,
-                    "runtime root did not reach an observed exited state"
-                );
-                assert!(
-                    process_exists(descendant_pid),
-                    "descendant was not alive after the root exit was observed"
-                );
-
                 let result = (&mut handle).await;
                 assert_eq!(result.unwrap().termination, ProcessTermination::Exit(0));
                 assert!(wait_until_process_stops(descendant_pid).await);
@@ -720,6 +726,60 @@ while not (directory / 'release').exists():
             .expect("root-before-descendant handling and cgroup cleanup exceeded six seconds");
             assert!(started.elapsed() < Duration::from_secs(6));
         }
+    }
+
+    #[rstest::rstest]
+    #[case::kernel("kernel")]
+    #[case::fallback("fallback")]
+    #[tokio::test]
+    async fn natural_root_exit_cleans_a_threaded_subtree(#[case] cleanup_mode: &str) {
+        let Some(backend) = hard_backend(256 * 1024 * 1024, 16) else {
+            return;
+        };
+        let output = tempfile::tempdir().unwrap();
+        let output_dir = Utf8Path::from_path(output.path()).unwrap();
+        let run_path = backend.run_cgroup_path_for_tests();
+        let handler = ProcessHandler::new(ResourceBackend::LinuxHard(backend), output_dir.into());
+        let _close_guard = NativeHandlerCloseGuard(&handler);
+        let child_file = output_dir.join("threaded-child.pid");
+        let child_guard = FixtureChildGuard::new(child_file.clone());
+        let code = r"
+import os, pathlib, subprocess, sys
+run, marker = map(pathlib.Path, sys.argv[1:3])
+pid = str(os.getpid())
+root = next(group for group in run.iterdir() if group.is_dir()
+            and pid in (group / 'cgroup.procs').read_text().split())
+kill_file = root / 'cgroup.kill'
+if sys.argv[3] == 'fallback' and kill_file.exists() and os.getuid() != 0:
+    kill_file.chmod(0o444)
+    assert not os.access(kill_file, os.W_OK)
+threaded = root / 'threaded'
+threaded.mkdir()
+(threaded / 'cgroup.type').write_text('threaded')
+child = subprocess.Popen(
+    [sys.executable, '-c', 'import time; time.sleep(30)'],
+    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+marker.write_text(str(child.pid))
+(threaded / 'cgroup.procs').write_text(str(child.pid))
+assert 'populated 1' in (root / 'cgroup.events').read_text().splitlines()
+";
+        let mut request = run_python(212, code, limits(REAL_PROCESS_TIMEOUT, 64));
+        request.argv.extend([
+            native_arg(run_path.as_os_str()),
+            native_arg(child_file.as_std_path().as_os_str()),
+            utf8_arg(cleanup_mode),
+        ]);
+
+        let result = tokio::time::timeout(REAL_PROCESS_FIXTURE_BUDGET, handler.handle(request))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.termination, ProcessTermination::Exit(0));
+        assert!(wait_until_process_stops(child_guard.pid().unwrap()).await);
+        handler.close().unwrap();
+        assert!(!run_path.exists());
     }
 
     #[tokio::test]
@@ -906,25 +966,6 @@ async fn wait_until_process_stops_before(pid: u32, deadline: tokio::time::Instan
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
     !process_exists(pid)
-}
-
-#[cfg(target_os = "linux")]
-async fn wait_until_process_is_zombie(pid: u32) -> bool {
-    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
-    while tokio::time::Instant::now() < deadline {
-        if fs::read_to_string(format!("/proc/{pid}/stat"))
-            .ok()
-            .and_then(|stat| {
-                stat.rsplit_once(") ")
-                    .map(|(_, status)| status.starts_with('Z'))
-            })
-            .unwrap_or(false)
-        {
-            return true;
-        }
-        tokio::time::sleep(Duration::from_millis(5)).await;
-    }
-    false
 }
 
 mod portable {

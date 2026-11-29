@@ -1,0 +1,416 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "childrenReleased": false,
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": false,
+        "monitorJoined": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": false,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Unstarted",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": false,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Marking",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "2"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "2"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "2"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "2"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

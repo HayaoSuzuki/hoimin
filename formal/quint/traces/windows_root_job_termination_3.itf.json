@@ -1,0 +1,3819 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [],
+        "outcome": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": false,
+        "queries": {
+          "#bigint": "0"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "1"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "3"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "4"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "5"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "6"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "7"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "8"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "9"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "10"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "11"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "12"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "13"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "14"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "15"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "QueryError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "16"
+        },
+        "reply": {
+          "tag": "QueryFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "17"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "18"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "19"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "20"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "21"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "22"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "23"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "QueryFailed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "QueryFailed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Empty",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Refresh",
+            "value": {
+              "tag": "Live",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "24"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

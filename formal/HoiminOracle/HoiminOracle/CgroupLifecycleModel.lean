@@ -57,7 +57,7 @@ def accountFails (state : State) (fault : Option Root) : Bool :=
   !state.cleaned && fault.any fun root => status state root == .active
 
 def terminate (state : State) (root : Root) (failure : Bool) (accountFault : Option Root) : Outcome :=
-  let accounting := accountFails state accountFault
+  let accounting := accountFault == some root && accountFails state accountFault
   if status state root == .missing then ⟨state, [], none, accounting⟩
   else
     let call : Call := ⟨.root root, setStatus state root .inactive, [root], false⟩
@@ -114,6 +114,11 @@ theorem root_failure_restores_prior_accounting (state : State) (root : Root) (ac
   unfold terminate
   split <;> rfl
 
+theorem termination_does_not_inherit_sibling_accounting_failure (state : State) (root sibling : Root)
+    (failure : Bool) (different : sibling ≠ root) :
+    (terminate state root failure (some sibling)).accountingError = false := by
+  cases root <;> cases sibling <;> simp_all [terminate] <;> split <;> rfl
+
 theorem successful_recursive_cleanup_publishes_empty_closed_state (state : State) (held : List Root)
     (faults : CloseFaults) (accountFault : Option Root) (notCleaned : state.cleaned = false)
     (success : faults.run = false) :
@@ -139,5 +144,37 @@ theorem completed_root_is_not_called_by_later_terminate (state : State) (root : 
   cases state with
   | mk first second closed cleaned =>
     cases root <;> cases first <;> cases second <;> rfl
+
+namespace Classification
+
+inductive Sample | stable | memory | processes | both | unreadable
+  deriving DecidableEq, BEq
+
+inductive Verdict | original | outOfMemory | processLimit | accountingError
+  deriving DecidableEq
+
+def classify (status : Status) (sample : Sample) (cachedMemory cachedProcesses : Bool) : Verdict :=
+  let active := status == .active
+  if active && sample == .unreadable then .accountingError
+  else if cachedMemory || (active && (sample == .memory || sample == .both)) then .outOfMemory
+  else if cachedProcesses || (active && sample == .processes) then .processLimit
+  else .original
+
+theorem inactive_or_missing_uses_cached_violations (status : Status) (inactive : status ≠ .active)
+    (sample : Sample) (memory processes : Bool) :
+    classify status sample memory processes = classify status .stable memory processes := by
+  cases status with
+  | missing => rfl
+  | inactive => rfl
+  | active => exact (inactive rfl).elim
+
+theorem failed_active_read_stays_a_failure (memory processes : Bool) :
+    classify .active .unreadable memory processes = .accountingError := rfl
+
+theorem memory_takes_priority_over_process_limit (memory processes : Bool) :
+    classify .active .both memory processes = .outOfMemory := by
+  cases memory <;> rfl
+
+end Classification
 
 end HoiminOracle.CgroupLifecycle

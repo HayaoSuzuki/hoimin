@@ -28,6 +28,8 @@ struct Case {
     after: State,
     calls: Vec<Phase>,
     failure: Option<Phase>,
+    #[serde(default)]
+    rollback_failed: bool,
     cleanup_calls: Vec<String>,
 }
 
@@ -37,6 +39,8 @@ enum Action {
     Prepare {
         closed: bool,
         fault: Phase,
+        #[serde(default)]
+        fail_rollback: bool,
     },
     Attach {
         pid: Option<u32>,
@@ -65,6 +69,7 @@ enum Phase {
     Memory,
     Pids,
     Oom,
+    Rollback,
     InitialCounters,
     MissingPid,
     PidOverflow,
@@ -82,6 +87,7 @@ impl Phase {
             Self::Memory => "memory",
             Self::Pids => "pids",
             Self::Oom => "oom",
+            Self::Rollback => "rollback",
             Self::Wait => "wait",
             Self::WriteMembership => "membership",
             Self::Resume => "resume",
@@ -90,12 +96,13 @@ impl Phase {
     }
 }
 
-const CALLBACKS: [Phase; 8] = [
+const CALLBACKS: [Phase; 9] = [
     Phase::Validate,
     Phase::Create,
     Phase::Memory,
     Phase::Pids,
     Phase::Oom,
+    Phase::Rollback,
     Phase::Wait,
     Phase::WriteMembership,
     Phase::Resume,
@@ -202,7 +209,7 @@ impl Fixture {
         Ok(())
     }
 
-    fn prepare(&self, fault: Phase) -> Result<(), ResourceError> {
+    fn prepare(&self, fault: Phase, fail_rollback: bool) -> Result<(), ResourceError> {
         let (root, signal) = self.run.prepare_root_with(
             MAX_PROCESSES,
             || self.perform(Phase::Validate, fault),
@@ -237,6 +244,19 @@ impl Fixture {
                 fs::write(path, value).unwrap();
                 Ok(())
             },
+            |path| {
+                assert_eq!(path, self.target);
+                self.perform(
+                    Phase::Rollback,
+                    if fail_rollback {
+                        Phase::Rollback
+                    } else {
+                        fault
+                    },
+                )?;
+                fs::remove_dir_all(path).unwrap();
+                Ok(())
+            },
         )?;
         let state = self.run.state.lock().unwrap();
         assert!(Arc::ptr_eq(&root, &state.roots[&root.id].root));
@@ -268,7 +288,7 @@ impl Fixture {
                 },
             );
         }
-        let resumed = self.run.attach_root_with(
+        let (resumed, ()) = self.run.attach_root_with(
             &root,
             &signal,
             pid,
@@ -280,14 +300,14 @@ impl Fixture {
                 }
                 Ok(())
             },
-            |path, pid| {
+            |path, pid, ()| {
                 assert_eq!(path, self.target.join("cgroup.procs"));
                 assert_eq!(pid, PID);
                 self.perform(Phase::WriteMembership, fault)?;
                 fs::write(path, pid.to_string()).unwrap();
                 Ok(())
             },
-            |pid| {
+            |pid, ()| {
                 assert_eq!(pid, PID);
                 assert_eq!(
                     fs::read_to_string(self.target.join("cgroup.procs")).unwrap(),
@@ -398,9 +418,13 @@ fn failure(result: Result<(), ResourceError>) -> Option<Phase> {
 
 fn replay(case: &Case) {
     let (fixture, result) = match case.action {
-        Action::Prepare { closed, fault } => {
+        Action::Prepare {
+            closed,
+            fault,
+            fail_rollback,
+        } => {
             let fixture = Fixture::new(closed, fault);
-            let result = fixture.prepare(fault);
+            let result = fixture.prepare(fault, fail_rollback);
             (fixture, result)
         }
         Action::Attach {
@@ -414,7 +438,24 @@ fn replay(case: &Case) {
             (fixture, result)
         }
     };
-    assert_eq!(failure(result), case.failure, "{}: failure", case.id);
+    let (primary, rollback_failed) = match result {
+        Err(ResourceError::CgroupOperationAndCleanup { operation, cleanup }) => {
+            assert_eq!(
+                failure(Err(*cleanup)),
+                Some(Phase::Rollback),
+                "{}: rollback",
+                case.id
+            );
+            (failure(Err(*operation)), true)
+        }
+        result => (failure(result), false),
+    };
+    assert_eq!(primary, case.failure, "{}: failure", case.id);
+    assert_eq!(
+        rollback_failed, case.rollback_failed,
+        "{}: rollback failed",
+        case.id
+    );
     assert_eq!(*fixture.calls.borrow(), case.calls, "{}: calls", case.id);
     assert_eq!(fixture.snapshot(), case.after, "{}: state", case.id);
     assert_eq!(
@@ -435,5 +476,5 @@ fn cgroup_startup_matches_lean_oracle() {
         replay(&case);
         assert!(ids.insert(case.id));
     }
-    assert_eq!(ids.len(), 106);
+    assert_eq!(ids.len(), 110);
 }

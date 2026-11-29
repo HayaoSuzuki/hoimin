@@ -1,0 +1,227 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "0"
+        },
+        "drains": {
+          "#bigint": "0"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": false,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "0"
+        },
+        "drains": {
+          "#bigint": "1"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": true,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Drained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "0"
+        },
+        "drains": {
+          "#bigint": "1"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": true,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Measured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "0"
+        },
+        "drains": {
+          "#bigint": "1"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": true,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "0"
+        },
+        "drains": {
+          "#bigint": "1"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": true,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "MonitorSettled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cleanupRequests": {
+          "#bigint": "1"
+        },
+        "drains": {
+          "#bigint": "1"
+        },
+        "exhausted": false,
+        "input": {
+          "crossesDuringScan": false,
+          "earlierStop": true,
+          "monitorJoins": true
+        },
+        "result": {
+          "tag": "Clean",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sampleStopped": false,
+        "samples": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopReported": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

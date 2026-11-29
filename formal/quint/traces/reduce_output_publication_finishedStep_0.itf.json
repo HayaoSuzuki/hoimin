@@ -1,0 +1,179 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true,
+        "staged": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true,
+        "staged": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true,
+        "staged": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "spool": true,
+        "staged": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "spool": true,
+        "staged": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
+        "destination": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "spool": false,
+        "staged": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceOutputPublication::ReduceOutputPublicationSpec::s"
+  ]
+}

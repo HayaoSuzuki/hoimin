@@ -1,0 +1,815 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Walking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Entry",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

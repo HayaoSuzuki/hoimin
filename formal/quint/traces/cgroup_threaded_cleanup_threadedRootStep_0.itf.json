@@ -1,0 +1,67 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupThreadedCleanup::CgroupThreadedCleanupSpec::s": {
+        "evidence": {
+          "kernelKill": true,
+          "population": {
+            "tag": "NoLiveProcesses",
+            "value": {
+              "#tup": []
+            }
+          },
+          "scan": {
+            "tag": "ThreadedDescendant",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupThreadedCleanup::CgroupThreadedCleanupSpec::s": {
+        "evidence": {
+          "kernelKill": false,
+          "population": {
+            "tag": "NoLiveProcesses",
+            "value": {
+              "#tup": []
+            }
+          },
+          "scan": {
+            "tag": "ThreadedRoot",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "outcome": {
+          "tag": "MemberError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupThreadedCleanup::CgroupThreadedCleanupSpec::s"
+  ]
+}

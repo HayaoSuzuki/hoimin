@@ -1,0 +1,131 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "actual": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "100"
+        },
+        "snapshot": false,
+        "snapshotFree": {
+          "#bigint": "0"
+        },
+        "worker": false,
+        "workerFree": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "actual": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "SnapshotAdmitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "100"
+        },
+        "snapshot": false,
+        "snapshotFree": {
+          "#bigint": "121"
+        },
+        "worker": false,
+        "workerFree": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "actual": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "SnapshotWritten",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "100"
+        },
+        "snapshot": true,
+        "snapshotFree": {
+          "#bigint": "121"
+        },
+        "worker": false,
+        "workerFree": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "actual": {
+          "#bigint": "0"
+        },
+        "estimate": {
+          "#bigint": "10"
+        },
+        "phase": {
+          "tag": "WorkerWritten",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "100"
+        },
+        "snapshot": true,
+        "snapshotFree": {
+          "#bigint": "121"
+        },
+        "worker": true,
+        "workerFree": {
+          "#bigint": "120"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

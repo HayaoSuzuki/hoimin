@@ -69,10 +69,11 @@ private def roundJson (round : Round) : Lean.Json :=
     ("wait_ok", .bool round.waitOk)]
 
 private def observeJson (observation : Observation) : Lean.Json :=
-  .mkObj [("strategy", observation.strategy.elim .null (.str ∘ strategyName)),
+  .mkObj ([("strategy", observation.strategy.elim .null (.str ∘ strategyName)),
     ("calls", Lean.toJson (observation.cleanup.calls.map callName)),
     ("cleanup_error", observation.cleanup.failure.elim .null (.str ∘ failureName)),
-    ("accounting_error", .bool observation.accountingFailed)]
+    ("accounting_error", .bool observation.accountingFailed)] ++
+    if observation.groupError then [("group_error", .bool true)] else [])
 
 def corpus : String := String.join (cases.map fun item =>
   (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
@@ -85,6 +86,12 @@ def sensitivity : IO UInt32 := do
         observe { item with start := { item.start with kernelOk := false } })
     , ("signal_group_after_root_reap", fun item =>
         observe { item with start := { item.start with liveRoot := true } })
+    , ("abort_on_failed_group_signal", fun item =>
+        if !item.start.kernelOk && item.start.liveRoot && !item.start.groupOk
+        then ⟨none, ⟨[.kernelKill, .groupSignal], some .groupSignal⟩, item.accountingFailed, false⟩
+        else observe item)
+    , ("discard_group_error_when_member_cleanup_fails", fun item =>
+        { observe item with groupError := false })
     , ("skip_member_retries", fun item =>
         let result := observe item
         let startup := beginCleanup item.start
@@ -106,7 +113,7 @@ def sensitivity : IO UInt32 := do
         if result.cleanup.failure == some .memberScan
         then { result with cleanup := { result.cleanup with calls } } else result)
     , ("skip_cleanup_when_accounting_fails", fun item =>
-        if item.accountingFailed then ⟨none, ⟨[], none⟩, true⟩ else observe item)
+        if item.accountingFailed then ⟨none, ⟨[], none⟩, true, false⟩ else observe item)
     , ("discard_cleanup_error_when_accounting_also_fails", fun item =>
         let result := observe item
         if item.accountingFailed then { result with cleanup := { result.cleanup with failure := none } }

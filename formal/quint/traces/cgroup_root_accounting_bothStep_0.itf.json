@@ -1,0 +1,139 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupRootAccounting::CgroupRootAccountingSpec::s": {
+        "input": {
+          "active": true,
+          "cachedMemory": false,
+          "cachedProcesses": false,
+          "sample": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "siblingFault": false
+        },
+        "stage": {
+          "tag": "Fresh",
+          "value": {
+            "#tup": []
+          }
+        },
+        "terminationError": false,
+        "verdict": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupRootAccounting::CgroupRootAccountingSpec::s": {
+        "input": {
+          "active": true,
+          "cachedMemory": false,
+          "cachedProcesses": false,
+          "sample": {
+            "tag": "Both",
+            "value": {
+              "#tup": []
+            }
+          },
+          "siblingFault": false
+        },
+        "stage": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "terminationError": false,
+        "verdict": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupRootAccounting::CgroupRootAccountingSpec::s": {
+        "input": {
+          "active": true,
+          "cachedMemory": false,
+          "cachedProcesses": false,
+          "sample": {
+            "tag": "Both",
+            "value": {
+              "#tup": []
+            }
+          },
+          "siblingFault": false
+        },
+        "stage": {
+          "tag": "Classified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "terminationError": false,
+        "verdict": {
+          "tag": "OutOfMemory",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "CgroupRootAccounting::CgroupRootAccountingSpec::s": {
+        "input": {
+          "active": true,
+          "cachedMemory": false,
+          "cachedProcesses": false,
+          "sample": {
+            "tag": "Both",
+            "value": {
+              "#tup": []
+            }
+          },
+          "siblingFault": false
+        },
+        "stage": {
+          "tag": "Terminated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "terminationError": false,
+        "verdict": {
+          "tag": "OutOfMemory",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupRootAccounting::CgroupRootAccountingSpec::s"
+  ]
+}

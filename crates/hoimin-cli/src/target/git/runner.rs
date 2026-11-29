@@ -18,7 +18,8 @@ use tokio::io::{AsyncRead, AsyncReadExt};
 use tokio::process::Command;
 use tokio::sync::Notify;
 
-use crate::process::{ProcessCancellation, ProcessStartGate};
+use crate::process::{OwnedRoot, ProcessCancellation, ProcessStartGate};
+use crate::resource::root_is_unwaitable;
 
 // Per-command resource policy, including whole-repository rename/unmerged diffs.
 // 64 MiB permits large patches and inventories without allowing their capture to
@@ -31,13 +32,14 @@ const STDERR_TRUNCATED: &[u8] = b"\n[Git stderr truncated after 65536 bytes]";
 #[derive(Debug)]
 enum CaptureError {
     Io(std::io::Error),
+    Wait(std::io::Error),
     StdoutLimit(usize),
 }
 
 impl std::fmt::Display for CaptureError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::Io(error) => std::fmt::Display::fmt(error, formatter),
+            Self::Io(error) | Self::Wait(error) => std::fmt::Display::fmt(error, formatter),
             Self::StdoutLimit(limit) => {
                 write!(formatter, "Git stdout exceeded {limit}-byte capture limit")
             }
@@ -179,13 +181,11 @@ impl GitRunner {
                     lifecycle.settled = true;
                     return Err(GitError::Cancelled);
                 }
-                match command
+                command
                     .stdin(Stdio::null())
                     .stdout(Stdio::piped())
-                    .stderr(Stdio::piped())
-                    .kill_on_drop(true)
-                    .spawn()
-                {
+                    .stderr(Stdio::piped());
+                match OwnedRoot::spawn(&mut command) {
                     Ok(child) => child,
                     Err(error) => {
                         lifecycle.settled = true; // No child was created.
@@ -193,13 +193,13 @@ impl GitRunner {
                     }
                 }
             };
-            let stdout = child.stdout.take().expect("configured stdout pipe");
-            let stderr = child.stderr.take().expect("configured stderr pipe");
+            let stdout = child.child.stdout.take().expect("configured stdout pipe");
+            let stderr = child.child.stderr.take().expect("configured stderr pipe");
             let completed = {
                 // These readers are owned inline. Cancelling drops and closes both pipes before reap.
                 let collect = async {
                     let (status, stdout, stderr) = tokio::try_join!(
-                        async { child.wait().await.map_err(CaptureError::Io) },
+                        async { child.wait().await.map_err(CaptureError::Wait) },
                         read_pipe(stdout, STDOUT_LIMIT, false),
                         read_pipe(stderr, STDERR_LIMIT, true),
                     )?;
@@ -228,15 +228,9 @@ impl GitRunner {
                         None => None,
                         Some(Ok(_)) => unreachable!(),
                     };
-                    // A resource-policy rejection is the command's reported failure,
-                    // not a lost lifecycle proof. Preserve actual I/O failures for drain.
-                    let primary_message = primary.as_ref().map(ToString::to_string);
-                    let lifecycle_failure = primary.as_ref().and_then(|error| match error {
-                        CaptureError::Io(_) => primary_message.as_deref(),
-                        CaptureError::StdoutLimit(_) => None,
-                    });
                     let cleanup =
-                        terminate_and_reap(&mut child, &mut lifecycle, lifecycle_failure).await;
+                        terminate_and_reap(&mut child, &mut lifecycle, primary.as_ref()).await;
+                    let primary_message = primary.as_ref().map(ToString::to_string);
                     match (primary_message, cleanup) {
                         (None, Ok(())) => Err(GitError::Cancelled),
                         (Some(primary), Ok(())) => Err(TargetError::GitFailed(primary).into()),
@@ -298,9 +292,9 @@ trait GitChild {
     async fn reap(&mut self) -> std::io::Result<()>;
 }
 
-impl GitChild for tokio::process::Child {
+impl GitChild for OwnedRoot {
     fn start_kill(&mut self) -> std::io::Result<()> {
-        self.start_kill()
+        OwnedRoot::start_kill(self)
     }
     async fn reap(&mut self) -> std::io::Result<()> {
         self.wait().await.map(|_| ())
@@ -310,15 +304,23 @@ impl GitChild for tokio::process::Child {
 async fn terminate_and_reap(
     child: &mut impl GitChild,
     lifecycle: &mut ActiveLifecycle,
-    primary: Option<&str>,
+    primary: Option<&CaptureError>,
 ) -> Result<(), String> {
     let mut failures = Vec::new();
-    if let Some(primary) = primary {
+    // Capture I/O failures affect shutdown evidence. Capture-limit errors are
+    // reported to the caller while the child owner still performs cleanup.
+    if let Some(primary @ (CaptureError::Io(_) | CaptureError::Wait(_))) = primary {
         lifecycle.failure(format!("target.git.lifecycle: {primary}"));
+    }
+    if matches!(primary, Some(CaptureError::Wait(error)) if root_is_unwaitable(error)) {
+        return Ok(());
     }
     if let Err(error) = child.start_kill() {
         let message = format!("target.git.cleanup: termination failed: {error}");
         lifecycle.failure(message.clone());
+        if root_is_unwaitable(&error) {
+            return Err(message);
+        }
         failures.push(message);
     }
     loop {
@@ -328,16 +330,20 @@ async fn terminate_and_reap(
                 break;
             }
             Err(error) => {
-                if !failures
-                    .iter()
-                    .any(|failure| failure.starts_with("target.git.cleanup: reap failed:"))
+                let lost_child = root_is_unwaitable(&error);
+                if lost_child
+                    || !failures
+                        .iter()
+                        .any(|failure| failure.starts_with("target.git.cleanup: reap failed:"))
                 {
                     let message = format!("target.git.cleanup: reap failed: {error}");
                     lifecycle.failure(message.clone());
                     failures.push(message);
                 }
-                // A failed wait does not transfer ownership or prove the child gone.
-                // Keep this task and child alive; the shell bounds its own wait separately.
+                if lost_child {
+                    break;
+                }
+                // A transient failure leaves the child owned. The shell bounds its own wait.
                 tokio::time::sleep(Duration::from_millis(25)).await;
             }
         }
@@ -746,7 +752,9 @@ mod tests {
         let _ = terminate_and_reap(
             &mut ReapedChild,
             &mut lifecycle,
-            Some("injected initial wait failure"),
+            Some(&CaptureError::Wait(std::io::Error::other(
+                "injected initial wait failure",
+            ))),
         )
         .await;
         drop(lifecycle);
@@ -1010,6 +1018,121 @@ mod tests {
     #[tokio::test]
     async fn failed_reap_retains_owner_and_never_reports_a_successful_drain() {
         failed_reap_case(false).await;
+    }
+
+    #[rstest::rstest]
+    #[case::capture(include_str!("../../../../../formal/quint/traces/git_root_reap_captureLostStep_0.itf.json"))]
+    #[case::signal(include_str!("../../../../../formal/quint/traces/git_root_reap_signalLostStep_0.itf.json"))]
+    #[case::wait(include_str!("../../../../../formal/quint/traces/git_root_reap_waitLostStep_0.itf.json"))]
+    #[tokio::test(start_paused = true)]
+    async fn git_cleanup_stops_waiting_after_echild(#[case] trace: &str) {
+        struct UnwaitableChild {
+            signal_lost: bool,
+            kill_attempts: usize,
+            wait_attempts: usize,
+        }
+
+        impl GitChild for UnwaitableChild {
+            fn start_kill(&mut self) -> std::io::Result<()> {
+                self.kill_attempts += 1;
+                if self.signal_lost {
+                    Err(std::io::Error::from_raw_os_error(libc::ECHILD))
+                } else {
+                    Ok(())
+                }
+            }
+
+            fn reap(&mut self) -> impl std::future::Future<Output = std::io::Result<()>> {
+                self.wait_attempts += 1;
+                std::future::ready(if self.wait_attempts == 1 {
+                    Err(std::io::Error::from_raw_os_error(libc::ECHILD))
+                } else {
+                    Ok(())
+                })
+            }
+        }
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let initial_lost = input["initialLost"] == true;
+        let runner = GitRunner::default();
+        runner.state.active.fetch_add(1, Ordering::AcqRel);
+        let mut lifecycle = ActiveLifecycle {
+            state: Arc::clone(&runner.state),
+            settled: false,
+        };
+        let mut child = UnwaitableChild {
+            signal_lost: input["signalLost"] == true,
+            kill_attempts: 0,
+            wait_attempts: 0,
+        };
+        let primary = initial_lost
+            .then(|| CaptureError::Wait(std::io::Error::from_raw_os_error(libc::ECHILD)));
+
+        let result = terminate_and_reap(&mut child, &mut lifecycle, primary.as_ref()).await;
+        let proved = lifecycle.settled;
+        drop(lifecycle);
+        let drain = runner.drain_for_shutdown(Duration::ZERO).await;
+
+        assert_eq!(
+            child.kill_attempts,
+            usize::try_from(crate::quint_itf::number(&expected["sends"])).unwrap()
+        );
+        assert_eq!(
+            child.wait_attempts,
+            usize::try_from(crate::quint_itf::number(&expected["waits"])).unwrap()
+        );
+        assert_eq!(result.is_ok(), initial_lost);
+        assert_eq!(proved, expected["proof"] == true);
+        assert_eq!(drain.is_err(), expected["failedDrain"] == true);
+        let detail = drain.unwrap_err();
+        assert!(detail.contains("ended without reap/pipe proof"));
+        assert!(!detail.contains("exceeded shutdown budget"));
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn git_runner_releases_a_child_reaped_by_another_waiter() {
+        let fixture = tempfile::tempdir().unwrap();
+        let marker = fixture.path().join("started");
+        let release = fixture.path().join("release");
+        let runner = GitRunner::default();
+        let observer = runner.clone();
+        let mut command = python(
+            "import os,pathlib,sys,time
+pathlib.Path(sys.argv[1]).write_text(str(os.getpid()))
+for _ in range(500):
+ if pathlib.Path(sys.argv[2]).exists(): break
+ time.sleep(.01)
+",
+            &marker,
+        );
+        command.arg(&release);
+        let task = tokio::spawn(async move {
+            runner
+                .run_command(command, &ProcessCancellation::new())
+                .await
+        });
+        let pid = announced(&marker).await;
+        std::fs::write(&release, []).unwrap();
+        let mut wait_status = 0;
+        // SAFETY: pid is from the test's handshake, and wait_status is writable.
+        assert_eq!(unsafe { libc::waitpid(pid, &raw mut wait_status, 0) }, pid);
+
+        let result = tokio::time::timeout(Duration::from_secs(2), task)
+            .await
+            .unwrap()
+            .unwrap();
+        let error = result.unwrap_err().into_target().to_string();
+        let drain = observer
+            .drain_for_shutdown(Duration::ZERO)
+            .await
+            .unwrap_err();
+
+        let echild = std::io::Error::from_raw_os_error(libc::ECHILD).to_string();
+        assert!(error.contains(&echild));
+        assert!(drain.contains(&echild));
+        assert!(!drain.contains("exceeded shutdown budget"));
     }
 
     #[tokio::test]

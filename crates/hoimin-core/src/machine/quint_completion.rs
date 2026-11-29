@@ -1,6 +1,6 @@
 //! Internal-fixture correspondence for the actual compressed completion ledger.
 //! This does not claim to execute the surrounding public transition protocol.
-use super::{CompletionKind, MachineError, RunState};
+use super::{CompletionKind, MachineError, RunState, quint};
 use crate::{
     Cleanup, CleanupFinished, CommandArg, EffectFailed, EffectId, ObserveRemainingBudget,
     OutputConfig, RawRunConfig, RawRunLimits, RemainingBudgetObserved, ReservationId, ResetWorker,
@@ -10,8 +10,6 @@ use proptest::prelude::*;
 use rstest::rstest;
 use std::collections::{BTreeMap, BTreeSet};
 use std::time::Duration;
-#[path = "../../tests/support/quint.rs"]
-mod quint;
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 enum Work {

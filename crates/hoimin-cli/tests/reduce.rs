@@ -56,7 +56,10 @@ impl Project {
         }
     }
     async fn reduce(&self, selector: &str, percent: &str, budget: &str) -> i32 {
-        let args = vec![
+        run_from(self.reduce_args(selector, percent, budget)).await
+    }
+    fn reduce_args(&self, selector: &str, percent: &str, budget: &str) -> Vec<std::ffi::OsString> {
+        vec![
             "hoimin".into(),
             "reduce".into(),
             self.plan.as_os_str().to_owned(),
@@ -70,11 +73,81 @@ impl Project {
             percent.into(),
             "--output".into(),
             self.artifacts.path().join("reduced").into_os_string(),
-        ];
-        run_from(args).await
+        ]
     }
 }
 const REDUNDANT: &str = "from subject import value\nimport time\ndef test_keep():\n    assert value() == 1\ndef test_slow():\n    time.sleep(0.08)\n    assert value() == 1\n";
+
+#[rstest::rstest]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_ownedStep_0.itf.json"))]
+#[case(include_str!("../../../formal/quint/traces/reduce_preflight_failure_copyStep_0.itf.json"))]
+#[tokio::test]
+async fn saved_preflight_limits_report_capacity_stops(#[case] trace: &str) {
+    let trace: serde_json::Value = serde_json::from_str(trace).unwrap();
+    let expected = &trace["states"].as_array().unwrap().last().unwrap()["s"];
+    let expected_code: i32 = expected["exit"]["#bigint"]
+        .as_str()
+        .unwrap()
+        .parse()
+        .unwrap();
+    let (limit, reason) = match expected["failure"]["tag"].as_str().unwrap() {
+        "OwnedLimit" => ("max_workspace_size", "workspace.size.exceeded"),
+        "CopyLimit" => ("max_copy_size", "workspace.copy.limit"),
+        tag => panic!("unexpected preflight failure {tag}"),
+    };
+    let project = Project::new(REDUNDANT).await;
+    std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
+    manifest["normalized_config"]["limits"][limit] = 1024.into();
+    std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
+
+    let code = project.reduce("checks.py:test_slow", "5", "30s").await;
+
+    let report = project.artifacts.path().join("reduced/report.json");
+    assert_eq!(code, expected_code);
+    assert!(
+        !project
+            .artifacts
+            .path()
+            .join("reduced/execution-0.bin")
+            .exists()
+    );
+    assert_eq!(report.exists(), expected["reported"].as_bool().unwrap());
+    let body: serde_json::Value = serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+    assert_eq!(body["stop"]["exit_code"], expected_code);
+    assert!(body["stop"]["reason"].as_str().unwrap().contains(reason));
+}
+
+#[rstest::rstest]
+#[case("max_workspace_size")]
+#[case("max_copy_size")]
+#[tokio::test]
+async fn saved_reserve_stops_root_creation_and_report_publication(#[case] limit: &str) {
+    let project = Project::new(REDUNDANT).await;
+    std::fs::write(project.root.path().join("support.dat"), [b'x'; 8192]).unwrap();
+    let mut manifest: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&project.plan).unwrap()).unwrap();
+    let limits = &mut manifest["normalized_config"]["limits"];
+    limits[limit] = 1024.into();
+    limits["min_free_space"] = u64::MAX.into();
+    std::fs::write(&project.plan, serde_json::to_vec(&manifest).unwrap()).unwrap();
+    let stderr = project.artifacts.path().join("stderr");
+
+    let code = hoimin_cli::run_with_writers(
+        project.reduce_args("checks.py:test_slow", "5", "30s"),
+        std::io::sink(),
+        std::fs::File::create(&stderr).unwrap(),
+    )
+    .await;
+
+    assert_eq!(code, 4);
+    let diagnostic = std::fs::read_to_string(stderr).unwrap();
+    assert!(diagnostic.contains(hoimin_core::FILESYSTEM_RESERVE_REACHED));
+    assert!(diagnostic.contains("setup report unavailable, disk policy exceeded"));
+    let output = project.artifacts.path().join("reduced");
+    assert_eq!(std::fs::read_dir(output).unwrap().count(), 0);
+}
 
 #[tokio::test]
 async fn redundant_definition_produces_verified_unapplied_diff() {
@@ -98,12 +171,16 @@ async fn redundant_definition_produces_verified_unapplied_diff() {
     let report: serde_json::Value =
         serde_json::from_slice(&std::fs::read(output.join("report.json")).unwrap()).unwrap();
     let best = &report["best"];
-    let trial = report["trials"]
-        .as_array()
-        .unwrap()
+    let trials = report["trials"].as_array().unwrap();
+    let trial = trials
         .iter()
         .find(|trial| trial["proposal"] == *best)
         .expect("report must include the trial for its best proposal");
+    let evaluated = trials
+        .iter()
+        .find(|trial| trial["id"] == best["id"] && trial["status"] == "evaluating")
+        .expect("report must include the candidate submitted for evaluation");
+    assert_eq!(evaluated["variant_hashes"], trial["variant_hashes"]);
     assert_eq!(trial["checks"]["certified"], true);
     assert_eq!(best["pairCount"], 3);
     assert_eq!(report["diff"], "proposal.diff");
@@ -187,10 +264,19 @@ async fn report_failure_preserves_a_diff_the_session_did_not_publish() {
         output.to_str().unwrap(),
     );
     std::fs::write(project.root.path().join("checks.py"), checks).unwrap();
+    let stderr = project.artifacts.path().join("stderr");
     // Act
-    let code = project.reduce("checks.py:test_fails", "5", "20s").await;
+    let code = hoimin_cli::run_with_writers(
+        project.reduce_args("checks.py:test_fails", "5", "20s"),
+        std::io::sink(),
+        std::fs::File::create(&stderr).unwrap(),
+    )
+    .await;
     // Assert
-    assert_eq!(code, 3);
+    assert_eq!(code, 2);
+    let diagnostic = std::fs::read_to_string(stderr).unwrap();
+    assert!(diagnostic.contains("original_baseline_failed"));
+    assert!(diagnostic.contains("report.json unavailable"));
     assert_eq!(
         std::fs::read(output.join("report.json")).unwrap(),
         b"independent report"

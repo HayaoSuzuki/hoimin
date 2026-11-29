@@ -912,6 +912,21 @@ cargo test --locked -p hoimin-core --test machine quint_integrity
 cargo test --locked -p hoimin-core --test machine quint_finish_ack
 ```
 
+## Session worker shutdown observation
+
+`session_worker_close.qnt` models the last strong reference going away, the
+run lock being released, and the test observer receiving the close signal.
+`trustsWeakExpiryStep` lets the observer inspect the session before its lock
+is released. The Rust fixtures pause the handler during destruction and
+replay the histories with and without an owned run. The session dispatch,
+finish and persistence fixtures wait for the same close signal before their
+database readback. Lean proves that this signal implies lock release.
+
+```sh
+cargo test --locked -p hoimin-cli --lib session_close_waits_until_the_run_lock_is_released
+(cd formal/HoiminOracle && lake build '+HoiminOracle.SessionWorkerCloseModel:o')
+```
+
 ## Session startup
 
 `SessionStartup` follows preflight in disabled, fresh, and resume modes.
@@ -964,8 +979,7 @@ cargo test --locked -p hoimin-core --test machine quint_worker_grant
 
 ## Active workers and Quint Connect
 
-The registry checks thirty-four finite configurations, twenty-nine
-negative controls and 273 committed histories. `Workers` and `WorkersSession` add
+`Workers` and `WorkersSession` model
 two workers and two
 already-loaded candidates, reached only through public setup transitions.
 They cover apply, start acknowledgement, execution, persistence, finish
@@ -1038,6 +1052,2109 @@ remain available:
 ```sh
 cargo clean
 cargo clean --manifest-path fuzz/Cargo.toml
+```
+
+## Reduce saved-plan snapshot
+
+`reduce_plan_snapshot.qnt` models one preparation starting with a valid plan at
+the supplied path. Capture, rediscovery, and handoff are separate transitions.
+The path can be replaced by a distinct plan or removed after capture. A failed
+validation has no handoff. The replacement and removal histories each reach
+handoff in four transitions. `reopenStep` violates `Safety` when handoff uses
+the replacement instead of the checked snapshot.
+
+The Rust replays use an internal rediscovery hook and real files. They compare
+the selected descriptors, normalized execution configuration, and BLAKE3 hash
+against the prepared snapshot specified by the ITF. Before the fix, replacing
+the path supplied the replacement hash alongside the original configuration,
+and removing the path caused preparation to fail. `plan::prepare_reduce_plan`
+now validates and returns data from one bounded manifest read. The replay starts
+after an initial plan is available and changes the path during rediscovery.
+Operating-system behavior during the initial file read is outside the model.
+
+Lean's `ReducePlanSnapshotModel` proves coherence for arbitrary lists of model
+events and shows that a rejected snapshot stays rejected. It retains examples
+for replacement, removal, and rejection, plus witnesses that detect reopening.
+The examples are checked by the kernel. Quint checks sampled histories and Rust
+checks the two controlled rediscovery schedules.
+
+```sh
+python tools/verify_quint.py --simulate-only
+cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path_changes
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePlanSnapshotModel:o')
+```
+
+## Shared capacity for process output
+
+`shared_spool_reservations.qnt` follows two collectors sharing one run budget.
+Admission adds unacknowledged growth to a fresh owned-byte reading. It also
+subtracts the charges on the destination filesystem from the space available
+for another write. Acknowledging a successful flush releases the pending
+charge. A reservation dropped before any write can be submitted is
+reconciled before the next capacity decision. An abandoned write keeps
+its charge because bytes can still become visible after cancellation.
+`forgetPendingStep` reproduces competing admissions that violate the
+owned-byte limit, and `leakUnusedStep` leaves a discarded reservation charged.
+
+Rust replays the histories against the shared budget, including an abandoned
+write, a visible write with no acknowledgement, and collectors writing to
+different filesystems. The Tokio fixture aborts a waiter before its blocking
+worker returns a reservation. The worker's discarded result is reconciled
+before another capacity check. A shell integration test starts two real collectors
+whose combined output would exceed the run's limit. Lean's
+`SharedSpoolReservationsModel` proves the
+projections for bytes still pending, the conservation of the charge when
+a successful flush becomes part of the visible file length, and that
+reconciling an unused reservation credits only its own pending charge.
+
+`disk_write_claims.qnt` lets up to four reservation slots interleave across two
+filesystems. It follows the shared owned-byte bound and the pending bytes on
+each destination separately, including reservations that charge just one of
+the two limits. Directed histories cover batches of unused reservations,
+a canceled reservation alongside a started write on the same destination,
+and a write that becomes visible before completion. The
+`forgetOtherClaimsStep` mutant drops every pending charge on the canceled
+reservation's filesystem and fails the accounting invariant.
+
+The Rust replay uses the budget's internal capacity fixture to supply
+destination identities and free-space readings. Owned-byte samples come
+from real temporary files. The replay compares admissions, refusal details,
+the cached owned-byte bound, and pending totals after each operation.
+The model treats each write's full growth as visible in one step and holds
+unrelated disk usage fixed. Lean's
+`reconciling_unused_preserves_every_remaining_charge` covers an arbitrary
+queue of canceled reservations and any destination, given that the initial
+totals include both the canceled and surviving charges.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shared_spools_preserve_unconfirmed_growth
+cargo test --locked -p hoimin-cli --lib quint_disk_write_claims_reconcile_only_unused_charges
+cargo test --locked -p hoimin-cli --lib aborted_waiter_releases_the_reservation_produced_by_its_worker
+cargo test --locked -p hoimin-cli --lib shell_collectors_share_one_output_budget
+(cd formal/HoiminOracle && lake build '+HoiminOracle.SharedSpoolReservationsModel:o')
+```
+
+## Reduce process output before the write
+
+`reduce_spool_write_budget.qnt` projects the growth of the retained file for
+one output chunk. A chunk can fill the remainder of the file and wrap, or
+replace existing bytes once the ring is full. The collector charges only
+the growth. A growing write requires sufficient aggregate owned capacity
+and free space on the spool file's filesystem. Each admitted write flushes
+before releasing its pending charge. The budget refreshes the owned measurement if the
+conservative running bound reaches the limit.
+
+The traces cover a partial wrap, a full ring, a chunk larger than the ring,
+both strict capacity boundaries, and a failed measurement. `unguardedGrowthStep`
+demonstrates the old overflow at the workspace boundary. Rust replays each
+decision against a real ring file and tests a child that emits more than the
+workspace can hold. Lean's `ReduceSpoolWriteBudgetModel` proves the projected
+extent and composes the owned and free-space bounds under the sampled usage.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_spool_write_budget_charges_only_growth
+cargo test --locked -p hoimin-cli --lib output_growth_stops_before_exceeding_workspace_capacity
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSpoolWriteBudgetModel:o')
+```
+
+## Process output ring finalization
+
+`output_ring_finalization.qnt` models the two ranges separated by the ring
+write cursor, their reversal, and the truncation marker. Its invariant checks
+that each phase stays within the original file length and that the final
+bytes match the newest retained output. `stagingCopyStep` reproduces the
+temporary duplicate and exceeds the file budget.
+
+The Rust replays cover a wrapped cursor, an aligned cursor, a retention limit
+equal to the marker length, and zero retention. An additional regression runs
+the collector across several blocks with a fixed 16 KiB workspace in memory.
+Lean's `OutputRingFinalizationModel` proves the order of the retained bytes,
+the result of replacing the prefix with the marker, and the bounds on each
+pair of blocks written during a reversal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_truncated_output_matches_the_rotated_ring
+cargo test --locked -p hoimin-cli --lib truncated_output_fits_in_its_spool_file
+(cd formal/HoiminOracle && lake build '+HoiminOracle.OutputRingFinalizationModel:o')
+```
+
+## Reduce execution-output copy
+
+`reduce_artifact_copy.qnt` models one execution log. The runner admits the
+retained byte count before the copy. The model separates the metadata check,
+an optional size change, and the copy outcome. It uses lengths 0–3 and
+retains five schedules for an exact-length copy, zero bytes, an initial
+mismatch, growth after the check, and shrinkage after the check. The
+`remeasureStep` control publishes three bytes after only two were admitted.
+
+The Rust replays call `Artifacts::copy` on real temporary files. A test hook
+resizes the opened source between the metadata check and transfer. Both
+resizing cases used to publish the resized file. The transfer now uses the
+admitted byte count and returns a distinct error for growth and shrinkage.
+The replay checks the resulting file or its absence. It uses a writable
+output directory and does not inject rollback failures or same-length edits.
+
+Lean's `ReduceArtifactCopyModel` proves that a published length equals the
+admitted length. It uses `SnapshotReadModel` to prove that the sum of chunks
+delivered during a partial copy stays within the admitted length for any list
+of read calls. A one-byte EOF probe may consume an extra source byte without
+delivering it to the destination.
+
+```sh
+python tools/verify_quint.py --simulate-only
+cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted_length
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceArtifactCopyModel:o')
+```
+
+## Reduce execution-output publication
+
+`reduce_output_publication.qnt` follows one spool file through admission,
+an exclusive staging write, the post-copy disk check, publication, and spool
+removal. It covers denied admission, an incomplete copy, a failed post-copy
+check, a conflict before or during staging, and a failed spool removal. The
+model also stops a held sample at either disk check when the search deadline
+expires or the user interrupts.
+`keepRejectedStep` retains a rejected copy and
+`ReduceOutputPublicationWaitsAfterStop` ignores a stop while sampling. Both
+violate `Safety`.
+
+The Rust replays run a real child and check the output directory and report
+observations. A copy or post-copy failure discards the staged file and keeps
+the spool for shutdown cleanup. A failing spool removal preserves the
+verified observation. The replay creates a conflicting file during the
+post-copy sample and checks that publication preserves its bytes. The model
+assumes the writer keeps ownership of its staging name through publication
+or discard.
+
+The four held-sample replays use a real process and a disk monitor blocked
+before or after the copy. They check that the final name stays absent while a
+complete copy awaits verification. The runner returns the stop while the
+sample is still held, keeps the spool, and discards its staged file. The check covers the
+asynchronous sample wait. `reduce_output_capacity_scan.qnt` also models the
+filesystem scans inside the staging worker. The pre-copy scan checks the
+existing footprint and the projected write against one reading. The post-copy
+scan checks the staged footprint. A stop can return while either scan is held,
+and an unconfirmed worker or discard blocks cleanup and final artifact admission.
+Late samples cannot authorize publication. The `waitsForScanStep` and
+`reclaimsBeforeJoinStep` simulation variants violate these constraints.
+
+Lean's `ReduceOutputPublicationModel` proves that publication requires a
+complete copy and a successful check, that a destination created before the
+commit is preserved, and that a published copy retains its observation if
+spool cleanup fails.
+`ReduceOutputCapacityScanModel` proves timely acceptance and the join and
+discard requirements for reclamation. The held-scan replays check both capacity
+scans and verify that the spool and staging work settle before cleanup.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies
+cargo test --locked -p hoimin-cli --lib reduce_trial_output_samples_obey_run_stop
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_capacity_scan_is_held
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCapacityScanModel:o')
+```
+
+## Reduce trial publication after a stop
+
+`reduce_trial_publication.qnt` separates permission to install an execution
+output's final name from receiving the result. The run can stop while the
+filesystem operation is active. A publication that settles during shutdown
+still contributes its observation. A collision preserves the existing file
+and contributes no observation. While publication remains unconfirmed, the
+run has no authority to reclaim the root or publish its report.
+`waitsForIoStep`, `forgetsObservationStep`, and `finalizesWhileHeldStep` violate
+these constraints.
+
+Rust replays hold the native publication boundary through the deadline or
+interrupt, then allow a successful commit or a racing file collision. The
+recording path accepts a successful commit once. An unsettled staging alias,
+which can occur after a hard-link publication, also blocks finalization.
+`ReduceTrialPublicationModel` proves the admission and receipt conditions with
+that cleanup distinction.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_joins_trial_publication_before_final_reporting
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPublicationModel:o')
+```
+
+## Reduce trial spool removal
+
+`reduce_trial_spool_removal.qnt` starts with a published execution output and
+its recorded observation. A stop can end the session's wait while the unlink
+is active. The worker retains the spool capability until its last possible
+operation. Completion after a stop does not revise the observation or the
+primary stop. Final artifact admission and root cleanup require a joined
+worker. The waiter and recovery conditions are also checked in
+`ReduceTrialSpoolRemovalModel`. Quint detects the variants that wait for the
+unlink past the deadline, drop the observation, or reclaim before joining.
+
+The Rust replay blocks the unlink after a real execution commits its output.
+It checks the deadline and interrupt paths, the surviving observation, the
+report gate while the worker is pending, and successful cleanup after a join.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_stops_while_releasing_a_published_trial_spool
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialSpoolRemovalModel:o')
+```
+
+## Reduce output copy during shutdown
+
+`reduce_output_copy_stop.qnt` distinguishes a running copy, a returned
+result, and completion of the join and discard. The waiter can return a
+deadline or interrupt while a copy still owns the source spool and the
+temporary file. It uses the established shutdown cutoff to await that
+ownership. The model requires a joined copy and a discarded temporary file
+before authorizing root cleanup or admitting a report.
+`reportWithPendingCopyStep` bypasses that requirement and violates safety.
+
+The Rust replay holds a real copy after staging has begun, then drives the
+deadline or interrupt. It checks the final output name, the observation
+list, and retention of the spool and root marker state. It also checks
+report admission while the copy is held and after an in-grace join. The
+worker checks cancellation between bounded reads. A filesystem call
+already in progress can outlive the shutdown waiter. A staging discard
+failure keeps finalization blocked and supplies a diagnostic. Lean's
+`ReduceOutputCopyStopModel` proves the publication and cleanup conditions
+and the original cutoff for confirmed discard.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_output_copy_obeys_stop_while_held
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCopyStopModel:o')
+```
+
+## Reduce disk check before process launch
+
+`reduce_dispatch_disk.qnt` separates the initial disk check, worker
+preparation, and process launch. It exercises unchanged usage, growth
+past the owned-byte limit, and equality at the owned-byte and free-space
+thresholds. `staleSampleStep` launches using the initial sample after
+preparation has exceeded the limit and violates `Safety`.
+
+The Rust replays use a real disk meter and a child that leaves a launch
+marker. Periodic sampling is deferred in the fixture to isolate the explicit
+checks. An unchanged worker starts the child. Growing one worker file by
+8 KiB with 4 KiB of headroom now stops with the owned-byte error before the
+child creates its marker. The equality cases are model checks. The new sample
+wait is bounded by the existing total deadline.
+
+Lean's `ReduceDispatchDiskModel` reuses the disk guard's threshold rules and
+proves that launch requires strict capacity on both readings. It also proves
+that missing post-preparation evidence prevents launch. Filesystem changes
+after the final sample remain subject to the live monitor.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_disk_sample
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDispatchDiskModel:o')
+```
+
+## Reduce dispatch disk-sample stopping rules
+
+`reduce_disk_sample_deadline.qnt` gives the total cutoff priority over a disk
+reply or interrupt at the same tick. An earlier interrupt wins over a pending
+or ready disk reply. A published disk stop then takes precedence over another
+sample. `stallStep` waits after expiry and `ReduceDiskSampleIgnoresPublishedStop`
+waits despite a published stop. Both violate `Safety`.
+
+The Rust replay holds the first measurement on the monitor thread and
+drives either the total deadline or a first interrupt. Exploration returns
+`total_timeout` or `cancelled` while the monitor still owns the sample. An
+interrupt fixes the cleanup cutoff before reporting or cleanup begins. The
+fixture releases the sample and checks that the runner joins the monitor and
+keeps the cutoff. Both dispatch checks use the same stopping rules. The disk
+monitor retains responsibility for its outstanding filesystem work.
+
+The published-stop replay obtains a reserve failure from the real monitor and
+would hold its next scan. The runner returns the latched failure without
+requesting another scan. The other replays check a ready interrupt and expiry
+against the same latched reading.
+
+Lean's `ReduceDiskSampleDeadlineModel` proves expiry at and after the cutoff,
+priority for an earlier interrupt, and capacity admission before the cutoff.
+It also proves that an observed disk stop requires no new sample reply.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_held_initial_sample_stops_without_reply
+cargo test --locked -p hoimin-cli --lib reduce_observes_a_published_disk_stop_without_waiting_for_another_reading
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiskSampleDeadlineModel:o')
+```
+
+## Reduce trial preparation ownership
+
+`reduce_trial_preparation.qnt` follows a trial from checkout of its managed
+worker through cancellation, process admission, or cleanup. The waiter can
+report the deadline or interrupt while restoration or a write still owns the
+worker. Cleanup needs evidence that the preparation task joined. The
+`prematureCleanupStep` control marks the root while that task still owns it.
+
+The Rust replay pauses an actual capacity check before a worker write. It
+checks the stop reason, the absence of child output, and root removal when
+preparation finishes within grace. If the task outlives grace, the replay
+checks that the root remains unmarked and that report admission refuses the
+unsettled disk usage. The worker uses the existing owned reset task and
+checks for cancellation between the reset, edits, and mutation.
+Lean's `ReduceTrialPreparationModel` checks the stop at exact equality, the
+cleanup cutoff, and the ownership requirements for dispatch, cleanup, and
+publication.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_stop_outlives_held_preparation
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPreparationModel:o')
+```
+
+## Reduce input validation and stopping
+
+`reduce_input_stop.qnt` models a read-only worker and a session that accepts its
+result. The deadline takes priority at equality, followed by a ready interrupt
+and then the worker's result. Only an accepted result can authorize output
+directory creation. `waitForReaderStep` defers a stop while the worker is reading
+and violates the invariant at the deadline.
+
+The Rust replay holds the saved-plan read boundary and observes the session return
+with exit 4 for a deadline or 130 for an interrupt while the worker remains held.
+The input driver runs outside Tokio's executor and blocking pool. It can abandon
+its wait on cancellation, while an in-flight synchronous read may finish in the
+worker. `ReduceInputStopModel` proves stop precedence and the conditions for
+accepting input. The model ends at the handoff that authorizes output creation.
+
+```sh
+cargo test --locked -p hoimin-cli --lib reduce_input_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceInputStopModel:o')
+```
+
+## Reduce candidate preparation
+
+`reduce_variant_preparation.qnt` follows one candidate from generation through
+hashing and handoff to trial execution. The session observes the deadline,
+interrupt, and published disk stop in that order before accepting a worker
+result. A rejected or late candidate cannot reach trial execution.
+`waitsForWorkerStep` delays a stop until the worker replies, and
+`acceptsUnhashedStep` submits incomplete evidence. Both violate the invariant.
+
+The Rust tests hold the preparation callback across a deadline, interrupt, or
+disk stop and check that the session returns while the worker is still held.
+The worker owns only immutable inputs and private output bytes. It checks for
+cancellation between source operations and hash chunks. A parser call already
+in progress may finish in the worker. `ReduceVariantPreparationModel` proves
+the conditions for accepting a result and the precedence of the stop decisions.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_variant_preparation
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceVariantPreparationModel:o')
+```
+
+## Reduce output directory setup
+
+`reduce_output_directory.qnt` follows output preparation after the input has
+been accepted. The session can stop while preparation is held or discard a
+ready result after an interrupt. Publication requires an unoccupied final name
+and transfers the directory's existing authority. Replacing the public entry
+after publication leaves that authority attached to the created directory.
+`waitForDirectoryStep` and `reopenOutputStep` violate these properties.
+
+The Rust replays hold preparation at the deadline and at a ready interrupt,
+insert an occupant before publication, and move the published directory aside
+before the session receives it. Linux and macOS open a uniquely named sibling
+before an exclusive rename. Windows creates the final directory exclusively
+and obtains its handle in the same operation. The model treats publication as
+one filesystem operation and assumes control of the staging entry between its
+identity check and rename. Preparatory I/O can outlive the caller, and a process
+that exits during that interval may leave a staging directory.
+`ReduceOutputDirectoryModel` proves stop and collision preservation and shows
+that public replacement cannot redirect a write through the retained authority.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_output_directory
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputDirectoryModel:o')
+```
+
+## Reduce workspace preparation ownership
+
+`reduce_workspace_preparation.qnt` models one preparation from root creation
+through idle disk monitor startup and handoff or rollback. The waiter stops
+accepting owners at the total deadline or the first observed interrupt,
+whichever comes first. That observation fixes the cleanup cutoff. A worker
+that outlives the cutoff retains its root. The model prohibits publishing a
+cleanup-ready marker until the preparation owner settles. `prematureReadyStep`
+violates that invariant.
+
+The Rust replay holds a real owner after it has copied a shared snapshot or
+as it starts the disk monitor. Releasing it during cleanup grace removes the
+managed root. Holding it past grace returns `total_timeout` or `cancelled`
+with the root still present and unmarked. When the blocking owner later
+resumes, it marks the settled root for janitor recovery under the original
+cleanup cutoff. A separate replay injects a pending interrupt before input
+validation and checks exit 130 and the absence of an output directory. The same signal
+monitor is retained when preparation succeeds and execution begins. A
+monitor startup error uses the same preparation owner to close the backend
+and roll back the root. `lateMonitorHandoffStep` hands off the work from the
+monitor startup phase at the deadline and violates the acceptance invariant.
+
+Lean's `ReduceWorkspacePreparationModel` proves that the workspace and
+monitor must both be ready before the deadline, that marking needs a settled
+owner, and that immediate cleanup needs remaining grace. An earlier interrupt
+shortens the cutoff. An interrupt observed at or after the deadline keeps the
+original cutoff. The root-removal replay assumes successful cleanup I/O. A blocked
+filesystem operation can continue in its owner after the waiter stops. If the
+CLI process exits first, the unmarked root remains subject to the usual
+janitor age and lease checks.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_preparation_ends_without_transferring_late_workspace
+cargo test --locked -p hoimin-cli --lib disk_monitor_start_failure_releases_the_prepared_root
+cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keeps_output_absent
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
+```
+
+## Workspace snapshot length during restoration
+
+`workspace_snapshot_length.qnt` follows the manifest length, the length of
+the opened snapshot, and the bytes available when restoration reads it. An
+opening length mismatch stops before changing that file in the worker. A
+mid-read mismatch stops with at most the manifest length written. A rewind
+after comparing the worker to its snapshot starts a new read with the same
+manifest bound. `unboundedReadStep` admits appended bytes and violates that
+bound. The model tracks byte counts and treats snapshot content as immutable
+apart from the modeled length changes.
+
+Rust replays exact, grown, and shortened files through the real reset path.
+The late changes occur just before the production rewind operation. The
+same descriptor check and byte bound apply when creating a worker from its
+shared snapshot. Lean's `WorkspaceSnapshotLengthModel` proves the write
+bound and the length conditions for reporting a successful restoration.
+
+`workspace_compare_length.qnt` covers the other side of the comparison. Once
+the opened worker file matches the manifest length, the comparison accepts
+that length from both streams, with an extra read of one byte to detect
+growth. A size change during comparison stops restoration for that file.
+The Rust replays change the worker file after the descriptor length check.
+`unboundedTargetStep` exposes the old comparison that reads beyond the
+manifest length. Lean proves that a comparison can return an equality
+verdict only at the exact length.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reset_checks_snapshot_length_and_bounds_restoration
+cargo test --locked -p hoimin-cli --lib quint_reset_requires_exact_worker_length_during_comparison
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WorkspaceSnapshotLengthModel:o')
+```
+
+## Reduce initial preparation capacity
+
+`reduce_preparation_capacity.qnt` distinguishes the source inventory from
+bytes already present in the run root and artifact directory. Snapshot
+admission adds the planned snapshot and worker copies to that observation.
+The snapshot writer checks the same projection as source bytes arrive.
+Before worker creation, a fresh owned-root sample includes the completed
+snapshot and any changes to the output directory. Its projection adds only
+the pending worker copy. `logicalOnlyStep` admits a snapshot at the limit
+by omitting existing metadata from the projection.
+
+Rust replays exact-limit and source-growth cases against the snapshot writer.
+Runner tests cover management files already present before copying, output
+already present at startup, and output that grows between copies. The first
+two cases stop before the snapshot completes. The last stops after the
+snapshot and before worker creation. Lean's `ReducePreparationCapacityModel`
+proves the snapshot prefix bound and the need for a fresh worker observation.
+The admission gates account for management files after root creation and
+before any snapshot payload is copied.
+
+```sh
+cargo test --locked -p hoimin-cli --lib preparation_admits_copies_against_all_owned_bytes
+cargo test --locked -p hoimin-cli --lib quint_reduce_snapshot_growth_rechecks_the_owned_projection
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReducePreparationCapacityModel:o')
+```
+
+## Reduce worker owned-byte budget
+
+`reduce_owned_write_budget.qnt` starts with the owned-byte count returned by
+the disk monitor immediately before trial preparation. A write charges its
+whole payload against that running upper bound. When the projection reaches
+the limit, the worker checks the owned roots again after truncation or
+removal. A successful recheck credits the measured reduction and sets the
+new bound. A failed remeasurement or a projected total at or above the
+limit prevents the payload write. `unguardedStep` writes past the limit and
+violates the invariant.
+
+The model assumes that trial preparation supplies the only writes to those
+roots between samples. The dispatch gate measures all roots again before
+launch. Windows charges every live hard link because its meter counts file
+entries individually. Unix charges each file once. Lean's
+`ReduceOwnedWriteBudgetModel` proves the upper bound after a successful
+write, including a partial write, and the rejection at exact equality.
+
+Rust replays the six numeric histories and checks the count of scans. A
+runner regression verifies that an oversized payload leaves the truncated
+worker file empty. Its control replaces a larger old file and succeeds
+after a remeasurement confirms the reclaimed space.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_owned_write_budget_reuses_or_refreshes_the_bound
+cargo test --locked -p hoimin-cli --lib trial_remeasures_owned_bytes_after_reclaim_before_writing
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOwnedWriteBudgetModel:o')
+```
+
+## Reduce worker write reserve
+
+`reduce_worker_write_reserve.qnt` models reopening a destination for
+replacement, sampling its free space, and admitting the payload. The
+sample follows truncation or removal of the old file, so it includes space
+the filesystem has actually released. The payload must leave strictly
+more free space than the saved reserve. `unguardedWriteStep` writes at the
+exact threshold and violates the write invariant.
+
+Rust takes the sample from the opened output file for restoration, variant
+edits, and mutation writes. A refused write leaves the disposable worker
+without the new payload. Failed restoration discards the worker through
+its existing cleanup path. Capacity refusal returns exit 4, and a failed
+sample returns exit 3. The replay observes the empty destination at the
+sampling boundary, covers a real accepted write, and checks that a stopped
+trial never launches a child. Lean's `ReduceWorkerWriteReserveModel` proves
+the sampled write bound and the independent dispatch gate. The final
+dispatch sample covers aggregate owned bytes as well as free space.
+Filesystem activity between samples can change the available space.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_worker_write_reserve_guards_each_operation
+cargo test --locked -p hoimin-cli --lib quint_reduce_dispatch_requires_fresh_disk_sample
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkerWriteReserveModel:o')
+```
+
+## Shell workspace copy capacity
+
+The shell capacity, projected-stop, and cleanup-authorization models run TLC
+over their finite domains in CI. Their negative controls use fixed Quint
+simulation traces.
+
+`shell_workspace_copy_capacity.qnt` covers preflight and two concurrent worker
+copies. Preflight counts both managed roots and projects the snapshot and every
+planned worker. Each worker then samples current usage and reserves its full
+copy before creating its directory. The second worker includes the first
+worker's reservation even when the first worker has yet to write a byte.
+`ignoresPendingStep` exceeds the limit after an increase in delivery usage.
+
+Rust replays the five scenarios using real roots and pauses the first copy
+before it writes. The shared write budget also tracks reservations by
+destination filesystem. Lean checks the owned limit across snapshot prefixes,
+outstanding worker reservations, and settlement after a copy returns.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shell_workspace_copies_charge_live_and_pending_bytes
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkspaceCopyCapacityModel:o')
+```
+
+## Candidate spool capacity
+
+`candidate_spool_capacity.qnt` checks capacity before each JSONL append. The
+record's full extent includes its newline. An owned limit, filesystem reserve,
+or invalid sequence leaves the accepted prefix and sequence unchanged. The
+`writeBeforeAdmissionStep` control writes a denied record and violates both the
+extent and owned-limit invariants.
+
+Rust replays the recorded prefixes against real spool files. The filesystem
+case uses a reserve that rejects on the host without consuming disk space.
+An end-to-end run checks that a capacity failure discards the unfinished spool
+and stops before publishing candidates. Lean proves the strict inequalities
+for a complete record and preservation of state on admission failure.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_candidate_spool_admits_complete_records_before_writing
+cargo test --locked -p hoimin-cli --test run_e2e candidate_spool_stops_at_owned_capacity_before_publishing_candidates
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CandidateSpoolCapacityModel:o')
+```
+
+## Shell worker payload capacity
+
+`shell_worker_write_capacity.qnt` follows two workers replacing files. Each
+worker measures after opening the destination for a rewrite. The next writer
+accounts for the first writer's pending charge while its file is still empty.
+`ignoresOutstandingStep` permits a second write that crosses the shared limit.
+Rust replays the cases with real file descriptors, including a failed write
+that leaves a partial file. Lean checks both capacity limits with pending
+writes and proves that settling a partial write cannot increase reserved usage.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_worker_payloads_hold_capacity_until_the_synchronous_write_returns
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellWorkerWriteCapacityModel:o')
+```
+
+## Projected disk stops in reports
+
+`projected_disk_stop.qnt` preserves a prewrite capacity refusal in the final
+disk report. The report includes the diagnostic message and leaves the fields
+for measured bytes empty. Later effect failures preserve the first evidence,
+including when their code matches the first observation. Repeated evidence
+appears once. `losesRefusalStep` omits a refusal and violates the invariant.
+
+Rust replays the first effect through the run state machine and drains its
+outputs through `RunFinished`. The end-to-end candidate spool case parses the
+actual JSONL summary. Lean also proves that a later effect failure preserves
+the primary reason and that replaying the same failure is idempotent.
+
+```sh
+cargo test --locked -p hoimin-core --lib quint_disk_stop_report_retains_projected_failures_without_synthetic_samples
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProjectedDiskStopModel:o')
+```
+
+## Disk stops during cleanup
+
+`cleanup_disk_stop.qnt` covers a disk threshold reached after the cleanup request
+was issued and before its completion. The same cleanup request returns its
+reservations, then the final report contains the stop and an unsuccessful
+exit. A failed sample preserves the completed result. A prior reason keeps
+precedence. A report that has already been issued
+keeps its original evidence and effect identity. `discardsCleanupSampleStep`
+reports success despite the stop.
+
+Rust replays the cleanup and report completions against the run state machine.
+The general stop and worker models also replay a measured stop while cleanup
+is pending. The cleanup request retains its identity and the report includes
+the measured stop even when a deadline had already stopped normal execution.
+The shell regression supplies a failing disk sample at the pre-cleanup
+checkpoint and parses the actual JSONL report. Lean proves that the sample
+preserves cleanup ownership and that the original request completes once.
+
+```sh
+cargo test --locked -p hoimin-core -p hoimin-cli --lib cleanup_disk_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupDiskStopModel:o')
+```
+
+## Final disk sample after draining
+
+`final_disk_sample.qnt` places the final policy sample after process and output
+drain and after the execution-root measurement. A threshold reached during
+that measurement enters the final report. The monitor must join before
+cleanup, and handling the stop does not repeat the drain or the capacity
+sample. The `missesLateReserveStep` control samples before capacity changes.
+
+The shell replays the healthy and late-reserve histories with a controlled
+meter and a pause in the execution-root measurement. Lean checks the cleanup
+admission evidence, preservation of the first stop, and the shutdown cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib final_disk_sample_observes_capacity_after_the_execution_scan
+(cd formal/HoiminOracle && lake build '+HoiminOracle.FinalDiskSampleModel:o')
+```
+
+## Capacity evidence after a failed cleanup sample
+
+`cleanup_measurement_evidence.qnt` covers a final sample that confirms a
+capacity violation after an earlier sample failed. Cleanup uses the first
+confirmed violation and retains the earlier error as secondary evidence.
+A stop already recorded for the run keeps precedence. The
+`losesMeasurementStep` control allows an earlier error to hide a later
+measured violation.
+
+The core replays the measurement batches through cleanup and reads the final
+run summary. The shell reproduces the failed sample and later reserve reading
+with the execution scan paused. Lean checks primary selection and retention
+of secondary evidence.
+
+```sh
+cargo test --locked -p hoimin-core --lib quint_cleanup_observation_retains_primary_and_secondary_evidence
+cargo test --locked -p hoimin-cli --lib a_failed_cleanup_sample_does_not_hide_a_later_measured_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupMeasurementEvidenceModel:o')
+```
+
+## Cleanup thread admission
+
+`cleanup_thread_admission.qnt` checks the same cutoff before spawning a
+cleanup thread and again when the job starts. A queued job whose waiter has
+cancelled also skips the operation. `startsAfterCutoffStep` runs a job at
+the deadline. Rust replays both expiry points and cancellation using the
+paused Tokio clock. Lean proves the spawn and execution guards.
+
+The shell passes the original cutoff to managed-root removal. Recursive
+removal and namespace claims keep that cutoff when applying their local
+slicing budgets.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_window
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupThreadAdmissionModel:o')
+```
+
+## Process backend close cutoff
+
+`process_close_cutoff.qnt` starts after the process and output tasks settle.
+Backend close checks the original cutoff before submission and again in the
+blocking worker. Cancelling the wait discards a queued job. The previous
+ordering permits late backend work in `ProcessCloseWithoutCutoff`.
+
+Reap and output-drain evidence remain available when close is skipped or
+times out. The Rust replay checks whether the backend actually ran using a
+one-shot fault. Lean proves the admission conditions and evidence preservation.
+A close that already entered a blocking system call can finish after cutoff.
+`process_close_retry.qnt` follows that case through a concurrent retry and the
+next funded attempt. The blocking worker retains exclusive admission across
+its caller's timeout. Waiting retries use their own cutoffs and consume no
+blocking thread. `ProcessCloseForgetsRunningAttempt` admits overlapping work.
+
+```sh
+cargo test --locked -p hoimin-cli --lib shutdown_budget_refuses_late_backend_close
+cargo test --locked -p hoimin-cli --lib shutdown_retry_waits_for_the_running_backend_close
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessCloseCutoffModel:o')
+```
+
+## Owned process drain before spawn
+
+`process_owned_drain.qnt` follows a request from submission through setup,
+execution, output drain and settlement. It also represents cancellation or
+failure during setup. The waiter can detach in every owned phase.
+`ProcessDrainForgetsSetup` treats queued and preparing work as settled and
+violates `Safety`.
+
+Rust first polls the real handler, then drops the waiter while the task is
+queued or paused inside setup. Neither observation reports quiescence until
+the owned task exits. Lean proves that detaching preserves drain evidence
+and that an active request prevents a ready drain. These checks assume the
+caller has stopped submitting new requests before cleanup.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_drain_accounts_for_owned_requests_before_spawn
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnedDrainModel:o')
+```
+
+## Process-tree quiescence probe cutoff
+
+`process_probe_cutoff.qnt` checks the same deadline at submission, worker
+entry, and result observation. An expired wait leaves tree absence unproven.
+The worker retains the supervisor through destruction even after the waiter
+returns. `ProcessProbeIgnoresQueueExpiry` starts a queued probe after the
+cutoff. `forgetRunningOwnerStep` permits backend close while a timed-out
+probe still holds the supervisor.
+
+The Rust replays hold the blocking pool to verify the wait ends before a
+worker becomes available, and pause an admitted probe and its resource
+destruction separately to verify the shutdown drain. Lean proves that expiry
+alone cannot release ownership and that observing absence requires a timely
+result.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quiescence_probe_does_not_start_after_its_queue_expires
+cargo test --locked -p hoimin-cli --lib expired_running_probe_blocks_shutdown_through_resource_destruction
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessProbeCutoffModel:o')
+```
+
+## Process output admission refusals
+
+`process_output_admission.qnt` models the output collector recording a
+workspace limit or filesystem reserve refusal before it requests root
+cancellation. The recorded refusal remains primary even when a pipe
+fails or the collector misses its join deadline. A distinct drain
+failure and a process failure follow it in that order. Repeating the
+same refusal in the collector result adds no second diagnostic. The
+join deadline still controls output-quiescence evidence. Lean proves
+the diagnostic rules. Rust replays the traces and drives a real write
+budget while a sender keeps the output stream open past the cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_output_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib output_join_preserves_disk_refusal_before_eof
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
+`process_spool_failure.qnt` models a collector that has observed an
+open or write failure while it is still draining output. The collector
+records its first such failure before continuing to EOF. If the join
+deadline expires, an already observed failure remains fatal and the
+timeout follows it. A distinct pipe or join failure retains its usual
+priority, with the spool failure attached as a diagnostic. The same
+observed and returned errors are reported once. The recorded failure
+does not establish that the collector joined. Lean proves the merge
+rules, and Rust checks both real file errors and model traces.
+
+```sh
+cargo test --locked -p hoimin-cli --lib observed_spool_failure_matches_quint
+cargo test --locked -p hoimin-cli --lib output_join_keeps_known_create_failure_when_eof_stalls
+cargo test --locked -p hoimin-cli --lib deferred_file_write_error_still_drains_to_eof
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
+## Process recovery after a failed termination signal
+
+`process_termination_recovery.qnt` follows a failed process-tree signal through
+root recovery, tree observation, and supervisor destruction. The effect retains
+the original signal error. Shutdown can confirm reaping after it obtains all
+three observations. `ProcessTerminationDiscardsRecoveryProof` loses that proof.
+
+The Rust replay injects two termination errors for a real child and checks the
+error and shutdown report after recovery. Scripted replays cover a reaped root
+with missing or failed tree evidence. Lean proves that shutdown confirmation
+requires the root reap, tree absence, and successful supervisor destruction.
+
+```sh
+cargo test --locked -p hoimin-cli --lib failed_group_signals_keep_the_error_but_allow_verified_reap
+cargo test --locked -p hoimin-cli --lib reaped_root_cannot_prove_tree_absence_after_failed_group_signals
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessTerminationRecoveryModel:o')
+```
+
+`process_root_wait.qnt` checks the bounded waits within root recovery. The
+first expiry admits one root signal and a second wait. A successful second
+wait establishes reaping even after a signal error. The error remains primary
+and a later probe error is appended. `ProcessRootWaitLosesReap` drops the
+second wait's evidence after a failed signal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib bounded_root_reaping_preserves_kill_and_wait_errors_in_order
+cargo test --locked -p hoimin-cli --lib a_failed_root_kill_does_not_skip_probe_after_successful_wait
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessRootWaitModel:o')
+```
+
+`process_unattached_reap.qnt` models the bounded root wait after attachment
+fails. A signal error leaves the wait available. Attachment remains the
+primary diagnostic and cleanup errors follow in operation order. The wait
+supplies root reap evidence for the lifecycle.
+`ProcessUnattachedSkipsWait` gives up the wait after a signal error.
+
+An internal Rust fixture replays the signal and wait outcomes with paused
+time, including timeouts and simultaneous diagnostics. The native Unix
+attachment fixtures also exercise the process handler's drain report.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping
+cargo test --locked -p hoimin-cli --lib failed_attachment_reaps_the_root
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessUnattachedReapModel:o')
+```
+
+`process_attachment_cleanup.qnt` composes root evidence with backend cleanup
+and supervisor destruction. `ProcessAttachmentTrustsDisposal` accepts a
+successful destruction after backend cleanup failed or stayed unproven.
+The portable Unix fixtures replay the failure with a real root. Scripted
+outcomes cover a backend that still has work and a failed destruction.
+
+```sh
+cargo test --locked -p hoimin-cli --lib failed_attachment_reaps_the_root
+cargo test --locked -p hoimin-cli --lib attachment_failure_requires_confirmed_supervisor_cleanup
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessAttachmentCleanupModel:o')
+```
+
+`process_reaped_retry.qnt` starts after natural root exit and a failed
+supervisor operation. It retains the first diagnostic and accepts evidence
+from a successful retry or a subsequent probe. `ProcessReapedRetryLosesEvidence`
+discards the retry's proof. The portable Unix Rust fixture exercises both
+confirmation paths with a real reaped child and injected probe failures.
+
+```sh
+cargo test --locked -p hoimin-cli --lib natural_exit_keeps_reap_evidence_after_a_cleanup_error
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapedRetryModel:o')
+```
+
+`windows_job_notifications.qnt` models reading the nested Job Object's
+completion port after the root exit barrier. An empty queue completes
+classification using the notifications observed so far. An observed
+memory-limit notification takes precedence over a process-limit
+notification. A read error ends classification with its diagnostic,
+including after either kind of notification. The legacy variant treats a
+read error as an empty queue. Lean proves the classification rule for
+arbitrary notification sequences. The Rust replay injects read outcomes,
+and a Windows fixture posts a malformed notification to a real completion
+port. The model assumes only the notifications Windows actually delivers.
+[Job Object notification delivery](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects)
+
+```sh
+cargo test --locked -p hoimin-cli --lib job_notification_classification_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+On 64-bit Windows, run the completion-port fixture with
+`cargo test --locked -p hoimin-cli --lib malformed_nested_notification_is_a_classification_error`.
+
+`windows_job_accounting.qnt` models the active-process count shared by
+the run registry and nested-job cleanup. The reported length must cover
+the entire `ActiveProcesses` field and fit within the supplied buffer
+before Rust reads the count. Only a valid zero can clear retained roots
+on a zero-process notification or confirm that a nested job is
+quiescent. Lean proves the validity and empty-result conditions, and
+Rust replays successful, short, oversized, and failed queries.
+[QueryInformationJobObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-queryinformationjobobject)
+
+```sh
+cargo test --locked -p hoimin-cli --lib job_accounting_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_run_close.qnt` models the Windows run-wide job's admission
+checks and termination request under one mutex. The run stops admitting
+processes before sending the first termination request. A failed request
+leaves the run closed and retryable. Successful requests are remembered,
+and an earlier preparation cannot bypass the attachment check. Lean
+proves the transition and retry conditions, and Rust replays them using
+the production close state. The close outcome records whether Windows
+accepted the termination request. [TerminateJobObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-terminatejobobject)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_run_close_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_root_job_termination.qnt` models termination and accounting for
+an individual Windows job in either resource backend. A failed termination
+request returns its error without reading the active-process count and permits a later
+request. Once a request is accepted, subsequent calls read the count
+again without resending the request, even if the previous read failed.
+The refresh after root reap also reads the count without sending a
+request. Only a fresh, valid zero confirms quiescence. Lean proves these
+conditions for arbitrary counts and composes them with accounting reply
+validation. Rust replays the directed and fixed-seed traces with injected
+replies, and a Windows fixture supplies accounting replies through the
+portable supervisor. The model takes decoded counts from the accounting
+model and treats timing and final handle closure as outside this transition.
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_job_termination_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+On Windows, run the portable supervisor fixture with
+`cargo test --locked -p hoimin-cli --lib portable_job_requires_fresh_accounting_after_termination_request`.
+
+`windows_job_notification_drain.qnt` bounds each completion-port drain to
+4,096 nonblocking reads, including the read that observes an empty queue.
+When a run-wide drain reaches the limit during exit observation, it leaves
+unread notifications in the queue for a later pass. Preparing or attaching
+a new process still requires observing an empty run-wide queue. Nested-job
+classification also requires an empty queue and returns a timeout when its
+read budget runs out. A read error remains visible even on the last
+admitted read. Lean proves the bound for arbitrary packet sequences and that
+an occupied queue leaves exactly the unread suffix. Rust replays the
+bounded prefixes, and Windows fixtures exercise the real completion ports.
+
+```sh
+cargo test --locked -p hoimin-cli --lib follows_notification_budget
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_root_exit_registry.qnt` models how the run-wide Job Object
+applies completion packets. An exit packet selects the oldest registration
+for its PID. The selected registration remains pending until its own
+process handle signals. A failed nonblocking wait preserves the
+registration and its diagnostic. Subsequent exit observations recheck that
+pending registration by UUID. A zero-process packet clears the registry
+when a valid accounting query confirms zero. The legacy variant removes a
+live registration on a matching PID alone. Lean proves the first-match and
+handle-confirmation rules for arbitrary lists. Rust replays the model with
+injected wait replies. A Windows fixture posts a matching packet while a
+real process is live. Packet delivery and OS timing are outside the model.
+[Windows Job Object notifications](https://learn.microsoft.com/en-us/windows/win32/api/winnt/ns-winnt-jobobject_associate_completion_port)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_exit_registry_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_root_registry_sweep.qnt` models the bounded registration check
+before each successful admission to a Windows run job. Job Object exit
+notifications can be lost. The admission check probes at most 16 owned
+handles and releases a registration when its handle signals. An
+unsignaled handle or a failed check stays registered. Each round has a
+fixed end, so appending roots does not postpone the next round.
+Notification-driven removals adjust the round's indices. Lean proves the
+probe bound, progress through a pending round, and preservation of the
+indices after removals. Rust replays both ordinary and adversarial
+schedules with injected handle replies. A Windows fixture exercises
+admission with a real exited process whose notification never reaches the
+run port.
+[Job Object notification delivery](https://learn.microsoft.com/en-us/windows/win32/procthread/job-objects#job-limits-and-notifications)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_registry_sweep_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_root_exit_barrier.qnt` follows the run-wide registration before
+and after waiting on the owned process handle. An already consumed exit
+notification completes the barrier immediately. If the first drain
+fails, a single zero-time check of the owned handle can confirm the exit.
+An unsuccessful check preserves the original drain error. After an
+attempted wait, the registry is checked again, including when the wait
+fails. If neither the registry nor the handle confirms the exit, the
+wait error takes precedence over a later drain error. A handle check in
+the barrier leaves the registration to the registry's normal retirement
+rules. Lean proves these decisions. Rust replays the observation
+combinations, and Windows fixtures exercise failures in both drains.
+[WaitForSingleObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject)
+
+```sh
+cargo test --locked -p hoimin-cli --lib root_exit_barrier_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
+`windows_root_startup.qnt` follows assignment of a suspended root to
+the run and nested Job Objects, registration of its exit handle, and
+one call to resume the primary thread. The launcher calls
+`ResumeThread` only after both assignments and registration succeed.
+Once run assignment succeeds, the registry retains a process handle
+on every later failure.
+If nested assignment and exit-handle registration both fail, the
+nested assignment error is returned. Startup succeeds only when
+`ResumeThread` reports a previous suspend count of one. Lean proves
+these conditions, and Rust replays the action order and error outcomes.
+[Windows ResumeThread contract](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-resumethread)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_startup_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
+`windows_thread_owner.qnt` follows the thread ID selected from the system
+snapshot. The launcher reads the owner PID from the opened thread handle,
+then uses that same handle to resume the thread only if the PID matches
+the retained process. A foreign or unreadable owner ends the attempt.
+Lean proves the admission rule for arbitrary process IDs. Rust replays
+the decisions and checks the owner of a live thread in a Windows fixture.
+[Windows thread owner query](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocessidofthread)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_thread_owner_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
+`windows_thread_snapshot.qnt` models selecting an entry from the thread
+snapshot. Selection requires a clean end to the enumeration and exactly
+one complete entry with the target PID. The returned byte count must
+include both the thread ID and its owner PID. A second match makes the
+selection ambiguous. A short entry or a read error fails the search even
+after a candidate is found. Windows `ERROR_NO_MORE_FILES` marks the end
+of the snapshot. Lean proves the selection and termination conditions.
+Rust tests replay the cases, and a Windows fixture checks a snapshot
+without thread entries. [Thread32First documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32first)
+[Thread32Next documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32next)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_thread_snapshot_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
+`process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
+wait error. `ECHILD` revokes authority to retry root operations or signal the
+numeric process group. A root dropped with no terminal wait observation
+requires a non-reaping child check before sending a signal.
+`ProcessWaitRetriesLostRoot` continues root recovery after `ECHILD`.
+
+The scripted Rust fixture checks retry attempts. Unix fixtures exercise a
+child reaped by a separate wait and a live child terminated when its owner is
+dropped. The model treats a later ownership check as an observation and does
+not model an independent reaper racing the kernel operation itself.
+
+```sh
+cargo test --locked -p hoimin-cli --lib external_reap_error_never_retries_root_operations
+cargo test --locked -p hoimin-cli --lib process::root::tests
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessWaitAuthorityModel:o')
+```
+
+`process_group_fallback.qnt` models destruction of a portable Unix process
+group. Only the root owner can issue fallback signals, and it first checks
+child ownership without reaping. Cancellation also checks ownership before
+requesting a numeric group signal. `ProcessGroupFallbackSignalsFromSupervisor`
+signals directly from supervisor destruction. The Lean process-group corpus
+checks supervisor destruction at every reachable state, and the Rust fixture
+releases the supervisor and root of a real group in that order.
+
+```sh
+cargo test --locked -p hoimin-cli --lib root_owner_terminates_the_portable_group
+cargo test --locked -p hoimin-cli --lib unix_process_group_histories_match_lean_oracle
+(cd formal/HoiminOracle && lake exe generate_process_group --check corpus/process-group.jsonl)
+```
+
+`process_group_dispatch.qnt` follows numeric group termination through the
+blocking queue. A worker needs a fresh child check and a live root owner at
+execution. Loss reported by the child check revokes shared authority, and
+owner destruction revokes it before releasing the child handle.
+`ProcessGroupDispatchTrustsQueue` sends using the earlier queue observation.
+
+An internal Rust fixture holds the only blocking worker and reaps a real
+child while termination waits in the queue. Its portable signal adapter
+records attempted group signals without sending them. A separate fixture
+checks revocation while the operating system still recognizes the child.
+The check and signal are serialized with owner release inside hoimin. The
+model treats them as one transition and excludes an external reaper racing
+that transition itself.
+
+```sh
+cargo test --locked -p hoimin-cli --lib queued_group_cleanup_cannot_signal
+cargo test --locked -p hoimin-cli --lib releasing_the_owner_revokes_all_queued_authority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessGroupDispatchModel:o')
+```
+
+`process_reap_signal_order.qnt` models hoimin's wait on the same root whose
+numeric process group a worker may signal. The wait poll shares the signal
+guard and revokes authority before dropping the guard when it collects the
+child or sees `ECHILD`. A pending poll or a retryable error leaves authority
+available. `ProcessReapSignalOrderUnguarded` allows reaping between the
+worker's ownership check and signal. The Rust test checks the guard and
+revocation with each of the four wait results.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unix_root_wait_polls_follow_quint_authority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapSignalOrderModel:o')
+```
+
+`process_ownership_interrupts.qnt` checks the retry policy for a Unix root
+ownership probe interrupted by a signal. Each retry reacquires the guard and
+honors any intervening revocation. Eight interrupted probes end the current
+operation with `EINTR`, and a later caller can check ownership again.
+`ECHILD` revokes the shared authority. The unbounded variant still expects
+another probe after eight interruptions. Rust tests compare the probe count,
+the result, and the revocation state with the generated traces. Portable
+cleanup retains its signalable group when a probe fails with a retryable
+error and returns its recorded result after termination has completed. Linux
+cgroup cleanup can still scan members using pidfds after a failed root check.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unix_root_ownership_checks_follow_quint_interrupt_policy
+cargo test --locked -p hoimin-cli --lib interrupted_group_check_preserves_portable_termination_retry
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnershipInterruptsModel:o')
+```
+
+`process_ownership_deadline.qnt` adds the cgroup population deadline to the
+ownership probe. Under the ownership lock, revocation takes precedence and
+each `waitid` attempt needs time remaining. An interrupted probe rechecks
+both conditions on reentry. A timeout leaves authority available for a later
+attempt. `ECHILD` revokes it, and eight interruptions end the current check.
+The legacy variant continues probing once the ownership check has started.
+Rust replays the result, attempt count, and lock coverage. Lean verifies the
+admission, revocation, and retry conditions.
+
+```sh
+cargo test --locked -p hoimin-cli --lib ownership_probe_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib cgroup_group_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnershipInterruptsModel:o')
+```
+
+`cgroup_group_handle.qnt` checks the Linux cgroup fallback after the kernel
+subtree kill is unavailable. The stopped launcher supplies an optional pidfd
+for group signaling. Cleanup verifies current cgroup membership and root
+authority before using that descriptor. A missing descriptor, a gone group,
+an unsupported group flag, or a failed group signal still allows verified
+member cleanup. The group signal error is retained if member cleanup fails
+and cleared when the cgroup is confirmed empty. The Lean cleanup corpus
+checks both outcomes and their interaction with accounting errors.
+`CgroupGroupHandleUsesNumber` targets the process that currently holds the
+old numeric identifier. `legacyAbortStep` stops after a denied group signal.
+Linux 6.9 selects the process group using the pidfd
+when `PIDFD_SIGNAL_PROCESS_GROUP` is provided.
+[Linux 6.9 signal implementation](https://github.com/torvalds/linux/blob/v6.9/kernel/signal.c)
+
+The Rust fixture exercises the cleanup adapter with modeled membership,
+revocation, PID reuse and kernel responses. The Linux-only test sends
+through a real pidfd for a dedicated process group.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_group_fallback_uses_only_the_captured_descriptor
+cargo test --locked -p hoimin-cli --lib cgroup_cleanup_protocol_matches_lean_oracle
+cargo test --locked -p hoimin-cli --lib pidfd_group_flag_targets_an_owned_linux_group
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
+(cd formal/HoiminOracle && lake exe generate_cgroup_cleanup --check corpus/cgroup-cleanup.jsonl)
+```
+
+`cgroup_launcher_resume.qnt` follows the stopped Linux launcher across cgroup
+assignment and resume. The descriptor is captured before assignment and used
+to resume the same launcher. An unavailable descriptor permits numeric resume
+only after a fresh stop check. A failing descriptor signal ends the attempt.
+`CgroupLauncherResumeUsesNumber` sends to the current numeric PID after reuse.
+Linux pidfds report exit readiness independently of the numeric PID.
+[Linux pidfd documentation](https://man7.org/linux/man-pages/man2/pidfd_open.2.html)
+
+The Rust fixture compares the resume adapter's target and confirmation steps.
+Linux process fixtures verify stop, exit observation and descriptor-based
+resume. The stop recheck precedes the numeric cgroup membership write. The
+model treats each numeric operation and its preceding check as one step.
+An external reaper can still race either numeric syscall after the check.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resume_launcher_uses_a_pinned_child_or_checks_its_number_again
+cargo test --locked -p hoimin-cli --lib reaped_launcher_cannot_be_assigned_or_resumed
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherResumeModel:o')
+```
+
+`cgroup_launcher_stop_check.qnt` distinguishes the initial wait for SIGSTOP
+from the recheck immediately before assigning or resuming the child. An
+interrupted read restarts observation within the same deadline in both modes.
+The recheck returns immediately when the child is observed running. The
+fixture replays one-step and repeated interruptions through the production
+retry loop. [Linux waitid documentation](https://man7.org/linux/man-pages/man2/waitpid.2.html),
+[Linux poll documentation](https://man7.org/linux/man-pages/man2/poll.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib launcher_stop_check_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherStopCheckModel:o')
+```
+
+`cgroup_launcher_pidfd_wait.qnt` follows the kernel's stop observation when a
+pidfd has been captured. A supported descriptor wait selects the child by
+descriptor. A kernel that cannot wait on a pidfd permits a numeric
+observation after checking the captured child before and after it. A lost
+child or interrupted descriptor wait returns its error to the caller.
+
+```sh
+cargo test --locked -p hoimin-cli --lib launcher_pidfd_wait_matches_quint
+cargo test --locked -p hoimin-cli --lib supported_pidfd_wait_observes_the_descriptor_instead_of_the_number
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherPidfdWaitModel:o')
+```
+
+`cgroup_probe_cleanup.qnt` models the migration probe's child ownership and
+cgroup cleanup across attempts. `ECHILD` releases the child without a signal.
+A live child is signaled through its captured pidfd when available. Cleanup
+finishes when the child has settled and the final cgroup sweep succeeds.
+`CgroupProbeCleanupRetainsLostChild` leaves an unwaitable child pending.
+
+The Rust tests use real Linux children for external reaping and pidfd
+termination. The path retry fixture injects sweep results. The model does not
+resolve PID reuse between a numeric fallback's ownership check and signal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib migration_probe
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeCleanupModel:o')
+```
+
+`cgroup_probe_reap_wait.qnt` follows the bounded wait after signaling the
+migration probe. A captured pidfd can report exit readiness, and the child
+handle still confirms reaping or `ECHILD`. Interruptions retry the descriptor
+with the remaining budget. If the descriptor wait is unavailable, the
+compatibility pause uses at most five milliseconds and at most the time left.
+A settled child clears earlier signal errors. When reaping fails, `ESRCH`
+leaves the wait error visible, and a substantive signal error takes precedence.
+The legacy variant uses the fixed pause and ignores the descriptor.
+[Linux pidfd documentation](https://man7.org/linux/man-pages/man2/pidfd_open.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_probe_reap_wait_matches_quint
+cargo test --locked -p hoimin-cli --lib migration_probe_pidfd_wakes_on_exit
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeReapWaitModel:o')
+```
+
+`cgroup_termination_admission.qnt` follows the hard backend's setup probe.
+After the stopped child is confirmed in its private cgroup, setup tests
+`cgroup.kill` or, if that fails, sends a signal through the captured pidfd.
+Hard mode requires an accepted route and completed cleanup. Reaping the
+individual child during cleanup can settle ownership even when both tree
+termination routes fail. The legacy variant admits hard mode after that
+cleanup alone. The Rust tests compare operation order and confirm that a
+settled or pending cleanup preserves the setup failure.
+[Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html#core-interface-files)
+[Linux pidfd signaling](https://man7.org/linux/man-pages/man2/pidfd_send_signal.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_termination_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib migration_probe_cleanup_preserves_unverified_route_failure
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupTerminationAdmissionModel:o')
+```
+
+`cgroup_delegated_parent.qnt` models selection of the setup cgroup after
+verifying Hoimin's own membership. Without an explicit path it selects the
+current group. An explicit path must resolve to the direct parent within
+the cgroup2 mount. The mutant accepts more distant ancestors.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_delegated_parent_selection_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupDelegatedParentModel:o')
+```
+
+`cgroup_controller_setup.qnt` follows enabling `memory` and `pids` in a
+delegated subtree. Both must be available. A write enables only the missing
+controllers in one command, preserving unrelated settings. If the first
+readback still lacks a controller, setup recomputes the command from that
+readback and makes one correction. A complete readback is required before
+reporting success. Rust fixtures compare the write commands, outcome and
+diagnostics to the traces using scripted kernel responses.
+[Linux cgroup v2 controller interface](https://docs.kernel.org/admin-guide/cgroup-v2.html#enabling-and-disabling)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_controller_setup_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupControllerSetupModel:o')
+```
+
+`cgroup_directory_removal.qnt` follows a listed cgroup through a membership
+read. `ENOENT` is treated as an empty group only after confirming the
+directory disappeared. The mutant treats a missing membership file in a
+surviving cgroup as empty. The Linux fixture replays removed, surviving and
+populated directories. Lean covers the separate existence-check error.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_membership_read_distinguishes_removal_from_a_missing_file
+(cd formal/HoiminOracle && lake build HoiminOracle.CgroupCleanupModel)
+```
+
+`cgroup_subtree_removal.qnt` starts after the owned cgroup has been observed
+empty. A directory is removed after its children. A removal failure leaves
+its ancestors for retry and still allows removal of independent branches.
+The first failure remains the reported error. The walk holds paths for
+pending directories and active ancestors, with one directory iterator open
+at a time. A retry enumerates the surviving tree. The legacy variant stops
+at the first removal error.
+
+The model uses a four-directory tree, with faults supplied as removal
+outcomes. Lean proves the rules for a list of postorder candidates and
+generates four cases. The Linux fixture uses temporary directories and actual
+`rmdir` results to compare the Lean and Quint expectations with the attempted
+paths, first error, and surviving paths. This fixture uses the internal
+post-population removal entry point.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_subtree_removal_matches_oracles
+(cd formal/HoiminOracle && lake exe generate_cgroup_subtree_removal -- --check corpus/cgroup-subtree-removal.jsonl)
+(cd formal/HoiminOracle && lake exe generate_cgroup_subtree_removal -- --sensitivity)
+```
+
+`cgroup_population_deadline.qnt` models admission to each unit of work while
+waiting for an owned Linux cgroup to become empty. The kernel kill attempt,
+fallback traversal and member checks, population reads, and pauses share a
+one-second budget. A new cleanup attempt gets a fresh budget. The pause is at
+most ten milliseconds and at most the remaining time. An admitted kernel
+operation can finish after the deadline. Directory removal follows a
+successful empty observation. Linux internal fixtures drive the production
+operations with a synthetic clock and verify that the old code starts work
+after expiry or requests too long a pause.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_population_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
+`cgroup_kernel_kill_deadline.qnt` follows the kernel kill attempt during
+population cleanup. Opening the existing `cgroup.kill` file and each write
+attempt require separate admission under the same deadline. An interrupted
+write can retry only while time remains. Failure to open or write enables
+the existing fallback, while an expired admission stops this attempt. Lean
+proves the admission bound for arbitrarily many interruptions. Rust
+fixtures replay the outcomes and check that the production population
+entry point leaves the control file untouched when the budget expires
+between the open and write.
+
+```sh
+cargo test --locked -p hoimin-cli --lib kernel_kill_deadline_matches_quint
+cargo test --locked -p hoimin-cli --lib cgroup_kill_does_not_write_after_deadline_expires_during_open
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
+`cgroup_control_file_deadline.qnt` follows a control file from open to EOF
+or a missing-file check. During population cleanup, `cgroup.events` and
+`cgroup.type` require separate admission to open and to each read. If opening
+or reading a control file yields `ENOENT`, the directory existence check
+also needs time remaining. An existing directory keeps the missing-file
+error, and a failed existence check reports its own error. Lean proves that
+the existence check must be admitted and report absence before the cleanup
+can treat the directory as gone. Rust replays interrupted reads and missing
+files, and a Linux fixture exercises the population inspection.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resource::linux::control_file::tests
+cargo test --locked -p hoimin-cli --lib cgroup_events_honors_deadline_during_inspection
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
+`cgroup_group_deadline.qnt` follows the live-root group fallback after
+`cgroup.kill` fails. The population deadline is checked before reading
+membership, before entering the ownership check, and inside the ownership
+guard before sending to the captured pidfd. A timeout at those boundaries
+ends the attempt before the member sweep. A root that has lost authority
+still permits individual member cleanup while time remains. The legacy
+variant continues through the ownership check and signal once the membership
+read starts. Linux fixtures replay the expiry and revocation cases through
+population cleanup using a synthetic clock.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_group_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
+```
+
+`cgroup_member_deadline.qnt` follows a member after its pidfd open starts
+within the population budget. The membership recheck and signal each need
+a fresh check of the same deadline. If the deadline has expired, the scan
+stops, releases the descriptor, and retains any earlier member failure
+alongside the timeout. A recheck that finds the member absent settles that
+member. Lean proves the descriptor release and admitted membership rules.
+Linux fixtures drive the actual scan with a synthetic clock and temporary
+membership files. The legacy model admits the remaining operations once the
+open has started.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_member_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
+`cgroup_membership_stream.qnt` follows a fixed-buffer scan of `cgroup.procs`.
+The scan carries a partial decimal token across reads, validates the entire
+file, and remembers whether the requested PID was present. A malformed suffix
+prevents authorization even after a match. A later I/O error takes precedence
+over malformed data, and an interrupted read is retried. The early-return
+variant authorizes as soon as it sees the target. Lean proves that chunk
+boundaries do not change the result and that the match flag agrees with
+collecting the completed tokens. Rust replays the chunks and read errors from
+the traces and exercises a million-digit token with a 4 KiB buffer.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resource::linux::membership::tests
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
+`cgroup_membership_read_deadline.qnt` checks admission to each `cgroup.procs`
+read during population cleanup. The initial list and both membership
+rechecks use the same deadline, including a retry after interruption and the
+read that detects EOF. A read admitted before the deadline can complete,
+and a timeout before the next read leaves the list unconfirmed. The legacy
+variant continues reading after the budget expires. Rust replays the read
+attempts and verifies on Linux that a partial listing opens no pidfds. Lean
+proves that read attempts stay within budget and that completion requires an
+admitted EOF.
+
+```sh
+cargo test --locked -p hoimin-cli --lib streaming_membership_read_budget_matches_quint
+cargo test --locked -p hoimin-cli --lib partial_cgroup_listing_at_deadline_opens_no_pidfds
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
+`cgroup_member_sweep.qnt` follows one verified member sweep. A failed
+membership read skips that group's members. A failed member signal leaves
+other candidates eligible. The sweep retains the first error and admits
+work while its budget remains. If the deadline stops the
+sweep, it also reports the timeout. The legacy steps stop at the first read
+or signal error. Rust fixtures replay the visitation order and error results,
+and a Linux fixture verifies that a valid child group is still cleaned up
+after a malformed membership list in its parent.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_member_sweep_matches_quint
+cargo test --locked -p hoimin-cli --lib cgroup_member_sweep_keeps_independent_linux_targets
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberSweepModel:o')
+```
+
+`cgroup_member_traversal.qnt` follows membership scans during directory
+enumeration. A directory's member scan starts once the directory is admitted
+within the deadline. A later expired check or invalid entry stops traversal
+after the already admitted scans. The legacy step waits for enumeration to
+finish before starting any member scan. The Linux walker keeps one directory
+iterator open and retires paths from its queue as it expands them. Lean relates
+pending directory work to visited directories and proves that expiry and
+invalid entries cannot start a visit.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_member_traversal_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberTraversalModel:o')
+```
+
+`cgroup_directory_entry.qnt` follows an entry after the parent enumerator
+has yielded it. Membership traversal checks its deadline before reading
+the entry type. If that read returns `ENOENT`, a second admitted operation
+confirms whether the entry disappeared. The existence check uses metadata
+without following the final component, so a dangling symlink remains an
+existing entry. A confirmed disappearance allows the walk to continue.
+Lean proves that a classified directory is required for a visit and that
+skipping a missing entry requires an admitted absence check. Rust replays
+the classifications and tests expiry through the Linux directory walker.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_directory_entry_matches_quint
+cargo test --locked -p hoimin-cli --lib directory_entry_after_expiry_does_not_visit_child
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberTraversalModel:o')
+```
+
+`cgroup_scan_confirmation.qnt` models the population check after a failed
+member sweep. Setup and retry sweeps share the existing cleanup deadline. A
+fresh `populated 0` observation completes population cleanup. A populated
+result or an exhausted budget preserves the sweep error, and a failed read
+retains both errors. The legacy variant returns the sweep error before
+checking population. The Rust tests cover the first sweep, a later sweep,
+and the Linux adapter that reads `cgroup.events`.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_scan_confirmation
+cargo test --locked -p hoimin-cli --lib cgroup_confirmation_uses_population_after_a_failed_scan
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupScanConfirmationModel:o')
+```
+
+`cgroup_threaded_cleanup.qnt` models how cleanup reads process membership
+and confirms that the whole subtree is empty. The `populated` flag in the
+owned group's `cgroup.events` includes descendants. The compatibility scan
+reads processes at their threaded domain and accepts the kernel's unsupported
+membership result in its threaded descendants. The mutant requires that
+descendant read to succeed.
+[Linux cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html#threads)
+
+The Linux fixture compares population readings with the model. The live
+integration test moves a child into a threaded cgroup. Its fallback case
+disables writes to the owned root's `cgroup.kill` when run as an unprivileged
+delegate.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_cleanup_observes_hierarchical_population
+cargo test --locked -p hoimin-cli --test process_handler natural_root_exit_cleans_a_threaded_subtree -- --nocapture
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupThreadedCleanupModel:o')
+```
+
+`cgroup_root_accounting.qnt` models termination classification and individual
+root cleanup. Both read the selected root's counters while it is active. An
+inactive root uses its cached violations. The mutant turns an unreadable
+sibling's counters into a verdict and cleanup error for the selected root. The Rust
+fixture replays the cases against two cgroup directories with real file reads.
+
+```sh
+cargo test --locked -p hoimin-cli --lib completing_a_cgroup_root_reads_only_its_accounting
+cargo test --locked -p hoimin-cli --lib cgroup_lifecycle_matches_lean_oracle
+(cd formal/HoiminOracle && lake exe generate_cgroup_lifecycle --check corpus/cgroup-lifecycle.jsonl)
+```
+
+`cgroup_close_accounting.qnt` models the accounting pass before cleanup of a
+run's cgroups. A failed read leaves the error available to the caller, and
+readable active roots still record their own violations before cleanup. The
+mutant skips the remaining reads after the first failure. The Rust fixture
+checks the close result and the classifications cached after directory removal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib close_preserves_readable_root_accounting
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupCloseAccountingModel:o')
+```
+
+`cgroup_event_mount.qnt` checks hard-backend setup for the local accounting
+options `memory_localevents` and `pids_localevents`. With either option,
+setup stops before writing controllers or creating the run cgroup. The Rust
+fixture parses complete mountinfo lines and compares the decision with the
+trace. Lean also records the observability limit of a local counter.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_event_mount_admission_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupEventMountModel:o')
+```
+
+`cgroup_terminal_counters.qnt` models the required `oom_kill` and `max`
+counters in supervised reads. A zero counter is a valid observation. A
+missing or duplicate key rejects the sample and preserves the prior counters.
+The Rust fixture replays these cases through the root accounting update.
+
+```sh
+cargo test --locked -p hoimin-cli --lib active_sample_requires_exactly_one_terminal_counter
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupTerminalCountersModel:o')
+```
+
+`git_root_reap.qnt` follows an admitted Git child through the capture wait,
+termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
+failed drain evidence at each of these points. A transient wait error retains
+the owner for another wait. `GitRootReapRetriesLostChild` repeats the wait after
+ownership is lost.
+
+The scripted Rust fixture compares cleanup attempt counts. A Unix process
+fixture reaps a real command while Git still owns its capture task and checks
+that the resulting drain reports the wait error without consuming its budget.
+
+```sh
+cargo test --locked -p hoimin-cli --lib git_cleanup_stops_waiting_after_echild
+cargo test --locked -p hoimin-cli --lib git_runner_releases_a_child_reaped_by_another_waiter
+(cd formal/HoiminOracle && lake build '+HoiminOracle.GitRootReapModel:o')
+```
+
+## Disk monitor join across retries
+
+`disk_monitor_join.qnt` models a timed-out waiter followed by a retry against
+the same OS thread join. A funded waiter stays pending until the join completes.
+An expired waiter returns without establishing quiescence. A panicked monitor
+publishes failed join evidence. `DiskMonitorRefusesPendingRetry` returns failure
+before any evidence or expiry.
+
+The Rust replays hold a live scan, time out two waits, and release the scan while
+a funded retry is waiting. A separate replay confirms the sticky result after a
+thread panic. Lean characterizes the evidence and deadline for each result.
+
+```sh
+cargo test --locked -p hoimin-cli --lib timed_out_monitor_join_stays_unjoined_until_the_scan_exits
+cargo test --locked -p hoimin-cli --lib panicked_monitor_never_reports_join_success
+(cd formal/HoiminOracle && lake build '+HoiminOracle.DiskMonitorJoinModel:o')
+```
+
+## Disk monitor sample queue
+
+`disk_monitor_queue.qnt` follows three explicit sample requests through the
+monitor's FIFO command queue. If the receiver closes while its command is
+queued, the monitor skips that command. After a scan begins, the monitor
+finishes it and publishes any disk stop even if the requester drops its
+receiver. A stop command ends the thread after earlier work. Requests already
+queued behind it lose their reply sender, while requests submitted after
+join fail when they try to send.
+
+The fixed histories hold a real monitor thread inside a scripted meter while
+their callers cancel a request or queue a stop. They compare replies, the
+published stop reason, and the number of completed readings. The model covers
+explicit sample commands and policy decisions on completed readings.
+`scanCanceledStep` detects starting a scan for a canceled receiver.
+Lean's `DiskMonitorQueueModel` proves the dispatch rule for a queue of any
+length and shows that canceling a receiver after admission preserves stop
+publication from that scan.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_disk_monitor_queue_preserves_scan_ownership
+(cd formal/HoiminOracle && lake build '+HoiminOracle.DiskMonitorQueueModel:o')
+```
+
+## Process spawn cutoff
+
+`process_spawn_cutoff.qnt` keeps the total deadline through process setup.
+The handler rejects an expired request before setup and checks again inside
+the spawn gates. The running child's wait also uses the earlier of the
+process-specific timeout and the total deadline. `ProcessSpawnIgnoresDeadline`
+permits an expired attempt.
+
+The Rust replay holds the real handler in setup using the paused Tokio clock.
+A missing executable distinguishes an attempted spawn from a refused request.
+The replay also covers entry expiry and cancellation at the cutoff. Lean proves
+that spawn requires an open deadline and a live request.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_spawn_uses_the_original_run_cutoff
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessSpawnCutoffModel:o')
+```
+
+## Execution disk sample interruption
+
+`execution_disk_sample.qnt` checks policy samples before guarded dispatch
+and after process completion. Cancellation, the run deadline, and an
+interrupt can end either wait while the monitor still owns the active scan.
+`waitsAfterStopStep` reproduces a sample wait that prevents cancellation.
+The shell retires a process completion already received at the second
+boundary. A held scan still blocks root removal until the monitor is joined.
+
+Rust replays cancellation against a held monitor in both positions. Other
+traces check the deadline, interrupt handling, and healthy and denied
+readings. Lean proves admission requires a healthy reading and an open run.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cancellation_bounds_a_held_execution_disk_sample
+cargo test --locked -p hoimin-cli --lib execution_disk_sample_replays_stop_priority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ExecutionDiskSampleModel:o')
+```
+
+## Capacity for cleanup authorization
+
+`cleanup_ready_capacity.qnt` includes the cleanup marker in startup capacity
+and fills the workspace before shutdown. The initial marker records the
+lease identity in an inactive form. After quiescence, the owner verifies the
+reserved file identity and the lease fields, updates one schema byte, and
+flushes the marker. An unconfirmed drain or a replaced reservation leaves
+the fresh workspace ineligible for immediate janitor reclaim. The old
+late-allocation step exceeds the owned-byte limit.
+
+Rust replays successful authorization, unproven quiescence, and replacement
+of the reserved file. The tests measure the file extent and run the real
+janitor against fresh roots. Lean proves that an admitted reservation covers
+any serialized cleanup marker within its projected bound and that the
+single-byte update preserves the file length. Startup uses the maximum
+decimal lengths of the two lease identifiers in its projection, then writes
+their actual lengths. The reserve is included in both startup budgets below.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cleanup_authorization_fits_when_owned_capacity_is_full
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupReadyCapacityModel:o')
+```
+
+## Shell startup root markers
+
+`shell_root_marker_budget.qnt` models startup for the execution and delivery
+roots. Admission reserves both leases and both heartbeats, including their
+newlines, before either root is published. The projected total must be below
+the owned-byte limit and leave strictly more than the free-space reserve.
+`executionOnlyBudgetStep` admits the first pair at a limit that excludes the
+combined write. The delivery failure scenario covers rollback after the first
+root has been published.
+
+Rust replays the admission boundaries and injects a fault at the first lease
+creation to verify that a refused startup never reaches that operation. A
+refusal keeps the normal JSON Lines start and terminal report without creating
+a managed root. The stop message identifies the projected capacity failure.
+Lean's `ShellRootMarkerBudgetModel` proves that every prefix of the four
+marker writes fits the sampled budget after admission.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_shell_marker_admission_charges_both_pairs
+cargo test --locked -p hoimin-cli --lib shell_admits_both_marker_pairs_before_opening_the_first_lease
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ShellRootMarkerBudgetModel:o')
+```
+
+## Reduce run root markers
+
+`reduce_root_marker_budget.qnt` covers admission before either the lease or
+heartbeat file is created. The projected bytes include both serialized
+markers and their trailing newlines. Admission adds the projection to the
+owned artifact bytes and subtracts it from the staging filesystem's free
+bytes. Equality at either threshold and measurement failure stop the setup.
+`missingNewlinesStep` demonstrates why the newlines count toward both limits.
+
+Rust replays the capacity boundaries and verifies that either denial stops
+preparation before lease and snapshot creation. Lean's
+`ReduceRootMarkerBudgetModel` proves that every prefix of an admitted pair
+fits the sampled limits. The projection uses logical file lengths.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_root_marker_budget_admits_the_pair
+cargo test --locked -p hoimin-cli --lib insufficient_root_marker_capacity_stops_before_creating_the_lease
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceRootMarkerBudgetModel:o')
+```
+
+## Reduce workspace copy reserve
+
+`reduce_copy_reserve.qnt` models disk admission before the shared snapshot
+and again before the worker copy. The snapshot uses the logical size from
+the inventory, and subsequent writes are checked against the same sampled
+headroom. Worker materialization takes a fresh reading from the filesystem
+that holds the managed workspace. `staleWorkerStep` reuses the snapshot
+reading and violates the worker invariant.
+
+The Rust traces exercise the snapshot writer and both capacity decisions,
+including equality, a zero-byte copy at the reserve, and source growth.
+A runner test sets the saved reserve to `u64::MAX` and verifies that
+preparation returns exit 4 before creating the snapshot. A separate
+workspace test raises the reserve between stages and verifies that the
+worker directory is never created. Size checks use projected logical bytes.
+Filesystem metadata and concurrent writers can consume space between samples.
+Lean's `ReduceCopyReserveModel` proves that the projections agree with the
+live disk policy and that worker admission requires its own sample.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_copy_reserve_uses_the_measurement_for_each_stage
+cargo test --locked -p hoimin-cli --lib preparation_checks_reserve_before_writing_the_snapshot
+cargo test --locked -p hoimin-cli --lib worker_rechecks_capacity_before_creating_its_directory
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceCopyReserveModel:o')
+```
+
+## Reduce trial certification at the deadline
+
+`reduce_trial_certification.qnt` compares the reported certification, the
+search stop, and the selected best proposal. It assumes an active search with
+monotonic completion times and a candidate faster than any previous best.
+`falseCertificationStep` uses the evidence check alone and exposes a report
+that claims certification at the deadline even though the search rejected it.
+
+The Rust replay supplies completion times one tick before, at, and after
+the deadline, plus invalid evidence before the deadline. It exercises the
+production trial-recording function and checks the JSON, the stop, and the
+best proposal. Reports now include `completed_before_deadline` with the
+trial evidence. Lean's `ReduceTrialCertificationModel` reuses the existing
+search transition to prove that a late trial is uncertified and preserves
+the earlier best. It also proves agreement for eligible, faster trials.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_certification_agrees_with_search
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialCertificationModel:o')
+```
+
+## Reduce final source integrity
+
+`reduce_final_integrity.qnt` follows final verification of the copied
+manifest and the original selected test files. The waiter uses the same
+cutoff as cleanup. A proposal needs a successful check accepted strictly
+before that cutoff. A completed verification failure supplies exit 3, and
+an unfinished verification preserves the earlier stop when one exists.
+`unverifiedDiffStep` publishes a diff without an accepted check and violates
+the publication invariant.
+
+The Rust replay holds the reader through expiry or an interrupt, then checks
+the reported stop and the actual artifact files. An interrupt lets cleanup
+release the managed root while the original-files reader is still held. The
+reader retains source paths and immutable manifest metadata. It checks the
+cutoff between reads, and the waiter can end while filesystem work is still
+in progress. Lean's `ReduceFinalIntegrityModel` proves the acceptance
+boundary and the stop and publication rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_integrity_gates_the_diff
+cargo test --locked -p hoimin-cli --test reduce changed_original_snapshot_suppresses_diff
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalIntegrityModel:o')
+```
+
+## Reduce final artifact staging
+
+`reduce_final_artifact_staging.qnt` follows one final artifact as its
+worker stages bytes and the caller accepts or abandons the result. The
+deadline and first interrupt can stop the waiter during a write. A result
+received after the cutoff cannot authorize publication. An earlier
+session stop retains precedence over a staging stop. `latePublicationStep`
+publishes a late result and violates safety.
+
+The Rust replay holds a real final report write after the temporary
+file is created, observes a deadline or interrupt, and checks the exit
+status and final name before releasing the writer and confirming discard.
+Capacity checks and staging share the existing finalization cutoff across
+the diff and report. The accepted result proceeds to the native publication
+operation. The model treats that operation as atomic.
+Lean's `ReduceFinalArtifactStagingModel` proves the cutoff, publication
+conditions, and stop precedence.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_obeys_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactStagingModel:o')
+```
+
+## Reduce final artifacts
+
+`reduce_final_artifacts.qnt` starts after execution and cleanup establish the
+session outcome. It models publishing the certified diff, publishing the
+report, and rolling back the new diff when the report fails. The session
+stop survives either publication error. When the session completed normally,
+the first publication error supplies the exit code. Existing files survive
+collisions. `replacesStopStep` changes the baseline failure from 2 to 3 and
+violates the stop invariant.
+
+Rust replays both publication steps with real files and injects measurement
+and rollback failures. A published report records a diff failure in
+`diff_publication_error` and keeps the session stop if one exists. When the
+report is unavailable, stderr carries the original stop and the publication
+error. The public CLI test makes a baseline fail while a competing report
+exists and checks exit 2, the diagnostic, and the existing file. Lean's
+`ReduceFinalArtifactsModel` proves the exit precedence and preservation of
+existing destinations. It also proves that a newly written diff can remain
+without a new report only if its rollback failed. The models take each
+publication outcome as input and assume one settled ownership epoch for the
+output directory.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifacts_preserve_the_stop
+cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_the_session_did_not_publish
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactsModel:o')
+```
+
+## Reduce final publication receipts
+
+`reduce_final_publication.qnt` follows publication of `proposal.diff` and
+`report.json` for a normal or stopped session, including a setup failure. It
+distinguishes a queued worker from a filesystem operation already admitted when
+the session reaches its cutoff or observes the first interrupt. The worker may
+still be running or may already have finished when the stop takes precedence
+over its receipt. If the session loses the report receipt, it keeps the diff
+that report may reference. If it loses the diff receipt, it withholds the
+report. A definite report failure allows rollback within the shared cutoff.
+The prior exit code takes precedence.
+CI checks the model's reachable states with TLC. Treating completed but unread
+receipts as definite failures lets the mutant roll back an installed report's diff.
+`blocksOnPublicationStep` violates the stop bound and
+`rollsBackUnconfirmedStep` violates the reference invariant.
+
+Rust replays pause the worker before or after admission and exercise a competing
+report installed immediately before admission. Two replays make the completion
+and stop ready together and check which result the session observes. Lean's
+`ReduceFinalPublicationModel` shows that completed report installation keeps its
+diff either way, and completed failure permits rollback only once observed. It
+also proves the behavior for an unconfirmed diff and the exit precedence.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_name_
+cargo test --locked -p hoimin-cli --lib quint_reduce_setup_final_name_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalPublicationModel:o')
+```
+
+## Reduce final artifact generation
+
+`reduce_final_artifact_render.qnt` covers generation of the final diff and report
+before disk admission and staging. The session can stop while a generator is
+held. A diff abandoned after an interrupt leaves room for a report within the
+shared cutoff. A report abandoned after this session published its diff triggers
+rollback while time remains. At the cutoff the published diff can remain, and
+an earlier stop retains its exit code. The separate rollback models cover
+concurrent replacements and unfinished I/O. `waitForRendererStep` delays a
+deadline while rendering and violates the invariant.
+
+The Rust replays hold the generators across the deadline or first interrupt.
+They check the exit code, a report that records a stopped diff, and preservation
+of a preexisting diff. Generators run away from the session and share the cutoff
+used for final source checks and staging. Each generator creates bytes in memory
+and owns no artifact path. Lean's `ReduceFinalArtifactRenderModel` proves the
+acceptance boundary, stop precedence, and file-ownership conditions for rollback.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_render_obeys_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactRenderModel:o')
+```
+
+## Reduce diff rollback after a concurrent replacement
+
+`reduce_diff_rollback.qnt` distinguishes an earlier inspection of the public
+name from the file actually captured for rollback. Removal requires the identity
+of this session's diff. A captured replacement is restored when the public name
+is empty. A collision preserves the new public occupant and the captured file.
+`checkThenUnlinkStep` deletes the public name after inspection and loses the
+replacement.
+
+The Rust replays replace the diff before and after the initial inspection. On
+Unix, rollback moves the current entry to a private directory before checking its
+identity and removing it. The restoration replay observes a public-name collision
+and checks the recovery path in the error. The model assumes exclusive access to
+the private rollback directory. On Windows, rollback checks the file identity and
+removes through the same handle. Lean's `ReduceDiffRollbackModel` proves the
+preservation of both files and the original stop.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_diff_rollback
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiffRollbackModel:o')
+```
+
+## Reduce diff rollback deadline
+
+`reduce_diff_rollback_deadline.qnt` follows a waiter across the original shutdown
+cutoff, a first interrupt that shortens it, and a rollback worker that can outlive
+the waiter. Expiry before admission leaves the public name alone. A claim
+admitted earlier can finish after the waiter returns. The waiter describes that
+outcome as unconfirmed and, on Unix, identifies the reserved recovery name.
+`waitsPastCutoffStep` leaves the waiter blocked after the cutoff.
+
+The Rust replays hold the worker before and after it moves the file. They check
+the primary exit, the possible recovery path, and eventual disposal when the
+worker resumes. A blocked filesystem operation can outlive the CLI process.
+`ReduceDiffRollbackDeadlineModel` proves the cutoff bound, interrupt shortening,
+and recovery of a captured replacement.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_diff_rollback_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiffRollbackDeadlineModel:o')
+```
+
+## Reduce setup failure reports
+
+`reduce_setup_report.qnt` follows the original stop through disk admission,
+staging, post-write measurement, and exclusive publication. Admission accounts
+for the output directory and any settled retained workspace. Unresolved
+workspace ownership suppresses the report. The stop code survives any report
+outcome. `unsafeReportStep` bypasses the ownership check and `ignoreCutoffStep`
+keeps staging after a deadline. Both violate the invariant.
+
+The Rust replays exercise the saved free-space floor, the combined owned-byte
+limit, destination collisions, and rollback after a measurement error. Report
+staging uses the cutoff established during preparation rollback. Replays also
+cover expiry before admission and deadline or interrupt during a held write.
+The caller returns the primary stop and delegates disposal of any staged copy.
+The public CLI test forces preparation to exceed the workspace limit and checks
+whether the saved free-space floor lets it write `report.json`. Lean's
+`ReduceSetupReportModel` proves that an observed stop can only shorten the
+cutoff, and that stopped delivery preserves the primary exit code and any
+existing report. The models treat final publication as an atomic step.
+
+```sh
+cargo test --locked -p hoimin-cli --lib setup_report_
+cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
+## Reduce preflight capacity stops
+
+`reduce_preflight_failure.qnt` distinguishes the saved copy limit, the saved
+owned-workspace limit, and workspace I/O failure. A limit stops the command
+with exit 4, and I/O failure stops it with exit 3. `collapsesLimitStep`
+reproduces an earlier implementation that returned 3 for a capacity limit.
+
+The public CLI replays both saved limits and checks the report, exit code,
+and absence of test executions. An internal fixture checks the I/O failure
+classification. A separate CLI test exercises an exhausted free-space reserve
+at root creation and confirms it also blocks the setup report. Lean's
+`ReduceSetupReportModel` proves that the capacity stop survives report
+failure and that I/O retains exit 3.
+
+```sh
+cargo test --locked -p hoimin-cli --test reduce saved_preflight_limits_report_capacity_stops
+cargo test --locked -p hoimin-cli --test reduce saved_reserve_stops_root_creation_and_report_publication
+cargo test --locked -p hoimin-cli --lib quint_reduce_preflight_io_remains_an_infrastructure_failure
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
+## Reduce artifact capacity boundaries
+
+`reduce_artifact_capacity.qnt` projects the write into owned bytes and every
+measured filesystem's free space. Equality at either threshold is a stop,
+consistent with live disk monitoring. The named histories cover one byte
+of headroom, exact owned bytes, exact free-space reserve on a second
+filesystem, unsigned overflow, and missing measurements. `inclusiveStep`
+exposes the old owned-byte equality decision.
+
+Rust replays the histories through the admission helper used for setup
+reports, execution output, and final artifacts. Lean's
+`ReduceSetupReportModel` proves that the projected thresholds agree with the
+live policy, including exact-limit rejection. A public CLI reproduction
+found that the inclusive comparison wrote a 308-byte setup report under a
+308-byte workspace limit.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_capacity_uses_live_disk_thresholds
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
+```
+
+## Reduce final-confirmation time reserve
+
+`reduce_confirmation_reserve.qnt` checks that the remaining time strictly
+exceeds three times the sum of the original and reduced sample maxima, plus
+20 percent of that amount rounded down to a nanosecond. It covers one tick
+below, at, and above the reserve, plus an input whose reserve exceeds `u64`
+nanoseconds. `narrowedStep` detects an erroneously admitted wide input.
+
+Rust replays the numeric decisions through the helper the search calls before
+trial and confirmation. The wide case uses synthetic measurements, with no
+delay or resource allocation proportional to the inputs. It found that the
+old conversion capped the reserve at `u64::MAX` nanoseconds, below the actual
+reserve. Both checks now compare `u128` nanoseconds. Lean proves the exact
+and one-tick-above rules and that the reserve fits in `u128` whenever the
+measurements fit in Rust `Duration`.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_confirmation_reserve_preserves_full_nanoseconds
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceConfirmationReserveModel:o')
+```
+
+## Reduce shutdown cleanup authorization
+
+`reduce_shutdown_cleanup.qnt` separates process drain from disk monitor join
+and cleanup. It represents lost process-reap evidence, lost output-drain
+evidence, backend close failure, and an expired cleanup budget. A joined monitor
+still leaves the root retained when any drain evidence is missing.
+`prematureReadyStep` authorizes early janitor cleanup with missing evidence.
+`ReduceShutdownEarlyRemoval` deletes the children after process drain while the
+monitor can still be scanning. Both variants violate `Safety`.
+
+The Rust replays check worker and spool paths after a successful drain, an
+injected loss of process-reap evidence, a held scan, and an expired deadline.
+The runner releases children for removal through the root after joining the
+monitor. If the budget has already expired, the ready marker can authorize
+later janitor cleanup once quiescence holds. The model assumes an admitted
+root removal succeeds and covers output-drain and backend errors without a
+native fault fixture. The age-based janitor policy is outside this model.
+
+Lean proves that removal requires all three parts of drain evidence, monitor
+join, and available budget. Unjoined-monitor and expired-budget transitions
+preserve the children across every Boolean combination.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_shutdown_requires_quiescence_before_cleanup
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceShutdownCleanupModel:o')
+```
+
+## Reduce workspace cleanup I/O
+
+`reduce_root_cleanup_io.qnt` separates the recovery marker and deletion worker
+from the waiter that observes shutdown. Children are released only after a
+quiescent drain, monitor join, and pending operation joins. At the shared cutoff,
+an in-flight cleanup is unconfirmed and refuses disk measurement. A late marker
+can authorize a janitor and the expired session does not begin another removal.
+The first interrupt can shorten the cutoff. `waitsForIoStep` and
+`readsWhilePendingStep` violate the waiter and measurement invariants.
+
+Rust replays hold the marker or deletion slice across the cutoff, and send a
+first interrupt while a slice is held. They check preservation of the first
+stop, suppression of measurement, and refusal to start duplicate cleanup.
+Lean's `ReduceRootCleanupIoModel` proves that output-only measurement requires
+an accepted clean result and that a late marker does not authorize deletion
+under an expired cutoff. Filesystem operations already admitted may take longer.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_root_cleanup_io
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceRootCleanupIoModel:o')
+```
+
+## Reduce finalization stop evidence
+
+`reduce_finalization_stop.qnt` records an existing stop, process drain
+failure, and cleanup failure in observation order. The first available reason
+determines the exit code. `losesStopStep` replaces a capacity stop with a
+later drain failure. Lean proves that reporting retains the primary reason
+and every later diagnostic in order.
+
+Rust replays the six recorded scenarios and exercises the real runner with
+unproven process reaping and a failed cleanup marker. Reduce reports later
+failures in `finalization_errors`. If report publication fails, its returned
+diagnostic includes those failures.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_finalization_keeps_the_primary_and_ordered_diagnostics
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalizationStopModel:o')
 ```
 
 ## Generated testing and fuzz

@@ -1,0 +1,203 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cleanupReady": false,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": false,
+        "staged": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cleanupReady": false,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": false,
+        "staged": true,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cleanupReady": false,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": false,
+        "staged": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cleanupReady": false,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": false,
+        "staged": true,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cleanupReady": false,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": false,
+        "staged": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cleanupReady": true,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": true,
+        "staged": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "cleanupReady": true,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": true,
+        "staged": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "cleanupReady": true,
+        "graceExpired": false,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "report": true,
+        "staged": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "trialOutput": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

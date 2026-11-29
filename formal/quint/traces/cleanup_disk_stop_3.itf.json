@@ -1,0 +1,246 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cleanupAccepted": {
+          "#bigint": "0"
+        },
+        "cleanupId": {
+          "#bigint": "0"
+        },
+        "cleanupIssued": {
+          "#bigint": "0"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "afterReport": false,
+          "duringCleanup": {
+            "tag": "NoSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "earlier": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lateIgnored": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cleanupAccepted": {
+          "#bigint": "0"
+        },
+        "cleanupId": {
+          "#bigint": "7"
+        },
+        "cleanupIssued": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "afterReport": false,
+          "duringCleanup": {
+            "tag": "NoSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "earlier": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lateIgnored": false,
+        "stage": {
+          "tag": "Cleaning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cleanupAccepted": {
+          "#bigint": "0"
+        },
+        "cleanupId": {
+          "#bigint": "7"
+        },
+        "cleanupIssued": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "afterReport": false,
+          "duringCleanup": {
+            "tag": "NoSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "earlier": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lateIgnored": false,
+        "stage": {
+          "tag": "Sampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cleanupAccepted": {
+          "#bigint": "1"
+        },
+        "cleanupId": {
+          "#bigint": "7"
+        },
+        "cleanupIssued": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "afterReport": false,
+          "duringCleanup": {
+            "tag": "NoSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "earlier": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lateIgnored": false,
+        "stage": {
+          "tag": "Reported",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cleanupAccepted": {
+          "#bigint": "1"
+        },
+        "cleanupId": {
+          "#bigint": "7"
+        },
+        "cleanupIssued": {
+          "#bigint": "1"
+        },
+        "exitCode": {
+          "#bigint": "0"
+        },
+        "input": {
+          "afterReport": false,
+          "duringCleanup": {
+            "tag": "NoSample",
+            "value": {
+              "#tup": []
+            }
+          },
+          "earlier": {
+            "tag": "NoStop",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lateIgnored": false,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

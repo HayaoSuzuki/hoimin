@@ -1,0 +1,4 @@
+{"absent":[],"attempted":[2,1,3,0],"faults":[],"firstError":null,"name":"complete","remaining":[]}
+{"absent":[],"attempted":[2,3],"faults":[2],"firstError":2,"name":"childFailure","remaining":[0,1,2]}
+{"absent":[],"attempted":[2,3],"faults":[2,3],"firstError":2,"name":"twoFailures","remaining":[0,1,2,3]}
+{"absent":[3],"attempted":[2,1,0],"faults":[],"firstError":null,"name":"retry","remaining":[]}

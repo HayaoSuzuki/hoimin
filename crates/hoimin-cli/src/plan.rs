@@ -504,9 +504,53 @@ async fn prepare_verify_selection_inner(
 ) -> Result<CheckedPlan, PlanError> {
     let (manifest_inputs, manifest) = read_manifest(manifest_path)?;
     validate_header(&manifest)?;
+    let (verified, discovered_ids) = verify_manifest(
+        &manifest,
+        manifest_inputs,
+        requested_selection,
+        #[cfg(test)]
+        control,
+    )
+    .await?;
+    Ok(CheckedPlan {
+        verified,
+        manifest,
+        discovered_ids,
+    })
+}
+
+pub(crate) async fn prepare_reduce_plan(
+    manifest_path: &Path,
+    requested_ids: &[String],
+    #[cfg(test)] control: Option<DiscoveryControl>,
+) -> Result<(ReadOnlyPlan, RunConfig), PlanError> {
+    crate::live_progress::stage("validating saved plan");
+    let plan = read_for_review(manifest_path)?;
+    let manifest_inputs = vec![
+        std::path::absolute(manifest_path)
+            .map_err(|error| PlanError::ManifestInvalid(error.to_string()))?,
+        plan.canonical_path.clone(),
+    ];
+    let (verified, _) = verify_manifest(
+        &plan.manifest,
+        manifest_inputs,
+        &VerifySelection::CandidateIds(requested_ids.to_vec()),
+        #[cfg(test)]
+        control,
+    )
+    .await?;
+    Ok((plan, verified.into_execution().config))
+}
+
+async fn verify_manifest(
+    manifest: &PlanManifest,
+    manifest_inputs: Vec<PathBuf>,
+    requested_selection: &VerifySelection,
+    #[cfg(test)] control: Option<DiscoveryControl>,
+) -> Result<(VerifiedPlan, Vec<String>), PlanError> {
     validate_current_fingerprint_env(&manifest.normalized_config)?;
 
-    let selection = resolve_verify_selection(&manifest, requested_selection)?;
+    let selection = resolve_verify_selection(manifest, requested_selection)?;
     let candidate_ids = selection
         .candidate_ids()
         .expect("verified selection has membership");
@@ -551,7 +595,7 @@ async fn prepare_verify_selection_inner(
     )
     .map_err(|error| PlanError::Workspace(error.to_string()))?;
     let discovered_ids = validate_requested_candidates(
-        &manifest,
+        manifest,
         candidate_ids,
         &config,
         &targets,
@@ -562,16 +606,15 @@ async fn prepare_verify_selection_inner(
     )
     .await?;
 
-    Ok(CheckedPlan {
-        verified: VerifiedPlan {
+    Ok((
+        VerifiedPlan {
             manifest_inputs,
             config,
             fingerprint_copy_inputs,
             selection,
         },
-        manifest,
         discovered_ids,
-    })
+    ))
 }
 
 fn validate_current_fingerprint_env(config: &hoimin_core::PlanConfig) -> Result<(), PlanError> {

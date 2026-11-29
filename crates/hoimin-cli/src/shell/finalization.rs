@@ -89,6 +89,10 @@ impl ExecutionFinalization {
         lifecycle_safety_succeeded(&self.lifecycle) && self.measurement_quiescent()
     }
 
+    pub(super) fn inner_drains_pending(&self) -> bool {
+        self.snapshot().monitor_join == DiskComponentState::Pending
+    }
+
     fn measurement_quiescent(&self) -> bool {
         matches!(self.measurement, FinalMeasurement::Quiescent(_))
     }
@@ -106,7 +110,9 @@ impl ExecutionFinalization {
             }
             Ok(Err(error)) => Err(error),
             Err(error) => {
-                self.measurement = FinalMeasurement::Unjoined;
+                if error != CleanupThreadFailure::ExpiredBeforeStart {
+                    self.measurement = FinalMeasurement::Unjoined;
+                }
                 Err(io::Error::new(io::ErrorKind::TimedOut, error.to_string()))
             }
         }

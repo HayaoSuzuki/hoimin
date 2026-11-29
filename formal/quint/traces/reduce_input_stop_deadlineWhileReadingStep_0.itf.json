@@ -1,0 +1,173 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "output": false,
+        "session": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "output": false,
+        "session": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "10"
+        },
+        "output": false,
+        "session": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "10"
+        },
+        "output": false,
+        "session": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Valid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "10"
+        },
+        "output": false,
+        "session": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Valid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "deadline": {
+          "#bigint": "10"
+        },
+        "now": {
+          "#bigint": "10"
+        },
+        "output": false,
+        "session": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signal": false,
+        "worker": {
+          "tag": "Valid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

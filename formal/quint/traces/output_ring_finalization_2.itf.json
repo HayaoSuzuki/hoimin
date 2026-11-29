@@ -1,0 +1,353 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "file": [],
+        "input": {
+          "capacity": {
+            "#bigint": "0"
+          },
+          "marker": [],
+          "stream": []
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "0"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "file": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "input": {
+          "capacity": {
+            "#bigint": "2"
+          },
+          "marker": [
+            {
+              "#bigint": "9"
+            },
+            {
+              "#bigint": "8"
+            }
+          ],
+          "stream": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            },
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "5"
+            },
+            {
+              "#bigint": "6"
+            },
+            {
+              "#bigint": "7"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "1"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "file": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "input": {
+          "capacity": {
+            "#bigint": "2"
+          },
+          "marker": [
+            {
+              "#bigint": "9"
+            },
+            {
+              "#bigint": "8"
+            }
+          ],
+          "stream": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            },
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "5"
+            },
+            {
+              "#bigint": "6"
+            },
+            {
+              "#bigint": "7"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "PrefixReversed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "1"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "file": [
+          {
+            "#bigint": "7"
+          },
+          {
+            "#bigint": "6"
+          }
+        ],
+        "input": {
+          "capacity": {
+            "#bigint": "2"
+          },
+          "marker": [
+            {
+              "#bigint": "9"
+            },
+            {
+              "#bigint": "8"
+            }
+          ],
+          "stream": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            },
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "5"
+            },
+            {
+              "#bigint": "6"
+            },
+            {
+              "#bigint": "7"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "SuffixReversed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "1"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "file": [
+          {
+            "#bigint": "6"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "input": {
+          "capacity": {
+            "#bigint": "2"
+          },
+          "marker": [
+            {
+              "#bigint": "9"
+            },
+            {
+              "#bigint": "8"
+            }
+          ],
+          "stream": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            },
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "5"
+            },
+            {
+              "#bigint": "6"
+            },
+            {
+              "#bigint": "7"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Rotated",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "1"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "file": [
+          {
+            "#bigint": "6"
+          },
+          {
+            "#bigint": "7"
+          }
+        ],
+        "input": {
+          "capacity": {
+            "#bigint": "2"
+          },
+          "marker": [
+            {
+              "#bigint": "9"
+            },
+            {
+              "#bigint": "8"
+            }
+          ],
+          "stream": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            },
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "5"
+            },
+            {
+              "#bigint": "6"
+            },
+            {
+              "#bigint": "7"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "1"
+        },
+        "scratch": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "available": {
+          "#bigint": "0"
+        },
+        "observed": {
+          "#bigint": "0"
+        },
+        "output": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "available": {
+          "#bigint": "2"
+        },
+        "observed": {
+          "#bigint": "2"
+        },
+        "output": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "available": {
+          "#bigint": "3"
+        },
+        "observed": {
+          "#bigint": "2"
+        },
+        "output": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "available": {
+          "#bigint": "3"
+        },
+        "observed": {
+          "#bigint": "2"
+        },
+        "output": {
+          "#bigint": "-1"
+        },
+        "phase": {
+          "tag": "Grew",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "2"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

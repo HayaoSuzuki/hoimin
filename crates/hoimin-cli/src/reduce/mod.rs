@@ -1,12 +1,18 @@
 //! Runner-independent, bounded search for whole Python definition removals.
 //! Session owns immutable inputs and speculative evidence; only policy-certified
 //! evidence can become an applicable diff.
+mod artifact_rollback;
 mod artifacts;
+mod final_publication;
+mod final_report;
 mod input;
+mod output_directory;
 mod runner;
 mod session;
 use clap::Args;
 use std::path::PathBuf;
+
+type ArtifactCheckpoint<'a> = dyn Fn() -> std::io::Result<()> + 'a;
 
 #[derive(Debug, Args)]
 pub struct ReduceArgs {
@@ -29,6 +35,12 @@ pub struct ReduceArgs {
     pub output: PathBuf,
 }
 
-pub(crate) async fn run(args: ReduceArgs) -> Result<i32, String> {
-    session::run(args).await
+pub(crate) async fn run(args: ReduceArgs, stderr: impl std::io::Write + Send + 'static) -> i32 {
+    match session::run(args).await {
+        Ok(code) => code,
+        Err(stop) => {
+            crate::write_terminal_error(stop.reason, stderr).await;
+            stop.exit_code
+        }
+    }
 }

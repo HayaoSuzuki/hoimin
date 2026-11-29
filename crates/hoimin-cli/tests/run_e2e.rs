@@ -18,6 +18,56 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, BufReader};
 
 const TEST_MIN_FREE_SPACE: &str = "1B";
 
+#[tokio::test]
+async fn candidate_spool_stops_at_owned_capacity_before_publishing_candidates() {
+    use std::fmt::Write as _;
+
+    let project = tempfile::tempdir().unwrap();
+    let source = project.path().join("src");
+    std::fs::create_dir(&source).unwrap();
+    let mut target = String::new();
+    for index in 0..200 {
+        writeln!(target, "x{index} = {index} + 1").unwrap();
+    }
+    std::fs::write(source.join("calc.py"), target).unwrap();
+
+    let run = run_project_options(
+        project.path(),
+        1,
+        "pass",
+        &["--max-workspace-size", "10000"],
+    )
+    .await;
+
+    assert_eq!(run.exit_code, 2);
+    assert!(
+        run.stderr.contains(hoimin_core::WORKSPACE_SIZE_EXCEEDED),
+        "{}",
+        run.stderr
+    );
+    let stop = &run.document["summary"]["disk"]["stop"];
+    assert_eq!(stop["code"], hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+    assert!(stop["owned_bytes"].is_null());
+    assert!(stop["available_bytes"].is_null());
+    assert!(
+        stop["message"]
+            .as_str()
+            .unwrap()
+            .contains("planned owned workspace")
+    );
+    let peak = run.document["summary"]["disk"]["peak_owned_bytes"]
+        .as_u64()
+        .unwrap();
+    assert!(
+        peak < 10_000,
+        "candidate spool exceeded the workspace limit at {peak} bytes"
+    );
+    assert!(
+        run.statuses.is_empty(),
+        "a rejected candidate spool was published"
+    );
+}
+
 #[cfg(unix)]
 fn full_report_transport() -> (std::os::unix::net::UnixStream, std::os::fd::OwnedFd, usize) {
     let (consumer, mut producer) = std::os::unix::net::UnixStream::pair().unwrap();

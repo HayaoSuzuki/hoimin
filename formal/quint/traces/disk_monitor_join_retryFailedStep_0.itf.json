@@ -1,0 +1,156 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "DiskMonitorJoin::DiskMonitorJoinSpec::s": {
+        "evidence": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "joinAttempts": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retryExpired": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "DiskMonitorJoin::DiskMonitorJoinSpec::s": {
+        "evidence": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "joinAttempts": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Joining",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retryExpired": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "DiskMonitorJoin::DiskMonitorJoinSpec::s": {
+        "evidence": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "joinAttempts": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "FirstExpired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retryExpired": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "DiskMonitorJoin::DiskMonitorJoinSpec::s": {
+        "evidence": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "joinAttempts": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Retrying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retryExpired": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "DiskMonitorJoin::DiskMonitorJoinSpec::s": {
+        "evidence": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "joinAttempts": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": {
+          "tag": "Unjoined",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retryExpired": false
+      }
+    }
+  ],
+  "vars": [
+    "DiskMonitorJoin::DiskMonitorJoinSpec::s"
+  ]
+}

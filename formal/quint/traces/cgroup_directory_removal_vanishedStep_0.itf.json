@@ -1,0 +1,104 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupDirectoryRemoval::CgroupDirectoryRemovalSpec::s": {
+        "directory": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "membership": {
+          "tag": "EmptyFile",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Fresh",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupDirectoryRemoval::CgroupDirectoryRemovalSpec::s": {
+        "directory": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "membership": {
+          "tag": "EmptyFile",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Listed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupDirectoryRemoval::CgroupDirectoryRemovalSpec::s": {
+        "directory": {
+          "tag": "Removed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "membership": {
+          "tag": "MissingFile",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outcome": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "CgroupDirectoryRemoval::CgroupDirectoryRemovalSpec::s"
+  ]
+}

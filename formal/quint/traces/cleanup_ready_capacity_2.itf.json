@@ -1,0 +1,89 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "authorized": false,
+        "lateAllocation": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "slot": {
+          "#bigint": "0"
+        },
+        "slotIntact": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "authorized": false,
+        "lateAllocation": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "60"
+        },
+        "phase": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": true,
+        "slot": {
+          "#bigint": "10"
+        },
+        "slotIntact": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "authorized": false,
+        "lateAllocation": false,
+        "limit": {
+          "#bigint": "100"
+        },
+        "owned": {
+          "#bigint": "99"
+        },
+        "phase": {
+          "tag": "Retained",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": true,
+        "slot": {
+          "#bigint": "10"
+        },
+        "slotIntact": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -11,6 +11,14 @@ use hoimin_python::reduce::DefinitionSource;
     "if True:\n    pass\nelse:\n    x = 1\n"
 )]
 #[case("def test_a(): pass\nx = 1\n", "x = 1\n")]
+#[case(
+    "class Tests:\n\r\t@decorator\r\n\tasync def test_method(self): pass\r\n",
+    "class Tests:\n\r\tpass\r\n"
+)]
+#[case(
+    "class Tests:\r    def test_a(self): pass\ranswer = 42\r",
+    "class Tests:\r    pass\ranswer = 42\r"
+)]
 fn removes_whole_definition(#[case] source: &str, #[case] expected: &str) {
     // Arrange
     let definitions = DefinitionSource::parse(source.as_bytes()).unwrap();

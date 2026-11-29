@@ -204,6 +204,7 @@ async fn a_failed_stderr_pipe_keeps_its_failure_after_collector_completion() {
         stderr,
         collector,
         tokio::time::Instant::now() + Duration::from_secs(1),
+        None,
     )
     .await;
 
@@ -253,7 +254,7 @@ async fn classification_cannot_claim_a_supervisor_after_ownership_is_released() 
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     owner.finish(EffectId(85)).await.unwrap();
     let (result, reaped) =
         classify_and_terminate(EffectId(85), &mut owner, ProcessTermination::Exit(0)).await;
@@ -319,7 +320,7 @@ async fn classification_failure_keeps_both_failed_termination_attempts() {
     )
     .prepare(&mut command, request(Vec::new()).process.limits)
     .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let (result, reaped) =
         classify_and_terminate(EffectId(87), &mut owner, ProcessTermination::Exit(0)).await;
     let error = result.unwrap_err();
@@ -354,12 +355,11 @@ async fn missing_supervisor_still_kills_and_reaps_the_owned_root() {
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     owner.finish(EffectId(88)).await.unwrap();
     let mut child = command.spawn().unwrap();
-    let error = terminate_and_reap(EffectId(88), &mut owner, &mut child)
-        .await
-        .unwrap_err();
+    let (result, reaped) = terminate_and_reap(EffectId(88), &mut owner, &mut child).await;
+    let error = result.unwrap_err();
 
     let actual = (error.failure.code()).to_owned();
     let actual_2 = failure_message(&error).contains("supervisor termination retry failed");
@@ -368,6 +368,7 @@ async fn missing_supervisor_still_kills_and_reaps_the_owned_root() {
     assert_eq!(actual, "process.resource.owner");
     assert!(actual_2);
     assert!(actual_3);
+    assert!(!reaped);
 }
 
 #[test]
@@ -412,10 +413,14 @@ impl TerminatingRoot for ScriptedRoot {
         self.kill_count += 1;
         std::mem::replace(&mut self.kill, Ok(()))
     }
+
+    fn group_signal_authority(&self) -> GroupSignalAuthority {
+        GroupSignalAuthority::for_tests()
+    }
 }
 
 #[rstest::rstest]
-#[case(vec![WaitStep::Ready(Ok(()))], Ok(()), None, 1, 0, None)]
+#[case(vec![WaitStep::Ready(Ok(()))], Ok(()), None, 1, 0, None, true)]
 #[case(
             vec![WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
             Ok(()),
@@ -423,6 +428,7 @@ impl TerminatingRoot for ScriptedRoot {
             1,
             0,
             Some("wait after process termination"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Ok(()))],
@@ -431,6 +437,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             None,
+            true,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Ok(()))],
@@ -439,6 +446,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("injected kill error"),
+            true,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
@@ -447,6 +455,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("wait after root kill"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Ready(Err(std::io::Error::other("injected wait error")))],
@@ -455,6 +464,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("root wait also failed: injected wait error"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Pending],
@@ -463,6 +473,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("timed out reaping root after kill"),
+            false,
         )]
 #[case(
             vec![WaitStep::Pending, WaitStep::Pending],
@@ -471,6 +482,7 @@ impl TerminatingRoot for ScriptedRoot {
             2,
             1,
             Some("root wait also failed: timed out reaping root after kill"),
+            false,
         )]
 #[tokio::test(start_paused = true)]
 async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
@@ -480,6 +492,7 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
     #[case] expected_waits: usize,
     #[case] expected_kills: usize,
     #[case] expected_detail: Option<&str>,
+    #[case] expected_reaped: bool,
 ) {
     let mut root = ScriptedRoot {
         waits: steps.into(),
@@ -487,7 +500,7 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
         wait_count: 0,
         kill_count: 0,
     };
-    let result = wait_after_termination_for(EffectId(90), &mut root).await;
+    let (result, reaped) = wait_after_termination_for(EffectId(90), &mut root).await;
 
     let actual = root.waits.is_empty();
     let actual_2 = result.as_ref().err().map(|error| error.failure.code());
@@ -500,14 +513,59 @@ async fn bounded_root_reaping_preserves_kill_and_wait_errors_in_order(
 
     assert_eq!(root.wait_count, expected_waits);
     assert_eq!(root.kill_count, expected_kills);
+    assert_eq!(reaped, expected_reaped);
     assert!(actual);
     assert_eq!(actual_2, expected_code);
     assert!(actual_3);
 }
 
 #[cfg(unix)]
+#[tokio::test]
+async fn external_reap_error_never_retries_root_operations() {
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_wait_authority_externalReapStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let supervisor =
+        ResourceBackend::Portable(PortableBackend::for_tests_with_termination_failure())
+            .prepare(&mut command, request(Vec::new()).process.limits)
+            .unwrap();
+    let mut supervisor = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Ready(Err(std::io::Error::from_raw_os_error(
+            libc::ECHILD,
+        )))]
+        .into(),
+        kill: Ok(()),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = recover_after_wait_error(
+        EffectId(91),
+        &mut supervisor,
+        &mut root,
+        std::io::Error::from_raw_os_error(libc::ECHILD),
+    )
+    .await;
+    let error = result.unwrap_err();
+    supervisor.finish(EffectId(91)).await.unwrap();
+
+    assert_eq!(error.failure.code(), "process.wait");
+    assert_eq!(reaped, expected["reapObserved"] == true);
+    assert_eq!(root.kill_count, 0);
+    assert_eq!(root.wait_count, usize::from(expected["waitsAgain"] == true));
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::wait_error(false)]
+#[case::cancelled_before_wait_error(true)]
 #[tokio::test(flavor = "current_thread")]
-async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externally() {
+async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externally(
+    #[case] cancel_before_wait: bool,
+) {
     use std::os::unix::ffi::OsStrExt;
     let directory = tempfile::tempdir().unwrap();
     let pid_path = directory.path().join("root.pid");
@@ -525,6 +583,8 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
     ]);
     process.process.limits.timeout = Duration::from_secs(5);
     process.process.limits.max_memory_bytes = 256 * 1024 * 1024;
+    let cancellation = ProcessCancellation::new();
+    let process = process.with_cancellation(cancellation.clone());
     let running = tokio::spawn(async move { handler.run(process).await });
     let pid = wait_for_fixture_pid(&pid_path).await;
     std::fs::write(release, "release").unwrap();
@@ -532,6 +592,9 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
     // Keep this current-thread runtime unpolled until waitpid has reaped our released fixture.
     // SAFETY: pid belongs to this test, and status is valid writable storage.
     let externally_reaped_pid = unsafe { libc::waitpid(pid, &raw mut status, 0) };
+    if cancel_before_wait {
+        cancellation.cancel();
+    }
     let failure = running.await.unwrap().unwrap_err();
     let wait_error_code = (failure.failure.code()).to_owned();
     let cleanup_failure_reported =
@@ -542,7 +605,7 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
 
     assert_eq!(externally_reaped_pid, pid);
     assert_eq!(wait_error_code, "process.wait");
-    assert!(cleanup_failure_reported);
+    assert!(!cleanup_failure_reported);
     assert!(reap_unproven);
     assert!(output_joined);
 }
@@ -600,7 +663,7 @@ async fn quiescence_probe_errors_are_reported_and_an_unknown_tree_remains_unprov
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
     inject_quiescence_failure(&mut supervisor);
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let error = await_tree_quiescence_after_root_reap(EffectId(91), &mut owner)
         .await
         .unwrap_err();
@@ -619,62 +682,324 @@ async fn quiescence_probe_errors_are_reported_and_an_unknown_tree_remains_unprov
     assert!(probe_grace_elapsed);
 }
 
+#[cfg(unix)]
+#[test]
+fn queued_group_cleanup_cannot_signal_a_root_reaped_while_waiting() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_group_dispatch_reapedWhileQueuedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let backend = ResourceBackend::Portable(PortableBackend::for_tests());
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "read request"]).stdin(Stdio::piped());
+        let mut limits = request(Vec::new()).process.limits;
+        limits.max_memory_bytes = 64 * 1024 * 1024;
+        let mut supervisor = backend.prepare(&mut command, limits).unwrap();
+        let mut root = OwnedRoot::new(command.spawn().unwrap());
+        supervisor.attach(&root.child).unwrap();
+        let input = root.child.stdin.take().unwrap();
+        let pid = i32::try_from(root.child.id().unwrap()).unwrap();
+        let attempts = match &mut supervisor {
+            ProcessSupervisor::Portable(portable) => portable.observe_group_signals_for_tests(),
+            #[cfg(target_os = "linux")]
+            ProcessSupervisor::Linux(_) => unreachable!(),
+        };
+        let mut owner = BlockingOwner::for_tests(supervisor);
+        let (entered, ready) = tokio::sync::oneshot::channel();
+        let (release, held) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            held.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        ready.await.unwrap();
+
+        let (result, reaped) = {
+            let mut cleanup = Box::pin(terminate_and_reap(EffectId(104), &mut owner, &mut root));
+            std::future::poll_fn(|cx| {
+                assert!(std::future::Future::poll(cleanup.as_mut(), cx).is_pending());
+                std::task::Poll::Ready(())
+            })
+            .await;
+            drop(input);
+            let mut wait_status = 0;
+            // SAFETY: pid is the fixture waiting for its input to close, and the status is writable.
+            let externally_reaped = unsafe { libc::waitpid(pid, &raw mut wait_status, 0) };
+            release.send(()).unwrap();
+            assert_eq!(externally_reaped, pid);
+            cleanup.await
+        };
+        blocker.await.unwrap();
+        owner.finish(EffectId(104)).await.unwrap();
+
+        assert_eq!(result.unwrap_err().failure.code(), "process.wait");
+        assert!(!reaped);
+        assert_eq!(
+            attempts.load(Ordering::Acquire),
+            usize::from(expected["sent"] == true)
+        );
+    });
+}
+
+#[cfg(unix)]
+#[test]
+fn quiescence_probe_does_not_start_after_its_queue_expires() {
+    let expired = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_probe_cutoff_expiredQueueStep_0.itf.json"
+    ));
+    let expired = expired
+        .iter()
+        .map(|state| &state["s"])
+        .find(|state| state["observed"]["tag"] == "Queued")
+        .unwrap();
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_time()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let directory = tempfile::tempdir().unwrap();
+        let handler = handler(directory.path());
+        let backend = ResourceBackend::Portable(PortableBackend::for_tests());
+        let mut command = Command::new("unused");
+        let mut supervisor = backend
+            .prepare(&mut command, request(Vec::new()).process.limits)
+            .unwrap();
+        inject_quiescence_failure(&mut supervisor);
+        let mut owner = BlockingOwner::new(supervisor, Arc::clone(&handler.active_lifecycles));
+        let (entered, ready) = tokio::sync::oneshot::channel();
+        let (release, held) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            held.recv().unwrap();
+        });
+        ready.await.unwrap();
+
+        let delayed = tokio::time::timeout(
+            PROCESS_TREE_QUIESCENCE_GRACE + Duration::from_millis(300),
+            await_tree_quiescence_after_root_reap(EffectId(95), &mut owner),
+        )
+        .await;
+        let drain = handler.drain_for_shutdown(Duration::ZERO).await;
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+        assert_eq!(
+            delayed
+                .expect("quiescence wait exceeded the probe cutoff")
+                .unwrap(),
+            expired["verdict"]["tag"] == "Quiescent",
+        );
+        assert_eq!(drain.all_reaped, expired["canClose"] == true);
+        assert_eq!(drain.output_drains_joined, expired["canClose"] == true);
+    });
+}
+
+#[tokio::test]
+async fn expired_running_probe_blocks_shutdown_through_resource_destruction() {
+    struct PausedDisposal {
+        entered: tokio::sync::oneshot::Sender<()>,
+        release: std::sync::mpsc::Receiver<()>,
+    }
+
+    impl Drop for PausedDisposal {
+        fn drop(&mut self) {
+            let (replacement, _) = tokio::sync::oneshot::channel();
+            let _ = std::mem::replace(&mut self.entered, replacement).send(());
+            let _ = self.release.recv_timeout(Duration::from_secs(2));
+        }
+    }
+
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_probe_cutoff_expiredRunningStep_0.itf.json"
+    ));
+    let observation = |stage| {
+        states
+            .iter()
+            .map(|state| &state["s"])
+            .find(|state| state["stage"]["tag"] == stage && state["observed"]["tag"] == stage)
+            .unwrap()
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let handler = handler(directory.path());
+    let (disposing, disposal_started) = tokio::sync::oneshot::channel();
+    let (end_disposal, release) = std::sync::mpsc::channel();
+    let mut owner = BlockingOwner::new(
+        PausedDisposal {
+            entered: disposing,
+            release,
+        },
+        Arc::clone(&handler.active_lifecycles),
+    );
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (end_probe, release) = std::sync::mpsc::channel();
+    let result = {
+        let deadline = tokio::time::Instant::now() + PROCESS_TREE_QUIESCENCE_GRACE;
+        let mut probe = Box::pin(owner.run_before(EffectId(96), deadline, move |_| {
+            entered.send(()).unwrap();
+            release.recv_timeout(Duration::from_secs(2)).is_ok()
+        }));
+        tokio::select! {
+            result = &mut probe => panic!("probe ended before entering: {result:?}"),
+            () = async { started.await.unwrap(); } => {}
+        }
+        probe.await.unwrap()
+    };
+    assert!(result.is_none());
+    assert_eq!(observation("Running")["verdict"]["tag"], "Unproven");
+    drop(owner);
+    let running = handler.drain_for_shutdown(Duration::ZERO).await;
+
+    end_probe.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), disposal_started)
+        .await
+        .unwrap()
+        .unwrap();
+    let disposing = handler.drain_for_shutdown(Duration::ZERO).await;
+    end_disposal.send(()).unwrap();
+    let settled = handler.drain_for_shutdown(Duration::from_secs(2)).await;
+
+    for (stage, report) in [
+        ("Running", running),
+        ("Disposing", disposing),
+        ("Settled", settled),
+    ] {
+        let close_allowed = observation(stage)["canClose"] == true;
+        assert_eq!(report.all_reaped, close_allowed, "{stage}");
+        assert_eq!(report.output_drains_joined, close_allowed, "{stage}");
+        assert!(report.secondary_errors.is_empty(), "{stage}");
+    }
+}
+
 #[rstest::rstest]
-#[case(
-            vec![],
-            Some(std::io::Error::other("kill failed")),
-            Some(std::io::ErrorKind::Other),
-            0,
-        )]
-#[case(vec![WaitStep::Ready(Ok(()))], None, None, 1)]
-#[case(
-            vec![WaitStep::Ready(Err(std::io::Error::other("wait failed")))],
-            None,
-            Some(std::io::ErrorKind::Other),
-            1,
-        )]
-#[case(
-            vec![WaitStep::Pending],
-            None,
-            Some(std::io::ErrorKind::TimedOut),
-            1,
-        )]
+#[case::reaped(include_str!("../../../../formal/quint/traces/process_unattached_reap_reapedStep_0.itf.json"))]
+#[case::signal_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalReapedStep_0.itf.json"))]
+#[case::signal_and_wait_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalWaitErrorStep_0.itf.json"))]
+#[case::signal_failed_and_wait_expired(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalTimeoutStep_0.itf.json"))]
+#[case::disposal_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_disposalFailureStep_0.itf.json"))]
 #[tokio::test(start_paused = true)]
-async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(
-    #[case] steps: Vec<WaitStep>,
-    #[case] terminate_error: Option<std::io::Error>,
-    #[case] expected: Option<std::io::ErrorKind>,
-    #[case] expected_waits: usize,
-) {
+async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let input = &expected["input"];
+    let wait = match input["wait"]["tag"].as_str().unwrap() {
+        "Reaped" => WaitStep::Ready(Ok(())),
+        "WaitFailed" => WaitStep::Ready(Err(std::io::Error::other("wait failed"))),
+        "Expired" => WaitStep::Pending,
+        tag => panic!("unexpected wait outcome: {tag}"),
+    };
+    let signal = if input["signalFailed"] == true {
+        Err(std::io::Error::other("signal failed"))
+    } else {
+        Ok(())
+    };
     let mut root = ScriptedRoot {
-        waits: steps.into(),
+        waits: [wait].into(),
         kill: Ok(()),
         wait_count: 0,
         kill_count: 0,
     };
-    let result = reap_unattached_root(&mut root, terminate_error).await;
+    let id = EffectId(100);
+    let started = tokio::time::Instant::now();
 
-    let actual = result.as_ref().map(std::io::Error::kind);
-    let actual_2 = root.waits.is_empty();
+    let (result, root_reaped) = reap_unattached_root(id, &mut root, signal).await;
+    let elapsed = started.elapsed();
+    let attach = ResourceError::io(
+        "attach supervisor",
+        std::io::Error::other("attachment failed"),
+    );
+    let disposal = if input["disposalFailed"] == true {
+        Err(EffectFailed::other(
+            id,
+            "process.resource.join",
+            "disposal failed",
+        ))
+    } else {
+        Ok(())
+    };
+    let (failure, all_reaped) = failed_attachment_outcome(
+        id,
+        &attach,
+        result.as_ref().err(),
+        root_reaped,
+        Ok(true),
+        disposal,
+    );
+    let message = failure_message(&failure);
+    let mut diagnostic_order: Vec<_> = [
+        ("Attachment", "attachment failed"),
+        ("SignalFailure", "signal failed"),
+        ("WaitFailure", "wait failed"),
+        (
+            "WaitTimeout",
+            "timed out waiting for unattached child termination",
+        ),
+        ("DisposalFailure", "disposal failed"),
+    ]
+    .into_iter()
+    .filter_map(|(tag, text)| message.find(text).map(|position| (position, tag)))
+    .collect();
+    diagnostic_order.sort_unstable();
+    let expected_tags: Vec<_> = expected["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["tag"].as_str().unwrap())
+        .collect();
 
-    assert_eq!(actual, expected);
-    assert_eq!(root.wait_count, expected_waits);
+    assert_eq!(failure.failure.code(), "process.resource.attach");
+    assert_eq!(
+        diagnostic_order
+            .into_iter()
+            .map(|(_, tag)| tag)
+            .collect::<Vec<_>>(),
+        expected_tags
+    );
+    assert_eq!(root.wait_count, usize::from(expected["waited"] == true));
+    assert!(root.waits.is_empty());
     assert_eq!(root.kill_count, 0);
-    assert!(actual_2);
+    assert_eq!(root_reaped, expected["rootReaped"] == true);
+    assert_eq!(all_reaped, expected["allReaped"] == true);
+    if input["wait"]["tag"] == "Expired" {
+        assert!(
+            (POST_TERMINATION_GRACE..POST_TERMINATION_GRACE + Duration::from_millis(2))
+                .contains(&elapsed)
+        );
+    } else {
+        assert_eq!(elapsed, Duration::ZERO);
+    }
 }
 
 #[cfg(unix)]
+#[rstest::rstest]
+#[case::reaped(
+    PortableBackend::for_tests_with_attachment_failure(),
+    include_str!("../../../../formal/quint/traces/process_attachment_cleanup_verifiedStep_0.itf.json"),
+)]
+#[case::cleanup_failed(
+    PortableBackend::for_tests_with_attachment_and_termination_failure(),
+    include_str!("../../../../formal/quint/traces/process_attachment_cleanup_cleanupFailedStep_0.itf.json"),
+)]
 #[tokio::test]
-async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership() {
+async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership(
+    #[case] backend: PortableBackend,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
     let directory = tempfile::tempdir().unwrap();
     let handler = ProcessHandler::new(
-        ResourceBackend::Portable(PortableBackend::for_tests_with_attachment_failure()),
+        ResourceBackend::Portable(backend),
         Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap(),
     );
     let mut process = request(vec![
         CommandArg::Unix(b"/bin/sh".to_vec()),
         CommandArg::Unix(b"-c".to_vec()),
-        CommandArg::Unix(b"while :; do :; done".to_vec()),
+        CommandArg::Unix(b"exec sleep 20".to_vec()),
     ]);
     process.process.limits.max_memory_bytes = 64 * 1024 * 1024;
     let error = handler.run(process).await.unwrap_err();
@@ -689,7 +1014,11 @@ async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership()
 
     assert_eq!(attachment_error_code, "process.resource.attach");
     assert!(injected_failure_reported);
-    assert!(all_reaped);
+    assert_eq!(all_reaped, expected["allReaped"] == true);
+    assert_eq!(
+        failure_message(&error).contains("injected portable termination failure"),
+        expected["cleanupError"] == true,
+    );
     assert!(output_joined);
     assert_eq!(secondary_errors, Vec::<String>::new());
     assert_eq!(spool_count, 0);
@@ -721,6 +1050,167 @@ async fn a_backend_close_error_does_not_erase_completed_reap_and_output_proofs()
     assert!(retry_all_reaped);
     assert!(retry_output_joined);
     assert_eq!(retry_errors, Vec::<String>::new());
+}
+
+#[tokio::test]
+async fn shutdown_retry_waits_for_the_running_backend_close() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_close_retry_0.itf.json"
+    ));
+    let attempts = |stage: &str| {
+        let state = history
+            .iter()
+            .find(|state| state["s"]["stage"]["tag"] == stage)
+            .unwrap();
+        usize::try_from(crate::quint_itf::number(&state["s"]["attempts"])).unwrap()
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let (release, ready) = std::sync::mpsc::channel();
+    let pause = Arc::new(BackendClosePause {
+        attempts: AtomicUsize::new(0),
+        entered: Notify::new(),
+        release: Mutex::new(ready),
+    });
+    let mut handler = handler(directory.path());
+    handler.close_pause = Some(Arc::clone(&pause));
+    let retry_handler = handler.clone();
+    let mut first = Box::pin(handler.drain_for_shutdown(Duration::from_millis(200)));
+    tokio::select! {
+        () = pause.entered.notified() => {},
+        report = &mut first => panic!("close was not started: {report:?}"),
+    }
+
+    let timed_out = first.await;
+    let overlapping = retry_handler
+        .drain_for_shutdown(Duration::from_millis(20))
+        .await;
+    let attempts_before_release = pause.attempts.load(Ordering::Acquire);
+    release.send(()).unwrap();
+    let retried = retry_handler
+        .drain_for_shutdown(Duration::from_secs(2))
+        .await;
+
+    for report in [timed_out, overlapping] {
+        assert!(report.all_reaped && report.output_drains_joined);
+        assert_eq!(
+            report.secondary_errors,
+            ["process.resource.close: process resource close exceeded shutdown budget"]
+        );
+    }
+    assert_eq!(attempts_before_release, attempts("RetryWaitExpired"));
+    assert_eq!(retried.secondary_errors, Vec::<String>::new());
+    assert_eq!(pause.attempts.load(Ordering::Acquire), attempts("Finished"));
+}
+
+#[rstest::rstest]
+#[case::queued_before_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_queuedStep_0.itf.json"))]
+#[case::waiting_in_setup(include_str!("../../../../formal/quint/traces/process_owned_drain_preparingStep_0.itf.json"))]
+#[tokio::test]
+async fn process_drain_accounts_for_owned_requests_before_spawn(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let entered_setup = history
+        .iter()
+        .any(|state| state["s"]["stage"]["tag"] == "Preparing");
+    let first = &history
+        .iter()
+        .find(|state| state["s"]["inspected"] == true)
+        .unwrap()["s"];
+    let last = &history.last().unwrap()["s"];
+    let directory = tempfile::tempdir().unwrap();
+    let output = Utf8PathBuf::from_path_buf(directory.path().join("spool")).unwrap();
+    let setup = Arc::new(ProcessPause::default());
+    let mut handler = ProcessHandler::new(
+        ResourceBackend::Portable(PortableBackend::for_tests()),
+        output,
+    );
+    handler.setup_pause = Some(Arc::clone(&setup));
+    let cancellation = ProcessCancellation::new();
+    let mut waiter = Box::pin(
+        handler.run(request(vec![native_program()]).with_cancellation(cancellation.clone())),
+    );
+    if entered_setup {
+        tokio::select! {
+            () = setup.entered.notified() => {},
+            result = &mut waiter => panic!("request finished before reaching setup: {result:?}"),
+            () = tokio::time::sleep(Duration::from_secs(2)) => panic!("request did not enter setup"),
+        }
+    } else {
+        std::future::poll_fn(|cx| {
+            assert!(std::future::Future::poll(waiter.as_mut(), cx).is_pending());
+            std::task::Poll::Ready(())
+        })
+        .await;
+    }
+
+    cancellation.cancel();
+    drop(waiter);
+    let awaiting_setup = handler.drain_for_shutdown(Duration::ZERO).await;
+    setup.release.notify_one();
+    let settled = handler.drain_for_shutdown(Duration::from_secs(2)).await;
+
+    for (report, expected) in [(awaiting_setup, first), (settled, last)] {
+        assert_eq!(report.all_reaped, expected["allReaped"].as_bool().unwrap());
+        assert_eq!(
+            report.output_drains_joined,
+            expected["outputJoined"].as_bool().unwrap()
+        );
+        assert!(report.secondary_errors.is_empty(), "{report:?}");
+    }
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_fundedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_expiredAtEntryStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_expiresInSetupStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_cancelledAtCutoffStep_0.itf.json"))]
+#[tokio::test(start_paused = true)]
+async fn process_spawn_uses_the_original_run_cutoff(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let input = &expected["input"];
+    let at = |key: &str| crate::quint_itf::number(&input[key]);
+    let prepared = expected["prepared"].as_bool().unwrap();
+    let code = match expected["outcome"]["tag"].as_str().unwrap() {
+        "Attempted" => "process.spawn",
+        "Expired" => PROCESS_RUN_DEADLINE_BEFORE_SPAWN,
+        "Cancelled" => "process.cancelled.before_spawn",
+        other => panic!("unexpected spawn outcome {other}"),
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let output = directory.path().join("spool");
+    let mut handler = handler(&output);
+    let mut pause = None;
+    if prepared {
+        let gate = Arc::new(ProcessPause::default());
+        handler.setup_pause = Some(Arc::clone(&gate));
+        pause = Some(gate);
+    }
+    let cancellation = ProcessCancellation::new();
+    let cutoff = tokio::time::Instant::now()
+        + Duration::from_secs(at("cutoff").checked_sub(at("entry")).unwrap());
+    let program = directory.path().join("missing-fixture-executable");
+    let request = request(vec![super::tests::native_test_arg(program.as_os_str())])
+        .with_cancellation(cancellation.clone())
+        .with_run_deadline(cutoff);
+    let mut execution = Box::pin(handler.run(request));
+    if let Some(pause) = pause {
+        tokio::select! {
+            () = pause.entered.notified() => {},
+            result = &mut execution => panic!("request finished early: {result:?}"),
+        }
+        tokio::time::advance(Duration::from_secs(
+            at("admission").checked_sub(at("entry")).unwrap(),
+        ))
+        .await;
+        if input["cancelled"] == true {
+            cancellation.cancel();
+        }
+        pause.release.notify_one();
+    }
+
+    let error = execution.await.unwrap_err();
+    assert_eq!(error.failure.code(), code);
+    assert_eq!(output.exists(), prepared);
 }
 
 #[rstest::rstest]
@@ -768,16 +1258,15 @@ async fn supervised_cleanup_keeps_all_failed_attempts_in_execution_order() {
     let supervisor = backend
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let mut root = ScriptedRoot {
         waits: [WaitStep::Ready(Err(std::io::Error::other("wait failure")))].into(),
         kill: Err(std::io::Error::other("kill failure")),
         wait_count: 0,
         kill_count: 0,
     };
-    let failure = terminate_and_reap(EffectId(93), &mut owner, &mut root)
-        .await
-        .unwrap_err();
+    let (result, reaped) = terminate_and_reap(EffectId(93), &mut owner, &mut root).await;
+    let failure = result.unwrap_err();
     let primary_failure_code = (failure.failure.code()).to_owned();
     let message = failure_message(&failure);
     let direct_kill = message
@@ -794,8 +1283,96 @@ async fn supervised_cleanup_keeps_all_failed_attempts_in_execution_order() {
 
     assert_eq!(primary_failure_code, "process.resource.terminate");
     assert!(errors_in_order);
+    assert!(!reaped);
     assert_eq!(kill_count, 1);
     assert_eq!(wait_count, 1);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn failed_group_signals_keep_the_error_but_allow_verified_reap() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_termination_recovery_verifiedStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let directory = tempfile::tempdir().unwrap();
+    let pid_file = directory.path().join("root.pid");
+    let handler = ProcessHandler::new(
+        ResourceBackend::Portable(
+            PortableBackend::for_tests_with_classification_and_termination_failure(),
+        ),
+        Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap(),
+    );
+    let mut process = typed_request(vec![
+        CommandArg::Unix(b"/bin/sh".to_vec()),
+        CommandArg::Unix(b"-c".to_vec()),
+        CommandArg::Unix(b"printf '%s\\n' \"$$\" > \"$1\"; exec sleep 20".to_vec()),
+        CommandArg::Unix(b"fixture".to_vec()),
+        CommandArg::Unix(pid_file.as_os_str().as_bytes().to_vec()),
+    ]);
+    process.limits.timeout = Duration::from_secs(8);
+    process.limits.max_memory_bytes = 64 * 1024 * 1024;
+    let cancellation = ProcessCancellation::new();
+    let (result, ()) = tokio::join!(
+        handler.run(ProcessRequest::from(process).with_cancellation(cancellation.clone())),
+        async {
+            wait_for_fixture_pid(&pid_file).await;
+            cancellation.cancel();
+        },
+    );
+    let error = result.unwrap_err();
+    let drain = handler.drain_for_shutdown(Duration::from_secs(1)).await;
+
+    assert_eq!(
+        error.failure.code() == "process.resource.terminate",
+        expected["primaryFailure"] == true,
+    );
+    assert!(failure_message(&error).contains("supervisor termination retry failed"));
+    assert_eq!(drain.all_reaped, expected["allReaped"] == true, "{drain:?}");
+    assert!(drain.output_drains_joined);
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::unknown(false, include_str!("../../../../formal/quint/traces/process_termination_recovery_groupPresentStep_0.itf.json"))]
+#[case::probe_failure(true, include_str!("../../../../formal/quint/traces/process_termination_recovery_probeFailedStep_0.itf.json"))]
+#[tokio::test(start_paused = true)]
+async fn reaped_root_cannot_prove_tree_absence_after_failed_group_signals(
+    #[case] fail_probe: bool,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let mut supervisor = ResourceBackend::Portable(
+        PortableBackend::for_tests_with_classification_and_termination_failure(),
+    )
+    .prepare(&mut command, request(Vec::new()).process.limits)
+    .unwrap();
+    if fail_probe {
+        inject_quiescence_failure(&mut supervisor);
+    }
+    let mut owner = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Ready(Ok(()))].into(),
+        kill: Ok(()),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = terminate_and_reap(EffectId(97), &mut owner, &mut root).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(97)).await.unwrap();
+
+    assert_eq!(reaped, expected["allReaped"] == true);
+    assert_eq!(error.failure.code(), "process.resource.terminate");
+    assert_eq!(
+        failure_message(&error).contains("tree quiescence probe failed"),
+        fail_probe
+    );
+    assert_eq!(root.wait_count, 1);
 }
 
 #[tokio::test(start_paused = true)]
@@ -804,16 +1381,15 @@ async fn a_root_reap_without_process_group_evidence_remains_unproven() {
     let supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
         .prepare(&mut command, request(Vec::new()).process.limits)
         .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let mut root = ScriptedRoot {
         waits: [WaitStep::Ready(Ok(()))].into(),
         kill: Ok(()),
         wait_count: 0,
         kill_count: 0,
     };
-    let reaped = terminate_and_reap(EffectId(94), &mut owner, &mut root)
-        .await
-        .unwrap();
+    let (result, reaped) = terminate_and_reap(EffectId(94), &mut owner, &mut root).await;
+    result.unwrap();
     #[cfg(unix)]
     assert!(!reaped);
     #[cfg(not(unix))]
@@ -826,40 +1402,108 @@ async fn a_root_reap_without_process_group_evidence_remains_unproven() {
     assert_eq!(wait_count, 1);
 }
 
+#[cfg(unix)]
+#[tokio::test(start_paused = true)]
+async fn a_failed_root_kill_does_not_skip_probe_after_successful_wait() {
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_root_wait_failedKillThenReapedStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+        .prepare(&mut command, request(Vec::new()).process.limits)
+        .unwrap();
+    inject_quiescence_failure(&mut supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Pending, WaitStep::Ready(Ok(()))].into(),
+        kill: Err(std::io::Error::other("injected root kill failure")),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = terminate_and_reap(EffectId(98), &mut owner, &mut root).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(98)).await.unwrap();
+
+    assert_eq!(
+        error.failure.code() == "process.kill",
+        expected["result"]["tag"] == "KillError",
+    );
+    assert!(failure_message(&error).contains("injected root kill failure"));
+    assert_eq!(
+        failure_message(&error).contains("injected probe failure"),
+        expected["reaped"] == true,
+    );
+    assert!(!reaped);
+    assert_eq!(root.wait_count, 2);
+    assert_eq!(root.kill_count, usize::from(expected["retried"] == true));
+}
+
 #[rstest::rstest]
-fn attachment_failure_retains_each_cleanup_error_and_requires_both_completion_proofs(
-    #[values(false, true)] root_failed: bool,
-    #[values(false, true)] supervisor_failed: bool,
-) {
+#[case::verified(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_verifiedStep_0.itf.json"))]
+#[case::backend_failure(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_cleanupFailedStep_0.itf.json"))]
+#[case::still_active(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_supervisorActiveStep_0.itf.json"))]
+#[case::root_unproven(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_rootUnprovenStep_0.itf.json"))]
+#[case::disposal_failed(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_disposalFailedStep_0.itf.json"))]
+fn attachment_failure_requires_confirmed_supervisor_cleanup(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let input = &expected["input"];
+    let id = EffectId(95);
     let attachment = ResourceError::io(
         "attach supervisor",
         std::io::Error::other("attachment failure"),
     );
-    let root_cleanup = root_failed.then(|| std::io::Error::other("root cleanup failure"));
-    let supervisor = supervisor_failed
-        .then(|| {
-            EffectFailed::other(
-                EffectId(95),
-                "process.resource.join",
-                "supervisor cleanup failure",
-            )
-        })
-        .map_or(Ok(()), Err);
+    let root_reaped = input["rootReaped"] == true;
+    let root_error =
+        (!root_reaped).then(|| EffectFailed::other(id, "process.wait", "root cleanup failure"));
+    let backend = match input["cleanup"]["tag"].as_str().unwrap() {
+        "Cleared" => Ok(true),
+        "StillActive" => Ok(false),
+        "BackendError" => Err(EffectFailed::other(
+            id,
+            "process.resource.terminate",
+            "backend cleanup failure",
+        )),
+        tag => panic!("unexpected backend cleanup: {tag}"),
+    };
+    let disposed = input["disposed"] == true;
+    let disposal = if disposed {
+        Ok(())
+    } else {
+        Err(EffectFailed::other(
+            id,
+            "process.resource.join",
+            "supervisor disposal failure",
+        ))
+    };
 
-    let (failure, reaped) =
-        failed_attachment_outcome(EffectId(95), &attachment, root_cleanup.as_ref(), supervisor);
+    let (failure, reaped) = failed_attachment_outcome(
+        id,
+        &attachment,
+        root_error.as_ref(),
+        root_reaped,
+        backend,
+        disposal,
+    );
     let message = failure_message(&failure);
 
-    let actual = (failure.failure.code()).to_owned();
-    let actual_2 = message.contains("attachment failure");
-    let actual_3 = message.contains("spawned-child cleanup failed: root cleanup failure");
-    let actual_4 = message.contains("supervisor destruction failed: supervisor cleanup failure");
-
-    assert_eq!(actual, "process.resource.attach");
-    assert_eq!(reaped, !root_failed && !supervisor_failed);
-    assert!(actual_2);
-    assert_eq!(actual_3, root_failed);
-    assert_eq!(actual_4, supervisor_failed);
+    assert_eq!(failure.failure.code(), "process.resource.attach");
+    assert!(message.starts_with("attach supervisor failed: attachment failure"));
+    assert_eq!(
+        message.contains("spawned-child cleanup failed: root cleanup failure"),
+        !root_reaped
+    );
+    assert_eq!(
+        message.contains("supervisor cleanup failed: backend cleanup failure"),
+        expected["cleanupError"] == true
+    );
+    assert_eq!(
+        message.contains("supervisor destruction failed: supervisor disposal failure"),
+        !disposed
+    );
+    assert_eq!(reaped, expected["allReaped"] == true);
 }
 
 #[tokio::test]
@@ -898,6 +1542,7 @@ async fn stdout_failure_aborts_stderr_and_still_observes_collector_completion() 
         stderr,
         collector,
         tokio::time::Instant::now() + Duration::from_secs(1),
+        None,
     )
     .await;
 
@@ -949,7 +1594,7 @@ async fn a_successful_termination_retry_preserves_the_original_failure_without_i
         ResourceBackend::Portable(PortableBackend::for_tests_with_termination_failure())
             .prepare(&mut command, request(Vec::new()).process.limits)
             .unwrap();
-    let mut owner = BlockingOwner::new(supervisor);
+    let mut owner = BlockingOwner::for_tests(supervisor);
     let (result, reaped) =
         classify_and_terminate(EffectId(100), &mut owner, ProcessTermination::Exit(0)).await;
     let error = result.unwrap_err();
@@ -961,6 +1606,49 @@ async fn a_successful_termination_retry_preserves_the_original_failure_without_i
     assert_eq!(primary_failure_code, "process.resource.terminate");
     assert!(no_retry_failure);
     assert!(reap_unproven);
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::retry_clears(1, include_str!("../../../../formal/quint/traces/process_reaped_retry_retryClearedStep_0.itf.json"))]
+#[case::probe_clears(2, include_str!("../../../../formal/quint/traces/process_reaped_retry_evidenceAfterRetryErrorStep_0.itf.json"))]
+#[tokio::test]
+async fn natural_exit_keeps_reap_evidence_after_a_cleanup_error(
+    #[case] failed_probes: usize,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("/usr/bin/true");
+    command.kill_on_drop(true);
+    let mut limits = request(Vec::new()).process.limits;
+    limits.max_memory_bytes = 64 * 1024 * 1024;
+    let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+        .prepare(&mut command, limits)
+        .unwrap();
+    let mut child = command.spawn().unwrap();
+    supervisor.attach(&child).unwrap();
+    let exit = child.wait().await.unwrap();
+    for _ in 0..failed_probes {
+        inject_quiescence_failure(&mut supervisor);
+    }
+    let mut owner = BlockingOwner::for_tests(supervisor);
+
+    let (result, reaped) =
+        classify_and_terminate(EffectId(101), &mut owner, exit_termination(exit)).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(101)).await.unwrap();
+
+    assert_eq!(
+        error.failure.code() == "process.resource.terminate",
+        expected["primary"]["tag"] == "TerminationError",
+    );
+    assert!(failure_message(&error).contains("injected probe failure"));
+    assert_eq!(
+        failure_message(&error).contains("supervisor termination retry failed"),
+        expected["retryFailed"] == true,
+    );
+    assert_eq!(reaped, expected["reaped"] == true);
 }
 
 #[cfg(unix)]
@@ -997,17 +1685,17 @@ async fn attachment_failure_after_external_reap_does_not_claim_a_cleanup_proof()
 
 #[cfg(unix)]
 #[rstest::rstest]
-#[case::released_collector(|gate: &CollectorPause| gate.release.notify_one(), Ok(ProcessTermination::Exit(0)), true)]
-#[case::stalled_collector(|_: &CollectorPause| {}, Err("process.output.close.timeout".to_owned()), false)]
+#[case::released_collector(|gate: &ProcessPause| gate.release.notify_one(), Ok(ProcessTermination::Exit(0)), true)]
+#[case::stalled_collector(|_: &ProcessPause| {}, Err("process.output.close.timeout".to_owned()), false)]
 #[tokio::test(flavor = "current_thread")]
 async fn collector_completion_is_required_for_the_handlers_output_drain_proof(
-    #[case] release_collector: fn(&CollectorPause),
+    #[case] release_collector: fn(&ProcessPause),
     #[case] expected: Result<ProcessTermination, String>,
     #[case] release: bool,
 ) {
     let directory = tempfile::tempdir().unwrap();
     let mut handler = handler(directory.path());
-    let gate = Arc::new(CollectorPause::default());
+    let gate = Arc::new(ProcessPause::default());
     handler.collector_pause = Some(Arc::clone(&gate));
     let owned = handler.clone();
     let mut request = typed_request(vec![CommandArg::Unix(b"/usr/bin/true".to_vec())]);

@@ -1,26 +1,313 @@
 //! Artifact names stay relative to an owned directory even if its public path is
-//! renamed or replaced. The runner owns disk admission before these writes.
-use cap_fs_ext::DirExt;
+//! renamed or replaced. Callers own disk admission before these writes.
+use super::{
+    artifact_rollback::PublishedArtifact,
+    output_directory::OutputDirectory,
+    runner::{StageFailure, Stop},
+};
+use crate::interrupt::InterruptMonitor;
+use crate::workspace::MeterReading;
 use cap_std::fs::{Dir, OpenOptions};
-use std::{io::Write, path::Path, sync::Arc};
+use hoimin_core::{DiskDecision, DiskObservation, DiskPolicy, RunLimits};
+use std::{
+    io::{self, Read, Write},
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
+use tokio::time::Instant;
+
+#[cfg(test)]
+type OutputPrepareFault = (&'static str, Box<dyn FnOnce() -> io::Result<()> + Send>);
+
+pub(super) const ARTIFACT_STAGE_PREFIX: &str = ".hoimin-artifact-";
+
+pub(super) fn disk_policy(limits: &RunLimits) -> DiskPolicy {
+    DiskPolicy {
+        max_owned_bytes: limits.max_workspace_size,
+        min_free_bytes: limits.min_free_space,
+    }
+}
+
+pub(super) fn fits_on_disk(reading: &MeterReading, policy: DiskPolicy, additional: u64) -> bool {
+    let Some(owned_bytes) = reading.owned_bytes.checked_add(additional) else {
+        return false;
+    };
+    let Some(available_bytes) = reading
+        .available_by_filesystem
+        .values()
+        .min()
+        .and_then(|available| available.checked_sub(additional))
+    else {
+        return false;
+    };
+    matches!(
+        policy.evaluate(DiskObservation {
+            owned_bytes,
+            available_bytes,
+            measured_in: reading.elapsed
+        }),
+        DiskDecision::Continue
+    )
+}
 
 #[derive(Clone)]
 pub(super) struct Artifacts {
     directory: Arc<Dir>,
 }
+
+pub(super) struct StagedArtifact {
+    directory: Arc<Dir>,
+    name: Option<String>,
+    file: Option<cap_std::fs::File>,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("{operation} (discard staged artifact: {discard})")]
+struct StageDiscardError {
+    operation: io::Error,
+    discard: io::Error,
+}
+
+pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
+    error
+        .get_ref()
+        .is_some_and(<dyn std::error::Error + Send + Sync>::is::<StageDiscardError>)
+}
+
+impl StagedArtifact {
+    #[cfg(test)]
+    pub(super) fn publish(self, destination: &str) -> io::Result<()> {
+        self.publish_final(destination, &|| Ok(()))
+    }
+
+    pub(super) fn publish_final(
+        mut self,
+        destination: &str,
+        admit: &super::ArtifactCheckpoint<'_>,
+    ) -> io::Result<()> {
+        drop(self.file.take());
+        match self.publish_name(destination, &|| admit_final_name(admit)) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(self.reject(error)),
+        }
+    }
+
+    pub(super) fn publish_tracked(
+        mut self,
+        destination: &'static str,
+        admit: &super::ArtifactCheckpoint<'_>,
+    ) -> io::Result<PublishedArtifact> {
+        if let Err(error) = self.publish_name(destination, &|| admit_final_name(admit)) {
+            return Err(self.reject(error));
+        }
+        Ok(PublishedArtifact::new(
+            Arc::clone(&self.directory),
+            destination,
+            self.file
+                .take()
+                .expect("finished artifact retains its file handle"),
+        ))
+    }
+
+    /// The cleanup result is separate evidence from a successful publication.
+    /// The hard-link fallback can install the final name and fail to remove the staging alias.
+    pub(super) fn publish_trial(
+        mut self,
+        destination: &str,
+        admit: impl FnOnce() -> Result<(), Stop>,
+    ) -> Result<io::Result<()>, StageFailure> {
+        drop(self.file.take());
+        if let Err(stop) = admit() {
+            return Err(StageFailure::from(stop).after_discard(destination, self.discard()));
+        }
+        if let Err(error) = crate::io_faults::checked_io!(
+            "reduce.trial_output.publish",
+            self.publish_name(destination, &|| Ok(()))
+        ) {
+            return Err(self.reject(error).into());
+        }
+        Ok(self.discard())
+    }
+
+    fn publish_name(
+        &mut self,
+        destination: &str,
+        admit: &super::ArtifactCheckpoint<'_>,
+    ) -> io::Result<()> {
+        let source = self.name.as_deref().expect("owned staging name");
+        #[cfg(windows)]
+        {
+            crate::workspace::rename_regular_file_noreplace(
+                self.directory.as_ref(),
+                source.as_ref(),
+                destination.as_ref(),
+                admit,
+            )?;
+            self.name = None;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            use rustix::{
+                fs::{RenameFlags, renameat_with},
+                io::Errno,
+            };
+            admit()?;
+            match renameat_with(
+                self.directory.as_ref(),
+                source,
+                self.directory.as_ref(),
+                destination,
+                RenameFlags::NOREPLACE,
+            ) {
+                Ok(()) => self.name = None,
+                // Filesystems without exclusive rename can still publish a complete file by link.
+                Err(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP) => {
+                    admit()?;
+                    self.directory
+                        .hard_link(source, self.directory.as_ref(), destination)?;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
+        {
+            admit()?;
+            self.directory
+                .hard_link(source, self.directory.as_ref(), destination)?;
+        }
+        Ok(())
+    }
+
+    pub(super) fn discard(mut self) -> io::Result<()> {
+        self.remove_staging_name()
+    }
+
+    pub(super) fn reject(self, operation: io::Error) -> io::Error {
+        match self.discard() {
+            Ok(()) => operation,
+            Err(discard) => io::Error::other(StageDiscardError { operation, discard }),
+        }
+    }
+
+    fn remove_staging_name(&mut self) -> io::Result<()> {
+        drop(self.file.take());
+        if let Some(name) = self.name.as_deref() {
+            match crate::io_faults::checked_io!(
+                "reduce.artifact.discard",
+                self.directory.remove_file(name)
+            ) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+            self.name = None;
+        }
+        Ok(())
+    }
+}
+
+fn admit_final_name(admit: &super::ArtifactCheckpoint<'_>) -> io::Result<()> {
+    crate::io_faults::checked_io!("reduce.final_output.before_admission", admit())?;
+    crate::io_faults::checked_io!("reduce.final_output.publish", Ok(()))
+}
+
+impl Drop for StagedArtifact {
+    fn drop(&mut self) {
+        let _ = self.remove_staging_name();
+    }
+}
 impl Artifacts {
+    pub(super) async fn prepare(
+        path: &Path,
+        deadline: Instant,
+        interrupts: &mut InterruptMonitor,
+    ) -> Result<Self, Stop> {
+        Self::prepare_inner(
+            path,
+            deadline,
+            interrupts,
+            #[cfg(test)]
+            None,
+        )
+        .await
+    }
+
+    async fn prepare_inner(
+        path: &Path,
+        deadline: Instant,
+        interrupts: &mut InterruptMonitor,
+        #[cfg(test)] fault: Option<OutputPrepareFault>,
+    ) -> Result<Self, Stop> {
+        if Instant::now() >= deadline {
+            return Err(Stop::budget());
+        }
+        let path = path.to_owned();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let mut task = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            let _fault =
+                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
+            OutputDirectory::prepare(&path, || {
+                if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+                    Err(io::Error::other("output directory preparation stopped"))
+                } else {
+                    Ok(())
+                }
+            })
+        });
+        let prepared = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+            signal = interrupts.first() => Err(if Instant::now() >= deadline {
+                Stop::budget()
+            } else {
+                Stop::interrupt(signal)
+            }),
+            result = &mut task => Ok(result),
+        };
+        let prepared = match prepared {
+            Ok(result) => result,
+            Err(stop) => {
+                cancelled.store(true, Ordering::Release);
+                task.abort();
+                // A ready worker result may already own the staging name.
+                tokio::spawn(async move {
+                    if let Ok(Ok(prepared)) = task.await {
+                        drop(tokio::task::spawn_blocking(move || drop(prepared)));
+                    }
+                });
+                return Err(stop);
+            }
+        };
+        if Instant::now() >= deadline {
+            drop(tokio::task::spawn_blocking(move || drop(prepared)));
+            return Err(Stop::budget());
+        }
+        let mut prepared = prepared
+            .map_err(Stop::infrastructure)?
+            .map_err(Stop::infrastructure)?;
+        let result = Self::publish_directory(&mut prepared).map_err(Stop::infrastructure);
+        if result.is_err() {
+            drop(tokio::task::spawn_blocking(move || drop(prepared)));
+        }
+        result
+    }
+
+    #[cfg(test)]
     pub fn create(path: &Path) -> std::io::Result<Self> {
-        let parent = Dir::open_ambient_dir(
-            path.parent()
-                .ok_or_else(|| std::io::Error::other("missing output parent"))?,
-            cap_std::ambient_authority(),
-        )?;
-        let name = path
-            .file_name()
-            .ok_or_else(|| std::io::Error::other("missing output name"))?;
-        parent.create_dir(name)?;
+        Self::publish_directory(&mut OutputDirectory::prepare(path, || Ok(()))?)
+    }
+
+    fn publish_directory(prepared: &mut OutputDirectory) -> io::Result<Self> {
+        let directory = prepared.publish()?;
+        #[cfg(test)]
+        crate::io_faults::check("reduce.output.published")?;
         Ok(Self {
-            directory: Arc::new(parent.open_dir_nofollow(name)?),
+            directory: Arc::new(directory),
         })
     }
     pub fn capability(
@@ -29,43 +316,383 @@ impl Artifacts {
     ) -> std::io::Result<crate::workspace::RootCapability> {
         crate::workspace::RootCapability::from_dir(&self.directory, path)
     }
-    fn with_new_file(
+    fn stage_file(
+        &self,
+        destination: &str,
+        write: impl FnOnce(&mut cap_std::fs::File) -> io::Result<()>,
+    ) -> io::Result<StagedArtifact> {
+        match self.directory.symlink_metadata(destination) {
+            Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, destination)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let name = format!("{ARTIFACT_STAGE_PREFIX}{}", uuid::Uuid::new_v4());
+        let mut options = OpenOptions::new();
+        options.write(true).create_new(true);
+        #[cfg(windows)]
+        {
+            use cap_std::fs::OpenOptionsExt;
+            use windows_sys::Win32::Storage::FileSystem::{
+                FILE_GENERIC_WRITE, FILE_READ_ATTRIBUTES,
+            };
+
+            options.access_mode(FILE_GENERIC_WRITE | FILE_READ_ATTRIBUTES);
+        }
+        let mut file = self.directory.open_with(&name, &options)?;
+        let mut staged = StagedArtifact {
+            directory: Arc::clone(&self.directory),
+            name: Some(name),
+            file: None,
+        };
+        let result = write(&mut file).and_then(|()| file.sync_all());
+        if let Err(error) = result {
+            drop(file);
+            return Err(staged.reject(error));
+        }
+        staged.file = Some(file);
+        Ok(staged)
+    }
+    pub(super) fn stage_write_checked(
         &self,
         name: &str,
-        write: impl FnOnce(&mut cap_std::fs::File) -> std::io::Result<()>,
-    ) -> std::io::Result<()> {
-        let mut file = self
-            .directory
-            .open_with(name, OpenOptions::new().write(true).create_new(true))?;
-        let result = write(&mut file).and_then(|()| file.sync_all());
-        drop(file);
-        if result.is_err() {
-            let _ = self.directory.remove_file(name);
+        bytes: &[u8],
+        check: impl Fn() -> io::Result<()>,
+    ) -> io::Result<StagedArtifact> {
+        check()?;
+        let staged = self.stage_file(name, |file| {
+            #[cfg(test)]
+            crate::io_faults::check("reduce.artifact.final_write_started")?;
+            for chunk in bytes.chunks(64 * 1024) {
+                check()?;
+                file.write_all(chunk)?;
+            }
+            check()
+        })?;
+        if let Err(error) = check() {
+            return Err(staged.reject(error));
         }
-        result
+        Ok(staged)
     }
+    #[cfg(test)]
     pub fn write(&self, name: &str, bytes: &[u8]) -> std::io::Result<()> {
-        self.with_new_file(name, |file| file.write_all(bytes))
+        self.stage_write_checked(name, bytes, || Ok(()))?
+            .publish(name)
     }
-    pub fn copy(&self, name: &str, source: &Path, expected: u64) -> std::io::Result<()> {
-        let source = crate::artifacts::open_regular_file(source)?
+    pub(super) fn stage_copy(
+        &self,
+        name: &str,
+        source: &Path,
+        expected: u64,
+        check: impl Fn() -> io::Result<()>,
+    ) -> io::Result<StagedArtifact> {
+        check()?;
+        let mut source = crate::artifacts::open_regular_file(source)?
             .ok_or_else(|| std::io::Error::other("execution output is not a regular file"))?;
         if source.metadata()?.len() != expected {
             return Err(std::io::Error::other("execution output length changed"));
         }
-        let mut source = crate::finite_file::SnapshotReader::new(source)?;
-        self.with_new_file(name, |target| {
-            std::io::copy(&mut source, target).map(|_| ())
-        })
+        #[cfg(test)]
+        crate::io_faults::check("reduce.artifact.before_copy")?;
+        check()?;
+        // Use the size admitted by the runner as the transfer's byte budget.
+        let mut source = CheckedRead {
+            source: crate::finite_file::SnapshotReader::borrowed(&mut source, expected),
+            check: &check,
+        };
+        let staged = self.stage_file(name, |target| {
+            #[cfg(test)]
+            crate::io_faults::check("reduce.artifact.copy_started")?;
+            std::io::copy(&mut source, target)?;
+            check()
+        })?;
+        if let Err(error) = check() {
+            return Err(staged.reject(error));
+        }
+        Ok(staged)
     }
-    pub fn remove(&self, name: &str) -> std::io::Result<()> {
-        self.directory.remove_file(name)
+    #[cfg(test)]
+    fn copy(&self, name: &str, source: &Path, expected: u64) -> io::Result<()> {
+        self.stage_copy(name, source, expected, || Ok(()))?
+            .publish(name)
+    }
+}
+
+struct CheckedRead<R, F> {
+    source: R,
+    check: F,
+}
+
+impl<R: Read, F: Fn() -> io::Result<()>> Read for CheckedRead<R, F> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        (self.check)()?;
+        self.source.read(buffer)
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::quint_itf::{number, states};
+    use crate::workspace::FilesystemKey;
+    use std::time::Duration;
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_headroomStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_exactOwnedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_exactReserveStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_ownedOverflowStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_reserveOverflowStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_missingStep_0.itf.json"))]
+    fn quint_reduce_artifact_capacity_uses_live_disk_thresholds(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let reading = MeterReading {
+            owned_bytes: number(&expected["owned"]),
+            available_by_filesystem: expected["free"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .enumerate()
+                .map(|(index, free)| (FilesystemKey(u64::try_from(index).unwrap()), number(free)))
+                .collect(),
+            conservative_entries: false,
+            elapsed: Duration::ZERO,
+        };
+        let policy = DiskPolicy {
+            max_owned_bytes: number(&expected["limit"]).try_into().unwrap(),
+            min_free_bytes: number(&expected["reserve"]).try_into().unwrap(),
+        };
+
+        let admitted = fits_on_disk(&reading, policy, number(&expected["additional"]));
+
+        assert_eq!(admitted, expected["fits"].as_bool().unwrap());
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_growStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_shrinkStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_exactStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_zeroStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_copy_mismatchStep_0.itf.json"))]
+    fn quint_reduce_artifact_copy_uses_admitted_length(#[case] trace: &str) {
+        let states = states(trace);
+        let observed = &states[1]["s"];
+        let expected = &states.last().unwrap()["s"];
+        let retained = number(&observed["retained"]);
+        let initial_length = number(&observed["observed"]);
+        let available = number(&expected["available"]);
+        let parent = tempfile::tempdir().unwrap();
+        let source = parent.path().join("spool");
+        let output = parent.path().join("output");
+        let payload = vec![b'x'; usize::try_from(initial_length).unwrap()];
+        std::fs::write(&source, &payload).unwrap();
+        let artifacts = Artifacts::create(&output).unwrap();
+        let fault = (available != initial_length).then(|| {
+            let source = source.clone();
+            crate::io_faults::arm_action("reduce.artifact.before_copy", 0, move || {
+                std::fs::OpenOptions::new()
+                    .write(true)
+                    .open(source)?
+                    .set_len(available)
+            })
+        });
+
+        let result = artifacts.copy("execution.bin", &source, retained);
+
+        if let Some(fault) = fault {
+            assert!(fault.triggered());
+        }
+        let destination = output.join("execution.bin");
+        let error_kind = match expected["phase"]["tag"].as_str().unwrap() {
+            "Published" => {
+                result.unwrap();
+                let bytes = std::fs::read(destination).unwrap();
+                assert_eq!(bytes.len() as u64, number(&expected["output"]));
+                assert_eq!(bytes, payload);
+                return;
+            }
+            "LengthMismatch" => std::io::ErrorKind::Other,
+            "Grew" => std::io::ErrorKind::InvalidData,
+            "Shrank" => std::io::ErrorKind::UnexpectedEof,
+            phase => panic!("unexpected copy phase {phase}"),
+        };
+        assert_eq!(result.unwrap_err().kind(), error_kind);
+        assert!(!destination.exists());
+    }
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_output_directory_heldDeadlineStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_output_directory_readyInterruptStep_0.itf.json"))]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quint_output_directory_stops_while_preparing(#[case] trace: &str) {
+        use std::time::Duration;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let interrupted = expected["stop"]["tag"] == "Interrupted";
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let task_path = output.clone();
+        let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let point = if interrupted {
+            "reduce.output.ready"
+        } else {
+            "reduce.output.prepare"
+        };
+        let fault: OutputPrepareFault = (
+            point,
+            Box::new(move || {
+                entered.send(()).unwrap();
+                gate.recv_timeout(Duration::from_secs(5)).unwrap();
+                Ok(())
+            }),
+        );
+        let deadline = Instant::now()
+            + if interrupted {
+                Duration::from_secs(4)
+            } else {
+                Duration::from_millis(600)
+            };
+        let mut task = tokio::spawn(async move {
+            Artifacts::prepare_inner(&task_path, deadline, &mut interrupts, Some(fault)).await
+        });
+        tokio::time::timeout(Duration::from_secs(1), started)
+            .await
+            .unwrap()
+            .unwrap();
+        if interrupted {
+            signals.send(Ok(())).unwrap();
+        }
+        let Ok(outcome) = tokio::time::timeout(Duration::from_millis(1400), &mut task).await else {
+            release.send(()).unwrap();
+            let _ = task.await;
+            panic!("reduce waited for output directory preparation after it stopped");
+        };
+        let Err(stop) = outcome.unwrap() else {
+            panic!("stopped session accepted an output directory");
+        };
+        assert_eq!(stop.exit_code, if interrupted { 130 } else { 4 });
+        assert_eq!(output.exists(), expected["created"].as_bool().unwrap());
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while std::fs::read_dir(parent.path()).unwrap().next().is_some() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    #[test]
+    fn quint_output_directory_handoff_keeps_the_created_directory() {
+        let trace = include_str!(
+            "../../../../formal/quint/traces/reduce_output_directory_replacementStep_0.itf.json"
+        );
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let retained = parent.path().join("retained");
+        let dest = output.clone();
+        let moved = retained.clone();
+        let fault = crate::io_faults::arm_action("reduce.output.published", 0, move || {
+            std::fs::rename(&dest, moved)?;
+            std::fs::create_dir(&dest)?;
+            std::fs::write(dest.join("existing"), b"foreign")
+        });
+
+        let artifacts = Artifacts::create(&output).unwrap();
+        assert!(fault.triggered());
+        artifacts.write("report.json", b"owned").unwrap();
+
+        assert_eq!(expected["written"]["tag"], "Owned");
+        assert_eq!(
+            std::fs::read(retained.join("report.json")).unwrap(),
+            b"owned"
+        );
+        assert!(!output.join("report.json").exists());
+        assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
+    }
+
+    #[test]
+    fn quint_output_directory_collision_preserves_the_new_occupant() {
+        let trace = include_str!(
+            "../../../../formal/quint/traces/reduce_output_directory_collisionStep_0.itf.json"
+        );
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let dest = output.clone();
+        let fault = crate::io_faults::arm_action("reduce.output.ready", 0, move || {
+            std::fs::create_dir(&dest)?;
+            std::fs::write(dest.join("existing"), b"foreign")
+        });
+
+        let Err(error) = Artifacts::create(&output) else {
+            panic!("output creation replaced an existing directory");
+        };
+        assert!(fault.triggered());
+        assert_eq!(expected["phase"]["tag"], "Collision");
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
+        assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn output_directory_rejects_a_replaced_staging_entry() {
+        use crate::reduce::output_directory::OUTPUT_STAGE_PREFIX;
+
+        let parent = tempfile::tempdir().unwrap();
+        let directory = parent.path().to_owned();
+        let output = directory.join("output");
+        let fault = crate::io_faults::arm_action("reduce.output.ready", 0, move || {
+            let staged = std::fs::read_dir(&directory)?
+                .map(|entry| entry.unwrap())
+                .find(|entry| {
+                    entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(OUTPUT_STAGE_PREFIX)
+                })
+                .expect("prepared staging directory");
+            std::fs::rename(staged.path(), directory.join("retained"))?;
+            std::fs::create_dir(staged.path())?;
+            std::fs::write(staged.path().join("existing"), b"foreign")
+        });
+
+        let Err(error) = Artifacts::create(&output) else {
+            panic!("handoff accepted a replaced staging entry");
+        };
+        assert!(fault.triggered());
+        assert!(
+            error
+                .to_string()
+                .contains("staged output directory was replaced")
+        );
+        assert!(!output.exists());
+        let retained = std::fs::read_dir(parent.path())
+            .unwrap()
+            .map(|entry| entry.unwrap())
+            .find(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(OUTPUT_STAGE_PREFIX)
+            })
+            .unwrap();
+        assert_eq!(
+            std::fs::read(retained.path().join("existing")).unwrap(),
+            b"foreign"
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn output_directory_replacement_cannot_redirect_publication() {
@@ -95,13 +722,39 @@ mod tests {
         let path = parent.path().join("output");
         let artifacts = Artifacts::create(&path).unwrap();
         // Act
-        let result = artifacts.with_new_file("proposal.diff", |file| {
+        let result = artifacts.stage_file("proposal.diff", |file| {
             file.write_all(b"partial")?;
+            assert!(!path.join("proposal.diff").exists());
             Err(std::io::Error::other("injected write failure"))
         });
         // Assert
         assert!(result.is_err());
         assert!(!path.join("proposal.diff").exists());
+        assert!(std::fs::read_dir(path).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn a_copy_error_reports_failed_staging_discard() {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("output");
+        let artifacts = Artifacts::create(&path).unwrap();
+        let fault = crate::io_faults::arm("reduce.artifact.discard");
+
+        let Err(error) = artifacts.stage_file("execution.bin", |file| {
+            file.write_all(b"partial")?;
+            Err(io::Error::other("copy failed"))
+        }) else {
+            panic!("the copy failure was lost");
+        };
+
+        assert!(fault.triggered());
+        assert!(stage_discard_failed(&error));
+        assert!(
+            error
+                .to_string()
+                .contains("copy failed (discard staged artifact:")
+        );
+        assert!(!path.join("execution.bin").exists());
     }
 
     #[test]

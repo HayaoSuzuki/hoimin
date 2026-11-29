@@ -1,0 +1,193 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Unprepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "0"
+        },
+        "script": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Scanning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "0"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "NotFound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "1"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "NotFound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "1"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "NotFound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "1"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "NotFound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "1"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "NotFound",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "1"
+        },
+        "script": [
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

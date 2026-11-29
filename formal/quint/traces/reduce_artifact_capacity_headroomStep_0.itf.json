@@ -1,0 +1,62 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "additional": {
+          "#bigint": "0"
+        },
+        "decided": false,
+        "fits": false,
+        "free": [],
+        "limit": {
+          "#bigint": "0"
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "reserve": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "additional": {
+          "#bigint": "10"
+        },
+        "decided": true,
+        "fits": true,
+        "free": [
+          {
+            "#bigint": "300"
+          },
+          {
+            "#bigint": "111"
+          }
+        ],
+        "limit": {
+          "#bigint": "200"
+        },
+        "owned": {
+          "#bigint": "189"
+        },
+        "reserve": {
+          "#bigint": "100"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

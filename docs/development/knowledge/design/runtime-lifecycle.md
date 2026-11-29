@@ -5,6 +5,36 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-final-publication
+  resource: ../../../../crates/hoimin-cli/src/reduce/final_publication.rs
+  revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
+  working_tree: untracked
+  sha256: ae0ad1458b2d556dcab84e0fc80a3f356af767b1ae01db89edef62cf83db648e
+- id: reduce-final-publication-model
+  resource: ../../../../formal/quint/reduce_final_publication.qnt
+  revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
+  working_tree: untracked
+  sha256: 38d086fefcaf50e8f197b6dc596d5fc23925e59a36003f20d9873ee2de8d6298
+- id: reduce-trial-publication
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs
+  revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
+  working_tree: untracked
+  sha256: b2b747fca4f64462a0e32f4cb3b141b991261fc664e9b91c890ca55d1be003d1
+- id: reduce-trial-publication-model
+  resource: ../../../../formal/quint/reduce_trial_publication.qnt
+  revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
+  working_tree: untracked
+  sha256: c34383a9858cb1543610f59ed0ad2a17cbfbef42828ea49dd3d2ea613d345baa
+- id: reduce-trial-output-scans
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
+  revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
+  working_tree: modified
+  sha256: 79f0ffe8f9d236cb44384b364c216fc498d32ab411856f93d11a25bc3ab39b96
+- id: reduce-trial-output-models
+  resource: ../../../../formal/quint/README.md
+  revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
+  working_tree: modified
+  sha256: 2a4d952867f5425f8a3bc01786264b87247a53582dbb5515df743cb7b9f27ca5
 - id: windows-workspace-repair
   resource: ../../work/reports/2026-11-20-windows-workspace-failures.md
   revision: e389cce9beb208c53e832277be4970d0969abc43
@@ -1371,21 +1401,30 @@ Current implementation and bounded verification evidence: see the change record.
 
 The run job derives consumed-root completion from absence in its active
 registrations. It no longer maintains a completed-UUID set or notification
-interest flag. Each retained UUID/PID registration keeps its owned process
-handle until the matching oldest-PID exit packet, or native confirmation of an
-empty run job, removes it.[^issues-1067-windows]
+interest flag. An exit packet selects the oldest registration with the same PID.
+The registration keeps its owned process handle until exit is confirmed.
+A packet received while the handle is unsignaled stays pending and is rechecked
+by UUID on later exit observations. A zero-process packet releases all
+registrations when accounting confirms it. Admissions also probe at most 16
+registered handles in registration order to reclaim exits whose notifications
+were missed. Each round fixes its endpoint so that new registrations cannot
+extend it.
+[^issues-1067-windows]
 
 A signaled process can satisfy the exit barrier while its registration and handle
 remain retained. Waiting clones the owned handle under the mutex, releases the
 mutex for the native wait, then drains notifications again before deciding.
+When the first drain fails, a zero-time check on the owned handle can still
+confirm the exit. An unsuccessful check preserves the first drain error.
 Timeout and I/O failure preserve retry ownership. Both notification drains,
 stale empty-job handling, independent nested-limit classification and assigned
 attachment-failure handle retention remain part of the contract. Recheck these
 conditions when changing packet handling or root generation ownership.
 
-[Implementation and native validation scope](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
-is recorded separately. Existing formal models do not establish all Win32 packet
-and PID-generation details; a successful model proof is not native execution.
+The [implementation and native validation record](../../work/maintenance/2026-10-22-issues-1065-1068/README.md)
+describes the earlier registry design. The
+[Quint registry model](../../../../formal/quint/windows_root_exit_registry.qnt)
+covers first-match selection and handle confirmation for delayed packets.
 
 [^issues-1067-windows]: [crates/hoimin-cli/src/resource/windows.rs](../../../../crates/hoimin-cli/src/resource/windows.rs).
 
@@ -1425,3 +1464,64 @@ Windows writes validate the retained parent before treating an absent final entr
 The follow-up reproduced and resolved all 29 previously recorded Windows failures. Fixture observations retain the lock-owning handle and verify that the named entry still has its identity. The final native Windows run at source commit `ca1db19d02acd7617c8271cf631ad96d67e6c664` passed 17,424 tests with no failures and 45 existing ignores across the all-features workspace, including contracts. No skip was added by that follow-up. Unix runtime execution and AppContainer publication are not established by this native-host result.[^windows-workspace-repair]
 
 [^windows-workspace-repair]: [Implementation and verification record](../../work/reports/2026-11-20-windows-workspace-failures.md).
+
+## Reduce trial output capacity scans
+
+The trial worker checks the current and projected footprint against the same
+pre-copy reading. The session gates the copy on that reading and on the running
+stop checks. After the copy, the live disk monitor must accept the staged
+footprint before the worker checks it again. Only accepted staging can proceed
+to publication.[^reduce-trial-output-scans]
+
+The session can stop waiting while the capacity scan or discard remains active.
+It then retains the worker's ownership of the spool and staging work until
+shutdown joins them. Unconfirmed work blocks final artifact admission and
+workspace reclamation. An already started filesystem operation can outlive the
+waiter.[^reduce-trial-output-scans]
+
+The Quint capacity-scan model covers stop precedence, late replies, and cleanup
+admission. Lean proves acceptance and reclamation conditions for the model.
+Rust replays hold filesystem scans before and after copying and observe the
+deadline, interrupt, and eventual cleanup. Recheck this correspondence if the
+copy permit, disk monitor request, or staging ownership changes.[^reduce-trial-output-models]
+
+Once `reduce` has recorded a published trial, spool deletion can fail or
+outlive the session's wait without revoking that observation. The unlink uses
+the retained spool directory capability. Root cleanup and final artifact
+admission wait for the worker to settle. The spool model starts at observation
+commit and checks the stop and join conditions at that boundary. Rust replays
+hold an unlink under a deadline and interrupt.[^reduce-trial-output-scans][^reduce-trial-output-models]
+
+[^reduce-trial-output-scans]: [Trial output worker, admission, and discard](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
+[^reduce-trial-output-models]: [Execution-output publication model and replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).
+
+## Reduce trial publication after a stop
+
+The publication worker owns staging cleanup and the receipt for installing
+the final execution output name. A run can stop waiting before the worker
+returns. The shutdown join records a successful publication once and keeps
+the original stop. A collision preserves the other file and leaves the
+observation absent. A pending receipt or unresolved staging cleanup blocks
+root reclamation and final artifact admission.[^reduce-trial-publication]
+
+Quint models late success, a collision, a cutoff while the worker is
+queued, and the gate on finalization. Rust replays pause the publication
+operation before it returns. These checks cover the waiter, ownership, and
+recording conditions for an in-flight operation.[^reduce-trial-publication-model]
+
+[^reduce-trial-publication]: [Trial publication worker and receipt handling](../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs).
+[^reduce-trial-publication-model]: [Quint trial publication model](../../../../formal/quint/reduce_trial_publication.qnt).
+
+## Reduce final publication after a stop
+
+Final publication accepts the filesystem operation within the shared shutdown
+cutoff. The session stops waiting at that cutoff or upon the first interrupt.
+When report publication was admitted and its result is unconfirmed, the session
+keeps the diff it may reference. An unconfirmed diff causes the session to
+withhold the report. A confirmed report failure permits the session to roll back
+its own diff within the remaining time. The original exit code takes precedence.
+The Quint model checks these rules when the worker stops before admission,
+finishes late, or encounters a collision.[^reduce-final-publication][^reduce-final-publication-model]
+
+[^reduce-final-publication]: [Final publication admission and receipt handling](../../../../crates/hoimin-cli/src/reduce/final_publication.rs).
+[^reduce-final-publication-model]: [Quint final publication model](../../../../formal/quint/reduce_final_publication.qnt).

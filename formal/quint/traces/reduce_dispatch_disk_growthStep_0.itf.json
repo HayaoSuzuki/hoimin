@@ -1,0 +1,151 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "afterPreparation": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "first": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "limit": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "afterPreparation": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "first": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "limit": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "InitialChecked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "afterPreparation": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "8192"
+          }
+        },
+        "first": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "limit": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "afterPreparation": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "8192"
+          }
+        },
+        "first": {
+          "available": {
+            "#bigint": "8192"
+          },
+          "owned": {
+            "#bigint": "0"
+          }
+        },
+        "limit": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reserve": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

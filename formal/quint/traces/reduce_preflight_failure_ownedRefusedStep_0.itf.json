@@ -1,0 +1,83 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "capacity": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "failure": {
+          "tag": "WorkspaceIo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "capacity": false,
+        "exit": {
+          "#bigint": "4"
+        },
+        "failure": {
+          "tag": "OwnedLimit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "capacity": false,
+        "exit": {
+          "#bigint": "4"
+        },
+        "failure": {
+          "tag": "OwnedLimit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

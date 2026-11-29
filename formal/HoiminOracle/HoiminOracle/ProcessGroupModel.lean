@@ -165,4 +165,17 @@ theorem successful_live_termination_still_requires_absence_evidence (result : Os
   revert accepted
   cases initiallyAttached <;> cases result <;> decide
 
+def supervisorDropCall (_ : State) : Option Call := none
+
+inductive OwnershipCheck | owned | lost | unavailable
+  deriving DecidableEq
+
+def ownerDropGroupSignal (registered : Bool) (check : OwnershipCheck) : Bool :=
+  registered && decide (check = .owned)
+
+theorem owner_drop_signal_requires_registration_and_current_ownership
+    (registered : Bool) (check : OwnershipCheck) :
+    ownerDropGroupSignal registered check = true ↔ registered = true ∧ check = .owned := by
+  simp [ownerDropGroupSignal, Bool.and_eq_true]
+
 end HoiminOracle.ProcessGroup

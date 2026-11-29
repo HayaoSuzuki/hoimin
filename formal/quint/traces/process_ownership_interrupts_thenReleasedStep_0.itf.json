@@ -1,0 +1,198 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Released",
+          "value": {
+            "#tup": []
+          }
+        },
+        "revoked": true
+      }
+    }
+  ],
+  "vars": [
+    "ProcessOwnershipInterrupts::ProcessOwnershipInterruptsSpec::s"
+  ]
+}

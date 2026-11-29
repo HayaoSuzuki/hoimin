@@ -2087,12 +2087,18 @@ fn completed_owner_cleanup_is_idempotent_without_new_deletion_evidence() {
     assert_eq!(disposition_before_retry, CleanupDisposition::Clean);
 }
 
-#[test]
-fn zero_budget_owner_cleanup_retains_the_root_until_a_funded_retry() {
+#[rstest::rstest]
+#[case::duration(false)]
+#[case::cutoff(true)]
+fn expired_owner_cleanup_retains_the_root_until_a_funded_retry(#[case] absolute_cutoff: bool) {
     let parent = tempfile::tempdir().unwrap();
     let coordinator = coordinator_in(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
-    let deferred = root.cleanup(Duration::ZERO);
+    let deferred = if absolute_cutoff {
+        root.cleanup_before(std::time::Instant::now())
+    } else {
+        root.cleanup(Duration::ZERO)
+    };
     let disposition_before_retry = deferred.disposition;
     let observed_before_retry = deferred.evidence.remaining_root.as_ref();
     let observed_before_retry_expected = Some(&root.path);
@@ -2477,7 +2483,21 @@ fn empty_deleting_candidate(coordinator: &ManagedRootCoordinator) -> String {
 fn ready_abandoned_candidate(coordinator: &ManagedRootCoordinator) -> String {
     let root = ManagedRunRoot::create(coordinator, OwnerKind::PublicExecution).unwrap();
     root.mark_cleanup_ready().unwrap();
-    root.path.file_name().unwrap().to_owned()
+    release_ready_candidate(root)
+}
+
+#[cfg(unix)]
+fn release_ready_candidate(root: ManagedRunRoot) -> String {
+    root.lease
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .unlock()
+        .unwrap();
+    let name = root.path.file_name().unwrap().to_owned();
+    drop(root);
+    name
 }
 
 #[cfg(unix)]
@@ -2586,7 +2606,18 @@ fn selected_janitor_candidate_rejects_mismatched_lease_schema_or_identity(
 fn selected_janitor_candidate_observes_external_absence_before_claim() {
     let parent = tempfile::tempdir().unwrap();
     let coordinator = coordinator_in(&parent);
-    let name = ready_abandoned_candidate(&coordinator);
+    let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
+    root.mark_cleanup_ready().unwrap();
+    // A child can hold the same open file description until exec.
+    let inherited_lease = root
+        .lease
+        .lock()
+        .unwrap()
+        .as_ref()
+        .unwrap()
+        .try_clone()
+        .unwrap();
+    let name = release_ready_candidate(root);
     let path = coordinator.path.join(&name);
 
     let race = io_faults::arm_action("janitor.ready_identity", 0, move || {
@@ -2596,6 +2627,7 @@ fn selected_janitor_candidate_observes_external_absence_before_claim() {
     });
 
     let report = reclaim_selected(&coordinator, std::slice::from_ref(&name));
+    drop(inherited_lease);
 
     assert!(race.triggered());
     assert_eq!(report.inspected_roots, 1);

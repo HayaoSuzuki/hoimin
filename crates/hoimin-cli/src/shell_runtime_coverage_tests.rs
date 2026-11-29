@@ -975,7 +975,7 @@ mod runtime_coverage {
                 control.cancel();
             }
         });
-        create_managed_shell_roots_controlled(parent, &boundary, Some(timing))
+        create_managed_shell_roots_controlled(parent, &boundary, Some(timing), None)
     }
 
     fn root_setup_residual(parent: &Utf8Path) -> Vec<OsString> {
@@ -1093,14 +1093,19 @@ mod runtime_coverage {
         let control = RunControl::new();
         let timing = PreparationToken::new(Duration::from_secs(30), control.clone());
         let _fault = owner_io_faults::Guard::arm(stage);
-        let error = create_roots_with_cancellation(parent, &control, None, &timing)
-            .err()
-            .unwrap();
+        let policy = DiskPolicy {
+            max_owned_bytes: u64::MAX.try_into().unwrap(),
+            min_free_bytes: 1.try_into().unwrap(),
+        };
+        let create = |timing| {
+            create_managed_shell_roots_controlled(parent, &|_| {}, Some(timing), Some(policy))
+        };
+        let error = create(&timing).err().unwrap();
         let creation_failed = matches!(error, PreparationError::Failed(message) if message.contains(&format!("injected shell owner operation: {stage:?}")));
         let roots_after_failure = root_setup_residual(parent);
         let retry_timing = PreparationToken::new(Duration::from_secs(30), control.clone());
         let (rollback, execution, delivery, execution_spool, delivery_spool, _) =
-            create_roots_with_cancellation(parent, &control, None, &retry_timing).unwrap();
+            create(&retry_timing).unwrap();
         drop((
             execution_spool,
             delivery_spool,
@@ -1322,7 +1327,15 @@ mod runtime_coverage {
             Duration::from_secs(60),
         )
         .unwrap();
-        let sample = sample_after_process_drain(&monitor, false).await;
+        let sample = observe_post_process_disk(
+            false,
+            &monitor,
+            &RunControl::new(),
+            &mut crate::interrupt::InterruptMonitor::spawn(),
+            tokio::time::Instant::now() + Duration::from_secs(5),
+        )
+        .await
+        .unwrap();
 
         let actual = sample.is_none();
         let actual_2 = monitor.stop_and_join(Duration::from_secs(5)).await;
@@ -2283,7 +2296,7 @@ mod runtime_coverage {
         )
         .await
         .unwrap();
-        // Core deliberately ignores new stop requests in Cleaning after execution is complete.
+        // An unavailable sample during cleanup leaves the completed result intact.
         let report: serde_json::Value = crate::test_report::from_slice(&stdout.snapshot()).unwrap();
 
         let actual = result.unwrap();

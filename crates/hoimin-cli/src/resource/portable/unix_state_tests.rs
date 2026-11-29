@@ -77,6 +77,15 @@ fn supervisor() -> PortableSupervisor {
 }
 
 #[test]
+fn dropping_a_supervisor_cannot_signal_a_numeric_group_by_itself() {
+    let os = OsGuard::install();
+
+    drop(supervisor());
+
+    assert_eq!(os.calls(), [] as [(i32, i32); 0]);
+}
+
+#[test]
 fn repeated_reap_prevents_drop_from_signaling() {
     // Arrange: the guard is declared first and outlives supervisor even on panic.
     let os = OsGuard::install();
@@ -332,9 +341,6 @@ proptest! {
             prop_assert_eq!(actual, expected);
             prop_assert_eq!(os.calls(), expected_calls.clone());
         }
-        if !termination_completed && !reap_observed {
-            expected_calls.push((41, libc::SIGKILL));
-        }
         drop(supervisor);
         prop_assert_eq!(os.calls(), expected_calls);
     }
@@ -366,8 +372,6 @@ struct Step {
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct DropCheck {
-    os: OsResult,
-    fail: bool,
     call: Option<Call>,
 }
 
@@ -538,10 +542,6 @@ fn replay(case: &Case) {
         assert_calls(&fake, &mut cursor, step.call, &id);
     }
 
-    fake.signal_errno(case.drop.os.errno());
-    supervisor
-        .termination_failures
-        .store(u8::from(case.drop.fail), Ordering::Release);
     drop(supervisor);
     assert_calls(
         &fake,
@@ -561,5 +561,5 @@ fn unix_process_group_histories_match_lean_oracle() {
         replay(&case);
         assert!(ids.insert(case.id));
     }
-    assert_eq!(ids.len(), 290);
+    assert_eq!(ids.len(), 220);
 }

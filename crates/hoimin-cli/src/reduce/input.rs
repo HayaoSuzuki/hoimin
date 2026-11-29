@@ -1,12 +1,31 @@
-use super::ReduceArgs;
+use super::{ReduceArgs, runner::Stop};
 pub(super) type Files = Vec<(Utf8PathBuf, Vec<u8>)>;
-type Variant = (Files, Vec<Span>);
 use camino::Utf8PathBuf;
 use hoimin_core::reduce::Span;
 use hoimin_core::{MutationCandidate, RunConfig};
 use hoimin_python::reduce::DefinitionSource;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::{runtime::Handle, sync::oneshot};
+
+pub(super) struct Variant {
+    pub files: Files,
+    pub spans: Vec<Span>,
+    pub hashes: Vec<VariantHash>,
+}
+
+#[derive(Serialize)]
+pub(super) struct VariantHash {
+    path: Utf8PathBuf,
+    blake3: String,
+}
+
+pub(super) enum VariantFailure {
+    Rejected(String),
+    Stopped(Stop),
+}
 
 pub(super) struct Source {
     pub path: Utf8PathBuf,
@@ -14,6 +33,19 @@ pub(super) struct Source {
     pub definitions: DefinitionSource,
     pub first_id: u64,
     pub offset: u64,
+}
+
+impl Source {
+    pub(super) fn local_ids(&self, ids: &[u64]) -> Vec<usize> {
+        let count = self.definitions.definitions().len() as u64;
+        ids.iter()
+            .filter(|id| **id >= self.first_id && **id < self.first_id + count)
+            .map(|id| {
+                usize::try_from(*id - self.first_id)
+                    .expect("index is bounded by allocated definition count")
+            })
+            .collect()
+    }
 }
 pub(super) struct Input {
     pub config: RunConfig,
@@ -27,6 +59,9 @@ pub(super) struct Input {
     pub rate: (u128, u128),
     pub output: PathBuf,
 }
+
+#[cfg(test)]
+pub(super) type BeforePlanRead = Box<dyn FnOnce() + Send>;
 
 pub(super) fn rate(value: &str) -> Result<(u128, u128), String> {
     let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
@@ -54,17 +89,78 @@ pub(super) fn rate(value: &str) -> Result<(u128, u128), String> {
 }
 
 impl Input {
+    pub(super) async fn prepare(
+        args: Arc<ReduceArgs>,
+        #[cfg(test)] before_plan_read: Option<BeforePlanRead>,
+    ) -> Result<Self, String> {
+        let (send_result, receive_result) = oneshot::channel();
+        let (waiter, cancelled) = oneshot::channel::<()>();
+        let runtime = Handle::current();
+        let dispatch = tracing::dispatcher::get_default(Clone::clone);
+        let span = tracing::Span::current();
+        // Plan verification also waits for Tokio blocking jobs. Keep its driver
+        // off both executor workers and the blocking pool it uses.
+        std::thread::Builder::new()
+            .name("hoimin-reduce-input".into())
+            .spawn(move || {
+                tracing::dispatcher::with_default(&dispatch, || {
+                    span.in_scope(|| {
+                        runtime.block_on(async move {
+                            let result = tokio::select! {
+                                biased;
+                                _ = cancelled => return,
+                                result = Self::prepare_inner(
+                                    &args,
+                                    || !send_result.is_closed(),
+                                    #[cfg(test)]
+                                    None,
+                                    #[cfg(test)]
+                                    before_plan_read,
+                                ) => result,
+                            };
+                            let _ = send_result.send(result);
+                        });
+                    });
+                });
+            })
+            .map_err(|error| format!("start reduce input verification: {error}"))?;
+        let result = receive_result.await;
+        drop(waiter);
+        result.map_err(|error| format!("reduce input verification task: {error}"))?
+    }
+
     #[allow(
         clippy::too_many_lines,
         reason = "one preflight transaction validates selectors against the same immutable plan and source snapshots"
     )]
-    pub async fn prepare(args: &ReduceArgs) -> Result<Self, String> {
+    async fn prepare_inner(
+        args: &ReduceArgs,
+        waiting: impl Fn() -> bool,
+        #[cfg(test)] control: Option<crate::analyzer::DiscoveryControl>,
+        #[cfg(test)] before_plan_read: Option<BeforePlanRead>,
+    ) -> Result<Self, String> {
         let rate = rate(&args.min_reduction)?;
-        let verified = crate::plan::prepare_verify(&args.plan, &args.candidate)
-            .await
-            .map_err(|e| e.to_string())?;
-        let plan = crate::plan::read_for_review(&args.plan).map_err(|e| e.to_string())?;
-        let config = verified.config().clone();
+        #[cfg(test)]
+        if let Some(before_plan_read) = before_plan_read {
+            before_plan_read();
+        }
+        let check_waiter = || {
+            if waiting() {
+                Ok(())
+            } else {
+                Err("reduce input verification stopped".to_owned())
+            }
+        };
+        check_waiter()?;
+        let (plan, config) = crate::plan::prepare_reduce_plan(
+            &args.plan,
+            &args.candidate,
+            #[cfg(test)]
+            control,
+        )
+        .await
+        .map_err(|e| e.to_string())?;
+        check_waiter()?;
         let ids: BTreeSet<_> = args.candidate.iter().collect();
         let candidates = plan
             .manifest
@@ -106,6 +202,7 @@ impl Input {
         let mut kept_spans = Vec::new();
         let mut offset = 0;
         for (path, (tests, keeps)) in patterns {
+            check_waiter()?;
             if plan.manifest.sources.iter().any(|s| s.path == path)
                 || config.fingerprint_inputs.iter().any(|s| s.path == path)
             {
@@ -127,6 +224,7 @@ impl Input {
                         .unwrap_or(usize::MAX),
                 )
                 .map_err(|e| e.to_string())?;
+            check_waiter()?;
             let definitions =
                 DefinitionSource::parse(&bytes).map_err(|e| format!("{path}: {e}"))?;
             let first_id = u64::try_from(original.len()).map_err(|e| e.to_string())?;
@@ -167,6 +265,7 @@ impl Input {
             });
             offset = next_offset;
         }
+        check_waiter()?;
         selected.retain(|id| !kept.contains(id));
         // Protect a kept descendant as well as direct keep/target overlap.
         selected.retain(|id| {
@@ -185,6 +284,7 @@ impl Input {
             };
             !kept_spans.iter().any(|k| span.overlaps(k))
         });
+        check_waiter()?;
         let parent = args
             .output
             .parent()
@@ -213,10 +313,12 @@ impl Input {
         })
     }
 
-    pub fn verify_sources(&self) -> Result<(), String> {
+    pub fn verify_sources(&self, check: impl Fn() -> Result<(), String>) -> Result<(), String> {
+        check()?;
         let reader = crate::source_file::PortableFileReader::open(&self.config.selection.root)
             .map_err(|e| e.to_string())?;
         for source in &self.sources {
+            check()?;
             let current = reader
                 .read_bounded(&source.path, source.bytes.len())
                 .map_err(|e| e.to_string())?;
@@ -227,23 +329,24 @@ impl Input {
         Ok(())
     }
 
-    pub fn variant(&self, removed: &[u64]) -> Result<Variant, String> {
+    pub fn variant(
+        &self,
+        removed: &[u64],
+        check: &dyn Fn() -> Result<(), Stop>,
+    ) -> Result<Variant, VariantFailure> {
+        let check = || check().map_err(VariantFailure::Stopped);
         let mut files = Vec::new();
         let mut spans = Vec::new();
+        let mut hashes = Vec::new();
         for source in &self.sources {
-            let count = source.definitions.definitions().len() as u64;
-            let local = |ids: &[u64]| {
-                ids.iter()
-                    .filter(|id| **id >= source.first_id && **id < source.first_id + count)
-                    .map(|id| {
-                        usize::try_from(*id - source.first_id)
-                            .expect("index is bounded by allocated definition count")
-                    })
-                    .collect::<Vec<_>>()
-            };
-            let ids = local(removed);
-            let kept = local(&self.kept);
-            for i in source.definitions.covered_ids(&ids)? {
+            check()?;
+            let ids = source.local_ids(removed);
+            let kept = source.local_ids(&self.kept);
+            let covered = source
+                .definitions
+                .covered_ids(&ids)
+                .map_err(VariantFailure::Rejected)?;
+            for i in covered {
                 let r = &source.definitions.definitions()[i].range;
                 spans.push(Span {
                     id: source.first_id + i as u64,
@@ -251,8 +354,247 @@ impl Input {
                     hi: source.offset + r.end as u64,
                 });
             }
-            files.push((source.path.clone(), source.definitions.remove(&ids, &kept)?));
+            check()?;
+            let bytes = source
+                .definitions
+                .remove(&ids, &kept)
+                .map_err(VariantFailure::Rejected)?;
+            let mut hash = blake3::Hasher::new();
+            for chunk in bytes.chunks(1024 * 1024) {
+                check()?;
+                hash.update(chunk);
+            }
+            hashes.push(VariantHash {
+                path: source.path.clone(),
+                blake3: hash.finalize().to_hex().to_string(),
+            });
+            files.push((source.path.clone(), bytes));
         }
-        Ok((files, spans))
+        check()?;
+        Ok(Variant {
+            files,
+            spans,
+            hashes,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::analyzer::DiscoveryControl;
+    use crate::cli::{ParsedCommand, parse_from};
+    use std::{ffi::OsString, fs, time::Duration};
+
+    async fn create_plan(
+        root: &std::path::Path,
+        source: &str,
+        command: &str,
+    ) -> crate::plan::PlanManifest {
+        let ParsedCommand::Plan(args) = parse_from([
+            OsString::from("hoimin"),
+            "plan".into(),
+            "--root".into(),
+            root.as_os_str().to_owned(),
+            "--file".into(),
+            source.into(),
+            "--operators".into(),
+            "integer_literal_neighbor".into(),
+            "--allow-best-effort-memory".into(),
+            "--".into(),
+            "python".into(),
+            "-c".into(),
+            command.into(),
+        ])
+        .unwrap() else {
+            panic!("expected plan arguments");
+        };
+        let (config, discovery) = args.into_configs().unwrap();
+        crate::plan::create(config, discovery)
+            .await
+            .unwrap()
+            .manifest
+    }
+
+    async fn input_stop_fixture(
+        budget: &str,
+    ) -> (tempfile::TempDir, tempfile::TempDir, ReduceArgs) {
+        let project = tempfile::tempdir().unwrap();
+        let artifacts = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        fs::write(root.join("original.py"), "value = 1\n").unwrap();
+        fs::write(root.join("checks.py"), "def test_value():\n    pass\n").unwrap();
+        let plan = create_plan(&root, "original.py", "pass").await;
+        let plan_path = artifacts.path().join("plan.json");
+        fs::write(&plan_path, serde_json::to_vec(&plan).unwrap()).unwrap();
+        let args = ReduceArgs {
+            plan: plan_path,
+            candidate: vec![plan.candidates[0].id.clone()],
+            test: vec!["checks.py:test_value".into()],
+            keep: vec![],
+            total_timeout: budget.into(),
+            min_reduction: "5".into(),
+            output: artifacts.path().join("reduced"),
+        };
+        (project, artifacts, args)
+    }
+
+    #[test]
+    fn reduce_input_can_prepare_with_one_blocking_thread() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let (_project, _artifacts, args) = input_stop_fixture("10s").await;
+            let output = args.output.clone();
+            let input =
+                tokio::time::timeout(Duration::from_secs(3), Input::prepare(Arc::new(args), None))
+                    .await
+                    .expect("input verification must leave the blocking pool free for source work")
+                    .unwrap();
+            assert_eq!(input.selected, vec![0]);
+            assert!(!output.exists());
+        });
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_input_stop_deadlineWhileReadingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_input_stop_interruptWhileReadingStep_0.itf.json"))]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quint_reduce_input_stop_returns_while_plan_read_is_held(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let exit = match expected["session"]["tag"].as_str().unwrap() {
+            "Deadline" => 4,
+            "Interrupted" => 130,
+            session => panic!("unexpected session {session}"),
+        };
+        let budget = if exit == 4 { "800ms" } else { "10s" };
+        let (_project, _artifacts, args) = input_stop_fixture(budget).await;
+        let output = args.output.clone();
+        let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (released, resumed) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let held = Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5)).unwrap();
+            released.send(()).unwrap();
+        });
+        let mut task = tokio::spawn(super::super::session::run_with_interrupts(
+            args,
+            interrupts,
+            Some(held),
+        ));
+        tokio::time::timeout(Duration::from_secs(1), started)
+            .await
+            .unwrap()
+            .unwrap();
+        if exit == 130 {
+            signals.send(Ok(())).unwrap();
+        }
+        let timely = tokio::time::timeout(Duration::from_millis(1600), &mut task).await;
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), resumed)
+            .await
+            .unwrap()
+            .unwrap();
+        let Ok(outcome) = timely else {
+            let _ = task.await;
+            panic!("reduce waited for the held plan read after observing the stop");
+        };
+        assert_eq!(outcome.unwrap().unwrap(), exit);
+        assert_eq!(output.exists(), expected["output"].as_bool().unwrap());
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_plan_snapshot_replacedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_plan_snapshot_removedStep_0.itf.json"))]
+    #[tokio::test]
+    async fn quint_reduce_plan_snapshot_survives_path_changes(#[case] trace: &str) {
+        let project = tempfile::tempdir().unwrap();
+        let artifacts = Arc::new(tempfile::tempdir().unwrap());
+        let root = project.path().canonicalize().unwrap();
+        fs::write(root.join("original.py"), "value = 1\n").unwrap();
+        fs::write(root.join("replacement.py"), "value = 2\n").unwrap();
+        fs::write(root.join("checks.py"), "def test_value():\n    pass\n").unwrap();
+        let original = create_plan(&root, "original.py", "print('original')").await;
+        let replacement = create_plan(&root, "replacement.py", "print('replacement')").await;
+        let candidate = original.candidates[0].id.clone();
+        assert!(replacement.candidates.iter().all(|row| row.id != candidate));
+        let original_bytes = serde_json::to_vec(&original).unwrap();
+        let replacement_bytes = serde_json::to_vec(&replacement).unwrap();
+        let path = artifacts.path().join("plan.json");
+        fs::write(&path, &original_bytes).unwrap();
+
+        let history = crate::quint_itf::states(trace);
+        let last = &history.last().unwrap()["s"];
+        assert_eq!(last["phase"]["tag"], "Prepared");
+        let expected = match last["prepared"]["tag"].as_str().unwrap() {
+            "Original" => (&original, &original_bytes),
+            "Replacement" => (&replacement, &replacement_bytes),
+            snapshot => panic!("unexpected prepared snapshot {snapshot}"),
+        };
+        let expected_hash = blake3::hash(expected.1).to_hex();
+        let expected_config = expected
+            .0
+            .normalized_config
+            .clone()
+            .into_run_config(hoimin_core::OutputConfig::default())
+            .unwrap();
+        let expected_candidates: Vec<_> = expected
+            .0
+            .candidates
+            .iter()
+            .filter(|row| row.id == candidate)
+            .map(|row| row.candidate.clone())
+            .collect();
+        let changed = history
+            .windows(2)
+            .find(|pair| pair[0]["s"]["pathSnapshot"] != pair[1]["s"]["pathSnapshot"])
+            .map(|pair| &pair[1]["s"])
+            .expect("history must change the plan path");
+        assert_eq!(changed["phase"]["tag"], "Validating");
+        let change = changed["pathSnapshot"]["tag"].as_str().unwrap();
+        let path_at_discovery = path.clone();
+        let replacement_hash = blake3::hash(&replacement_bytes);
+        let removed = change == "Missing";
+        let change = change.to_owned();
+        let control =
+            DiscoveryControl::new(Arc::clone(&artifacts), move || match change.as_str() {
+                "Replacement" => fs::write(&path_at_discovery, &replacement_bytes).unwrap(),
+                "Missing" => fs::remove_file(&path_at_discovery).unwrap(),
+                snapshot => panic!("unexpected path snapshot {snapshot}"),
+            });
+
+        let args = ReduceArgs {
+            plan: path,
+            candidate: vec![candidate],
+            test: vec!["checks.py:test_value".to_owned()],
+            keep: Vec::new(),
+            total_timeout: "10s".to_owned(),
+            min_reduction: "5".to_owned(),
+            output: artifacts.path().join("reduced"),
+        };
+        let input = Input::prepare_inner(&args, || true, Some(control), None)
+            .await
+            .unwrap();
+
+        if removed {
+            assert!(!args.plan.exists());
+        } else {
+            assert_eq!(
+                blake3::hash(&fs::read(&args.plan).unwrap()),
+                replacement_hash
+            );
+        }
+        assert_eq!(input.plan_hash, expected_hash.as_str());
+        assert_eq!(input.config, expected_config);
+        assert_eq!(input.candidates, expected_candidates);
     }
 }

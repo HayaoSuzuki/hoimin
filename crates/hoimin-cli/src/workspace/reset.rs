@@ -1,5 +1,4 @@
 use std::collections::BTreeSet;
-use std::io::Seek;
 
 use super::root::WorkerEntryKind;
 use super::{WorkerWorkspace, WorkspaceError};
@@ -18,7 +17,10 @@ impl WorkerWorkspace {
         self.reset_from_snapshot().map_err(|error| {
             if matches!(
                 error,
-                WorkspaceError::WorkspaceRestore { .. } | WorkspaceError::TreeDepthExceeded { .. }
+                WorkspaceError::WorkspaceRestore { .. }
+                    | WorkspaceError::TreeDepthExceeded { .. }
+                    | WorkspaceError::CopyFilesystemReserve { .. }
+                    | WorkspaceError::OwnedWorkspaceLimit { .. }
             ) {
                 error
             } else {
@@ -72,12 +74,12 @@ impl WorkerWorkspace {
             self.root.ensure_directory(directory)?;
         }
         for (path, snapshot) in &self.snapshot.files {
-            self.snapshot.with_file(path, |reader| {
-                let expected_size = self
-                    .manifest
-                    .entry(path)
-                    .expect("snapshot is in manifest")
-                    .size;
+            let expected_size = self
+                .manifest
+                .entry(path)
+                .expect("snapshot is in manifest")
+                .size;
+            self.snapshot.with_file(path, expected_size, |reader| {
                 if existing_files.contains(path)
                     && self.root.snapshot_matches_reader(
                         path,
@@ -91,7 +93,7 @@ impl WorkerWorkspace {
                 crate::io_faults::checked_io!("reset.snapshot.rewind", reader.rewind())
                     .map_err(|error| WorkspaceError::io("rewind shared snapshot", path, error))?;
                 self.root
-                    .restore_from(path, reader, snapshot.permissions.clone())
+                    .restore_from(path, reader, expected_size, snapshot.permissions.clone())
             })?;
         }
 
@@ -131,12 +133,12 @@ impl WorkerWorkspace {
             return Ok(false);
         }
         for (path, snapshot) in &self.snapshot.files {
-            let matches = self.snapshot.with_file(path, |reader| {
-                let expected_size = self
-                    .manifest
-                    .entry(path)
-                    .expect("snapshot is in manifest")
-                    .size;
+            let expected_size = self
+                .manifest
+                .entry(path)
+                .expect("snapshot is in manifest")
+                .size;
+            let matches = self.snapshot.with_file(path, expected_size, |reader| {
                 self.root.snapshot_matches_reader(
                     path,
                     reader,
@@ -254,6 +256,87 @@ mod tests {
         let snapshot_permissions = permission_fingerprint(&worker.root().join("swap/target.py"));
         worker.write("swap/target.py", b"mutated!\n").unwrap();
         (project, worker, snapshot_permissions)
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_snapshot_length_exactStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_snapshot_length_grewBeforeOpenStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_snapshot_length_shrankBeforeOpenStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_snapshot_length_grewAfterOpenStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_snapshot_length_shrankAfterOpenStep_0.itf.json"))]
+    fn quint_reset_checks_snapshot_length_and_bounds_restoration(#[case] trace: &str) {
+        let states = crate::quint_itf::states(trace);
+        let outcome = &states.last().unwrap()["s"];
+        let bytes = |name: &str| usize::try_from(crate::quint_itf::number(&outcome[name])).unwrap();
+        let (_project, mut worker, _permissions) = changed_worker();
+        let path = Utf8Path::new("swap/target.py");
+        let snapshot = worker.snapshot.root.join(path);
+        let payload = b"original\nextr";
+        let opened = bytes("opened");
+        let actual = bytes("actual");
+        let admitted = opened == bytes("expected");
+        fs::write(&snapshot, &payload[..opened]).unwrap();
+        let fault = (admitted && opened != actual).then(|| {
+            crate::io_faults::arm_action("reset.snapshot.rewind", 0, move || {
+                fs::write(snapshot, &payload[..actual])
+            })
+        });
+
+        let result = worker.reset();
+
+        if let Some(fault) = fault {
+            assert!(fault.triggered());
+        }
+        if outcome["phase"]["tag"] == "Restored" {
+            result.unwrap();
+        } else {
+            assert!(matches!(
+                result,
+                Err(WorkspaceError::WorkspaceRestore { .. })
+            ));
+        }
+        let expected = if admitted {
+            &payload[..bytes("written")]
+        } else {
+            b"mutated!\n"
+        };
+        assert_eq!(worker.read(path).unwrap(), expected);
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_matchingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_differentStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_grewStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/workspace_compare_length_shrankStep_0.itf.json"))]
+    fn quint_reset_requires_exact_worker_length_during_comparison(#[case] trace: &str) {
+        let states = crate::quint_itf::states(trace);
+        let outcome = &states.last().unwrap()["s"];
+        let (_project, mut worker, _permissions) = changed_worker();
+        let logical = Utf8Path::new("swap/target.py");
+        let path = worker.root().join(logical);
+        let actual = usize::try_from(crate::quint_itf::number(&outcome["actual"])).unwrap();
+        let replacement = if outcome["sameBytes"] == true {
+            b"original\n".as_slice()
+        } else {
+            &b"mutated!\nextr"[..actual]
+        };
+        let change = crate::io_faults::arm_action("worker.snapshot.compare", 0, move || {
+            fs::write(path, replacement)
+        });
+
+        let result = worker.reset();
+
+        assert!(change.triggered());
+        if outcome["phase"]["tag"] == "Stopped" {
+            assert!(matches!(
+                result,
+                Err(WorkspaceError::WorkspaceRestore { .. })
+            ));
+            assert_eq!(worker.read(logical).unwrap(), replacement);
+        } else {
+            result.unwrap();
+            assert_eq!(worker.read(logical).unwrap(), b"original\n");
+        }
     }
 
     #[rstest::rstest]

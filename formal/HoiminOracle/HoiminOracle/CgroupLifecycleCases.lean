@@ -118,6 +118,11 @@ def sensitivity : IO UInt32 := do
         let result := observeFirst item
         if result.after.cleaned then { result with cleanupError := none } else result)
     , ("forget_accounting_error", fun item => { observeFirst item with accountingError := false })
+    , ("inherit_sibling_accounting_failure", fun item =>
+        let result := observeFirst item
+        match item.action with
+        | .terminate _ _ fault => { result with accountingError := accountFails item.initial fault }
+        | _ => result)
     , ("call_close_without_root_locks", fun item =>
         let result := observeFirst item
         let calls := result.calls.map fun call =>
