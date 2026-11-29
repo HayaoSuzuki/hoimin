@@ -1781,6 +1781,22 @@ cargo test --locked -p hoimin-cli --lib windows_thread_owner_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
 ```
 
+`windows_thread_snapshot.qnt` models selecting an entry from the thread
+snapshot. Selection requires the returned byte count to include both
+the thread ID and its owner PID. A short entry fails the search. Windows
+`ERROR_NO_MORE_FILES` ends the search with no matching thread, while a
+different error returns the original read diagnostic. Lean proves that
+selection requires a complete matching entry and that scanning any
+complete foreign prefix preserves a subsequent read error. Rust tests
+replay the cases, and a Windows fixture checks a snapshot without thread
+entries. [Thread32First documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32first)
+[Thread32Next documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32next)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_thread_snapshot_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation

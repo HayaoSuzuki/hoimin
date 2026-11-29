@@ -817,6 +817,23 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_thread_snapshot.qnt",
+        "WindowsThreadSnapshot",
+        "windows_thread_snapshot",
+        scenarios=(
+            "foundStep",
+            "absentStep",
+            "emptyStep",
+            "firstErrorStep",
+            "tailErrorStep",
+            "shortMatchStep",
+            "shortForeignStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "process_wait_authority.qnt",
         "ProcessWaitAuthority",
         "process_wait_authority",

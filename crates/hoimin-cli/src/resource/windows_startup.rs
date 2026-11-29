@@ -54,6 +54,45 @@ pub(super) fn resume_owned_thread<Handle>(
     resume(&thread)
 }
 
+pub(super) struct SnapshotThread {
+    pub(super) bytes_written: u32,
+    pub(super) owner_pid: u32,
+    pub(super) thread_id: u32,
+}
+
+pub(super) fn find_snapshot_thread(
+    pid: u32,
+    minimum_size: u32,
+    mut next: impl FnMut() -> io::Result<Option<SnapshotThread>>,
+) -> Result<u32, ResourceError> {
+    while let Some(entry) =
+        next().map_err(|error| ResourceError::io("enumerate suspended process threads", error))?
+    {
+        if entry.bytes_written < minimum_size {
+            return Err(ResourceError::io(
+                "enumerate suspended process threads",
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    format!(
+                        "thread snapshot entry contains {} bytes, expected at least {minimum_size}",
+                        entry.bytes_written
+                    ),
+                ),
+            ));
+        }
+        if entry.owner_pid == pid {
+            return Ok(entry.thread_id);
+        }
+    }
+    Err(ResourceError::io(
+        "find suspended primary thread",
+        io::Error::new(
+            io::ErrorKind::NotFound,
+            "suspended primary thread not found",
+        ),
+    ))
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::{Cell, RefCell};
@@ -61,7 +100,55 @@ mod tests {
 
     use crate::quint_itf::{number, states};
 
-    use super::{ResourceError, attach, resume_owned_thread, resume_result};
+    use super::{
+        ResourceError, SnapshotThread, attach, find_snapshot_thread, resume_owned_thread,
+        resume_result,
+    };
+
+    #[rstest::rstest]
+    #[case::found(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_foundStep_0.itf.json"))]
+    #[case::absent(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_absentStep_0.itf.json"))]
+    #[case::empty(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_emptyStep_0.itf.json"))]
+    #[case::first_error(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_firstErrorStep_0.itf.json"))]
+    #[case::tail_error(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_tailErrorStep_0.itf.json"))]
+    #[case::short_match(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_shortMatchStep_0.itf.json"))]
+    #[case::short_foreign(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_shortForeignStep_0.itf.json"))]
+    fn windows_thread_snapshot_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let script = expected["script"].as_array().unwrap();
+        let mut reads = 0;
+        let result = find_snapshot_thread(41, 16, || {
+            let reply = script[reads]["tag"].as_str().unwrap();
+            reads += 1;
+            match reply {
+                "End" => Ok(None),
+                "ReadError" => Err(io::Error::from_raw_os_error(5)),
+                "Foreign" | "Matching" | "ShortForeign" | "ShortMatching" => {
+                    Ok(Some(SnapshotThread {
+                        bytes_written: if reply.starts_with("Short") { 15 } else { 16 },
+                        owner_pid: if reply.ends_with("Matching") { 41 } else { 42 },
+                        thread_id: 202,
+                    }))
+                }
+                tag => panic!("unexpected thread snapshot reply: {tag}"),
+            }
+        });
+        let outcome = match result {
+            Ok(202) => "Selected",
+            Err(ResourceError::Io { operation, source }) => match (operation, source.kind()) {
+                ("find suspended primary thread", io::ErrorKind::NotFound) => "NotFound",
+                ("enumerate suspended process threads", io::ErrorKind::InvalidData) => "Truncated",
+                ("enumerate suspended process threads", _) if source.raw_os_error() == Some(5) => {
+                    "ReadFailed"
+                }
+                _ => panic!("unexpected thread snapshot error: {operation}: {source}"),
+            },
+            other => panic!("unexpected thread snapshot outcome: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(u64::try_from(reads).unwrap(), number(&expected["reads"]));
+    }
 
     #[rstest::rstest]
     #[case::owned(include_str!("../../../../formal/quint/traces/windows_thread_owner_ownedStep_0.itf.json"))]
