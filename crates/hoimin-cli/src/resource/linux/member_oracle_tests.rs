@@ -5,7 +5,9 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use super::{ResourceError, cleanup_error, parse_member_pids, signal_verified_member};
+use super::{
+    MemberSignalError, ResourceError, cleanup_error, parse_member_pids, signal_verified_member,
+};
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-member.jsonl");
 const CGROUP: &str = "/fixture/owned-cgroup";
@@ -174,7 +176,9 @@ fn replay(case: &Case) {
             trace.borrow_mut().push(Event::Signal(handle.id));
             case.signal_error.map_or(Ok(()), |error| Err(error.error()))
         },
-    );
+        |_| Ok(()),
+    )
+    .map_err(MemberSignalError::into_resource_error);
     assert_eq!(trace.into_inner(), case.trace, "{}", case.id);
     assert_eq!(failure(result, path), case.failure, "{}", case.id);
 }

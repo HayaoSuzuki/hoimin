@@ -1970,6 +1970,21 @@ cargo test --locked -p hoimin-cli --lib cgroup_population_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
 ```
 
+`cgroup_member_deadline.qnt` follows a member after its pidfd open starts
+within the population budget. The membership recheck and signal each need
+a fresh check of the same deadline. If the deadline has expired, the scan
+stops, releases the descriptor, and retains any earlier member failure
+alongside the timeout. A recheck that finds the member absent settles that
+member. Lean proves the descriptor release and admitted membership rules.
+Linux fixtures drive the actual scan with a synthetic clock and temporary
+membership files. The legacy model admits the remaining operations once the
+open has started.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_member_substeps_follow_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
 `cgroup_member_sweep.qnt` follows one verified member sweep. A failed
 membership read skips that group's members. A failed member signal leaves
 other candidates eligible. The sweep retains the first error and admits

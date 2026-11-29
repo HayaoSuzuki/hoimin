@@ -645,13 +645,37 @@ where
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
+#[derive(Debug)]
+enum MemberSignalError {
+    Operation(ResourceError),
+    Deadline(ResourceError),
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+impl From<ResourceError> for MemberSignalError {
+    fn from(error: ResourceError) -> Self {
+        Self::Operation(error)
+    }
+}
+
+#[cfg(all(test, unix))]
+impl MemberSignalError {
+    fn into_resource_error(self) -> ResourceError {
+        match self {
+            Self::Operation(error) | Self::Deadline(error) => error,
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
 fn signal_verified_member<Handle, OpenPidfd, ReadMembership, SendSignal>(
     cgroup: &Path,
     pid: u32,
     open_pidfd: OpenPidfd,
     read_membership: ReadMembership,
     send_signal: SendSignal,
-) -> Result<(), ResourceError>
+    check_budget: impl Fn(&Path) -> Result<(), ResourceError>,
+) -> Result<(), MemberSignalError>
 where
     OpenPidfd: FnOnce(i32) -> io::Result<Handle>,
     ReadMembership: FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
@@ -662,15 +686,17 @@ where
     let handle = match open_pidfd(numeric_pid) {
         Ok(handle) => handle,
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => return Ok(()),
-        Err(error) => return Err(cleanup_error(cgroup, error)),
+        Err(error) => return Err(cleanup_error(cgroup, error).into()),
     };
+    check_budget(cgroup).map_err(MemberSignalError::Deadline)?;
     if !read_membership(cgroup)?.contains(&pid) {
         return Ok(());
     }
+    check_budget(cgroup).map_err(MemberSignalError::Deadline)?;
     match send_signal(&handle) {
         Ok(()) => Ok(()),
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(()),
-        Err(error) => Err(cleanup_error(cgroup, error)),
+        Err(error) => Err(cleanup_error(cgroup, error).into()),
     }
 }
 
@@ -704,7 +730,7 @@ fn scan_cgroup_members(
     walk: impl FnOnce(&mut CgroupVisitor<'_>) -> Result<(), ResourceError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, ResourceError>,
-    mut signal_member: impl FnMut(&Path, u32) -> Result<(), ResourceError>,
+    mut signal_member: impl FnMut(&Path, u32) -> Result<(), MemberSignalError>,
 ) -> Result<(), ResourceError> {
     let mut first_error = None;
     let scanned = walk(&mut |cgroup| {
@@ -718,8 +744,12 @@ fn scan_cgroup_members(
         };
         for pid in members {
             check_budget(cgroup)?;
-            if let Err(error) = signal_member(cgroup, pid) {
-                first_error.get_or_insert(error);
+            match signal_member(cgroup, pid) {
+                Ok(()) => {}
+                Err(MemberSignalError::Operation(error)) => {
+                    first_error.get_or_insert(error);
+                }
+                Err(MemberSignalError::Deadline(error)) => return Err(error),
             }
         }
         Ok(())
@@ -2051,6 +2081,7 @@ mod platform {
                     &mut open_pidfd,
                     read_cgroup_members,
                     &mut send_signal,
+                    check_budget,
                 )
             },
         )
@@ -2674,6 +2705,95 @@ mod platform {
             }
         }
 
+        #[rstest::rstest]
+        #[case::after_open(include_str!("../../../../formal/quint/traces/cgroup_member_deadline_afterOpenStep_0.itf.json"), false)]
+        #[case::after_read(include_str!("../../../../formal/quint/traces/cgroup_member_deadline_afterReadStep_0.itf.json"), false)]
+        #[case::complete(include_str!("../../../../formal/quint/traces/cgroup_member_deadline_completeStep_0.itf.json"), false)]
+        #[case::absent(include_str!("../../../../formal/quint/traces/cgroup_member_deadline_absentStep_0.itf.json"), false)]
+        #[case::earlier_fault(include_str!("../../../../formal/quint/traces/cgroup_member_deadline_afterReadStep_0.itf.json"), true)]
+        fn cgroup_member_substeps_follow_deadline(
+            #[case] trace: &str,
+            #[case] earlier_fault: bool,
+        ) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let budget = crate::quint_itf::number(&expected["budget"]);
+            let calls = expected["calls"].as_array().unwrap();
+            let called = |name: &str| calls.iter().any(|call| call["tag"] == name);
+            let fixture = tempfile::tempdir().unwrap();
+            let membership = fixture.path().join("cgroup.procs");
+            let listed: &[u8] = if earlier_fault {
+                b"40\n41\n42\n"
+            } else if expected["outcome"]["tag"] == "TimedOut" {
+                b"41\n42\n"
+            } else {
+                b"41\n"
+            };
+            std::fs::write(&membership, listed).unwrap();
+            let opened = Cell::new(false);
+            let drops = Cell::new(0);
+            let checks = Cell::new(0);
+            let signaled = Cell::new(false);
+
+            let result = kill_all_listed_pids_with(
+                fixture.path(),
+                |pid| {
+                    if pid == 40 {
+                        assert!(earlier_fault);
+                        return Err(io::Error::from_raw_os_error(libc::EPERM));
+                    }
+                    assert_eq!(pid, 41);
+                    assert!(!opened.replace(true));
+                    if !called("Read") {
+                        // Any membership read after this expired open would fail.
+                        std::fs::write(&membership, b"malformed\n").unwrap();
+                    } else if expected["present"] == false {
+                        std::fs::write(&membership, b"").unwrap();
+                    }
+                    Ok(DropRecorder(&drops))
+                },
+                |_| {
+                    assert!(!signaled.replace(true));
+                    Ok(())
+                },
+                &|path| {
+                    if opened.get() && drops.get() == 0 {
+                        let used = checks.get();
+                        checks.set(used + 1);
+                        if used >= budget {
+                            return Err(super::cleanup_error(
+                                path,
+                                io::Error::from(io::ErrorKind::TimedOut),
+                            ));
+                        }
+                    }
+                    Ok(())
+                },
+            );
+            let result = if earlier_fault {
+                let Err(ResourceError::CgroupOperationAndCleanup { operation, cleanup }) = result
+                else {
+                    panic!("expected first member error and deadline, got {result:?}");
+                };
+                assert!(
+                    matches!(*operation, ResourceError::CgroupCleanup { source, .. }
+                    if source.raw_os_error() == Some(libc::EPERM))
+                );
+                Err(*cleanup)
+            } else {
+                result
+            };
+            let outcome = if result.is_ok() {
+                "Settled"
+            } else {
+                population_result(result)
+            };
+            assert_eq!(outcome, expected["outcome"]["tag"]);
+            assert_eq!(opened.get(), called("Open"));
+            assert_eq!(signaled.get(), called("Signal"));
+            assert_eq!(drops.get(), usize::from(called("Release")));
+        }
+
         struct DropRecorder<'a>(&'a Cell<usize>);
 
         impl Drop for DropRecorder<'_> {
@@ -3179,6 +3299,7 @@ mod platform {
                     signaled.set(true);
                     Ok(())
                 },
+                |_| Ok(()),
             )
             .unwrap();
 
@@ -3197,6 +3318,7 @@ mod platform {
                     assert_eq!(*handle, "original process");
                     Ok(())
                 },
+                |_| Ok(()),
             )
             .unwrap();
         }
@@ -3218,6 +3340,7 @@ mod platform {
                     signaled.set(true);
                     Ok(())
                 },
+                |_| Ok(()),
             )
             .unwrap();
 
@@ -3233,6 +3356,7 @@ mod platform {
                 |_| Ok("original process"),
                 |_| Ok(vec![41]),
                 |_| Err(std::io::Error::from_raw_os_error(libc::ESRCH)),
+                |_| Ok(()),
             )
             .unwrap();
         }
@@ -3263,8 +3387,10 @@ mod platform {
                     signaled.set(true);
                     Ok(())
                 },
+                |_| Ok(()),
             )
-            .unwrap_err();
+            .unwrap_err()
+            .into_resource_error();
 
             let super::ResourceError::CgroupCleanup { source, .. } = error else {
                 panic!("unexpected error: {error}");
@@ -3295,8 +3421,10 @@ mod platform {
                 |_| Ok(DropRecorder(&drops)),
                 |_| Ok(vec![41]),
                 |_| Err(io::Error::from_raw_os_error(error_code)),
+                |_| Ok(()),
             )
-            .unwrap_err();
+            .unwrap_err()
+            .into_resource_error();
 
             let super::ResourceError::CgroupCleanup { source, .. } = error else {
                 panic!("unexpected error: {error}");
@@ -3821,10 +3949,10 @@ mod tests {
                 let member = usize::try_from(pid - 1).unwrap();
                 attempted.push((u64::try_from(group).unwrap(), u64::from(pid - 1)));
                 if groups[group]["members"][member]["tag"] == "Denied" {
-                    Err(super::cleanup_error(
-                        path,
-                        io::Error::from_raw_os_error(libc::EPERM),
-                    ))
+                    Err(
+                        super::cleanup_error(path, io::Error::from_raw_os_error(libc::EPERM))
+                            .into(),
+                    )
                 } else {
                     Ok(())
                 }

@@ -86,4 +86,51 @@ theorem old_handle_can_disappear_even_after_confirmed_membership (pid handle : N
       ⟨[.openHandle pid, .readMembership, .signal handle, .release handle], none⟩ := by
   simp [selectMember, withAcquiredHandle, Nat.not_lt_of_ge fits]
 
+inductive DeadlineStep where
+  | readMembership | signal
+  deriving DecidableEq
+
+structure BoundedObservation where
+  member : Observation
+  expiresBefore : Option DeadlineStep
+  deriving DecidableEq
+
+def withAcquiredHandleBudget (handle : Nat) (readAllowed signalAllowed : Bool)
+    (membership : Membership) (sendError : Option Errno) : BoundedObservation :=
+  if !readAllowed then ⟨⟨[.release handle], none⟩, some .readMembership⟩
+  else if membership = .present ∧ !signalAllowed then
+    ⟨⟨[.readMembership, .release handle], none⟩, some .signal⟩
+  else ⟨withAcquiredHandle handle membership sendError, none⟩
+
+theorem expiry_after_open_releases_without_reading (handle : Nat) (signalAllowed : Bool)
+    (membership : Membership) (sendError : Option Errno) :
+    withAcquiredHandleBudget handle false signalAllowed membership sendError =
+      ⟨⟨[.release handle], none⟩, some .readMembership⟩ := rfl
+
+theorem expiry_after_live_membership_releases_without_signaling (handle : Nat)
+    (sendError : Option Errno) :
+    withAcquiredHandleBudget handle true false .present sendError =
+      ⟨⟨[.readMembership, .release handle], none⟩, some .signal⟩ := by
+  simp [withAcquiredHandleBudget]
+
+theorem live_budget_preserves_membership_outcome (handle : Nat) (membership : Membership)
+    (sendError : Option Errno) : withAcquiredHandleBudget handle true true membership sendError =
+      ⟨withAcquiredHandle handle membership sendError, none⟩ := by
+  simp [withAcquiredHandleBudget]
+
+theorem absent_member_needs_no_signal_admission (handle : Nat) (signalAllowed : Bool)
+    (sendError : Option Errno) : withAcquiredHandleBudget handle true signalAllowed .absent sendError =
+      ⟨⟨[.readMembership, .release handle], none⟩, none⟩ := by
+  simp [withAcquiredHandleBudget, withAcquiredHandle]
+
+theorem budgeted_handle_is_released_on_every_outcome (handle : Nat)
+    (readAllowed signalAllowed : Bool) (membership : Membership) (sendError : Option Errno) :
+    (withAcquiredHandleBudget handle readAllowed signalAllowed membership sendError).member.trace.getLast? =
+      some (.release handle) := by
+  cases readAllowed <;> cases signalAllowed <;> cases membership <;>
+    simp [withAcquiredHandleBudget, withAcquiredHandle]
+
+example : withAcquiredHandleBudget 1 true false .present none ≠
+    ⟨withAcquiredHandle 1 .present none, none⟩ := by decide
+
 end HoiminOracle.CgroupMember

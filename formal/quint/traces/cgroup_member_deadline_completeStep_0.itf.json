@@ -1,0 +1,323 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "budget": {
+          "#bigint": "0"
+        },
+        "calls": [],
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [],
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Rechecking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Read",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Signaling",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Read",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Signal",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Release",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Read",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Signal",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Release",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Read",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Signal",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Release",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "budget": {
+          "#bigint": "2"
+        },
+        "calls": [
+          {
+            "tag": "Open",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Read",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Signal",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Release",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "present": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
