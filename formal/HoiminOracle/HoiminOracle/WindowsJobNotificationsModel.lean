@@ -179,4 +179,60 @@ theorem an_unresolved_wait_error_keeps_its_diagnostic (after : RegistryExit)
 example : finishRootWait .failed .recorded = ⟨.confirmed, false⟩ := rfl
 example : finishRootWait .signaled .drainFailed = ⟨.confirmed, true⟩ := rfl
 
+inductive AccountingReply where
+  | failed | written (bytes active : Nat)
+  deriving DecidableEq
+
+inductive AccountingResult where
+  | queryFailed | invalidLength | observed (active : Nat)
+  deriving DecidableEq
+
+def decodeAccounting (fieldEnd capacity : Nat) : AccountingReply → AccountingResult
+  | .failed => .queryFailed
+  | .written bytes active =>
+      if fieldEnd ≤ bytes ∧ bytes ≤ capacity then .observed active else .invalidLength
+
+theorem accounting_count_requires_complete_reply (fieldEnd capacity active : Nat)
+    (reply : AccountingReply) :
+    decodeAccounting fieldEnd capacity reply = .observed active ↔
+      ∃ bytes, reply = .written bytes active ∧ fieldEnd ≤ bytes ∧ bytes ≤ capacity := by
+  cases reply with
+  | failed => simp [decodeAccounting]
+  | written bytes count =>
+      by_cases covers : fieldEnd ≤ bytes ∧ bytes ≤ capacity
+      · constructor
+        · intro observed
+          have same : count = active := by simpa [decodeAccounting, covers] using observed
+          subst count
+          exact ⟨bytes, rfl, covers⟩
+        · rintro ⟨returned, same, _⟩
+          cases same
+          simp [decodeAccounting, covers]
+      · constructor
+        · simp [decodeAccounting, covers]
+        · rintro ⟨returned, same, fits⟩
+          cases same
+          exact (covers fits).elim
+
+inductive AccountingConsumer where
+  | registry | cleanup
+  deriving DecidableEq
+
+def releaseRoots (consumer : AccountingConsumer) (result : AccountingResult) : Prop :=
+  consumer = .registry ∧ result = .observed 0
+
+def quiescent (consumer : AccountingConsumer) (result : AccountingResult) : Prop :=
+  consumer = .cleanup ∧ result = .observed 0
+
+theorem empty_effects_require_valid_zero (fieldEnd capacity : Nat) (consumer : AccountingConsumer)
+    (reply : AccountingReply) :
+    releaseRoots consumer (decodeAccounting fieldEnd capacity reply) ∨
+      quiescent consumer (decodeAccounting fieldEnd capacity reply) ↔
+      ∃ bytes, reply = .written bytes 0 ∧ fieldEnd ≤ bytes ∧ bytes ≤ capacity := by
+  cases consumer <;>
+    simp [releaseRoots, quiescent, accounting_count_requires_complete_reply]
+
+theorem failed_query_preserves_failure (fieldEnd capacity : Nat) :
+    decodeAccounting fieldEnd capacity .failed = .queryFailed := rfl
+
 end HoiminOracle.WindowsJobNotifications

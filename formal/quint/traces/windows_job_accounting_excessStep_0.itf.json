@@ -1,0 +1,166 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "countRead": false,
+        "observation": {
+          "active": {
+            "#bigint": "0"
+          },
+          "consumer": {
+            "tag": "RunRegistry",
+            "value": {
+              "#tup": []
+            }
+          },
+          "queryOk": true,
+          "written": {
+            "#bigint": "48"
+          }
+        },
+        "outcome": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "releaseRoots": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "countRead": false,
+        "observation": {
+          "active": {
+            "#bigint": "0"
+          },
+          "consumer": {
+            "tag": "RunRegistry",
+            "value": {
+              "#tup": []
+            }
+          },
+          "queryOk": true,
+          "written": {
+            "#bigint": "49"
+          }
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "releaseRoots": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "countRead": false,
+        "observation": {
+          "active": {
+            "#bigint": "0"
+          },
+          "consumer": {
+            "tag": "RunRegistry",
+            "value": {
+              "#tup": []
+            }
+          },
+          "queryOk": true,
+          "written": {
+            "#bigint": "49"
+          }
+        },
+        "outcome": {
+          "tag": "InvalidLength",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "releaseRoots": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "countRead": false,
+        "observation": {
+          "active": {
+            "#bigint": "0"
+          },
+          "consumer": {
+            "tag": "RunRegistry",
+            "value": {
+              "#tup": []
+            }
+          },
+          "queryOk": true,
+          "written": {
+            "#bigint": "49"
+          }
+        },
+        "outcome": {
+          "tag": "InvalidLength",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "releaseRoots": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "countRead": false,
+        "observation": {
+          "active": {
+            "#bigint": "0"
+          },
+          "consumer": {
+            "tag": "RunRegistry",
+            "value": {
+              "#tup": []
+            }
+          },
+          "queryOk": true,
+          "written": {
+            "#bigint": "49"
+          }
+        },
+        "outcome": {
+          "tag": "InvalidLength",
+          "value": {
+            "#tup": []
+          }
+        },
+        "quiescent": false,
+        "releaseRoots": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

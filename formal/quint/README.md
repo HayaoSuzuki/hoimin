@@ -1719,6 +1719,20 @@ cargo test --locked -p hoimin-cli --lib job_notification_classification_matches_
 On 64-bit Windows, run the completion-port fixture with
 `cargo test --locked -p hoimin-cli --lib malformed_nested_notification_is_a_classification_error`.
 
+`windows_job_accounting.qnt` models the active-process count shared by
+the run registry and nested-job cleanup. The reported length must cover
+the entire `ActiveProcesses` field and fit within the supplied buffer
+before Rust reads the count. Only a valid zero can clear retained roots
+on a zero-process notification or confirm that a nested job is
+quiescent. Lean proves the validity and empty-result conditions, and
+Rust replays successful, short, oversized, and failed queries.
+[QueryInformationJobObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-queryinformationjobobject)
+
+```sh
+cargo test --locked -p hoimin-cli --lib job_accounting_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `windows_job_notification_drain.qnt` bounds each completion-port drain to
 4,096 nonblocking reads, including the read that observes an empty queue.
 When a run-wide drain reaches the limit during exit observation, it leaves

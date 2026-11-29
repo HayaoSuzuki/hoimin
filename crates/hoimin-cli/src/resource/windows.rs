@@ -1,6 +1,6 @@
 use std::ffi::c_void;
 use std::io;
-use std::mem::{size_of, zeroed};
+use std::mem::{offset_of, size_of, zeroed};
 use std::ptr::{dangling_mut, null, null_mut};
 #[cfg(test)]
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -605,26 +605,32 @@ fn set_extended_limits(
 }
 
 fn active_process_count(job: HANDLE) -> Result<u32, ResourceError> {
+    let buffer_size = u32::try_from(size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>())
+        .expect("Windows Job Object structure size fits u32");
+    let field_end = u32::try_from(
+        offset_of!(JOBOBJECT_BASIC_ACCOUNTING_INFORMATION, ActiveProcesses) + size_of::<u32>(),
+    )
+    .expect("Windows active process count field end fits u32");
     let mut information: JOBOBJECT_BASIC_ACCOUNTING_INFORMATION = unsafe { zeroed() };
-    // SAFETY: information has the exact layout and length required by this information class.
-    if unsafe {
+    let mut written = 0;
+    // SAFETY: both outputs are live and writable, and the buffer matches the accounting class.
+    let success = unsafe {
         QueryInformationJobObject(
             job,
             JobObjectBasicAccountingInformation,
             (&raw mut information).cast::<c_void>(),
-            u32::try_from(size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>())
-                .expect("Windows Job Object structure size fits u32"),
-            null_mut(),
+            buffer_size,
+            &raw mut written,
         )
-    } == 0
-    {
-        Err(ResourceError::io(
-            "query active Job Object process count",
-            io::Error::last_os_error(),
-        ))
+    };
+    let reply = if success == 0 {
+        Err(io::Error::last_os_error())
     } else {
-        Ok(information.ActiveProcesses)
-    }
+        Ok(written)
+    };
+    windows_notifications::decode_active_process_count(reply, field_end, buffer_size, || {
+        information.ActiveProcesses
+    })
 }
 
 fn create_completion_port() -> Result<OwnedHandle, ResourceError> {
@@ -699,6 +705,12 @@ mod tests {
     };
     use crate::process::ProcessHandler;
     use crate::resource::ResourceBackend;
+
+    #[test]
+    fn empty_job_accounting_covers_the_active_count() {
+        let job = super::create_job().unwrap();
+        assert_eq!(active_process_count(job.raw()).unwrap(), 0);
+    }
 
     fn arg(value: impl AsRef<OsStr>) -> CommandArg {
         CommandArg::Windows(value.as_ref().encode_wide().collect())

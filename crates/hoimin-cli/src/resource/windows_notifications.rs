@@ -6,6 +6,28 @@ use super::ResourceError;
 
 pub(super) const MAX_NOTIFICATION_READS: usize = 4096;
 
+pub(super) fn decode_active_process_count(
+    reply: io::Result<u32>,
+    field_end: u32,
+    buffer_size: u32,
+    read_count: impl FnOnce() -> u32,
+) -> Result<u32, ResourceError> {
+    let operation = "query active Job Object process count";
+    let written = reply.map_err(|error| ResourceError::io(operation, error))?;
+    if !(field_end..=buffer_size).contains(&written) {
+        return Err(ResourceError::io(
+            operation,
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!(
+                    "job accounting returned {written} bytes, expected {field_end} to {buffer_size}"
+                ),
+            ),
+        ));
+    }
+    Ok(read_count())
+}
+
 #[derive(Debug)]
 pub(super) enum DrainStop {
     Empty,
@@ -128,8 +150,63 @@ mod tests {
 
     use super::{
         DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, RootExitObservation, classify,
-        drain, wait_for_root_exit,
+        decode_active_process_count, drain, wait_for_root_exit,
     };
+
+    #[rstest::rstest]
+    #[case::registry_empty(include_str!("../../../../formal/quint/traces/windows_job_accounting_registryEmptyStep_0.itf.json"))]
+    #[case::cleanup_empty(include_str!("../../../../formal/quint/traces/windows_job_accounting_cleanupEmptyStep_0.itf.json"))]
+    #[case::live(include_str!("../../../../formal/quint/traces/windows_job_accounting_liveStep_0.itf.json"))]
+    #[case::field_boundary(include_str!("../../../../formal/quint/traces/windows_job_accounting_boundaryStep_0.itf.json"))]
+    #[case::short(include_str!("../../../../formal/quint/traces/windows_job_accounting_shortStep_0.itf.json"))]
+    #[case::unwritten(include_str!("../../../../formal/quint/traces/windows_job_accounting_unwrittenStep_0.itf.json"))]
+    #[case::excess(include_str!("../../../../formal/quint/traces/windows_job_accounting_excessStep_0.itf.json"))]
+    #[case::failure(include_str!("../../../../formal/quint/traces/windows_job_accounting_failureStep_0.itf.json"))]
+    fn job_accounting_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let observation = &expected["observation"];
+        let reported_count = u32::try_from(number(&observation["active"])).unwrap();
+        let reply = if observation["queryOk"] == true {
+            Ok(u32::try_from(number(&observation["written"])).unwrap())
+        } else {
+            Err(io::Error::from_raw_os_error(5))
+        };
+        let mut count_read = false;
+        let result = decode_active_process_count(reply, 44, 48, || {
+            count_read = true;
+            reported_count
+        });
+        let found_empty = matches!(result, Ok(0));
+        let consumer = &observation["consumer"]["tag"];
+        let outcome = match result {
+            Ok(0) => "Empty",
+            Ok(count) => {
+                assert_eq!(count, reported_count);
+                "Live"
+            }
+            Err(ResourceError::Io { operation, source }) => {
+                assert_eq!(operation, "query active Job Object process count");
+                if source.kind() == io::ErrorKind::InvalidData {
+                    "InvalidLength"
+                } else {
+                    assert_eq!(source.raw_os_error(), Some(5));
+                    "QueryFailed"
+                }
+            }
+            other => panic!("unexpected Job Object accounting result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(count_read, expected["countRead"] == true);
+        assert_eq!(
+            found_empty && consumer == "RunRegistry",
+            expected["releaseRoots"] == true
+        );
+        assert_eq!(
+            found_empty && consumer == "RootCleanup",
+            expected["quiescent"] == true
+        );
+    }
 
     #[rstest::rstest]
     #[case::known_exit(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_knownExitStep_0.itf.json"))]
