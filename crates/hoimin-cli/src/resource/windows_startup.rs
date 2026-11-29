@@ -65,6 +65,7 @@ pub(super) fn find_snapshot_thread(
     minimum_size: u32,
     mut next: impl FnMut() -> io::Result<Option<SnapshotThread>>,
 ) -> Result<u32, ResourceError> {
+    let mut candidate = None;
     while let Some(entry) =
         next().map_err(|error| ResourceError::io("enumerate suspended process threads", error))?
     {
@@ -80,17 +81,28 @@ pub(super) fn find_snapshot_thread(
                 ),
             ));
         }
-        if entry.owner_pid == pid {
-            return Ok(entry.thread_id);
+        if entry.owner_pid != pid {
+            continue;
+        }
+        if candidate.replace(entry.thread_id).is_some() {
+            return Err(ResourceError::io(
+                "find suspended primary thread",
+                io::Error::new(
+                    io::ErrorKind::InvalidData,
+                    "thread snapshot contains multiple threads for the suspended process",
+                ),
+            ));
         }
     }
-    Err(ResourceError::io(
-        "find suspended primary thread",
-        io::Error::new(
-            io::ErrorKind::NotFound,
-            "suspended primary thread not found",
-        ),
-    ))
+    candidate.ok_or_else(|| {
+        ResourceError::io(
+            "find suspended primary thread",
+            io::Error::new(
+                io::ErrorKind::NotFound,
+                "suspended primary thread not found",
+            ),
+        )
+    })
 }
 
 #[cfg(test)]
@@ -113,11 +125,15 @@ mod tests {
     #[case::tail_error(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_tailErrorStep_0.itf.json"))]
     #[case::short_match(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_shortMatchStep_0.itf.json"))]
     #[case::short_foreign(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_shortForeignStep_0.itf.json"))]
+    #[case::multiple(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_multipleStep_0.itf.json"))]
+    #[case::candidate_error(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_candidateErrorStep_0.itf.json"))]
+    #[case::candidate_short(include_str!("../../../../formal/quint/traces/windows_thread_snapshot_candidateShortStep_0.itf.json"))]
     fn windows_thread_snapshot_matches_quint(#[case] trace: &str) {
         let history = states(trace);
         let expected = &history.last().unwrap()["s"];
         let script = expected["script"].as_array().unwrap();
         let mut reads = 0;
+        let mut matches_seen = 0;
         let result = find_snapshot_thread(41, 16, || {
             let reply = script[reads]["tag"].as_str().unwrap();
             reads += 1;
@@ -125,10 +141,17 @@ mod tests {
                 "End" => Ok(None),
                 "ReadError" => Err(io::Error::from_raw_os_error(5)),
                 "Foreign" | "Matching" | "ShortForeign" | "ShortMatching" => {
+                    let matches = reply.ends_with("Matching");
+                    let thread_id = if matches {
+                        matches_seen += 1;
+                        201 + matches_seen
+                    } else {
+                        301
+                    };
                     Ok(Some(SnapshotThread {
                         bytes_written: if reply.starts_with("Short") { 15 } else { 16 },
-                        owner_pid: if reply.ends_with("Matching") { 41 } else { 42 },
-                        thread_id: 202,
+                        owner_pid: if matches { 41 } else { 42 },
+                        thread_id,
                     }))
                 }
                 tag => panic!("unexpected thread snapshot reply: {tag}"),
@@ -138,6 +161,7 @@ mod tests {
             Ok(202) => "Selected",
             Err(ResourceError::Io { operation, source }) => match (operation, source.kind()) {
                 ("find suspended primary thread", io::ErrorKind::NotFound) => "NotFound",
+                ("find suspended primary thread", io::ErrorKind::InvalidData) => "Ambiguous",
                 ("enumerate suspended process threads", io::ErrorKind::InvalidData) => "Truncated",
                 ("enumerate suspended process threads", _) if source.raw_os_error() == Some(5) => {
                     "ReadFailed"

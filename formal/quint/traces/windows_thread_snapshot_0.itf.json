@@ -9,6 +9,9 @@
         "index": 0
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Unprepared",
           "value": {
@@ -26,6 +29,9 @@
         "index": 1
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -43,13 +49,25 @@
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Matching",
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
             "value": {
               "#tup": []
             }
@@ -62,6 +80,9 @@
         "index": 2
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -79,13 +100,25 @@
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Matching",
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
             "value": {
               "#tup": []
             }
@@ -98,8 +131,11 @@
         "index": 3
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
         "outcome": {
-          "tag": "Truncated",
+          "tag": "Scanning",
           "value": {
             "#tup": []
           }
@@ -115,13 +151,127 @@
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Scanning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "3"
+        },
+        "script": [
+          {
+            "tag": "Foreign",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
+        "outcome": {
+          "tag": "Selected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "4"
+        },
+        "script": [
+          {
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Foreign",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
             "value": {
               "#tup": []
             }

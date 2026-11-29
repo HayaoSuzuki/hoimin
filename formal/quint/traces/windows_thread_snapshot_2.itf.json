@@ -9,6 +9,9 @@
         "index": 0
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Unprepared",
           "value": {
@@ -26,6 +29,9 @@
         "index": 1
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -37,19 +43,25 @@
         },
         "script": [
           {
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "Foreign",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Matching",
+            "tag": "End",
             "value": {
               "#tup": []
             }
@@ -62,6 +74,9 @@
         "index": 2
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -73,19 +88,25 @@
         },
         "script": [
           {
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "Foreign",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "Matching",
+            "tag": "End",
             "value": {
               "#tup": []
             }
@@ -98,8 +119,11 @@
         "index": 3
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
         "outcome": {
-          "tag": "Truncated",
+          "tag": "Scanning",
           "value": {
             "#tup": []
           }
@@ -109,19 +133,70 @@
         },
         "script": [
           {
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "Foreign",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ShortForeign",
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "matchesSeen": {
+          "#bigint": "2"
+        },
+        "outcome": {
+          "tag": "Ambiguous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": {
+          "#bigint": "3"
+        },
+        "script": [
+          {
+            "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Foreign",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
             "value": {
               "#tup": []
             }

@@ -1782,14 +1782,14 @@ cargo test --locked -p hoimin-cli --lib windows_thread_owner_matches_quint
 ```
 
 `windows_thread_snapshot.qnt` models selecting an entry from the thread
-snapshot. Selection requires the returned byte count to include both
-the thread ID and its owner PID. A short entry fails the search. Windows
-`ERROR_NO_MORE_FILES` ends the search with no matching thread, while a
-different error returns the original read diagnostic. Lean proves that
-selection requires a complete matching entry and that scanning any
-complete foreign prefix preserves a subsequent read error. Rust tests
-replay the cases, and a Windows fixture checks a snapshot without thread
-entries. [Thread32First documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32first)
+snapshot. Selection requires a clean end to the enumeration and exactly
+one complete entry with the target PID. The returned byte count must
+include both the thread ID and its owner PID. A second match makes the
+selection ambiguous. A short entry or a read error fails the search even
+after a candidate is found. Windows `ERROR_NO_MORE_FILES` marks the end
+of the snapshot. Lean proves the selection and termination conditions.
+Rust tests replay the cases, and a Windows fixture checks a snapshot
+without thread entries. [Thread32First documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32first)
 [Thread32Next documentation](https://learn.microsoft.com/en-us/windows/win32/api/tlhelp32/nf-tlhelp32-thread32next)
 
 ```sh

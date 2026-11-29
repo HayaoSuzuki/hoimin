@@ -103,69 +103,142 @@ inductive SnapshotReply where
   deriving DecidableEq
 
 inductive SnapshotSearch where
-  | pending | selected (threadId : Nat) | notFound | truncated | readFailed
+  | pending | selected (threadId : Nat) | notFound | truncated | readFailed | ambiguous
   deriving DecidableEq
 
-def findSnapshotThread (minimumSize pid : Nat) : List SnapshotReply → SnapshotSearch
-  | [] => .pending
-  | .endOfList :: _ => .notFound
-  | .readError :: _ => .readFailed
-  | .entry bytes owner threadId :: remaining =>
+def scanSnapshotThreads (minimumSize pid : Nat) :
+    Option Nat → List SnapshotReply → SnapshotSearch
+  | _, [] => .pending
+  | none, .endOfList :: _ => .notFound
+  | some threadId, .endOfList :: _ => .selected threadId
+  | _, .readError :: _ => .readFailed
+  | candidate, .entry bytes owner threadId :: remaining =>
       if bytes < minimumSize then .truncated
-      else if owner = pid then .selected threadId
-      else findSnapshotThread minimumSize pid remaining
+      else if owner ≠ pid then scanSnapshotThreads minimumSize pid candidate remaining
+      else match candidate with
+        | none => scanSnapshotThreads minimumSize pid (some threadId) remaining
+        | some _ => .ambiguous
 
-theorem selection_requires_a_complete_matching_entry (minimumSize pid thread : Nat)
-    (replies : List SnapshotReply)
-    (found : findSnapshotThread minimumSize pid replies = .selected thread) :
-    ∃ size, minimumSize ≤ size ∧ SnapshotReply.entry size pid thread ∈ replies := by
-  induction replies with
-  | nil => simp [findSnapshotThread] at found
+def findSnapshotThread (minimumSize pid : Nat) (replies : List SnapshotReply) : SnapshotSearch :=
+  scanSnapshotThreads minimumSize pid none replies
+
+def completeEntry (minimumSize : Nat) : SnapshotReply → Prop
+  | .entry bytes _ _ => minimumSize ≤ bytes
+  | _ => False
+
+def ownedThread (pid : Nat) : SnapshotReply → Option Nat
+  | .entry _ owner threadId => if owner = pid then some threadId else none
+  | _ => none
+
+theorem selection_requires_clean_end_and_one_match (minimumSize pid thread : Nat)
+    (candidate : Option Nat) (replies : List SnapshotReply)
+    (found : scanSnapshotThreads minimumSize pid candidate replies = .selected thread) :
+    ∃ entries rest, replies = entries ++ .endOfList :: rest ∧
+      (∀ reply ∈ entries, completeEntry minimumSize reply) ∧
+      candidate.toList ++ entries.filterMap (ownedThread pid) = [thread] := by
+  induction replies generalizing candidate with
+  | nil => simp [scanSnapshotThreads] at found
   | cons reply rest ih =>
       cases reply with
-      | endOfList | readError => simp [findSnapshotThread] at found
-      | entry bytes owner threadId =>
+      | endOfList =>
+          cases candidate with
+          | none => simp [scanSnapshotThreads] at found
+          | some id =>
+              simp [scanSnapshotThreads] at found
+              exact ⟨[], rest, rfl, by simp, by simp [found]⟩
+      | readError => simp [scanSnapshotThreads] at found
+      | entry bytes owner id =>
           by_cases short : bytes < minimumSize
-          · simp [findSnapshotThread, short] at found
-          · by_cases ownerMatches : owner = pid
-            · simp [findSnapshotThread, short, ownerMatches] at found
-              subst owner
-              subst threadId
-              exact ⟨bytes, Nat.le_of_not_gt short, by simp⟩
-            · simp [findSnapshotThread, short, ownerMatches] at found
-              obtain ⟨size, fits, present⟩ := ih found
-              exact ⟨size, fits, List.mem_cons_of_mem _ present⟩
+          · simp [scanSnapshotThreads, short] at found
+          · have fits := Nat.le_of_not_gt short
+            by_cases same : owner = pid
+            · cases candidate with
+              | none =>
+                  simp [scanSnapshotThreads, short, same] at found
+                  obtain ⟨entries, tail, eq, complete, only⟩ := ih (some id) found
+                  refine ⟨.entry bytes owner id :: entries, tail, by simp [eq], ?_, ?_⟩
+                  · simpa [completeEntry, fits] using complete
+                  · simpa [ownedThread, same] using only
+              | some old => simp [scanSnapshotThreads, short, same] at found
+            · simp [scanSnapshotThreads, short, same] at found
+              obtain ⟨entries, tail, eq, complete, only⟩ := ih candidate found
+              refine ⟨.entry bytes owner id :: entries, tail, by simp [eq], ?_, ?_⟩
+              · simpa [completeEntry, fits] using complete
+              · simpa [ownedThread, same] using only
 
 theorem a_short_entry_cannot_select_a_thread (minimumSize pid bytes owner thread : Nat)
     (short : bytes < minimumSize) (rest : List SnapshotReply) :
     findSnapshotThread minimumSize pid (.entry bytes owner thread :: rest) = .truncated := by
-  simp [findSnapshotThread, short]
+  simp [findSnapshotThread, scanSnapshotThreads, short]
 
-theorem absence_requires_end_of_list (minimumSize pid : Nat) (replies : List SnapshotReply)
-    (absent : findSnapshotThread minimumSize pid replies = .notFound) :
+theorem clean_end_and_one_match_are_sufficient (minimumSize pid thread : Nat)
+    (candidate : Option Nat) (entries rest : List SnapshotReply)
+    (complete : ∀ reply ∈ entries, completeEntry minimumSize reply)
+    (only : candidate.toList ++ entries.filterMap (ownedThread pid) = [thread]) :
+    scanSnapshotThreads minimumSize pid candidate (entries ++ .endOfList :: rest) =
+      .selected thread := by
+  induction entries generalizing candidate with
+  | nil =>
+      cases candidate with
+      | none => simp at only
+      | some id =>
+          simp at only
+          simp [scanSnapshotThreads, only]
+  | cons reply remaining ih =>
+      have headComplete := complete reply (by simp)
+      have tailComplete : ∀ row ∈ remaining, completeEntry minimumSize row :=
+        fun row present => complete row (List.mem_cons_of_mem _ present)
+      cases reply with
+      | endOfList | readError => simp [completeEntry] at headComplete
+      | entry bytes owner id =>
+          have fits : ¬bytes < minimumSize := Nat.not_lt.mpr headComplete
+          by_cases same : owner = pid
+          · cases candidate with
+            | none =>
+                have tailMatch : (some id).toList ++ remaining.filterMap (ownedThread pid) =
+                    [thread] := by simpa [ownedThread, same] using only
+                simpa [scanSnapshotThreads, fits, same] using ih (some id) tailComplete tailMatch
+            | some old => simp [ownedThread, same] at only
+          · have tailMatch : candidate.toList ++ remaining.filterMap (ownedThread pid) =
+                [thread] := by simpa [ownedThread, same] using only
+            simpa [scanSnapshotThreads, fits, same] using ih candidate tailComplete tailMatch
+
+theorem absence_requires_end_of_list (minimumSize pid : Nat) (candidate : Option Nat)
+    (replies : List SnapshotReply)
+    (absent : scanSnapshotThreads minimumSize pid candidate replies = .notFound) :
     SnapshotReply.endOfList ∈ replies := by
-  induction replies with
-  | nil => simp [findSnapshotThread] at absent
+  induction replies generalizing candidate with
+  | nil => simp [scanSnapshotThreads] at absent
   | cons reply rest ih =>
       cases reply with
       | endOfList => simp
-      | readError => simp [findSnapshotThread] at absent
+      | readError => simp [scanSnapshotThreads] at absent
       | entry bytes owner threadId =>
           by_cases short : bytes < minimumSize
-          · simp [findSnapshotThread, short] at absent
-          · by_cases ownerMatches : owner = pid
-            · simp [findSnapshotThread, short, ownerMatches] at absent
-            · simp [findSnapshotThread, short, ownerMatches] at absent
-              exact List.mem_cons_of_mem _ (ih absent)
+          · simp [scanSnapshotThreads, short] at absent
+          · by_cases same : owner = pid
+            · cases candidate with
+              | none =>
+                  simp [scanSnapshotThreads, short, same] at absent
+                  exact List.mem_cons_of_mem _ (ih (some threadId) absent)
+              | some id => simp [scanSnapshotThreads, short, same] at absent
+            · simp [scanSnapshotThreads, short, same] at absent
+              exact List.mem_cons_of_mem _ (ih candidate absent)
+
+theorem a_second_matching_entry_is_ambiguous (minimumSize pid first bytes threadId : Nat)
+    (fits : minimumSize ≤ bytes) (rest : List SnapshotReply) :
+    scanSnapshotThreads minimumSize pid (some first) (.entry bytes pid threadId :: rest) =
+      .ambiguous := by
+  simp [scanSnapshotThreads, Nat.not_lt.mpr fits]
 
 def usableForeign (minimumSize pid : Nat) : SnapshotReply → Prop
   | .entry bytes owner _ => minimumSize ≤ bytes ∧ owner ≠ pid
   | _ => False
 
 theorem complete_foreign_entries_preserve_a_later_read_failure (minimumSize pid : Nat)
-    (entries rest : List SnapshotReply)
+    (candidate : Option Nat) (entries rest : List SnapshotReply)
     (foreign : ∀ reply ∈ entries, usableForeign minimumSize pid reply) :
-    findSnapshotThread minimumSize pid (entries ++ .readError :: rest) = .readFailed := by
+    scanSnapshotThreads minimumSize pid candidate (entries ++ .readError :: rest) = .readFailed := by
   induction entries with
   | nil => rfl
   | cons head tail ih =>
@@ -177,6 +250,6 @@ theorem complete_foreign_entries_preserve_a_later_read_failure (minimumSize pid 
       | endOfList | readError => simp [usableForeign] at usable
       | entry bytes owner threadId =>
           simp [usableForeign] at usable
-          simp [findSnapshotThread, Nat.not_lt.mpr usable.1, usable.2, ih tailForeign]
+          simp [scanSnapshotThreads, Nat.not_lt.mpr usable.1, usable.2, ih tailForeign]
 
 end HoiminOracle.WindowsRootStartup

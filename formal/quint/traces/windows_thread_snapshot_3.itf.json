@@ -9,6 +9,9 @@
         "index": 0
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Unprepared",
           "value": {
@@ -26,6 +29,9 @@
         "index": 1
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -37,19 +43,19 @@
         },
         "script": [
           {
-            "tag": "Foreign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ShortForeign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
             "value": {
               "#tup": []
             }
@@ -62,6 +68,9 @@
         "index": 2
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -73,19 +82,19 @@
         },
         "script": [
           {
-            "tag": "Foreign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ShortForeign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
             "value": {
               "#tup": []
             }
@@ -98,8 +107,11 @@
         "index": 3
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "1"
+        },
         "outcome": {
-          "tag": "Truncated",
+          "tag": "ReadFailed",
           "value": {
             "#tup": []
           }
@@ -109,19 +121,19 @@
         },
         "script": [
           {
-            "tag": "Foreign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "ShortForeign",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "Matching",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ReadError",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
             "value": {
               "#tup": []
             }

@@ -9,6 +9,9 @@
         "index": 0
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Unprepared",
           "value": {
@@ -26,6 +29,9 @@
         "index": 1
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "Scanning",
           "value": {
@@ -50,6 +56,9 @@
         "index": 2
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "ReadFailed",
           "value": {
@@ -74,6 +83,9 @@
         "index": 3
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "ReadFailed",
           "value": {
@@ -98,6 +110,9 @@
         "index": 4
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "ReadFailed",
           "value": {
@@ -122,6 +137,9 @@
         "index": 5
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "ReadFailed",
           "value": {
@@ -146,6 +164,9 @@
         "index": 6
       },
       "s": {
+        "matchesSeen": {
+          "#bigint": "0"
+        },
         "outcome": {
           "tag": "ReadFailed",
           "value": {
