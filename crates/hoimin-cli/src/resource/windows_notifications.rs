@@ -123,31 +123,53 @@ pub(super) struct RootExitObservation {
     pub(super) drain: Result<DrainStop, ResourceError>,
 }
 
+pub(super) enum RootExitStart<Handle> {
+    Confirmed,
+    Probe {
+        handle: Handle,
+        error: ResourceError,
+    },
+    Wait(Handle),
+}
+
 impl RootExitObservation {
-    pub(super) fn retain_handle<Handle>(
+    pub(super) fn prepare_wait<Handle>(
         self,
         retain: impl FnOnce() -> Option<Handle>,
-    ) -> Result<Option<Handle>, ResourceError> {
+    ) -> Result<RootExitStart<Handle>, ResourceError> {
         if self.recorded {
-            return Ok(None);
+            return Ok(RootExitStart::Confirmed);
         }
-        self.drain?;
-        retain().map(Some).ok_or_else(|| {
-            ResourceError::io(
+        let handle = retain();
+        match (self.drain, handle) {
+            (Ok(_), Some(handle)) => Ok(RootExitStart::Wait(handle)),
+            (Err(error), Some(handle)) => Ok(RootExitStart::Probe { handle, error }),
+            (Err(error), None) => Err(error),
+            (Ok(_), None) => Err(ResourceError::io(
                 "retain root process exit handle",
                 io::Error::other("registered root has no process exit handle"),
-            )
-        })
+            )),
+        }
     }
 }
 
 pub(super) fn wait_for_root_exit<Handle>(
-    start: impl FnOnce() -> Result<Option<Handle>, ResourceError>,
+    start: impl FnOnce() -> Result<RootExitStart<Handle>, ResourceError>,
+    probe: impl FnOnce(&Handle) -> Result<bool, ResourceError>,
     wait: impl FnOnce(&Handle) -> Result<bool, ResourceError>,
     observe_again: impl FnOnce() -> RootExitObservation,
 ) -> Result<(), ResourceError> {
-    let Some(handle) = start()? else {
-        return Ok(());
+    let handle = match start()? {
+        RootExitStart::Confirmed => return Ok(()),
+        RootExitStart::Probe { handle, error } => {
+            // The run-wide port can fail independently of this root's process.
+            return if matches!(probe(&handle), Ok(true)) {
+                Ok(())
+            } else {
+                Err(error)
+            };
+        }
+        RootExitStart::Wait(handle) => handle,
     };
     let waited = wait(&handle);
     let observation = observe_again();
@@ -420,6 +442,9 @@ mod tests {
     #[rstest::rstest]
     #[case::known_exit(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_knownExitStep_0.itf.json"))]
     #[case::initial_error(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_initialErrorStep_0.itf.json"))]
+    #[case::initial_error_signaled(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_initialErrorSignaledStep_0.itf.json"))]
+    #[case::initial_error_probe_failed(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_initialErrorProbeFailedStep_0.itf.json"))]
+    #[case::initial_error_missing_handle(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_initialErrorMissingHandleStep_0.itf.json"))]
     #[case::missing_handle(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_missingHandleStep_0.itf.json"))]
     #[case::failed_wait_exit(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_failedWaitExitStep_0.itf.json"))]
     #[case::both_errors(include_str!("../../../../formal/quint/traces/windows_root_exit_barrier_bothErrorsStep_0.itf.json"))]
@@ -431,6 +456,7 @@ mod tests {
         let history = states(trace);
         let expected = &history.last().unwrap()["s"];
         let retained = Cell::new(true);
+        let mut probed = false;
         let mut waited = false;
         let mut rechecked = false;
         let observe = |stage: &str, operation: &'static str| {
@@ -451,23 +477,28 @@ mod tests {
                 },
             }
         };
+        let handle_reply = || match expected["wait"]["tag"].as_str().unwrap() {
+            "Signaled" => Ok(true),
+            "NoSignal" => Ok(false),
+            "WaitError" => Err(ResourceError::io(
+                "fixture root wait",
+                io::Error::other("root wait failed"),
+            )),
+            tag => panic!("unexpected handle check result: {tag}"),
+        };
 
         let result = wait_for_root_exit(
             || {
                 observe("before", "fixture initial drain")
-                    .retain_handle(|| (expected["haveHandle"] == true).then_some(()))
+                    .prepare_wait(|| (expected["haveHandle"] == true).then_some(()))
+            },
+            |&()| {
+                probed = true;
+                handle_reply()
             },
             |&()| {
                 waited = true;
-                match expected["wait"]["tag"].as_str().unwrap() {
-                    "Signaled" => Ok(true),
-                    "NoSignal" => Ok(false),
-                    "WaitError" => Err(ResourceError::io(
-                        "fixture root wait",
-                        io::Error::other("root wait failed"),
-                    )),
-                    tag => panic!("unexpected root wait result: {tag}"),
-                }
+                handle_reply()
             },
             || {
                 rechecked = true;
@@ -487,6 +518,7 @@ mod tests {
             other => panic!("unexpected root barrier result: {other:?}"),
         };
         assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(probed, expected["probed"] == true);
         assert_eq!(waited, expected["waited"] == true);
         assert_eq!(rechecked, expected["rechecked"] == true);
         assert_eq!(retained.get(), expected["retained"] == true);

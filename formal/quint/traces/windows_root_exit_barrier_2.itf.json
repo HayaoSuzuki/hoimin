@@ -28,6 +28,7 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -69,6 +70,7 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -110,6 +112,7 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -119,7 +122,7 @@
           }
         },
         "wait": {
-          "tag": "Signaled",
+          "tag": "NoSignal",
           "value": {
             "#tup": []
           }
@@ -133,7 +136,7 @@
       },
       "s": {
         "after": {
-          "tag": "DrainFailed",
+          "tag": "ExitThenDrainFailed",
           "value": {
             "#tup": []
           }
@@ -151,8 +154,9 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": true,
-        "retained": true,
+        "retained": false,
         "stage": {
           "tag": "Done",
           "value": {
@@ -160,7 +164,7 @@
           }
         },
         "wait": {
-          "tag": "Signaled",
+          "tag": "NoSignal",
           "value": {
             "#tup": []
           }

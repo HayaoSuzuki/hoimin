@@ -841,6 +841,9 @@ MODELS = (
         scenarios=(
             "knownExitStep",
             "initialErrorStep",
+            "initialErrorSignaledStep",
+            "initialErrorProbeFailedStep",
+            "initialErrorMissingHandleStep",
             "missingHandleStep",
             "failedWaitExitStep",
             "bothErrorsStep",

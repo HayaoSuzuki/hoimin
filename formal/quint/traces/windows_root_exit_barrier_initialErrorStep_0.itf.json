@@ -28,6 +28,7 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -64,15 +65,16 @@
         },
         "haveHandle": true,
         "outcome": {
-          "tag": "BeforeDrainError",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
-          "tag": "Done",
+          "tag": "Probing",
           "value": {
             "#tup": []
           }
@@ -110,6 +112,7 @@
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -151,6 +154,7 @@
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -192,6 +196,7 @@
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -233,6 +238,7 @@
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -274,6 +280,7 @@
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
         "retained": true,
         "stage": {

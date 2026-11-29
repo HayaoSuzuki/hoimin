@@ -1384,6 +1384,8 @@ extend it.
 A signaled process can satisfy the exit barrier while its registration and handle
 remain retained. Waiting clones the owned handle under the mutex, releases the
 mutex for the native wait, then drains notifications again before deciding.
+When the first drain fails, a zero-time check on the owned handle can still
+confirm the exit. An unsuccessful check preserves the first drain error.
 Timeout and I/O failure preserve retry ownership. Both notification drains,
 stale empty-job handling, independent nested-limit classification and assigned
 attachment-failure handle retention remain part of the contract. Recheck these

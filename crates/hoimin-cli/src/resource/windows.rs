@@ -269,7 +269,7 @@ impl WindowsRunJob {
                     .state
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner);
-                observe(&mut state).retain_handle(|| {
+                observe(&mut state).prepare_wait(|| {
                     state
                         .active
                         .iter()
@@ -278,6 +278,7 @@ impl WindowsRunJob {
                         .cloned()
                 })
             },
+            |process| wait_root_process(process, 0),
             |process| wait(process),
             || {
                 let mut state = self
@@ -1945,8 +1946,12 @@ diagnostic.write('release observed\n')";
     }
 
     #[cfg(target_pointer_width = "64")]
-    #[test]
-    fn signaled_root_survives_run_port_error_and_retains_registration() {
+    #[rstest::rstest]
+    #[case::initial(true)]
+    #[case::after_wait(false)]
+    fn signaled_root_survives_run_port_error_and_retains_registration(
+        #[case] initial_failure: bool,
+    ) {
         let backend = WindowsBackend::new().unwrap();
         let mut child = std::process::Command::new("cmd.exe")
             .args(["/D", "/C", "exit 0"])
@@ -1964,20 +1969,31 @@ diagnostic.write('release observed\n')";
             .active
             .push(ActiveRoot::new(root_id, pid, Some(Arc::new(process.0))));
 
+        let post_invalid_packet = || {
+            let invalid_pid = usize::try_from(u64::from(u32::MAX) + 1).unwrap();
+            // SAFETY: the port is live and treats the posted PID as an opaque value.
+            let posted = unsafe {
+                PostQueuedCompletionStatus(
+                    backend.inner.completion_port.raw(),
+                    windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_NEW_PROCESS,
+                    0,
+                    std::ptr::without_provenance(invalid_pid),
+                )
+            };
+            assert_ne!(posted, 0);
+        };
+        if initial_failure {
+            post_invalid_packet();
+        }
+
         backend
             .inner
             .wait_root_exit_with(root_id, |process| {
-                let invalid_pid = usize::try_from(u64::from(u32::MAX) + 1).unwrap();
-                // SAFETY: the port is live and treats the posted PID as an opaque value.
-                let posted = unsafe {
-                    PostQueuedCompletionStatus(
-                        backend.inner.completion_port.raw(),
-                        windows_sys::Win32::System::SystemServices::JOB_OBJECT_MSG_NEW_PROCESS,
-                        0,
-                        std::ptr::without_provenance(invalid_pid),
-                    )
-                };
-                assert_ne!(posted, 0);
+                assert!(
+                    !initial_failure,
+                    "an initial read failure permits only a probe"
+                );
+                post_invalid_packet();
                 super::wait_root_process(process, 0)
             })
             .expect("the signaled handle proves this root exited");

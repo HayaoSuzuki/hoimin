@@ -1823,14 +1823,16 @@ cargo test --locked -p hoimin-cli --lib windows_root_registry_sweep_matches_quin
 
 `windows_root_exit_barrier.qnt` follows the run-wide registration before
 and after waiting on the owned process handle. An already consumed exit
-notification completes the barrier immediately. After an attempted wait,
-the registry is checked again, including when the wait fails. A recorded
-exit or a signaled handle is sufficient even if another notification
-failed to read. When neither supplies evidence, the wait error takes
-precedence over a later drain error. Only registry notification processing
-releases the retained registration. Lean proves each of these decisions.
-Rust replays the observation combinations, and Windows fixtures exercise
-the process handle and completion port.
+notification completes the barrier immediately. If the first drain
+fails, a single zero-time check of the owned handle can confirm the exit.
+An unsuccessful check preserves the original drain error. After an
+attempted wait, the registry is checked again, including when the wait
+fails. If neither the registry nor the handle confirms the exit, the
+wait error takes precedence over a later drain error. A handle check in
+the barrier leaves the registration to the registry's normal retirement
+rules. Lean proves these decisions. Rust replays the observation
+combinations, and Windows fixtures exercise failures in both drains.
+[WaitForSingleObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/synchapi/nf-synchapi-waitforsingleobject)
 
 ```sh
 cargo test --locked -p hoimin-cli --lib root_exit_barrier_matches_quint

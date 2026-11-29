@@ -28,6 +28,7 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
@@ -57,7 +58,7 @@
           }
         },
         "before": {
-          "tag": "Registered",
+          "tag": "DrainFailed",
           "value": {
             "#tup": []
           }
@@ -69,10 +70,11 @@
             "#tup": []
           }
         },
+        "probed": false,
         "rechecked": false,
         "retained": true,
         "stage": {
-          "tag": "Waiting",
+          "tag": "Probing",
           "value": {
             "#tup": []
           }
@@ -98,60 +100,20 @@
           }
         },
         "before": {
-          "tag": "Registered",
+          "tag": "DrainFailed",
           "value": {
             "#tup": []
           }
         },
         "haveHandle": true,
         "outcome": {
-          "tag": "Pending",
+          "tag": "BeforeDrainError",
           "value": {
             "#tup": []
           }
         },
+        "probed": true,
         "rechecked": false,
-        "retained": true,
-        "stage": {
-          "tag": "Rechecking",
-          "value": {
-            "#tup": []
-          }
-        },
-        "wait": {
-          "tag": "Signaled",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waited": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "after": {
-          "tag": "Registered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "before": {
-          "tag": "Registered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "haveHandle": true,
-        "outcome": {
-          "tag": "Confirmed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "rechecked": true,
         "retained": true,
         "stage": {
           "tag": "Done",
@@ -160,12 +122,12 @@
           }
         },
         "wait": {
-          "tag": "Signaled",
+          "tag": "WaitError",
           "value": {
             "#tup": []
           }
         },
-        "waited": true
+        "waited": false
       }
     }
   ],

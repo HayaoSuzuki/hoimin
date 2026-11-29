@@ -135,18 +135,22 @@ inductive RootWait where
   deriving DecidableEq
 
 inductive BarrierOutcome where
-  | wait | confirmed | beforeDrainError | missingHandle | waitError | afterDrainError | timedOut
+  | probe | wait | confirmed | beforeDrainError | missingHandle | waitError | afterDrainError
+  | timedOut
   deriving DecidableEq
 
 def beginRootWait (before : RegistryExit) (haveHandle : Bool) : BarrierOutcome :=
   if before.hasEvidence then .confirmed
-  else if before.failed then .beforeDrainError
+  else if before.failed then if haveHandle then .probe else .beforeDrainError
   else if haveHandle then .wait else .missingHandle
 
 structure BarrierResult where
   outcome : BarrierOutcome
   retained : Bool
   deriving DecidableEq
+
+def finishInitialProbe (probe : RootWait) : BarrierResult :=
+  ⟨if probe = .signaled then .confirmed else .beforeDrainError, true⟩
 
 def finishRootWait (wait : RootWait) (after : RegistryExit) : BarrierResult :=
   let outcome := if after.hasEvidence || decide (wait = .signaled) then .confirmed
@@ -161,6 +165,26 @@ theorem recorded_exit_needs_no_handle_wait (before : RegistryExit) (haveHandle :
 theorem a_wait_starts_only_with_a_registered_handle (before : RegistryExit) (haveHandle : Bool) :
     beginRootWait before haveHandle = .wait ↔ before = .registered ∧ haveHandle = true := by
   cases before <;> cases haveHandle <;> decide
+
+theorem an_initial_drain_failure_probes_only_an_owned_handle (before : RegistryExit)
+    (haveHandle : Bool) :
+    beginRootWait before haveHandle = .probe ↔ before = .drainFailed ∧ haveHandle = true := by
+  cases before <;> cases haveHandle <;> decide
+
+theorem an_initial_failure_with_no_handle_keeps_the_drain_error :
+    beginRootWait .drainFailed false = .beforeDrainError := rfl
+
+theorem an_initial_probe_recovers_only_on_a_signal (probe : RootWait) :
+    (finishInitialProbe probe).outcome = .confirmed ↔ probe = .signaled := by
+  cases probe <;> decide
+
+theorem an_unsuccessful_initial_probe_keeps_the_drain_error (probe : RootWait)
+    (unconfirmed : probe ≠ .signaled) :
+    finishInitialProbe probe = ⟨.beforeDrainError, true⟩ := by
+  simp [finishInitialProbe, unconfirmed]
+
+theorem an_initial_probe_keeps_the_registration (probe : RootWait) :
+    (finishInitialProbe probe).retained = true := rfl
 
 theorem either_exit_observation_satisfies_the_barrier (wait : RootWait) (after : RegistryExit) :
     (finishRootWait wait after).outcome = .confirmed ↔
