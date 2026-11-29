@@ -2091,6 +2091,22 @@ cargo test --locked -p hoimin-cli --lib cgroup_member_traversal_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberTraversalModel:o')
 ```
 
+`cgroup_directory_entry.qnt` follows an entry after the parent enumerator
+has yielded it. Membership traversal checks its deadline before reading
+the entry type. If that read returns `ENOENT`, a second admitted operation
+confirms whether the entry disappeared. The existence check uses metadata
+without following the final component, so a dangling symlink remains an
+existing entry. A confirmed disappearance allows the walk to continue.
+Lean proves that a classified directory is required for a visit and that
+skipping a missing entry requires an admitted absence check. Rust replays
+the classifications and tests expiry through the Linux directory walker.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_directory_entry_matches_quint
+cargo test --locked -p hoimin-cli --lib directory_entry_after_expiry_does_not_visit_child
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberTraversalModel:o')
+```
+
 `cgroup_scan_confirmation.qnt` models the population check after a failed
 member sweep. Setup and retry sweeps share the existing cleanup deadline. A
 fresh `populated 0` observation completes population cleanup. A populated

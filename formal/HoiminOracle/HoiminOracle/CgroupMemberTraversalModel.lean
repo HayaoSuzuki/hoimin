@@ -1,3 +1,5 @@
+import HoiminOracle.CgroupPopulationDeadlineModel
+
 namespace HoiminOracle.CgroupMemberTraversal
 
 inductive Event where
@@ -53,5 +55,50 @@ theorem queue_represents_unexpanded_directories (before : Traversal) (admitted :
       cases h : before.pending with
       | zero => simpa [h] using invariant
       | succ remaining => simp; omega
+
+open HoiminOracle.CgroupPopulationDeadline
+
+inductive EntryRead where
+  | directory | other | symlink | missing | failed
+  deriving DecidableEq
+
+inductive EntryDecision where
+  | visit | skip | rejected | typeFailure | probeFailure | timedOut
+  deriving DecidableEq
+
+def classifyEntry (budget : Nat) (entry : EntryRead) (probe : PathProbe) : EntryDecision :=
+  match budget with
+  | 0 => .timedOut
+  | remaining + 1 =>
+    match entry with
+    | .directory => .visit
+    | .other => .skip
+    | .symlink => .rejected
+    | .failed => .typeFailure
+    | .missing =>
+      match confirmMissingFile remaining probe with
+      | .timedOut => .timedOut
+      | .fileMissing => .typeFailure
+      | .vanished => .skip
+      | .unreadable => .probeFailure
+
+theorem no_time_to_classify_means_no_visit (entry : EntryRead) (probe : PathProbe) :
+    classifyEntry 0 entry probe = .timedOut := rfl
+
+theorem classification_alone_cannot_confirm_a_missing_entry (probe : PathProbe) :
+    classifyEntry 1 .missing probe = .timedOut := rfl
+
+theorem only_directory_classification_can_admit_a_visit (budget : Nat) (entry : EntryRead)
+    (probe : PathProbe) : classifyEntry budget entry probe = .visit ↔ budget ≠ 0 ∧ entry = .directory := by
+  cases budget with
+  | zero => simp [classifyEntry]
+  | succ remaining => cases entry <;> cases probe <;> by_cases expired : remaining = 0 <;>
+      simp [classifyEntry, confirmMissingFile, expired]
+
+theorem missing_entry_is_skipped_only_after_an_admitted_absence_probe (budget : Nat)
+    (probe : PathProbe) : classifyEntry budget .missing probe = .skip ↔ 2 ≤ budget ∧ probe = .absent := by
+  cases budget with
+  | zero => simp [classifyEntry]
+  | succ remaining => cases remaining <;> cases probe <;> simp [classifyEntry, confirmMissingFile]
 
 end HoiminOracle.CgroupMemberTraversal

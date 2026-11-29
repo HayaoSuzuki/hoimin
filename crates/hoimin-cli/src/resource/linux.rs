@@ -707,6 +707,8 @@ where
 #[cfg(any(target_os = "linux", all(test, unix)))]
 mod control_file;
 #[cfg(any(target_os = "linux", all(test, unix)))]
+mod directory_entry;
+#[cfg(any(target_os = "linux", all(test, unix)))]
 mod membership;
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
@@ -1005,6 +1007,7 @@ mod platform {
 
     #[cfg(test)]
     use super::CgroupEventCounters;
+    use super::directory_entry::is_owned_directory;
     #[cfg(test)]
     use super::lifecycle::RootEntry;
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
@@ -2322,23 +2325,8 @@ mod platform {
                 return Ok(());
             };
             let entry = entry.map_err(|error| cleanup_error(parent, error))?;
-            let file_type = entry
-                .file_type()
-                .map_err(|error| cleanup_error(&entry.path(), error))?;
-            if file_type.is_symlink() {
-                return Err(cleanup_error(
-                    &entry.path(),
-                    io::Error::other("symlink inside owned cgroup subtree"),
-                ));
-            }
-            if file_type.is_dir() {
-                let child = entry.path();
-                if !child.starts_with(root) {
-                    return Err(cleanup_error(
-                        &child,
-                        io::Error::other("cgroup traversal escaped owned subtree"),
-                    ));
-                }
+            let child = entry.path();
+            if is_owned_directory(root, &child, check_budget, || entry.file_type())? {
                 visit(child)?;
             }
         }
@@ -3051,6 +3039,42 @@ mod platform {
             assert_eq!(signaled.as_slice(), &[41, 42, 43][..visits]);
         }
 
+        #[test]
+        fn directory_entry_after_expiry_does_not_visit_child() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_directory_entry_beforeTypeStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let budget = crate::quint_itf::number(&expected["budget"]);
+            let fixture = tempfile::tempdir().unwrap();
+            let root = fixture.path();
+            let child = root.join("child");
+            std::fs::create_dir(&child).unwrap();
+            let checks = Cell::new(0);
+            let mut visited = Vec::new();
+            let result = super::visit_cgroup_children(
+                root,
+                root,
+                &|path| {
+                    let used = checks.replace(checks.get() + 1);
+                    // Opening the directory and obtaining the entry have their own checks.
+                    if used >= budget + 2 {
+                        return Err(super::cleanup_error(
+                            path,
+                            io::Error::from(io::ErrorKind::TimedOut),
+                        ));
+                    }
+                    Ok(())
+                },
+                |path| {
+                    visited.push(path);
+                    Ok(())
+                },
+            );
+            assert_eq!(population_result(result), expected["outcome"]["tag"]);
+            assert_eq!(visited.is_empty(), expected["outcome"]["tag"] != "Visit");
+        }
+
         #[rstest::rstest]
         #[case::complete("complete", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_completeStep_0.itf.json"))]
         #[case::child_failure("childFailure", include_str!("../../../../formal/quint/traces/cgroup_subtree_removal_childFailureStep_0.itf.json"))]
@@ -3415,9 +3439,9 @@ mod platform {
                 },
                 &|path| {
                     let expired = if stopped_work == "Enumerate" {
-                        // Allow opening the empty list and reading EOF, then stop enumeration.
+                        // Admit classification, opening the empty list, and reading EOF.
                         path == directory
-                            && directory_checks.replace(directory_checks.get() + 1) >= 2
+                            && directory_checks.replace(directory_checks.get() + 1) >= 3
                     } else {
                         !signals.borrow().is_empty()
                     };

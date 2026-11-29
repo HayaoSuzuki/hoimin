@@ -39,7 +39,7 @@ pub(super) fn read_to_end(
 pub(super) fn finish_optional_read<T>(
     result: Result<T, CgroupPopulationError>,
     check_budget: impl FnOnce() -> Result<(), ResourceError>,
-    probe_directory: impl FnOnce() -> Result<bool, ResourceError>,
+    probe_path: impl FnOnce() -> Result<bool, ResourceError>,
 ) -> Result<Option<T>, CgroupPopulationError> {
     match result {
         Ok(contents) => Ok(Some(contents)),
@@ -48,7 +48,7 @@ pub(super) fn finish_optional_read<T>(
                 if source.kind() == io::ErrorKind::NotFound) =>
         {
             check_budget().map_err(CgroupPopulationError::Deadline)?;
-            if probe_directory()? {
+            if probe_path()? {
                 Err(error.into())
             } else {
                 Ok(None)
