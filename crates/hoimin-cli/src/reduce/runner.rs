@@ -1,7 +1,7 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{
     artifact_rollback::PublishedArtifact,
-    artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
+    artifacts::{Artifacts, StagedArtifact, disk_policy},
     input::{Files, Input},
 };
 use crate::interrupt::InterruptMonitor;
@@ -591,10 +591,9 @@ impl Runner {
             }
         }
     }
+    #[cfg(test)]
     fn measure(&self) -> Result<crate::workspace::MeterReading, Stop> {
-        let meter = self.disk_meter()?;
-        crate::io_faults::checked_io!("reduce.output.measure", meter.measure())
-            .map_err(Stop::infrastructure)
+        self.disk_meter()?.measure().map_err(Stop::infrastructure)
     }
     async fn check_live_disk(monitor: &DiskMonitor) -> Result<u64, Stop> {
         monitor
@@ -615,53 +614,11 @@ impl Runner {
         self.check_deadline()?;
         result
     }
-    fn check_artifact_capacity(&self, additional: u64, reason: &str) -> Result<(), Stop> {
-        let observed = self.measure()?;
-        if !fits_on_disk(&observed, disk_policy(&self.config.limits), additional) {
-            return Err(Stop {
-                reason: reason.into(),
-                exit_code: 4,
-            });
-        }
-        Ok(())
-    }
     async fn check_trial_stop(&mut self) -> Result<(), Stop> {
         self.check_deadline()?;
         let interrupted = self.poll_interrupt().await;
         self.check_deadline()?;
         interrupted.map_or(Ok(()), Err)
-    }
-    async fn store_trial_output(
-        &mut self,
-        name: &str,
-        source: &std::path::Path,
-        bytes: u64,
-    ) -> Result<(), Stop> {
-        self.check_execution_disk().await?;
-        self.check_artifact_capacity(0, "disk policy exceeded")?;
-        self.check_artifact_capacity(bytes, "disk: artifact admission exceeds resource policy")?;
-        self.check_trial_stop().await?;
-        let staged = self.copy_trial_output(name, source, bytes).await?;
-        let verified = async {
-            self.check_execution_disk().await?;
-            self.check_artifact_capacity(0, "disk policy exceeded")?;
-            self.check_trial_stop().await
-        }
-        .await;
-        Self::finish_artifact(name, staged, verified)
-    }
-    fn finish_artifact(
-        name: &str,
-        staged: StagedArtifact,
-        verified: Result<(), Stop>,
-    ) -> Result<(), Stop> {
-        if let Err(mut stop) = verified {
-            if let Err(error) = staged.discard() {
-                stop.reason = format!("{} (discard staged {name}: {error})", stop.reason);
-            }
-            return Err(stop);
-        }
-        staged.publish(name).map_err(Stop::infrastructure)
     }
     /// Publication remains capability-relative and disk-admitted through its final write.
     pub async fn publish(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Stop> {

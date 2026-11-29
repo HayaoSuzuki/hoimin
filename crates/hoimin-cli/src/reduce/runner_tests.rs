@@ -1055,44 +1055,14 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         runner_with_command(vec![python, "-c".into(), "print('captured')".into()]).await;
     let name = "execution-0.bin";
     let output = runner.output.join(name);
-    if states[1]["s"]["destination"]["tag"] == "Existing" {
+    let had_destination = states[1]["s"]["destination"]["tag"] == "Existing";
+    if had_destination {
         runner.artifacts.write(name, b"pre-existing").unwrap();
     }
-    let fault = match expected_phase {
-        "AdmissionFailed" => Some(crate::io_faults::arm("reduce.output.measure")),
-        "PostcheckFailed" => Some(crate::io_faults::arm_after("reduce.output.measure", 2)),
-        "SpoolCleanupFailed" => Some(crate::io_faults::arm("reduce.output.remove_spool")),
-        "CopyFailed" => {
-            let spool = runner.spool.as_ref().unwrap().path().to_owned();
-            runner.output_copy_fault = Some((
-                "reduce.artifact.before_copy",
-                Box::new(move || {
-                    let source = std::fs::read_dir(spool)?.next().unwrap()?.path();
-                    std::fs::OpenOptions::new()
-                        .write(true)
-                        .open(source)?
-                        .set_len(2)
-                }),
-            ));
-            None
-        }
-        "Conflict" if states[1]["s"]["destination"]["tag"] != "Existing" => {
-            let output = output.clone();
-            Some(crate::io_faults::arm_action(
-                "reduce.output.measure",
-                2,
-                move || {
-                    use std::io::Write;
-                    std::fs::OpenOptions::new()
-                        .write(true)
-                        .create_new(true)
-                        .open(output)?
-                        .write_all(b"pre-existing")
-                },
-            ))
-        }
-        _ => None,
-    };
+    let fault = (expected_phase == "SpoolCleanupFailed")
+        .then(|| crate::io_faults::arm("reduce.output.remove_spool"));
+    runner.output_copy_fault =
+        trial_output_publication_fault(&runner, expected_phase, had_destination, &output);
 
     let result = runner
         .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
@@ -1104,7 +1074,11 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
     if expected_phase == "Finished" {
         assert_eq!(result.unwrap().output, name);
     } else {
-        assert_eq!(result.unwrap_err().exit_code, 3);
+        let error = result.unwrap_err();
+        assert_eq!(error.exit_code, 3);
+        if matches!(expected_phase, "AdmissionFailed" | "PostcheckFailed") {
+            assert_eq!(error.reason, "injected capacity measurement failure");
+        }
     }
     match expected["destination"]["tag"].as_str().unwrap() {
         "Existing" => assert_eq!(std::fs::read(output).unwrap(), b"pre-existing"),
@@ -1143,6 +1117,59 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
     ));
     runner.finish_execution(None).await.unwrap();
     runner.close().await.unwrap();
+}
+
+fn trial_output_publication_fault(
+    runner: &Runner,
+    phase: &str,
+    had_destination: bool,
+    output: &camino::Utf8Path,
+) -> Option<TrialIoFault> {
+    match phase {
+        "AdmissionFailed" | "PostcheckFailed" => {
+            let point = if phase == "AdmissionFailed" {
+                "reduce.trial_output.before_capacity"
+            } else {
+                "reduce.trial_output.after_capacity"
+            };
+            Some((
+                point,
+                Box::new(|| {
+                    Err(std::io::Error::other(
+                        "injected capacity measurement failure",
+                    ))
+                }),
+            ))
+        }
+        "CopyFailed" => {
+            let spool = runner.spool.as_ref().unwrap().path().to_owned();
+            Some((
+                "reduce.artifact.before_copy",
+                Box::new(move || {
+                    let source = std::fs::read_dir(spool)?.next().unwrap()?.path();
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .open(source)?
+                        .set_len(2)
+                }),
+            ))
+        }
+        "Conflict" if !had_destination => {
+            let output = output.to_owned();
+            Some((
+                "reduce.trial_output.after_capacity",
+                Box::new(move || {
+                    use std::io::Write;
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(output)?
+                        .write_all(b"pre-existing")
+                }),
+            ))
+        }
+        _ => None,
+    }
 }
 
 fn fixed_diff(bytes: &'static [u8]) -> DiffRenderer {
@@ -2009,6 +2036,9 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
         tokio::task::yield_now().await;
         Instant::now() + Duration::from_millis(10)
     } else {
+        // The staging worker can wait for the monitor on a blocking thread.
+        // Advance the paused clock explicitly while both workers are held.
+        tokio::time::advance(deadline.saturating_duration_since(Instant::now())).await;
         deadline + Duration::from_millis(1)
     };
     let stopped_while_held = tokio::time::timeout_at(bound, &mut execution).await;
@@ -2039,6 +2069,93 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
     ));
     assert_eq!(recorded, expected["recorded"].as_bool().unwrap());
     assert_eq!(spool_retained, expected["spool"].as_bool().unwrap());
+}
+
+#[rstest::rstest]
+#[case::admission_deadline(include_str!("../../../../formal/quint/traces/reduce_output_capacity_scan_admissionDeadlineStep_0.itf.json"))]
+#[case::admission_interrupt(include_str!("../../../../formal/quint/traces/reduce_output_capacity_scan_admissionInterruptStep_0.itf.json"))]
+#[case::postcopy_deadline(include_str!("../../../../formal/quint/traces/reduce_output_capacity_scan_postCopyDeadlineStep_0.itf.json"))]
+#[case::postcopy_interrupt(include_str!("../../../../formal/quint/traces/reduce_output_capacity_scan_postCopyInterruptStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_trial_output_stops_while_capacity_scan_is_held(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let stopped = &history[2]["s"];
+    let after_copy = stopped["phase"]["tag"] == "PostCopy";
+    let interrupted = stopped["decision"]["tag"] == "Interrupted";
+    assert_eq!(stopped["worker"]["tag"], "Reading");
+    assert_eq!(history.last().unwrap()["s"]["reclaimed"], true);
+
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    let source = runner.spool.as_ref().unwrap().path().join("held-output");
+    std::fs::write(&source, b"captured").unwrap();
+    let retained = source.clone();
+    let output = runner.output.clone();
+    let name = "execution-0.bin";
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    let point = if after_copy {
+        "reduce.trial_output.after_capacity"
+    } else {
+        "reduce.trial_output.before_capacity"
+    };
+    runner.output_copy_fault = Some((
+        point,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(6))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+    if !interrupted {
+        runner.deadline = Instant::now() + Duration::from_millis(500);
+    }
+    let mut task = tokio::spawn(async move {
+        let result = runner
+            .store_trial_output(name, source.as_std_path(), 8)
+            .await;
+        (runner, result)
+    });
+    tokio::time::timeout(Duration::from_secs(3), started)
+        .await
+        .expect("capacity scan must start")
+        .unwrap();
+    let staged_during_scan = has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX);
+    if interrupted {
+        signals.send(Ok(())).unwrap();
+    }
+    let Ok(result) = tokio::time::timeout(Duration::from_secs(2), &mut task).await else {
+        release.send(()).unwrap();
+        let _ = task.await;
+        panic!("synchronous capacity scan held the trial after a stop");
+    };
+    let (mut runner, result) = result.unwrap();
+    let pending = runner.artifact_work.is_some();
+    let published_during_scan = output.join(name).exists();
+    let spool_retained = retained.exists();
+    assert_report_blocked_by_output_copy(&mut runner).await;
+    release.send(()).unwrap();
+    let stop = result.unwrap_err();
+    assert_eq!(
+        (stop.exit_code, stop.reason.as_str()),
+        if interrupted {
+            (130, "cancelled")
+        } else {
+            (4, "total_timeout")
+        }
+    );
+    assert!(pending);
+    assert_eq!(staged_during_scan, stopped["staged"].as_bool().unwrap());
+    assert!(!published_during_scan);
+    assert!(spool_retained);
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+    assert!(runner.observations.is_empty());
+    assert!(!output.join(name).exists());
+    assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+    assert!(!retained.exists());
 }
 
 #[rstest::rstest]

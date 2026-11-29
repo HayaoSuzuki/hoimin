@@ -5,6 +5,16 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-trial-output-scans
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
+  revision: 9e0858423047396f95670c190fde7ac559877b94
+  working_tree: modified
+  sha256: 6824f243c2f48c81b61ebe327e6fc860248897ad9b6d90f59846b61d49931453
+- id: reduce-trial-output-models
+  resource: ../../../../formal/quint/README.md
+  revision: 9e0858423047396f95670c190fde7ac559877b94
+  working_tree: modified
+  sha256: 2731695c9c6803ff0a8f9dd1d9e24bdeee151564f2ce5354e20f809095f73016
 - id: windows-workspace-repair
   resource: ../../work/reports/2026-11-20-windows-workspace-failures.md
   revision: e389cce9beb208c53e832277be4970d0969abc43
@@ -1434,3 +1444,26 @@ Windows writes validate the retained parent before treating an absent final entr
 The follow-up reproduced and resolved all 29 previously recorded Windows failures. Fixture observations retain the lock-owning handle and verify that the named entry still has its identity. The final native Windows run at source commit `ca1db19d02acd7617c8271cf631ad96d67e6c664` passed 17,424 tests with no failures and 45 existing ignores across the all-features workspace, including contracts. No skip was added by that follow-up. Unix runtime execution and AppContainer publication are not established by this native-host result.[^windows-workspace-repair]
 
 [^windows-workspace-repair]: [Implementation and verification record](../../work/reports/2026-11-20-windows-workspace-failures.md).
+
+## Reduce trial output capacity scans
+
+The trial worker checks the current and projected footprint against the same
+pre-copy reading. The session gates the copy on that reading and on the running
+stop checks. After the copy, the live disk monitor must accept the staged
+footprint before the worker checks it again. Only accepted staging can proceed
+to publication.[^reduce-trial-output-scans]
+
+The session can stop waiting while the capacity scan or discard remains active.
+It then retains the worker's ownership of the spool and staging work until
+shutdown joins them. Unconfirmed work blocks final artifact admission and
+workspace reclamation. An already started filesystem operation can outlive the
+waiter.[^reduce-trial-output-scans]
+
+The Quint capacity-scan model covers stop precedence, late replies, and cleanup
+admission. Lean proves acceptance and reclamation conditions for the model.
+Rust replays hold filesystem scans before and after copying and observe the
+deadline, interrupt, and eventual cleanup. Recheck this correspondence if the
+copy permit, disk monitor request, or staging ownership changes.[^reduce-trial-output-models]
+
+[^reduce-trial-output-scans]: [Trial output worker, admission, and discard](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
+[^reduce-trial-output-models]: [Execution-output publication model and replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).

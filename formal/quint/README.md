@@ -1230,18 +1230,28 @@ The four held-sample replays use a real process and a disk monitor blocked
 before or after the copy. They check that the final name stays absent while a
 complete copy awaits verification. The runner returns the stop while the
 sample is still held, keeps the spool, and discards its staged file. The check covers the
-asynchronous sample wait and the gates around the synchronous filesystem
-calls.
+asynchronous sample wait. `reduce_output_capacity_scan.qnt` also models the
+filesystem scans inside the staging worker. The pre-copy scan checks the
+existing footprint and the projected write against one reading. The post-copy
+scan checks the staged footprint. A stop can return while either scan is held,
+and an unconfirmed worker or discard blocks cleanup and final artifact admission.
+Late samples cannot authorize publication. The `waitsForScanStep` and
+`reclaimsBeforeJoinStep` simulation variants violate these constraints.
 
 Lean's `ReduceOutputPublicationModel` proves that publication requires a
 complete copy and a successful check, that a destination created before the
 commit is preserved, and that a published copy retains its observation if
 spool cleanup fails.
+`ReduceOutputCapacityScanModel` proves timely acceptance and the join and
+discard requirements for reclamation. The held-scan replays check both capacity
+scans and verify that the spool and staging work settle before cleanup.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies
 cargo test --locked -p hoimin-cli --lib reduce_trial_output_samples_obey_run_stop
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_capacity_scan_is_held
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCapacityScanModel:o')
 ```
 
 ## Reduce output copy during shutdown

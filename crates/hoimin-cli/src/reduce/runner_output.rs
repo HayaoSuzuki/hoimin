@@ -8,23 +8,28 @@ use std::{
     },
 };
 
-use tokio::{runtime::Handle, task::JoinHandle, time::Instant};
+use tokio::{runtime::Handle, sync::oneshot, task::JoinHandle, time::Instant};
 
-use super::{
-    Runner, StagedArtifact, Stop, disk_policy, fits_on_disk, open_disk_meter, wait_for_disk_stop,
-};
+use super::{Runner, StagedArtifact, Stop, disk_policy, open_disk_meter, wait_for_disk_stop};
 use crate::reduce::ArtifactCheckpoint;
 use crate::reduce::artifact_rollback::{
     PublishedArtifact, RollbackTiming, rollback_deadline_before_claim,
 };
-use crate::reduce::artifacts::stage_discard_failed;
-use crate::workspace::{DiskMeter, SystemAvailableSpace};
+use crate::reduce::artifacts::{fits_on_disk, stage_discard_failed};
+use crate::workspace::{DiskMeter, MeterReading, SystemAvailableSpace};
 use hoimin_core::DiskPolicy;
 
 pub(super) enum ArtifactWork {
     Staging(StageTask),
     Discarding(JoinHandle<Result<(), Stop>>),
     DiscardFailed(Stop),
+}
+
+type TrialCheck = oneshot::Receiver<oneshot::Sender<()>>;
+
+struct TrialCopyChecks {
+    admission: TrialCheck,
+    copied: TrialCheck,
 }
 
 pub(in crate::reduce) struct StageFailure {
@@ -174,35 +179,85 @@ impl Runner {
         .map_err(Stop::infrastructure)?
     }
 
-    pub(super) async fn copy_trial_output(
+    pub(super) async fn store_trial_output(
         &mut self,
         name: &str,
         source: &Path,
         bytes: u64,
-    ) -> Result<StagedArtifact, Stop> {
+    ) -> Result<(), Stop> {
+        self.check_execution_disk().await?;
+        self.check_trial_stop().await?;
         let spool = self
             .spool
             .clone()
             .ok_or_else(|| Stop::infrastructure("output spool is unavailable"))?;
         let artifacts = self.artifacts.clone();
-        let name = name.to_owned();
+        let output = self.output.clone();
+        let root = self.root_for_measurement()?.cloned();
+        let policy = disk_policy(&self.config.limits);
+        let destination = name.to_owned();
         let source = source.to_owned();
+        let published_stop = self.monitor.stop_receiver();
+        let (admitted, admission) = oneshot::channel();
+        let (copied, copy) = oneshot::channel();
         #[cfg(test)]
         let fault = self.output_copy_fault.take();
-        self.await_stage(
-            self.deadline,
-            true,
-            move |check| {
-                // The source lease stays live through the last possible read.
-                let _spool = spool;
-                artifacts
-                    .stage_copy(&name, &source, bytes, check)
-                    .map_err(StageFailure::from)
-            },
-            #[cfg(test)]
-            fault,
-        )
-        .await
+        let staged = self
+            .await_stage(
+                self.deadline,
+                true,
+                move |check| {
+                    // Keep the source lease until the worker has settled the copy and scan.
+                    let _spool = spool;
+                    let check = &|| {
+                        check()?;
+                        if published_stop.borrow().is_some() {
+                            return Err(io::Error::other("disk stopped trial output"));
+                        }
+                        Ok(())
+                    };
+                    check()?;
+                    let meter = open_disk_meter(&artifacts, output, root.as_deref())?;
+                    let reading = crate::io_faults::checked_io!(
+                        "reduce.trial_output.before_capacity",
+                        check().and_then(|()| meter.measure())
+                    )
+                    .map_err(Stop::infrastructure)?;
+                    require_capacity(&reading, policy, 0, "disk policy exceeded")?;
+                    require_capacity(
+                        &reading,
+                        policy,
+                        bytes,
+                        "disk: artifact admission exceeds resource policy",
+                    )?;
+                    wait_for_trial_output_check(admitted)?;
+                    let staged = artifacts.stage_copy(&destination, &source, bytes, check)?;
+                    let verify = || -> Result<(), StageFailure> {
+                        check()?;
+                        wait_for_trial_output_check(copied)?;
+                        let reading = crate::io_faults::checked_io!(
+                            "reduce.trial_output.after_capacity",
+                            check().and_then(|()| meter.measure())
+                        )
+                        .map_err(Stop::infrastructure)?;
+                        require_capacity(&reading, policy, 0, "disk policy exceeded")?;
+                        Ok(())
+                    };
+                    finish_staging(&destination, staged, verify())
+                },
+                Some(TrialCopyChecks {
+                    admission,
+                    copied: copy,
+                }),
+                #[cfg(test)]
+                fault,
+            )
+            .await?;
+        if let Err(stop) = self.check_trial_stop().await {
+            self.artifact_work = Some(ArtifactWork::Discarding(discard(staged)));
+            return Err(stop);
+        }
+        staged.publish(name).map_err(Stop::infrastructure)
     }
 
     pub(super) async fn prepare_final_artifact(
@@ -249,15 +304,9 @@ impl Runner {
                     "disk: artifact admission exceeds resource policy",
                 )?;
                 let staged = artifacts.stage_write_checked(&name, &bytes, check)?;
-                if let Err(mut failure) = capacity(0, "disk policy exceeded") {
-                    if let Err(error) = staged.discard() {
-                        let _ = write!(failure.stop.reason, " (discard staged {name}: {error})");
-                        failure.unresolved = true;
-                    }
-                    return Err(failure);
-                }
-                Ok(staged)
+                finish_staging(&name, staged, capacity(0, "disk policy exceeded"))
             },
+            None,
             #[cfg(test)]
             fault,
         )
@@ -271,6 +320,7 @@ impl Runner {
         prepare: impl FnOnce(&dyn Fn() -> io::Result<()>) -> Result<StagedArtifact, StageFailure>
         + Send
         + 'static,
+        trial_checks: Option<TrialCopyChecks>,
         #[cfg(test)] fault: Option<super::TrialIoFault>,
     ) -> Result<StagedArtifact, Stop> {
         let task = StageTask::spawn(deadline, move |check| {
@@ -289,13 +339,28 @@ impl Runner {
             () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
             signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
             failure = wait_for_disk_stop(&mut published_stop), if watch_disk => Err(failure),
-            result = &mut task.completion => Ok(result),
+            result = async {
+                if let Some(checks) = trial_checks {
+                    if let Ok(permit) = checks.admission.await {
+                        permit_trial_output_check(permit, deadline)?;
+                    }
+                    if let Ok(permit) = checks.copied.await {
+                        Self::check_live_disk(&self.monitor).await?;
+                        permit_trial_output_check(permit, deadline)?;
+                    }
+                }
+                Ok((&mut task.completion).await)
+            } => result,
         };
         match result {
             Err(stop) => {
                 self.begin_finalization(true);
                 self.cancel_artifact_work();
-                Err(stop)
+                Err(if Instant::now() >= deadline {
+                    Stop::budget()
+                } else {
+                    stop
+                })
             }
             Ok(result) => {
                 self.artifact_work = None;
@@ -356,6 +421,23 @@ impl Runner {
     }
 }
 
+fn wait_for_trial_output_check(request: oneshot::Sender<oneshot::Sender<()>>) -> io::Result<()> {
+    let (permit, permitted) = oneshot::channel();
+    if request.send(permit).is_ok() && permitted.blocking_recv().is_ok() {
+        Ok(())
+    } else {
+        Err(io::Error::other("trial output check was abandoned"))
+    }
+}
+
+fn permit_trial_output_check(permit: oneshot::Sender<()>, deadline: Instant) -> Result<(), Stop> {
+    if Instant::now() >= deadline {
+        return Err(Stop::budget());
+    }
+    let _ = permit.send(());
+    Ok(())
+}
+
 fn check_capacity(
     meter: &DiskMeter<SystemAvailableSpace>,
     policy: DiskPolicy,
@@ -364,7 +446,16 @@ fn check_capacity(
 ) -> Result<(), Stop> {
     let reading = crate::io_faults::checked_io!("reduce.output.measure", meter.measure())
         .map_err(Stop::infrastructure)?;
-    if fits_on_disk(&reading, policy, additional) {
+    require_capacity(&reading, policy, additional, reason)
+}
+
+fn require_capacity(
+    reading: &MeterReading,
+    policy: DiskPolicy,
+    additional: u64,
+    reason: &str,
+) -> Result<(), Stop> {
+    if fits_on_disk(reading, policy, additional) {
         Ok(())
     } else {
         Err(Stop {
@@ -372,6 +463,21 @@ fn check_capacity(
             exit_code: 4,
         })
     }
+}
+
+fn finish_staging(
+    name: &str,
+    staged: StagedArtifact,
+    verified: Result<(), StageFailure>,
+) -> Result<StagedArtifact, StageFailure> {
+    if let Err(mut failure) = verified {
+        if let Err(error) = staged.discard() {
+            let _ = write!(failure.stop.reason, " (discard staged {name}: {error})");
+            failure.unresolved = true;
+        }
+        return Err(failure);
+    }
+    Ok(staged)
 }
 
 pub(in crate::reduce) fn discard(staged: StagedArtifact) -> JoinHandle<Result<(), Stop>> {
