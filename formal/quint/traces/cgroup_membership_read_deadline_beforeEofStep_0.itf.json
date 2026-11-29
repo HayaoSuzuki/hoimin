@@ -1,0 +1,328 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": false,
+        "invalid": false,
+        "limit": {
+          "#bigint": "0"
+        },
+        "script": [],
+        "started": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": false,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": false,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": true,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": true,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": true,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": true,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "TimedOut",
+          "value": {
+            "#tup": []
+          }
+        },
+        "found": true,
+        "invalid": false,
+        "limit": {
+          "#bigint": "2"
+        },
+        "script": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "MatchingPid",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "End",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "started": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

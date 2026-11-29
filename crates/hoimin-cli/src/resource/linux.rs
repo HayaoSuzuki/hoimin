@@ -558,15 +558,15 @@ fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, SignalMembers>
 ) -> Result<StartedCgroupCleanup, ResourceError>
 where
     KernelGroupKill: FnOnce() -> bool,
-    ProcessGroupKill: FnOnce(i32) -> Result<(), CgroupSignalError>,
+    ProcessGroupKill: FnOnce(i32) -> Result<(), CgroupPopulationError>,
     SignalMembers: FnOnce() -> Result<MemberSweepOutcome, ResourceError>,
 {
     let strategy = cleanup_strategy(kernel_group_kill(), live_root_pid.is_some());
     let group_error = if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
         match process_group_kill(live_root_pid.expect("strategy requires a live pid")) {
             Ok(()) => None,
-            Err(CgroupSignalError::Operation(error)) => Some(error),
-            Err(CgroupSignalError::Deadline(error)) => return Err(error),
+            Err(CgroupPopulationError::Operation(error)) => Some(error),
+            Err(CgroupPopulationError::Deadline(error)) => return Err(error),
         }
     } else {
         None
@@ -650,20 +650,20 @@ where
 
 #[cfg(any(target_os = "linux", test))]
 #[derive(Debug)]
-enum CgroupSignalError {
+enum CgroupPopulationError {
     Operation(ResourceError),
     Deadline(ResourceError),
 }
 
 #[cfg(any(target_os = "linux", test))]
-impl From<ResourceError> for CgroupSignalError {
+impl From<ResourceError> for CgroupPopulationError {
     fn from(error: ResourceError) -> Self {
         Self::Operation(error)
     }
 }
 
-#[cfg(all(test, unix))]
-impl CgroupSignalError {
+#[cfg(any(target_os = "linux", all(test, unix)))]
+impl CgroupPopulationError {
     fn into_resource_error(self) -> ResourceError {
         match self {
             Self::Operation(error) | Self::Deadline(error) => error,
@@ -679,10 +679,10 @@ fn signal_verified_member<Handle, OpenPidfd, ReadMembership, SendSignal>(
     read_membership: ReadMembership,
     send_signal: SendSignal,
     check_budget: impl Fn(&Path) -> Result<(), ResourceError>,
-) -> Result<(), CgroupSignalError>
+) -> Result<(), CgroupPopulationError>
 where
     OpenPidfd: FnOnce(i32) -> io::Result<Handle>,
-    ReadMembership: FnOnce(&Path, u32) -> Result<bool, ResourceError>,
+    ReadMembership: FnOnce(&Path, u32) -> Result<bool, CgroupPopulationError>,
     SendSignal: FnOnce(&Handle) -> io::Result<()>,
 {
     let numeric_pid = i32::try_from(pid)
@@ -692,11 +692,11 @@ where
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => return Ok(()),
         Err(error) => return Err(cleanup_error(cgroup, error).into()),
     };
-    check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
+    check_budget(cgroup).map_err(CgroupPopulationError::Deadline)?;
     if !read_membership(cgroup, pid)? {
         return Ok(());
     }
-    check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
+    check_budget(cgroup).map_err(CgroupPopulationError::Deadline)?;
     match send_signal(&handle) {
         Ok(()) => Ok(()),
         Err(error) if error.raw_os_error() == Some(libc::ESRCH) => Ok(()),
@@ -722,27 +722,28 @@ type CgroupVisitor<'a> = dyn FnMut(&Path) -> Result<(), ResourceError> + 'a;
 fn scan_cgroup_members(
     walk: impl FnOnce(&mut CgroupVisitor<'_>) -> Result<(), ResourceError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
-    mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, ResourceError>,
-    mut signal_member: impl FnMut(&Path, u32) -> Result<(), CgroupSignalError>,
+    mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, CgroupPopulationError>,
+    mut signal_member: impl FnMut(&Path, u32) -> Result<(), CgroupPopulationError>,
 ) -> Result<(), ResourceError> {
     let mut first_error = None;
     let scanned = walk(&mut |cgroup| {
         check_budget(cgroup)?;
         let members = match read_members(cgroup) {
             Ok(members) => members,
-            Err(error) => {
+            Err(CgroupPopulationError::Operation(error)) => {
                 first_error.get_or_insert(error);
                 return Ok(());
             }
+            Err(CgroupPopulationError::Deadline(error)) => return Err(error),
         };
         for pid in members {
             check_budget(cgroup)?;
             match signal_member(cgroup, pid) {
                 Ok(()) => {}
-                Err(CgroupSignalError::Operation(error)) => {
+                Err(CgroupPopulationError::Operation(error)) => {
                     first_error.get_or_insert(error);
                 }
-                Err(CgroupSignalError::Deadline(error)) => return Err(error),
+                Err(CgroupPopulationError::Deadline(error)) => return Err(error),
             }
         }
         Ok(())
@@ -771,17 +772,17 @@ fn signal_cgroup_group<Handle>(
     path: &Path,
     pid: i32,
     descriptor: &Handle,
-    read_membership: impl FnOnce(&Path, u32) -> Result<bool, ResourceError>,
+    read_membership: impl FnOnce(&Path, u32) -> Result<bool, CgroupPopulationError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
-    try_signal: impl FnOnce(&Handle) -> Result<(), CgroupSignalError>,
-) -> Result<(), CgroupSignalError> {
-    check_budget(path).map_err(CgroupSignalError::Deadline)?;
+    try_signal: impl FnOnce(&Handle) -> Result<(), CgroupPopulationError>,
+) -> Result<(), CgroupPopulationError> {
+    check_budget(path).map_err(CgroupPopulationError::Deadline)?;
     let pid = u32::try_from(pid)
         .map_err(|_| cleanup_error(path, io::Error::other("invalid live root pid")))?;
     if !read_membership(path, pid)? {
         return Ok(());
     }
-    check_budget(path).map_err(CgroupSignalError::Deadline)?;
+    check_budget(path).map_err(CgroupPopulationError::Deadline)?;
     try_signal(descriptor)
 }
 
@@ -1006,7 +1007,7 @@ mod platform {
     use super::lifecycle::RootEntry;
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
-        CgroupCapabilities, CgroupSignalError, CgroupVisitor, INTERNAL_LAUNCHER_ARG,
+        CgroupCapabilities, CgroupPopulationError, CgroupVisitor, INTERNAL_LAUNCHER_ARG,
         LauncherStopCheck, begin_cgroup_member_cleanup, bounded_probe_reap_with,
         cgroup_group_signal_result, check_launcher_stop_with, classify_violations, cleanup_error,
         confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
@@ -1483,7 +1484,9 @@ mod platform {
     fn verify_member(path: &Path, pid: u32) -> Result<(), ResourceError> {
         let read_error = |error| ResourceError::io("read cgroup membership", error);
         let procs = fs::File::open(path.join("cgroup.procs")).map_err(read_error)?;
-        if membership::contains(procs, pid, read_error)? {
+        if membership::contains(procs, pid, read_error, || Ok(()))
+            .map_err(CgroupPopulationError::into_resource_error)?
+        {
             Ok(())
         } else {
             Err(ResourceError::InvalidCgroupData(format!(
@@ -2068,13 +2071,13 @@ mod platform {
         scan_cgroup_members(
             |visit| visit_cgroup_tree(path, check_budget, visit),
             check_budget,
-            |cgroup| read_cleanup_members(path, cgroup),
+            |cgroup| read_cleanup_members(path, cgroup, check_budget),
             |cgroup, pid| {
                 signal_verified_member(
                     cgroup,
                     pid,
                     &mut open_pidfd,
-                    cgroup_contains_pid,
+                    |path, pid| cgroup_contains_pid(path, pid, check_budget),
                     &mut send_signal,
                     check_budget,
                 )
@@ -2082,9 +2085,13 @@ mod platform {
         )
     }
 
-    fn read_cleanup_members(root: &Path, path: &Path) -> Result<Vec<u32>, ResourceError> {
-        match read_cgroup_members(path) {
-            Err(error)
+    fn read_cleanup_members(
+        root: &Path,
+        path: &Path,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<Vec<u32>, CgroupPopulationError> {
+        match read_cgroup_members(path, check_budget) {
+            Err(CgroupPopulationError::Operation(error))
                 if path != root
                     && matches!(
                         &error,
@@ -2099,19 +2106,23 @@ mod platform {
                 {
                     Ok(Vec::new())
                 } else {
-                    Err(error)
+                    Err(error.into())
                 }
             }
             result => result,
         }
     }
 
-    fn read_cgroup_members(path: &Path) -> Result<Vec<u32>, ResourceError> {
+    fn read_cgroup_members(
+        path: &Path,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<Vec<u32>, CgroupPopulationError> {
         read_cleanup_membership(path, |file| {
             let mut members = Vec::new();
             membership::scan(
                 file,
                 |error| cleanup_error(path, error),
+                || check_budget(path),
                 |pid| members.push(pid),
             )?;
             Ok(members)
@@ -2119,21 +2130,36 @@ mod platform {
         .map(Option::unwrap_or_default)
     }
 
-    fn cgroup_contains_pid(path: &Path, pid: u32) -> Result<bool, ResourceError> {
+    fn cgroup_contains_pid(
+        path: &Path,
+        pid: u32,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<bool, CgroupPopulationError> {
         read_cleanup_membership(path, |file| {
-            membership::contains(file, pid, |error| cleanup_error(path, error))
+            membership::contains(
+                file,
+                pid,
+                |error| cleanup_error(path, error),
+                || check_budget(path),
+            )
         })
         .map(Option::unwrap_or_default)
     }
 
     fn read_cleanup_membership<T>(
         path: &Path,
-        read: impl FnOnce(fs::File) -> Result<T, ResourceError>,
-    ) -> Result<Option<T>, ResourceError> {
+        read: impl FnOnce(fs::File) -> Result<T, CgroupPopulationError>,
+    ) -> Result<Option<T>, CgroupPopulationError> {
         let result = fs::File::open(path.join("cgroup.procs"))
-            .map_err(|error| cleanup_error(path, error))
+            .map_err(|error| cleanup_error(path, error).into())
             .and_then(read);
-        optional_cgroup_file(path, result)
+        match result {
+            Ok(value) => Ok(Some(value)),
+            Err(CgroupPopulationError::Operation(error)) => {
+                optional_cgroup_file(path, Err(error)).map_err(Into::into)
+            }
+            Err(error) => Err(error),
+        }
     }
 
     fn read_cgroup_file(path: &Path, name: &str) -> Result<Option<Vec<u8>>, ResourceError> {
@@ -2212,18 +2238,18 @@ mod platform {
         path: &Path,
         root: RootGroup<'_>,
         check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
-    ) -> Result<(), CgroupSignalError> {
+    ) -> Result<(), CgroupPopulationError> {
         signal_cgroup_group(
             path,
             root.pid,
             root.descriptor,
-            cgroup_contains_pid,
+            |path, pid| cgroup_contains_pid(path, pid, check_budget),
             check_budget,
             |descriptor| {
                 // A failed root check leaves verified pidfd member cleanup available.
                 root.authority
                     .with_group(Some(root.pid), || {
-                        check_budget(path).map_err(CgroupSignalError::Deadline)?;
+                        check_budget(path).map_err(CgroupPopulationError::Deadline)?;
                         cgroup_group_signal_result(
                             path,
                             send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP),
@@ -2761,6 +2787,8 @@ mod platform {
             let history = crate::quint_itf::states(trace);
             let expected = &history.last().unwrap()["s"];
             let budget = crate::quint_itf::number(&expected["budget"]);
+            // The modeled membership operation opens the file, reads its data, and reads EOF.
+            let admitted = budget + if budget == 0 { 0 } else { 2 };
             let calls = expected["calls"].as_array().unwrap();
             let called = |name: &str| calls.iter().any(|call| call["tag"] == name);
             let fixture = tempfile::tempdir().unwrap();
@@ -2803,7 +2831,7 @@ mod platform {
                     if opened.get() && drops.get() == 0 {
                         let used = checks.get();
                         checks.set(used + 1);
-                        if used >= budget {
+                        if used >= admitted {
                             return Err(super::cleanup_error(
                                 path,
                                 io::Error::from(io::ErrorKind::TimedOut),
@@ -2861,7 +2889,9 @@ mod platform {
                 std::fs::write(group.join("cgroup.procs"), b"42\n").unwrap();
             }
 
-            let outcome = match super::read_cgroup_members(&group) {
+            let outcome = match super::read_cgroup_members(&group, &|_| Ok(()))
+                .map_err(super::CgroupPopulationError::into_resource_error)
+            {
                 Ok(members) if members.is_empty() => "Empty",
                 Ok(members) => {
                     assert_eq!(members, [42]);
@@ -3139,6 +3169,8 @@ mod platform {
             let history = crate::quint_itf::states(trace);
             let expected = &history.last().unwrap()["s"];
             let budget = crate::quint_itf::number(&expected["budget"]);
+            // The modeled membership operation opens the file, reads its data, and reads EOF.
+            let admitted = budget + if budget == 0 { 0 } else { 2 };
             let fixture = tempfile::tempdir().unwrap();
             let path = fixture.path();
             std::fs::create_dir(path.join("cgroup.kill")).unwrap();
@@ -3165,7 +3197,7 @@ mod platform {
                     let checked = checks.get();
                     checks.set(checked + 1);
                     // Kernel kill has its own admission before the modeled steps.
-                    if expected["outcome"]["tag"] == "TimedOut" && checked > budget {
+                    if expected["outcome"]["tag"] == "TimedOut" && checked > admitted {
                         Duration::ZERO
                     } else {
                         Duration::from_secs(1)
@@ -3182,10 +3214,47 @@ mod platform {
             if outcome == "TimedOut" {
                 assert_eq!(
                     checks.get(),
-                    budget + 2,
+                    admitted + 2,
                     "timeout must stop the cleanup immediately"
                 );
             }
+        }
+
+        #[test]
+        fn partial_cgroup_listing_at_deadline_opens_no_pidfds() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_membership_read_deadline_afterChunkStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let read_limit = crate::quint_itf::number(&expected["limit"]);
+            let fixture = tempfile::tempdir().unwrap();
+            // The first buffer contains a candidate, while the file still needs a second read.
+            let mut procs = vec![b' '; 4097];
+            procs[..3].copy_from_slice(b"41\n");
+            std::fs::write(fixture.path().join("cgroup.procs"), procs).unwrap();
+            let checks = Cell::new(0);
+            let opened = Cell::new(0);
+            let result = kill_all_listed_pids_with(
+                fixture.path(),
+                |_| {
+                    opened.set(opened.get() + 1);
+                    Ok(())
+                },
+                |()| panic!("partial listing must not authorize a signal"),
+                &|path| {
+                    let checked = checks.get();
+                    checks.set(checked + 1);
+                    if checked >= 2 + read_limit {
+                        return Err(super::cleanup_error(
+                            path,
+                            io::Error::from(io::ErrorKind::TimedOut),
+                        ));
+                    }
+                    Ok(())
+                },
+            );
+            assert_eq!(population_result(result), expected["decision"]["tag"]);
+            assert_eq!(opened.get(), 0);
         }
 
         #[test]
@@ -3289,7 +3358,7 @@ mod platform {
             std::fs::create_dir(&directory).unwrap();
             std::fs::write(directory.join("cgroup.procs"), b"").unwrap();
             std::fs::write(fixture.path().join("cgroup.procs"), b"41\n42\n").unwrap();
-            let directory_members_checked = Cell::new(false);
+            let directory_checks = Cell::new(0);
             let signals = RefCell::new(Vec::new());
             let opened = RefCell::new(Vec::new());
 
@@ -3305,7 +3374,9 @@ mod platform {
                 },
                 &|path| {
                     let expired = if stopped_work == "Enumerate" {
-                        path == directory && directory_members_checked.replace(true)
+                        // Allow opening the empty list and reading EOF, then stop enumeration.
+                        path == directory
+                            && directory_checks.replace(directory_checks.get() + 1) >= 2
                     } else {
                         !signals.borrow().is_empty()
                     };
@@ -4037,7 +4108,8 @@ mod tests {
                     return Err(super::cleanup_error(
                         path,
                         io::Error::from_raw_os_error(libc::EIO),
-                    ));
+                    )
+                    .into());
                 }
                 let members = groups[group]["members"].as_array().unwrap().len();
                 Ok((1..=u32::try_from(members).unwrap()).collect())
@@ -5340,7 +5412,7 @@ mod tests {
             Some(41),
             || false,
             |_| {
-                Err(super::CgroupSignalError::Deadline(
+                Err(super::CgroupPopulationError::Deadline(
                     ResourceError::CgroupCleanup {
                         path: path.clone(),
                         source: std::io::ErrorKind::TimedOut.into(),

@@ -1,6 +1,6 @@
 use std::io::{self, Read};
 
-use super::ResourceError;
+use super::{CgroupPopulationError, ResourceError};
 
 const READ_BUFFER_SIZE: usize = 4096;
 
@@ -49,16 +49,18 @@ impl Token {
 pub(super) fn scan(
     mut input: impl Read,
     read_error: impl Fn(io::Error) -> ResourceError,
+    mut check_budget: impl FnMut() -> Result<(), ResourceError>,
     mut visit: impl FnMut(u32),
-) -> Result<(), ResourceError> {
+) -> Result<(), CgroupPopulationError> {
     let mut token = Token::Empty;
     let mut buffer = [0; READ_BUFFER_SIZE];
     loop {
+        check_budget().map_err(CgroupPopulationError::Deadline)?;
         let count = match input.read(&mut buffer) {
             Ok(0) => break,
             Ok(count) => count,
             Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(read_error(error)),
+            Err(error) => return Err(read_error(error).into()),
         };
         // A later I/O failure takes precedence over any malformed token already read.
         if !matches!(token, Token::Invalid) {
@@ -71,9 +73,7 @@ pub(super) fn scan(
         }
     }
     if matches!(token.finish(&mut visit), Token::Invalid) {
-        return Err(ResourceError::InvalidCgroupData(
-            "invalid cgroup.procs pid".into(),
-        ));
+        return Err(ResourceError::InvalidCgroupData("invalid cgroup.procs pid".into()).into());
     }
     Ok(())
 }
@@ -82,9 +82,12 @@ pub(super) fn contains(
     input: impl Read,
     pid: u32,
     read_error: impl Fn(io::Error) -> ResourceError,
-) -> Result<bool, ResourceError> {
+    check_budget: impl FnMut() -> Result<(), ResourceError>,
+) -> Result<bool, CgroupPopulationError> {
     let mut found = false;
-    scan(input, read_error, |candidate| found |= candidate == pid)?;
+    scan(input, read_error, check_budget, |candidate| {
+        found |= candidate == pid;
+    })?;
     Ok(found)
 }
 
@@ -95,7 +98,7 @@ mod tests {
 
     use crate::quint_itf::{number, states};
 
-    use super::{READ_BUFFER_SIZE, ResourceError, contains, scan};
+    use super::{CgroupPopulationError, READ_BUFFER_SIZE, ResourceError, contains, scan};
 
     struct ScriptedReader<'a> {
         script: std::slice::Iter<'a, serde_json::Value>,
@@ -116,6 +119,12 @@ mod tests {
                     }
                     Ok(chunk.len())
                 }
+                "MatchingPid" => (&b"41\n"[..]).read(buffer),
+                "InvalidData" => (&b"invalid\n"[..]).read(buffer),
+                "End" => {
+                    self.reached_eof = true;
+                    Ok(0)
+                }
                 "Interrupted" => Err(io::ErrorKind::Interrupted.into()),
                 "Failure" => Err(io::Error::from_raw_os_error(libc::EIO)),
                 other => panic!("unexpected read event: {other}"),
@@ -125,6 +134,25 @@ mod tests {
 
     fn read_error(error: io::Error) -> ResourceError {
         super::super::cleanup_error(Path::new("owned-cgroup"), error)
+    }
+
+    fn outcome(result: Result<bool, CgroupPopulationError>) -> &'static str {
+        match result {
+            Ok(true) => "Present",
+            Ok(false) => "Absent",
+            Err(CgroupPopulationError::Operation(ResourceError::InvalidCgroupData(message)))
+                if message == "invalid cgroup.procs pid" =>
+            {
+                "Malformed"
+            }
+            Err(CgroupPopulationError::Operation(ResourceError::CgroupCleanup {
+                source, ..
+            })) if source.raw_os_error() == Some(libc::EIO) => "Unreadable",
+            Err(CgroupPopulationError::Deadline(ResourceError::CgroupCleanup {
+                source, ..
+            })) if source.kind() == io::ErrorKind::TimedOut => "TimedOut",
+            other => panic!("unexpected membership result: {other:?}"),
+        }
     }
 
     #[rstest::rstest]
@@ -142,24 +170,42 @@ mod tests {
             script: expected["script"].as_array().unwrap().iter(),
             reached_eof: false,
         };
-        let outcome = match contains(&mut reader, 41, read_error) {
-            Ok(true) => "Present",
-            Ok(false) => "Absent",
-            Err(ResourceError::InvalidCgroupData(message))
-                if message == "invalid cgroup.procs pid" =>
-            {
-                "Malformed"
-            }
-            Err(ResourceError::CgroupCleanup { source, .. })
-                if source.raw_os_error() == Some(libc::EIO) =>
-            {
-                "Unreadable"
-            }
-            other => panic!("unexpected membership result: {other:?}"),
-        };
+        let outcome = outcome(contains(&mut reader, 41, read_error, || Ok(())));
         assert_eq!(outcome, expected["decision"]["tag"]);
         assert_eq!(reader.script.len(), 0);
         assert_eq!(reader.reached_eof, outcome != "Unreadable");
+    }
+
+    #[rstest::rstest]
+    #[case::before_read(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_beforeReadStep_0.itf.json"))]
+    #[case::after_chunk(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_afterChunkStep_0.itf.json"))]
+    #[case::after_interrupt(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_afterInterruptStep_0.itf.json"))]
+    #[case::before_eof(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_beforeEofStep_0.itf.json"))]
+    #[case::complete(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_completeStep_0.itf.json"))]
+    #[case::after_invalid(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_afterInvalidStep_0.itf.json"))]
+    #[case::read_failure(include_str!("../../../../../formal/quint/traces/cgroup_membership_read_deadline_readFailureStep_0.itf.json"))]
+    fn streaming_membership_read_budget_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let script = expected["script"].as_array().unwrap();
+        let limit = number(&expected["limit"]);
+        let mut reader = ScriptedReader {
+            script: script.iter(),
+            reached_eof: false,
+        };
+        let mut admitted = 0;
+        let observed = contains(&mut reader, 41, read_error, || {
+            if admitted == limit {
+                return Err(read_error(io::ErrorKind::TimedOut.into()));
+            }
+            admitted += 1;
+            Ok(())
+        });
+        let expected_attempts = number(&expected["attempts"]);
+        let attempts = u64::try_from(script.len() - reader.script.len()).unwrap();
+        assert_eq!(attempts, expected_attempts);
+        assert_eq!(admitted, expected_attempts);
+        assert_eq!(outcome(observed), expected["decision"]["tag"]);
     }
 
     #[test]
@@ -184,7 +230,7 @@ mod tests {
                 .map(|token| std::str::from_utf8(token).ok()?.parse::<u32>().ok())
                 .collect::<Option<Vec<_>>>();
             let mut observed = Vec::new();
-            let status = scan(input, read_error, |pid| observed.push(pid));
+            let status = scan(input, read_error, || Ok(()), |pid| observed.push(pid));
             assert_eq!(status.ok().map(|()| observed), expected, "{input:?}");
         }
     }
@@ -200,6 +246,6 @@ mod tests {
         }
 
         let input = io::repeat(b'0').take(1_000_000).chain(&b"41"[..]);
-        assert!(contains(Bounded(input), 41, read_error).unwrap());
+        assert!(contains(Bounded(input), 41, read_error, || Ok(())).unwrap());
     }
 }

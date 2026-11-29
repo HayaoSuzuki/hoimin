@@ -918,6 +918,23 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_membership_read_deadline.qnt",
+        "CgroupMembershipReadDeadline",
+        "cgroup_membership_read_deadline",
+        scenarios=(
+            "beforeReadStep",
+            "afterChunkStep",
+            "afterInterruptStep",
+            "beforeEofStep",
+            "completeStep",
+            "afterInvalidStep",
+            "readFailureStep",
+        ),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_membership_stream.qnt",
         "CgroupMembershipStream",
         "cgroup_membership_stream",

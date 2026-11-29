@@ -231,4 +231,52 @@ theorem read_error_never_authorizes (target : Nat) : membershipDecision target n
 example : membershipDecision 41 (some (feedPidChunks 41 {} [[43], [48, 52], [49]])) = .present := by decide
 example : membershipDecision 41 (some (feedPidChunks 41 {} [[52, 49, 10], [255]])) = .invalid := by decide
 
+inductive ReadResult where
+  | data | interrupted | eof | failed
+  deriving DecidableEq
+
+inductive ReadStatus where
+  | pending | timedOut | complete | unreadable
+  deriving DecidableEq
+
+structure ReadRun where
+  admitted : List ReadResult
+  status : ReadStatus
+  deriving DecidableEq
+
+def readWithin : Nat → List ReadResult → ReadRun
+  | _, [] => ⟨[], .pending⟩
+  | 0, _ :: _ => ⟨[], .timedOut⟩
+  | remaining + 1, result :: rest =>
+    match result with
+    | .eof => ⟨[.eof], .complete⟩
+    | .failed => ⟨[.failed], .unreadable⟩
+    | .data | .interrupted =>
+      let next := readWithin remaining rest
+      ⟨result :: next.admitted, next.status⟩
+
+theorem read_attempts_fit_budget (budget : Nat) (script : List ReadResult) :
+    (readWithin budget script).admitted.length ≤ budget := by
+  induction budget generalizing script with
+  | zero => cases script <;> simp [readWithin]
+  | succ remaining ih =>
+    cases script with
+    | nil => simp [readWithin]
+    | cons result rest => cases result <;> simp [readWithin, ih rest]
+
+theorem interrupted_read_cannot_start_a_retry_without_budget (next : ReadResult)
+    (rest : List ReadResult) : readWithin 1 (.interrupted :: next :: rest) =
+      ⟨[.interrupted], .timedOut⟩ := rfl
+
+theorem complete_read_ends_with_admitted_eof (budget : Nat) (script : List ReadResult)
+    (settled : (readWithin budget script).status = .complete) :
+    (readWithin budget script).admitted.getLast? = some .eof := by
+  induction budget generalizing script with
+  | zero => cases script <;> simp [readWithin] at settled
+  | succ remaining ih =>
+    cases script with
+    | nil => simp [readWithin] at settled
+    | cons result rest =>
+      cases result <;> simp_all [readWithin, List.getLast?_cons]
+
 end HoiminOracle.CgroupMember

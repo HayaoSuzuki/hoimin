@@ -2015,6 +2015,22 @@ cargo test --locked -p hoimin-cli --lib resource::linux::membership::tests
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
 ```
 
+`cgroup_membership_read_deadline.qnt` checks admission to each `cgroup.procs`
+read during population cleanup. The initial list and both membership
+rechecks use the same deadline, including a retry after interruption and the
+read that detects EOF. A read admitted before the deadline can complete,
+and a timeout before the next read leaves the list unconfirmed. The legacy
+variant continues reading after the budget expires. Rust replays the read
+attempts and verifies on Linux that a partial listing opens no pidfds. Lean
+proves that read attempts stay within budget and that completion requires an
+admitted EOF.
+
+```sh
+cargo test --locked -p hoimin-cli --lib streaming_membership_read_budget_matches_quint
+cargo test --locked -p hoimin-cli --lib partial_cgroup_listing_at_deadline_opens_no_pidfds
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
 `cgroup_member_sweep.qnt` follows one verified member sweep. A failed
 membership read skips that group's members. A failed member signal leaves
 other candidates eligible. The sweep retains the first error and admits

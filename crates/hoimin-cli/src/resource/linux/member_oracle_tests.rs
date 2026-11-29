@@ -5,7 +5,9 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use super::{CgroupSignalError, ResourceError, cleanup_error, membership, signal_verified_member};
+use super::{
+    CgroupPopulationError, ResourceError, cleanup_error, membership, signal_verified_member,
+};
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-member.jsonl");
 const CGROUP: &str = "/fixture/owned-cgroup";
@@ -104,12 +106,16 @@ impl Drop for HeldHandle<'_> {
     }
 }
 
-fn read_membership(path: &Path, pid: u32, membership: Membership) -> Result<bool, ResourceError> {
+fn read_membership(
+    path: &Path,
+    pid: u32,
+    membership: Membership,
+) -> Result<bool, CgroupPopulationError> {
     let unrelated = pid ^ 1;
     let bytes = match membership {
         Membership::Present => format!("  {unrelated}\t{pid}\r\n{pid}\n").into_bytes(),
         Membership::Absent => format!("{unrelated}\n").into_bytes(),
-        Membership::Unreadable => return Err(cleanup_error(path, Errno::Io.error())),
+        Membership::Unreadable => return Err(cleanup_error(path, Errno::Io.error()).into()),
         Membership::Malformed => format!("{pid}\nnot-a-pid\n").into_bytes(),
         Membership::InvalidUtf8 => {
             let mut bytes = format!("{pid}\n").into_bytes();
@@ -118,7 +124,12 @@ fn read_membership(path: &Path, pid: u32, membership: Membership) -> Result<bool
         }
         Membership::DecimalOverflow => format!("{pid}\n4294967296\n").into_bytes(),
     };
-    membership::contains(bytes.as_slice(), pid, |error| cleanup_error(path, error))
+    membership::contains(
+        bytes.as_slice(),
+        pid,
+        |error| cleanup_error(path, error),
+        || Ok(()),
+    )
 }
 
 fn failure(result: Result<(), ResourceError>, expected_path: &Path) -> Option<Failure> {
@@ -173,7 +184,7 @@ fn replay(case: &Case) {
         },
         |_| Ok(()),
     )
-    .map_err(CgroupSignalError::into_resource_error);
+    .map_err(CgroupPopulationError::into_resource_error);
     assert_eq!(trace.into_inner(), case.trace, "{}", case.id);
     assert_eq!(failure(result, path), case.failure, "{}", case.id);
 }
