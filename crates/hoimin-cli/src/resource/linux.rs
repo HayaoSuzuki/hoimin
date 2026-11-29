@@ -489,6 +489,29 @@ enum CleanupStrategy {
 struct StartedCgroupCleanup {
     strategy: CleanupStrategy,
     group_error: Option<ResourceError>,
+    confirmed_empty: bool,
+}
+
+#[cfg(any(target_os = "linux", test))]
+#[derive(Debug)]
+enum MemberSweepOutcome {
+    Scanned,
+    ConfirmedEmpty,
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn confirm_cgroup_member_sweep(
+    sweep: Result<(), ResourceError>,
+    confirm: impl FnOnce() -> Result<Option<bool>, ResourceError>,
+) -> Result<MemberSweepOutcome, ResourceError> {
+    let Err(scan_error) = sweep else {
+        return Ok(MemberSweepOutcome::Scanned);
+    };
+    match confirm() {
+        Ok(Some(true)) => Ok(MemberSweepOutcome::ConfirmedEmpty),
+        Ok(Some(false) | None) => Err(scan_error),
+        Err(inspection) => Err(include_prior_cgroup_error(Some(scan_error), inspection)),
+    }
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
@@ -536,7 +559,7 @@ fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, SignalMembers>
 where
     KernelGroupKill: FnOnce() -> bool,
     ProcessGroupKill: FnOnce(i32) -> Result<(), ResourceError>,
-    SignalMembers: FnOnce() -> Result<(), ResourceError>,
+    SignalMembers: FnOnce() -> Result<MemberSweepOutcome, ResourceError>,
 {
     let strategy = cleanup_strategy(kernel_group_kill(), live_root_pid.is_some());
     let group_error = if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
@@ -544,14 +567,18 @@ where
     } else {
         None
     };
-    if strategy != CleanupStrategy::KernelRecursiveKill
-        && let Err(cleanup) = signal_members()
-    {
-        return Err(include_prior_cgroup_error(group_error, cleanup));
-    }
+    let confirmed_empty = if strategy == CleanupStrategy::KernelRecursiveKill {
+        false
+    } else {
+        match signal_members() {
+            Ok(sweep) => matches!(sweep, MemberSweepOutcome::ConfirmedEmpty),
+            Err(cleanup) => return Err(include_prior_cgroup_error(group_error, cleanup)),
+        }
+    };
     Ok(StartedCgroupCleanup {
         strategy,
         group_error,
+        confirmed_empty,
     })
 }
 
@@ -563,16 +590,21 @@ fn finish_cgroup_member_cleanup<SignalMembers, CgroupTreeEmpty, WaitForCleanup>(
     mut wait_for_cleanup: WaitForCleanup,
 ) -> Result<(), ResourceError>
 where
-    SignalMembers: FnMut() -> Result<(), ResourceError>,
+    SignalMembers: FnMut() -> Result<MemberSweepOutcome, ResourceError>,
     CgroupTreeEmpty: FnMut() -> Result<bool, ResourceError>,
     WaitForCleanup: FnMut() -> Result<(), ResourceError>,
 {
+    if started.confirmed_empty {
+        return Ok(());
+    }
     let result = (|| loop {
         if cgroup_tree_empty()? {
             return Ok(());
         }
-        if started.strategy != CleanupStrategy::KernelRecursiveKill {
-            signal_members()?;
+        if started.strategy != CleanupStrategy::KernelRecursiveKill
+            && matches!(signal_members()?, MemberSweepOutcome::ConfirmedEmpty)
+        {
+            return Ok(());
         }
         wait_for_cleanup()?;
     })();
@@ -950,10 +982,10 @@ mod platform {
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
         bounded_probe_reap_with, check_launcher_stop_with, classify_violations, cleanup_error,
-        enable_required_controllers_with, find_unified_mounts, finish_cgroup_member_cleanup,
-        migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
-        parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
-        probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
+        confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
+        finish_cgroup_member_cleanup, migration_probe_reap_result, normalized_memory_limit,
+        observe_launcher_with_pidfd, parse_member_pids, parse_named_counters, path_from_bytes,
+        probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
         resume_launcher_with, scan_cgroup_members, select_cgroup_parent, signal_cgroup_group,
         signal_verified_member, wrap_launcher_argv,
     };
@@ -1915,7 +1947,18 @@ mod platform {
             Ok(left)
         };
         let check_budget = |candidate: &Path| time_left(candidate).map(|_| ());
-        let scan = || kill_all_listed_pids_with(path, open_pidfd, send_sigkill, &check_budget);
+        let scan = || {
+            confirm_cgroup_member_sweep(
+                kill_all_listed_pids_with(path, open_pidfd, send_sigkill, &check_budget),
+                || {
+                    if remaining().is_zero() {
+                        Ok(None)
+                    } else {
+                        cgroup_tree_empty(path).map(Some)
+                    }
+                },
+            )
+        };
 
         check_budget(path)?;
         let started = begin_cgroup_member_cleanup(
@@ -2698,6 +2741,23 @@ mod platform {
         }
 
         #[test]
+        fn cgroup_confirmation_uses_population_after_a_failed_scan() {
+            let fixture = tempfile::tempdir().unwrap();
+            let path = fixture.path();
+            std::fs::create_dir(path.join("cgroup.kill")).unwrap();
+            std::fs::write(path.join("cgroup.procs"), b"malformed\n").unwrap();
+            std::fs::write(path.join("cgroup.events"), b"populated 0\n").unwrap();
+
+            super::settle_cgroup_population(
+                path,
+                None,
+                || Duration::from_secs(1),
+                |_| panic!("confirmed emptiness must not need a wait"),
+            )
+            .unwrap();
+        }
+
+        #[test]
         fn expired_cgroup_population_attempt_leaves_cleanup_retryable() {
             let timeout_history = crate::quint_itf::states(include_str!(
                 "../../../../formal/quint/traces/cgroup_population_deadline_expiredKernelStep_0.itf.json"
@@ -3374,6 +3434,108 @@ mod member_oracle_tests;
 
 #[cfg(test)]
 mod tests {
+    #[rstest::rstest]
+    #[case::empty(include_str!("../../../../formal/quint/traces/cgroup_scan_confirmation_emptyStep_0.itf.json"))]
+    #[case::populated(include_str!("../../../../formal/quint/traces/cgroup_scan_confirmation_populatedStep_0.itf.json"))]
+    #[case::unreadable(include_str!("../../../../formal/quint/traces/cgroup_scan_confirmation_unknownStep_0.itf.json"))]
+    #[case::expired(include_str!("../../../../formal/quint/traces/cgroup_scan_confirmation_expiredStep_0.itf.json"))]
+    #[case::normal(include_str!("../../../../formal/quint/traces/cgroup_scan_confirmation_cleanStep_0.itf.json"))]
+    fn cgroup_scan_confirmation_matches_quint(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let failed = expected["scanFailed"] == true;
+        let inspected = Cell::new(false);
+        let result = super::confirm_cgroup_member_sweep(
+            if failed {
+                Err(ResourceError::InvalidCgroupData(
+                    "member scan failed".into(),
+                ))
+            } else {
+                Ok(())
+            },
+            || {
+                let evidence = expected["evidence"]["tag"].as_str().unwrap();
+                inspected.set(evidence != "Expired");
+                match evidence {
+                    "Expired" => Ok(None),
+                    "Empty" => Ok(Some(true)),
+                    "Populated" => Ok(Some(false)),
+                    "Unreadable" => Err(ResourceError::InvalidCgroupData("read failed".into())),
+                    tag => panic!("unexpected population observation: {tag}"),
+                }
+            },
+        );
+        let outcome = match result {
+            Ok(MemberSweepOutcome::Scanned) => "Continue",
+            Ok(MemberSweepOutcome::ConfirmedEmpty) => "Settled",
+            Err(ResourceError::InvalidCgroupData(message)) if message == "member scan failed" => {
+                "ScanFailed"
+            }
+            Err(ResourceError::CgroupOperationAndCleanup { operation, cleanup }) => {
+                assert!(
+                    matches!(*operation, ResourceError::InvalidCgroupData(message) if message == "member scan failed")
+                );
+                assert!(
+                    matches!(*cleanup, ResourceError::InvalidCgroupData(message) if message == "read failed")
+                );
+                "BothFailed"
+            }
+            other => panic!("unexpected scan confirmation result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(inspected.get(), expected["inspected"] == true);
+    }
+
+    #[rstest::rstest]
+    #[case::initial(false)]
+    #[case::retry(true)]
+    fn cgroup_scan_confirmation_stops_cleanup_without_another_read_or_wait(#[case] retry: bool) {
+        let scans = Cell::new(0);
+        let reads = Cell::new(0);
+        let confirmations = Cell::new(0);
+        let sweep = || {
+            let index = scans.get();
+            scans.set(index + 1);
+            if retry && index == 0 {
+                return Ok(MemberSweepOutcome::Scanned);
+            }
+            super::confirm_cgroup_member_sweep(
+                Err(ResourceError::InvalidCgroupData(
+                    "member scan failed".into(),
+                )),
+                || {
+                    confirmations.set(confirmations.get() + 1);
+                    Ok(Some(true))
+                },
+            )
+        };
+        let started = begin_cgroup_member_cleanup(
+            Some(41),
+            || false,
+            |_| {
+                Err(ResourceError::InvalidCgroupData(
+                    "group signal failed".into(),
+                ))
+            },
+            sweep,
+        )
+        .unwrap();
+        finish_cgroup_member_cleanup(
+            started,
+            sweep,
+            || {
+                reads.set(reads.get() + 1);
+                Ok(false)
+            },
+            || panic!("confirmed emptiness must not need a wait"),
+        )
+        .unwrap();
+
+        assert_eq!(scans.get(), 1 + usize::from(retry));
+        assert_eq!(reads.get(), usize::from(retry));
+        assert_eq!(confirmations.get(), 1);
+    }
+
     #[cfg(unix)]
     #[rstest::rstest]
     #[case::denied(include_str!("../../../../formal/quint/traces/cgroup_member_sweep_deniedStep_0.itf.json"))]
@@ -3965,11 +4127,12 @@ mod tests {
     }
 
     use super::{
-        BOTH_VIOLATIONS, CgroupEventCounters, CleanupStrategy, MEMORY_VIOLATION, PROCESS_VIOLATION,
-        ResourceError, StartedCgroupCleanup, begin_cgroup_member_cleanup, classify_violations,
-        cleanup_strategy, find_unified_mount, find_unified_mounts, finish_cgroup_member_cleanup,
-        normalized_memory_limit, remove_cgroup_dir, resolve_unified_cgroup,
-        run_cleanup_after_accounting, violations_since, wrap_launcher_argv,
+        BOTH_VIOLATIONS, CgroupEventCounters, CleanupStrategy, MEMORY_VIOLATION,
+        MemberSweepOutcome, PROCESS_VIOLATION, ResourceError, StartedCgroupCleanup,
+        begin_cgroup_member_cleanup, classify_violations, cleanup_strategy, find_unified_mount,
+        find_unified_mounts, finish_cgroup_member_cleanup, normalized_memory_limit,
+        remove_cgroup_dir, resolve_unified_cgroup, run_cleanup_after_accounting, violations_since,
+        wrap_launcher_argv,
     };
 
     #[cfg(unix)]
@@ -4037,7 +4200,7 @@ mod tests {
             },
             || {
                 scanned.set(true);
-                Ok(())
+                Ok(MemberSweepOutcome::Scanned)
             },
         );
 
@@ -4631,7 +4794,7 @@ mod tests {
             },
             || {
                 signals.signal_numeric_pids();
-                Ok(())
+                Ok(MemberSweepOutcome::Scanned)
             },
         )
         .unwrap();
@@ -4640,7 +4803,7 @@ mod tests {
             started,
             || {
                 signals.signal_numeric_pids();
-                Ok(())
+                Ok(MemberSweepOutcome::Scanned)
             },
             || {
                 let check = emptiness_checks.get();
@@ -4696,7 +4859,9 @@ mod tests {
             |_| group_result.map_err(|message| ResourceError::InvalidCgroupData(message.into())),
             || {
                 calls.set(calls.get() + 1);
-                numeric_result.map_err(|message| ResourceError::InvalidCgroupData(message.into()))
+                numeric_result
+                    .map(|()| MemberSweepOutcome::Scanned)
+                    .map_err(|message| ResourceError::InvalidCgroupData(message.into()))
             },
         );
         let actual_1 = calls.get();
@@ -4728,10 +4893,13 @@ mod tests {
             StartedCgroupCleanup {
                 strategy: CleanupStrategy::VerifiedMembershipPidLoop,
                 group_error: None,
+                confirmed_empty: false,
             },
             || {
                 signal_calls.set(signal_calls.get() + 1);
-                signal_result.map_err(|message| ResourceError::InvalidCgroupData(message.into()))
+                signal_result
+                    .map(|()| MemberSweepOutcome::Scanned)
+                    .map_err(|message| ResourceError::InvalidCgroupData(message.into()))
             },
             || {
                 tree_calls.set(tree_calls.get() + 1);

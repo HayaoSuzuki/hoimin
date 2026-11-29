@@ -900,6 +900,15 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_scan_confirmation.qnt",
+        "CgroupScanConfirmation",
+        "cgroup_scan_confirmation",
+        scenarios=("emptyStep", "populatedStep", "unknownStep", "expiredStep", "cleanStep"),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_threaded_cleanup.qnt",
         "CgroupThreadedCleanup",
         "cgroup_threaded_cleanup",

@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use super::{
-    CleanupStrategy, ResourceError, StartedCgroupCleanup, begin_cgroup_member_cleanup,
-    finish_cgroup_member_cleanup, run_cleanup_after_accounting,
+    CleanupStrategy, MemberSweepOutcome, ResourceError, StartedCgroupCleanup,
+    begin_cgroup_member_cleanup, finish_cgroup_member_cleanup, run_cleanup_after_accounting,
 };
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-cleanup.jsonl");
@@ -188,7 +188,9 @@ fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<StartedCgroupClean
         },
         || {
             calls.borrow_mut().push(Call::MemberScan);
-            Failure::MemberScan.require(start.members_ok)
+            Failure::MemberScan
+                .require(start.members_ok)
+                .map(|()| MemberSweepOutcome::Scanned)
         },
     )
 }
@@ -206,7 +208,9 @@ fn finish(
             let round = last.get().expect("inspect the tree before scanning again");
             assert!(matches!(round.tree, Tree::Populated));
             calls.borrow_mut().push(Call::MemberScan);
-            Failure::MemberScan.require(round.members_ok)
+            Failure::MemberScan
+                .require(round.members_ok)
+                .map(|()| MemberSweepOutcome::Scanned)
         },
         || {
             assert!(

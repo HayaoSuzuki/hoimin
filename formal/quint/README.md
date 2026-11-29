@@ -1964,6 +1964,20 @@ cargo test --locked -p hoimin-cli --lib cgroup_member_sweep_keeps_independent_li
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberSweepModel:o')
 ```
 
+`cgroup_scan_confirmation.qnt` models the population check after a failed
+member sweep. Setup and retry sweeps share the existing cleanup deadline. A
+fresh `populated 0` observation completes population cleanup. A populated
+result or an exhausted budget preserves the sweep error, and a failed read
+retains both errors. The legacy variant returns the sweep error before
+checking population. The Rust tests cover the first sweep, a later sweep,
+and the Linux adapter that reads `cgroup.events`.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_scan_confirmation
+cargo test --locked -p hoimin-cli --lib cgroup_confirmation_uses_population_after_a_failed_scan
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupScanConfirmationModel:o')
+```
+
 `cgroup_threaded_cleanup.qnt` models how cleanup reads process membership
 and confirms that the whole subtree is empty. The `populated` flag in the
 owned group's `cgroup.events` includes descendants. The compatibility scan

@@ -250,6 +250,7 @@ import HoiminOracle.CgroupCleanupModel
 import HoiminOracle.CgroupPopulationDeadlineModel
 import HoiminOracle.CgroupMemberModel
 import HoiminOracle.CgroupMemberSweepModel
+import HoiminOracle.CgroupScanConfirmationModel
 import HoiminOracle.CgroupLifecycleModel
 import HoiminOracle.CgroupStartupModel
 import HoiminOracle.ImportRootModel
