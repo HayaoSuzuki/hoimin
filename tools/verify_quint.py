@@ -761,6 +761,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_reap_signal_order.qnt",
+        "ProcessReapSignalOrder",
+        "process_reap_signal_order",
+        "ProcessReapSignalOrderUnguarded",
+        scenarios=("pendingStep", "retryableStep", "reapedStep", "unwaitableStep", "signalThenReapStep"),
+        scenario_steps=4,
+    ),
+    Model(
         "cgroup_group_handle.qnt",
         "CgroupGroupHandle",
         "cgroup_group_handle",

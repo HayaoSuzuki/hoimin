@@ -42,9 +42,17 @@ impl OwnedRoot {
     }
 
     pub(crate) async fn wait(&mut self) -> io::Result<ExitStatus> {
+        #[cfg(unix)]
+        let result = if let Some(authority) = &self.authority {
+            let mut wait = std::pin::pin!(self.child.wait());
+            std::future::poll_fn(|cx| authority.poll_wait(|| wait.as_mut().poll(cx))).await
+        } else {
+            self.child.wait().await
+        };
+        #[cfg(not(unix))]
         let result = self.child.wait().await;
         if result.is_ok() || result.as_ref().is_err_and(root_is_unwaitable) {
-            self.release_signals();
+            self.signal = RootSignal::Released;
         }
         result
     }
@@ -160,6 +168,28 @@ mod tests {
 
     use super::{OwnedRoot, RootSignal, TerminatingRoot, root_is_unwaitable};
     use crate::resource::{PortableBackend, ResourceBackend};
+
+    #[tokio::test]
+    async fn owned_root_wait_revokes_queued_group_authority() {
+        let history = crate::quint_itf::states(include_str!(
+            "../../../../formal/quint/traces/process_reap_signal_order_signalThenReapStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", "read request; exit 0"])
+            .stdin(Stdio::piped());
+        let mut root = OwnedRoot::spawn(&mut command).unwrap();
+        let authority = root.group_signal_authority();
+        let pid = i32::try_from(root.child.id().unwrap()).ok();
+
+        assert_eq!(authority.with_group(pid, || ()), Some(()));
+        assert!(root.wait().await.unwrap().success());
+        assert_eq!(
+            authority.with_group(pid, || ()).is_none(),
+            expected["released"] == true
+        );
+    }
 
     #[tokio::test]
     async fn externally_reaped_root_disarms_an_unchecked_handle() {

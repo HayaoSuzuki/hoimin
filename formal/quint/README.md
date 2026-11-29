@@ -1750,6 +1750,19 @@ cargo test --locked -p hoimin-cli --lib releasing_the_owner_revokes_all_queued_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessGroupDispatchModel:o')
 ```
 
+`process_reap_signal_order.qnt` models hoimin's wait on the same root whose
+numeric process group a worker may signal. The wait poll shares the signal
+guard and revokes authority before dropping the guard when it collects the
+child or sees `ECHILD`. A pending poll or a retryable error leaves authority
+available. `ProcessReapSignalOrderUnguarded` allows reaping between the
+worker's ownership check and signal. The Rust test checks the guard and
+revocation with each of the four wait results.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unix_root_wait_polls_follow_quint_authority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapSignalOrderModel:o')
+```
+
 `cgroup_group_handle.qnt` checks the Linux cgroup fallback after the kernel
 subtree kill is unavailable. The stopped launcher supplies an optional pidfd
 for group signaling. Cleanup verifies current cgroup membership and root

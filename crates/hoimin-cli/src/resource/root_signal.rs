@@ -2,6 +2,7 @@
 use std::{
     io,
     sync::{Arc, Mutex},
+    task::Poll,
 };
 
 /// Permission to consider sending a numeric group signal. A worker still has
@@ -74,6 +75,25 @@ impl UnixRootSignal {
         *released = true;
     }
 
+    pub(crate) fn poll_wait<T>(
+        &self,
+        poll: impl FnOnce() -> Poll<io::Result<T>>,
+    ) -> Poll<io::Result<T>> {
+        let mut released = self
+            .released
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        // A poll can reap the child and free its PID. Revoke authority under
+        // the same guard used by the ownership check and signal.
+        let result = poll();
+        match &result {
+            Poll::Ready(Ok(_)) => *released = true,
+            Poll::Ready(Err(error)) if root_is_unwaitable(error) => *released = true,
+            _ => (),
+        }
+        result
+    }
+
     pub(crate) fn with_current<T>(&self, signal: impl FnOnce() -> T) -> io::Result<Option<T>> {
         let mut released = self
             .released
@@ -88,7 +108,6 @@ impl UnixRootSignal {
             }
             return Err(error);
         }
-        // Serialize only the ownership check and signal with owner release.
         Ok(Some(signal()))
     }
 }
@@ -133,11 +152,58 @@ fn check_unix_root(pid: u32) -> io::Result<()> {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::process::Stdio;
+    use std::{io, process::Stdio, sync::TryLockError, task::Poll};
 
     use tokio::process::Command;
 
     use super::{GroupSignalAuthority, UnixRootSignal};
+
+    #[test]
+    fn unix_root_wait_polls_follow_quint_authority() {
+        let cases = [
+            (
+                Poll::Pending,
+                include_str!(
+                    "../../../../formal/quint/traces/process_reap_signal_order_pendingStep_0.itf.json"
+                ),
+            ),
+            (
+                Poll::Ready(Err(io::Error::from(io::ErrorKind::Interrupted))),
+                include_str!(
+                    "../../../../formal/quint/traces/process_reap_signal_order_retryableStep_0.itf.json"
+                ),
+            ),
+            (
+                Poll::Ready(Ok(())),
+                include_str!(
+                    "../../../../formal/quint/traces/process_reap_signal_order_reapedStep_0.itf.json"
+                ),
+            ),
+            (
+                Poll::Ready(Err(io::Error::from_raw_os_error(libc::ECHILD))),
+                include_str!(
+                    "../../../../formal/quint/traces/process_reap_signal_order_unwaitableStep_0.itf.json"
+                ),
+            ),
+        ];
+
+        for (result, trace) in cases {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let authority = UnixRootSignal::new(1);
+            let mut guarded = false;
+            let _ = authority.poll_wait(|| {
+                guarded = matches!(authority.released.try_lock(), Err(TryLockError::WouldBlock));
+                result
+            });
+
+            assert!(guarded, "root wait and group signal must share the guard");
+            assert_eq!(
+                *authority.released.try_lock().unwrap(),
+                expected["released"] == true
+            );
+        }
+    }
 
     #[tokio::test]
     async fn releasing_the_owner_revokes_all_queued_authority() {
