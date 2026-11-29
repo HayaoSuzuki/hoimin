@@ -817,6 +817,8 @@ impl ProcessHandler {
             }
             return Err(primary);
         }
+        #[cfg(unix)]
+        child.set_fallback_group(supervisor.value_mut(id)?.attached_portable_group());
         drop(spawn_guard);
         drop(start_guard);
 
@@ -1104,6 +1106,7 @@ async fn abort_and_join<T>(task: &mut tokio::task::JoinHandle<T>) {
 // The reap policy owns deadlines and error precedence; this boundary owns only root I/O.
 trait TerminatingRoot: Send {
     fn wait_root(&mut self) -> impl Future<Output = std::io::Result<()>> + Send;
+    fn may_signal_group(&mut self) -> bool;
     fn kill_root(&mut self) -> std::io::Result<()>;
 }
 
@@ -1111,6 +1114,10 @@ trait TerminatingRoot: Send {
 impl TerminatingRoot for Child {
     async fn wait_root(&mut self) -> std::io::Result<()> {
         self.wait().await.map(|_| ())
+    }
+
+    fn may_signal_group(&mut self) -> bool {
+        true
     }
 
     fn kill_root(&mut self) -> std::io::Result<()> {
@@ -1374,11 +1381,11 @@ async fn terminate_and_reap(
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
     child: &mut impl TerminatingRoot,
 ) -> (Result<(), EffectFailed>, bool) {
-    let fallback = match terminate_supervised(id, supervisor, true).await {
+    let fallback = match terminate_supervised(id, supervisor, child.may_signal_group()).await {
         Ok(_) => None,
         Err(primary) => {
             let root_kill = child.kill_root();
-            let tree_retry = terminate_supervised(id, supervisor, true).await;
+            let tree_retry = terminate_supervised(id, supervisor, child.may_signal_group()).await;
             Some((primary, root_kill, tree_retry))
         }
     };

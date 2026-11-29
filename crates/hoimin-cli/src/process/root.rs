@@ -3,6 +3,9 @@ use std::process::ExitStatus;
 
 use tokio::process::Child;
 
+#[cfg(unix)]
+use crate::resource::signal_portable_group;
+
 use super::TerminatingRoot;
 
 #[derive(PartialEq)]
@@ -15,6 +18,8 @@ enum RootSignal {
 pub(super) struct OwnedRoot {
     pub(super) child: Child,
     signal: RootSignal,
+    #[cfg(unix)]
+    fallback_group: Option<i32>,
 }
 
 impl OwnedRoot {
@@ -22,6 +27,8 @@ impl OwnedRoot {
         Self {
             child,
             signal: RootSignal::Armed,
+            #[cfg(unix)]
+            fallback_group: None,
         }
     }
 
@@ -32,22 +39,21 @@ impl OwnedRoot {
         }
         result
     }
-}
 
-impl TerminatingRoot for OwnedRoot {
-    async fn wait_root(&mut self) -> io::Result<()> {
-        self.wait().await.map(|_| ())
+    #[cfg(unix)]
+    pub(super) fn set_fallback_group(&mut self, group: Option<i32>) {
+        self.fallback_group = group;
     }
 
-    fn kill_root(&mut self) -> io::Result<()> {
+    fn check_signal_authority(&mut self) -> io::Result<bool> {
         if self.signal == RootSignal::Released {
-            return Ok(());
+            return Ok(false);
         }
         #[cfg(unix)]
         {
             let Some(pid) = self.child.id() else {
                 self.signal = RootSignal::Released;
-                return Ok(());
+                return Ok(false);
             };
             if let Err(error) = check_unix_root(pid) {
                 if root_is_unwaitable(&error) {
@@ -56,16 +62,48 @@ impl TerminatingRoot for OwnedRoot {
                 return Err(error);
             }
         }
+        Ok(true)
+    }
+
+    fn signal_root(&mut self) -> io::Result<()> {
         self.child.start_kill()?;
         self.signal = RootSignal::Sent;
         Ok(())
     }
 }
 
+impl TerminatingRoot for OwnedRoot {
+    async fn wait_root(&mut self) -> io::Result<()> {
+        self.wait().await.map(|_| ())
+    }
+
+    fn may_signal_group(&mut self) -> bool {
+        matches!(self.check_signal_authority(), Ok(true))
+    }
+
+    fn kill_root(&mut self) -> io::Result<()> {
+        if self.check_signal_authority()? {
+            self.signal_root()?;
+        }
+        Ok(())
+    }
+}
+
 impl Drop for OwnedRoot {
     fn drop(&mut self) {
-        if self.signal == RootSignal::Armed {
-            let _ = self.kill_root();
+        #[cfg(unix)]
+        let group_armed = self.fallback_group.is_some();
+        #[cfg(not(unix))]
+        let group_armed = false;
+        let root_armed = self.signal == RootSignal::Armed;
+        if (root_armed || group_armed) && matches!(self.check_signal_authority(), Ok(true)) {
+            #[cfg(unix)]
+            if let Some(group) = self.fallback_group {
+                let _ = signal_portable_group(group);
+            }
+            if root_armed {
+                let _ = self.signal_root();
+            }
         }
     }
 }
@@ -117,6 +155,7 @@ mod tests {
     use tokio::process::Command;
 
     use super::{OwnedRoot, RootSignal, TerminatingRoot, root_is_unwaitable};
+    use crate::resource::{PortableBackend, ResourceBackend};
 
     #[tokio::test]
     async fn externally_reaped_root_disarms_an_unchecked_handle() {
@@ -159,5 +198,58 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(read, 0);
+    }
+
+    #[tokio::test]
+    async fn root_owner_terminates_the_portable_group_after_supervisor_destruction() {
+        let history = crate::quint_itf::states(include_str!(
+            "../../../../formal/quint/traces/process_group_fallback_liveGroupStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", "sleep 20 & printf r; wait"])
+            .stdout(Stdio::piped());
+        let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+            .prepare(
+                &mut command,
+                hoimin_core::ProcessLimits {
+                    timeout: Duration::from_secs(3),
+                    max_output_bytes: 64,
+                    max_memory_bytes: 64 * 1024 * 1024,
+                    max_processes: 8,
+                },
+            )
+            .unwrap();
+        let mut root = OwnedRoot::new(command.spawn().unwrap());
+        supervisor.attach(&root.child).unwrap();
+        root.set_fallback_group(supervisor.attached_portable_group());
+        let mut output = root.child.stdout.take().unwrap();
+        assert_eq!(
+            tokio::time::timeout(Duration::from_secs(3), output.read_u8())
+                .await
+                .unwrap()
+                .unwrap(),
+            b'r'
+        );
+
+        drop(supervisor);
+        let ended_on_supervisor_drop =
+            tokio::time::timeout(Duration::from_millis(50), output.read_u8())
+                .await
+                .is_ok();
+        drop(root);
+        let ended_on_root_drop =
+            tokio::time::timeout(Duration::from_secs(3), output.read_u8()).await;
+
+        assert_eq!(
+            ended_on_supervisor_drop,
+            expected["supervisorSignals"] == true
+        );
+        assert_eq!(ended_on_root_drop.is_ok(), expected["groupSignal"] == true);
+        assert_eq!(
+            ended_on_root_drop.unwrap().unwrap_err().kind(),
+            std::io::ErrorKind::UnexpectedEof
+        );
     }
 }

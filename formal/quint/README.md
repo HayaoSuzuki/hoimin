@@ -1716,6 +1716,20 @@ cargo test --locked -p hoimin-cli --lib process::root::tests
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessWaitAuthorityModel:o')
 ```
 
+`process_group_fallback.qnt` models destruction of a portable Unix process
+group. Only the root owner can issue fallback signals, and it first checks
+child ownership without reaping. Cancellation also checks ownership before
+requesting a numeric group signal. `ProcessGroupFallbackSignalsFromSupervisor`
+signals directly from supervisor destruction. The Lean process-group corpus
+checks supervisor destruction at every reachable state, and the Rust fixture
+releases the supervisor and root of a real group in that order.
+
+```sh
+cargo test --locked -p hoimin-cli --lib root_owner_terminates_the_portable_group
+cargo test --locked -p hoimin-cli --lib unix_process_group_histories_match_lean_oracle
+(cd formal/HoiminOracle && lake exe generate_process_group --check corpus/process-group.jsonl)
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

@@ -18,6 +18,8 @@ pub use linux::{
 #[cfg(target_os = "linux")]
 pub use linux::{LinuxBackend, PendingCgroupCleanup};
 pub use portable::PortableBackend;
+#[cfg(unix)]
+pub(crate) use portable::signal_portable_group;
 #[cfg(windows)]
 pub use windows::WindowsBackend;
 
@@ -198,6 +200,15 @@ pub(crate) enum ProcessSupervisor {
 }
 
 impl ProcessSupervisor {
+    #[cfg(unix)]
+    pub(crate) fn attached_portable_group(&self) -> Option<i32> {
+        match self {
+            Self::Portable(supervisor) => supervisor.attached_process_group(),
+            #[cfg(target_os = "linux")]
+            Self::Linux(_) => None,
+        }
+    }
+
     pub(crate) fn disarm_root_signal(&mut self) {
         match self {
             Self::Portable(supervisor) => supervisor.record_root_reaped(),

@@ -432,7 +432,7 @@ impl PortableSupervisor {
         #[cfg(unix)]
         if live_root_owned
             && let ProcessGroup::Signalable(group) = self.process_group
-            && let Err(error) = kill_process_group(group, libc::SIGKILL)
+            && let Err(error) = signal_portable_group(group)
             && error.raw_os_error() != Some(libc::ESRCH)
         {
             return Err(ResourceError::io("terminate process group", error));
@@ -457,6 +457,14 @@ impl PortableSupervisor {
         let unassigned = matches!(self.process_group, ProcessGroup::None);
         self.terminate(false)
             .map(|quiescent| unassigned || quiescent)
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn attached_process_group(&self) -> Option<i32> {
+        match self.process_group {
+            ProcessGroup::Signalable(group) => Some(group),
+            ProcessGroup::None | ProcessGroup::ProbeOnly(_) => None,
+        }
     }
 
     #[cfg(all(test, unix))]
@@ -515,6 +523,11 @@ fn kill_process_group(group: i32, signal: i32) -> io::Result<()> {
     }
 }
 
+#[cfg(unix)]
+pub(crate) fn signal_portable_group(group: i32) -> io::Result<()> {
+    kill_process_group(group, libc::SIGKILL)
+}
+
 #[cfg(all(test, unix))]
 #[path = "portable/unix_state_tests.rs"]
 mod unix_state_tests;
@@ -531,10 +544,10 @@ fn process_group_is_absent(group: i32) -> Result<bool, ResourceError> {
     }
 }
 
+#[cfg(windows)]
 impl Drop for PortableSupervisor {
     fn drop(&mut self) {
         let _ = self.terminate(true);
-        #[cfg(windows)]
         close_job(self.job);
     }
 }

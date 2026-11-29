@@ -412,6 +412,10 @@ impl TerminatingRoot for ScriptedRoot {
         self.kill_count += 1;
         std::mem::replace(&mut self.kill, Ok(()))
     }
+
+    fn may_signal_group(&mut self) -> bool {
+        true
+    }
 }
 
 #[rstest::rstest]
@@ -554,8 +558,13 @@ async fn external_reap_error_never_retries_root_operations() {
 }
 
 #[cfg(unix)]
+#[rstest::rstest]
+#[case::wait_error(false)]
+#[case::cancelled_before_wait_error(true)]
 #[tokio::test(flavor = "current_thread")]
-async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externally() {
+async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externally(
+    #[case] cancel_before_wait: bool,
+) {
     use std::os::unix::ffi::OsStrExt;
     let directory = tempfile::tempdir().unwrap();
     let pid_path = directory.path().join("root.pid");
@@ -573,6 +582,8 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
     ]);
     process.process.limits.timeout = Duration::from_secs(5);
     process.process.limits.max_memory_bytes = 256 * 1024 * 1024;
+    let cancellation = ProcessCancellation::new();
+    let process = process.with_cancellation(cancellation.clone());
     let running = tokio::spawn(async move { handler.run(process).await });
     let pid = wait_for_fixture_pid(&pid_path).await;
     std::fs::write(release, "release").unwrap();
@@ -580,6 +591,9 @@ async fn lifecycle_preserves_a_real_wait_error_when_the_root_is_reaped_externall
     // Keep this current-thread runtime unpolled until waitpid has reaped our released fixture.
     // SAFETY: pid belongs to this test, and status is valid writable storage.
     let externally_reaped_pid = unsafe { libc::waitpid(pid, &raw mut status, 0) };
+    if cancel_before_wait {
+        cancellation.cancel();
+    }
     let failure = running.await.unwrap().unwrap_err();
     let wait_error_code = (failure.failure.code()).to_owned();
     let cleanup_failure_reported =

@@ -742,6 +742,17 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_group_fallback.qnt",
+        "ProcessGroupFallback",
+        "process_group_fallback",
+        "ProcessGroupFallbackSignalsFromSupervisor",
+        scenarios=(
+            "liveGroupStep", "lostGroupStep", "unknownGroupStep", "unattachedStep",
+            "rootAlreadySignalledStep",
+        ),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

@@ -1,0 +1,119 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessGroupFallback::ProcessGroupFallbackSpec::s": {
+        "allowed": false,
+        "groupSignal": false,
+        "input": {
+          "attached": true,
+          "check": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootSignalSent": false
+        },
+        "rootSignal": false,
+        "stage": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorSignals": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessGroupFallback::ProcessGroupFallbackSpec::s": {
+        "allowed": false,
+        "groupSignal": false,
+        "input": {
+          "attached": false,
+          "check": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootSignalSent": true
+        },
+        "rootSignal": false,
+        "stage": {
+          "tag": "SupervisorDisposed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorSignals": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessGroupFallback::ProcessGroupFallbackSpec::s": {
+        "allowed": true,
+        "groupSignal": false,
+        "input": {
+          "attached": false,
+          "check": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootSignalSent": true
+        },
+        "rootSignal": false,
+        "stage": {
+          "tag": "Checked",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorSignals": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessGroupFallback::ProcessGroupFallbackSpec::s": {
+        "allowed": true,
+        "groupSignal": false,
+        "input": {
+          "attached": false,
+          "check": {
+            "tag": "Owned",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootSignalSent": true
+        },
+        "rootSignal": false,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "supervisorSignals": false
+      }
+    }
+  ],
+  "vars": [
+    "ProcessGroupFallback::ProcessGroupFallbackSpec::s"
+  ]
+}

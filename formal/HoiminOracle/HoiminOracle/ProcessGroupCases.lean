@@ -33,17 +33,14 @@ private structure Case where
   id : String
   attached : Bool
   history : List Command
-  dropSignal : OsResult
-  dropFailure : Bool
 
 private def cases : List Case :=
   [false, true].flatMap fun attached =>
     (reachable attached).zipIdx.flatMap fun (node, nodeIndex) =>
       let base := s!"{attached}-{nodeIndex}"
       (commands.zipIdx.map fun (command, index) =>
-        ⟨s!"{base}-step-{index}", attached, node.history ++ [command], .ok, false⟩) ++
-      ((results.flatMap fun signal => faults.map fun fail => (signal, fail)).zipIdx.map
-        fun ((signal, fail), index) => ⟨s!"{base}-drop-{index}", attached, node.history, signal, fail⟩)
+        ⟨s!"{base}-step-{index}", attached, node.history ++ [command]⟩) ++
+      [⟨s!"{base}-drop", attached, node.history⟩]
 
 private def authorityName : Authority → String
   | .missing => "missing"
@@ -92,11 +89,9 @@ private def encode (item : Case) : Lean.Json := Id.run do
     steps := steps.push (.mkObj [("command", commandJson command), ("after", stateJson actual.after),
       ("reply", .str (replyName actual.reply)), ("call", callJson actual.call)])
     state := actual.after
-  let drop := step state (.terminateLive item.dropSignal item.dropFailure)
   return .mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
     ("id", .str item.id), ("attached", .bool item.attached), ("steps", .arr steps),
-    ("drop", .mkObj [("os", .str (osName item.dropSignal)), ("fail", .bool item.dropFailure),
-      ("call", callJson drop.call)])]
+    ("drop", .mkObj [("call", callJson (supervisorDropCall state))])]
 
 def corpus : String := String.join (cases.map fun item => (encode item).compress ++ "\n")
 
@@ -152,14 +147,13 @@ def sensitivity : IO UInt32 := do
     else
       IO.eprintln s!"process group missed variant: {name}"
       return 1
-  let dropWouldSignal := cases.any fun item =>
+  let unsafeDropWouldSignal := cases.any fun item =>
     let state := lastState item
-    state.authority == .probeOnly && !state.terminated && !item.dropFailure &&
-      (step state (.terminateLive item.dropSignal item.dropFailure)).call == none
-  if !dropWouldSignal then
-    IO.eprintln "process group corpus missed disarmed drop"
+    (step state (.terminateLive .ok false)).call != supervisorDropCall state
+  if !unsafeDropWouldSignal then
+    IO.eprintln "process group corpus missed a supervisor drop without root authority"
     return 1
-  IO.println "process group sensitivity: drop_signals_after_reap"
+  IO.println "process group sensitivity: unchecked_supervisor_drop"
   IO.println s!"process_group_states={starts.map List.length}; cases={cases.length}"
   return 0
 
