@@ -674,6 +674,8 @@ jobs:
             HoiminOracle.ReduceRootMarkerBudgetModel
             HoiminOracle.ShellRootMarkerBudgetModel
             HoiminOracle.CleanupReadyCapacityModel
+            HoiminOracle.SharedSpoolReservationsModel
+            HoiminOracle.ReducePreparationCapacityModel
             HoiminOracle.ShellWorkspaceCopyCapacityModel
             HoiminOracle.CandidateSpoolCapacityModel
             HoiminOracle.ShellWorkerWriteCapacityModel
@@ -687,6 +689,8 @@ jobs:
             HoiminOracle.ProcessProbeCutoffModel
             HoiminOracle.ProcessTerminationRecoveryModel
             HoiminOracle.ProcessRootWaitModel
+            HoiminOracle.WindowsRootStartupModel
+            HoiminOracle.WindowsJobNotificationsModel
             HoiminOracle.ProcessUnattachedReapModel
             HoiminOracle.ProcessAttachmentCleanupModel
             HoiminOracle.ProcessReapedRetryModel
@@ -715,8 +719,6 @@ jobs:
             HoiminOracle.ReduceWorkerWriteReserveModel
             HoiminOracle.ReduceOwnedWriteBudgetModel
             HoiminOracle.ReduceSpoolWriteBudgetModel
-            HoiminOracle.SharedSpoolReservationsModel
-            HoiminOracle.ReducePreparationCapacityModel
             HoiminOracle.WorkspaceSnapshotLengthModel
             HoiminOracle.SnapshotReadCases
             HoiminOracle.BoundedFileReadModel
