@@ -6,6 +6,36 @@ use super::ResourceError;
 
 pub(super) const MAX_NOTIFICATION_READS: usize = 4096;
 
+#[derive(Debug, Default, Eq, PartialEq)]
+pub(super) enum RunJobClose {
+    #[default]
+    Open,
+    PendingTermination,
+    TerminationRequested,
+}
+
+impl RunJobClose {
+    pub(super) fn ensure_open(&self) -> Result<(), ResourceError> {
+        match self {
+            Self::Open => Ok(()),
+            Self::PendingTermination | Self::TerminationRequested => Err(ResourceError::RunClosed),
+        }
+    }
+
+    pub(super) fn request(
+        &mut self,
+        terminate: impl FnOnce() -> Result<(), ResourceError>,
+    ) -> Result<(), ResourceError> {
+        if *self == Self::TerminationRequested {
+            return Ok(());
+        }
+        *self = Self::PendingTermination;
+        terminate()?;
+        *self = Self::TerminationRequested;
+        Ok(())
+    }
+}
+
 pub(super) fn decode_active_process_count(
     reply: io::Result<u32>,
     field_end: u32,
@@ -149,9 +179,74 @@ mod tests {
     use crate::quint_itf::{number, states};
 
     use super::{
-        DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, RootExitObservation, classify,
-        decode_active_process_count, drain, wait_for_root_exit,
+        DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, RootExitObservation,
+        RunJobClose, classify, decode_active_process_count, drain, wait_for_root_exit,
     };
+
+    #[rstest::rstest]
+    #[case::fail_and_retry(include_str!("../../../../formal/quint/traces/windows_run_close_failAndRetryStep_0.itf.json"))]
+    #[case::idempotent(include_str!("../../../../formal/quint/traces/windows_run_close_idempotentStep_0.itf.json"))]
+    #[case::prepared_before_close(include_str!("../../../../formal/quint/traces/windows_run_close_preparedBeforeCloseStep_0.itf.json"))]
+    #[case::repeated_failure(include_str!("../../../../formal/quint/traces/windows_run_close_repeatedFailureStep_0.itf.json"))]
+    fn windows_run_close_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let commands = history.last().unwrap()["s"]["history"].as_array().unwrap();
+        let mut close = RunJobClose::default();
+        let mut prepared = false;
+        let mut launches = 0;
+        let mut requests = 0;
+        for (command, state) in commands.iter().zip(&history[1..]) {
+            let command = command["tag"].as_str().unwrap();
+            let expected = &state["s"];
+            let outcome = match command {
+                "Prepare" | "Attach"
+                    if matches!(close.ensure_open(), Err(ResourceError::RunClosed)) =>
+                {
+                    "Rejected"
+                }
+                "Prepare" => {
+                    prepared = true;
+                    "Prepared"
+                }
+                "Attach" if prepared => {
+                    prepared = false;
+                    launches += 1;
+                    "Attached"
+                }
+                "Attach" => "NotPrepared",
+                "FailClose" | "SucceedClose" => match close.request(|| {
+                    requests += 1;
+                    if command == "FailClose" {
+                        Err(ResourceError::io(
+                            "terminate run-wide process job",
+                            io::Error::from_raw_os_error(5),
+                        ))
+                    } else {
+                        Ok(())
+                    }
+                }) {
+                    Ok(()) => "Requested",
+                    Err(ResourceError::Io { operation, source }) => {
+                        assert_eq!(operation, "terminate run-wide process job");
+                        assert_eq!(source.raw_os_error(), Some(5));
+                        "Failed"
+                    }
+                    other => panic!("unexpected close outcome: {other:?}"),
+                },
+                unknown => panic!("unknown run close command {unknown}"),
+            };
+            let phase = match close {
+                RunJobClose::Open => "Open",
+                RunJobClose::PendingTermination => "PendingTermination",
+                RunJobClose::TerminationRequested => "TerminationRequested",
+            };
+            assert_eq!(phase, expected["phase"]["tag"]);
+            assert_eq!(outcome, expected["last"]["tag"]);
+            assert_eq!(prepared, expected["prepared"] == true);
+            assert_eq!(launches, number(&expected["launches"]));
+            assert_eq!(requests, number(&expected["requests"]));
+        }
+    }
 
     #[rstest::rstest]
     #[case::registry_empty(include_str!("../../../../formal/quint/traces/windows_job_accounting_registryEmptyStep_0.itf.json"))]

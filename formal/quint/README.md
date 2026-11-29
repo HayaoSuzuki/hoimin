@@ -1733,6 +1733,20 @@ cargo test --locked -p hoimin-cli --lib job_accounting_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
 
+`windows_run_close.qnt` models the Windows run-wide job's admission
+checks and termination request under one mutex. The run stops admitting
+processes before sending the first termination request. A failed request
+leaves the run closed and retryable. Successful requests are remembered,
+and an earlier preparation cannot bypass the attachment check. Lean
+proves the transition and retry conditions, and Rust replays them using
+the production close state. The close outcome records whether Windows
+accepted the termination request. [TerminateJobObject documentation](https://learn.microsoft.com/en-us/windows/win32/api/jobapi2/nf-jobapi2-terminatejobobject)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_run_close_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
+```
+
 `windows_job_notification_drain.qnt` bounds each completion-port drain to
 4,096 nonblocking reads, including the read that observes an empty queue.
 When a run-wide drain reaches the limit during exit observation, it leaves

@@ -32,7 +32,7 @@ use windows_sys::Win32::System::Threading::{
 };
 
 use super::windows_notifications::{
-    self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation,
+    self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation, RunJobClose,
 };
 use super::{ProcessSupervisor, ResourceError, suspended, windows_startup};
 
@@ -106,9 +106,7 @@ impl WindowsBackend {
                 .state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            if state.closed {
-                return Err(ResourceError::RunClosed);
-            }
+            state.close.ensure_open()?;
             self.inner.drain_before_admission(&mut state)?;
         }
         super::suspended::configure(command);
@@ -140,8 +138,7 @@ struct WindowsRunJob {
 
 #[derive(Debug, Default)]
 struct RunState {
-    closed: bool,
-    terminated: bool,
+    close: RunJobClose,
     active: Vec<ActiveRoot>,
 }
 
@@ -180,20 +177,16 @@ impl WindowsRunJob {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.terminated {
-            return Ok(());
-        }
-        state.closed = true;
-        #[cfg(test)]
-        if self.close_failures.swap(0, Ordering::AcqRel) != 0 {
-            return Err(ResourceError::io(
-                "terminate run-wide process job",
-                io::Error::other("injected run termination failure"),
-            ));
-        }
-        terminate_job(self.job.raw(), "terminate run-wide process job")?;
-        state.terminated = true;
-        Ok(())
+        state.close.request(|| {
+            #[cfg(test)]
+            if self.close_failures.swap(0, Ordering::AcqRel) != 0 {
+                return Err(ResourceError::io(
+                    "terminate run-wide process job",
+                    io::Error::other("injected run termination failure"),
+                ));
+            }
+            terminate_job(self.job.raw(), "terminate run-wide process job")
+        })
     }
 
     fn attach_root(
@@ -209,9 +202,7 @@ impl WindowsRunJob {
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if state.closed {
-            return Err(ResourceError::RunClosed);
-        }
+        state.close.ensure_open()?;
         self.drain_before_admission(&mut state)?;
         #[cfg(test)]
         if attach_fault == AttachFault::Assign {
@@ -1983,9 +1974,12 @@ diagnostic.write('release observed\n')";
                 .state
                 .lock()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            assert!(state.closed, "failed close still rejects future spawn");
-            assert!(!state.terminated, "OS termination has not succeeded yet");
+            assert_eq!(state.close, super::RunJobClose::PendingTermination);
         }
+        assert!(matches!(
+            backend.prepare(&mut Command::new("cmd.exe"), fixture_limits()),
+            Err(super::ResourceError::RunClosed)
+        ));
 
         backend.close().expect("second close retries termination");
         let state = backend
@@ -1993,8 +1987,7 @@ diagnostic.write('release observed\n')";
             .state
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
-        assert!(state.closed);
-        assert!(state.terminated);
+        assert_eq!(state.close, super::RunJobClose::TerminationRequested);
     }
 
     #[test]

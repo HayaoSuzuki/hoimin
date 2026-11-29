@@ -235,4 +235,43 @@ theorem empty_effects_require_valid_zero (fieldEnd capacity : Nat) (consumer : A
 theorem failed_query_preserves_failure (fieldEnd capacity : Nat) :
     decodeAccounting fieldEnd capacity .failed = .queryFailed := rfl
 
+inductive RunClosePhase where
+  | open | pendingTermination | terminationRequested
+  deriving DecidableEq
+
+def admitsProcesses (phase : RunClosePhase) : Prop :=
+  phase = .open
+
+def beginRunClose : RunClosePhase → Option RunClosePhase
+  | .terminationRequested => none
+  | .open | .pendingTermination => some .pendingTermination
+
+def finishRunClose (succeeded : Bool) : RunClosePhase :=
+  if succeeded then .terminationRequested else .pendingTermination
+
+def closeRun (phase : RunClosePhase) (succeeded : Bool) : RunClosePhase × Bool :=
+  match beginRunClose phase with
+  | none => (phase, false)
+  | some _ => (finishRunClose succeeded, true)
+
+theorem termination_request_starts_with_admission_sealed (phase intermediate : RunClosePhase)
+    (request : beginRunClose phase = some intermediate) :
+    intermediate = .pendingTermination ∧ ¬ admitsProcesses intermediate := by
+  cases phase <;> simp [beginRunClose] at request <;>
+    subst intermediate <;> simp [admitsProcesses]
+
+theorem no_close_result_reopens_admission (phase : RunClosePhase) (succeeded : Bool) :
+    ¬ admitsProcesses (closeRun phase succeeded).1 := by
+  cases phase <;> cases succeeded <;>
+    simp [admitsProcesses, closeRun, beginRunClose, finishRunClose]
+
+theorem a_failed_close_can_retry_without_reopening (phase : RunClosePhase)
+    (pending : phase ≠ .terminationRequested) (retrySucceeded : Bool) :
+    closeRun phase false = (.pendingTermination, true) ∧
+      closeRun (closeRun phase false).1 retrySucceeded = (finishRunClose retrySucceeded, true) := by
+  cases phase <;> simp_all [closeRun, beginRunClose, finishRunClose]
+
+theorem an_acknowledged_close_never_sends_another_request (succeeded : Bool) :
+    closeRun .terminationRequested succeeded = (.terminationRequested, false) := rfl
+
 end HoiminOracle.WindowsJobNotifications

@@ -1,0 +1,432 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "history": [],
+        "last": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Open",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": false,
+        "requests": {
+          "#bigint": "0"
+        },
+        "successes": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Open",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "0"
+        },
+        "successes": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "PendingTermination",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "1"
+        },
+        "successes": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Attach",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "PendingTermination",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "1"
+        },
+        "successes": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Attach",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "PendingTermination",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "1"
+        },
+        "successes": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Attach",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SucceedClose",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Requested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "TerminationRequested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "2"
+        },
+        "successes": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Attach",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SucceedClose",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Requested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "TerminationRequested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "2"
+        },
+        "successes": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "history": [
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "FailClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Attach",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Prepare",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SucceedClose",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "last": {
+          "tag": "Requested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "launchCutoff": {
+          "#bigint": "0"
+        },
+        "launches": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "TerminationRequested",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": true,
+        "requests": {
+          "#bigint": "2"
+        },
+        "successes": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

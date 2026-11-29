@@ -766,6 +766,20 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_run_close.qnt",
+        "WindowsRunClose",
+        "windows_run_close",
+        scenarios=(
+            "failAndRetryStep",
+            "idempotentStep",
+            "preparedBeforeCloseStep",
+            "repeatedFailureStep",
+        ),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "windows_job_notification_drain.qnt",
         "WindowsJobNotificationDrain",
         "windows_job_notification_drain",
