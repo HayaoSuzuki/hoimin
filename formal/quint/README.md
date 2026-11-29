@@ -1881,6 +1881,21 @@ cargo test --locked -p hoimin-cli --lib cgroup_membership_read_distinguishes_rem
 (cd formal/HoiminOracle && lake build HoiminOracle.CgroupCleanupModel)
 ```
 
+`cgroup_population_deadline.qnt` models admission to each unit of work while
+waiting for an owned Linux cgroup to become empty. The kernel kill attempt,
+fallback traversal and member checks, population reads, and pauses share a
+one-second budget. A new cleanup attempt gets a fresh budget. The pause is at
+most ten milliseconds and at most the remaining time. An admitted kernel
+operation can finish after the deadline. Directory removal follows a
+successful empty observation. Linux internal fixtures drive the production
+operations with a synthetic clock and verify that the old code starts work
+after expiry or requests too long a pause.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_population_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
 `cgroup_threaded_cleanup.qnt` models how cleanup reads process membership
 and confirms that the whole subtree is empty. The `populated` flag in the
 owned group's `cgroup.events` includes descendants. The compatibility scan

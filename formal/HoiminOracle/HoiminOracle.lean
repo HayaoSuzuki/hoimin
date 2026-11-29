@@ -244,6 +244,7 @@ import HoiminOracle.PersistTransactionModel
 import HoiminOracle.SessionDispatchModel
 import HoiminOracle.ProcessGroupModel
 import HoiminOracle.CgroupCleanupModel
+import HoiminOracle.CgroupPopulationDeadlineModel
 import HoiminOracle.CgroupMemberModel
 import HoiminOracle.CgroupLifecycleModel
 import HoiminOracle.CgroupStartupModel

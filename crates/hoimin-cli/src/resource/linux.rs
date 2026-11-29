@@ -1666,29 +1666,14 @@ mod platform {
             Ok(true) => {}
             Err(error) => return Err(cleanup_error(path, error)),
         }
-        let strategy = begin_cgroup_member_cleanup(
-            group.map(|root| root.pid),
-            || fs::write(path.join("cgroup.kill"), b"1").is_ok(),
-            |_| group.map_or(Ok(()), |root| kill_verified_live_group(path, root)),
-            || kill_all_listed_pids(path),
-        )?;
         let deadline = Instant::now() + CONTROL_WAIT;
-        finish_cgroup_member_cleanup(
-            strategy,
-            || kill_all_listed_pids(path),
-            || cgroup_tree_empty(path),
-            || {
-                if Instant::now() >= deadline {
-                    return Err(cleanup_error(
-                        path,
-                        io::Error::new(io::ErrorKind::TimedOut, "cgroup remained populated"),
-                    ));
-                }
-                std::thread::sleep(Duration::from_millis(10));
-                Ok(())
-            },
+        settle_cgroup_population(
+            path,
+            group,
+            || deadline.saturating_duration_since(Instant::now()),
+            std::thread::sleep,
         )?;
-        let mut tree = cgroup_tree(path)?;
+        let mut tree = cgroup_tree(path, &|_| Ok(()))?;
         tree.sort_by_key(|candidate| std::cmp::Reverse(candidate.components().count()));
         for cgroup in tree {
             remove_cgroup_dir(&cgroup)?;
@@ -1696,20 +1681,64 @@ mod platform {
         Ok(())
     }
 
-    fn kill_all_listed_pids(path: &Path) -> Result<(), ResourceError> {
-        kill_all_listed_pids_with(path, open_pidfd, send_sigkill)
+    fn settle_cgroup_population(
+        path: &Path,
+        group: Option<RootGroup<'_>>,
+        remaining: impl Fn() -> Duration,
+        mut pause: impl FnMut(Duration),
+    ) -> Result<(), ResourceError> {
+        let time_left = |candidate: &Path| {
+            let left = remaining();
+            if left.is_zero() {
+                return Err(cleanup_error(
+                    candidate,
+                    io::Error::new(
+                        io::ErrorKind::TimedOut,
+                        "cgroup population cleanup timed out",
+                    ),
+                ));
+            }
+            Ok(left)
+        };
+        let check_budget = |candidate: &Path| time_left(candidate).map(|_| ());
+        let scan = || kill_all_listed_pids_with(path, open_pidfd, send_sigkill, &check_budget);
+
+        check_budget(path)?;
+        let strategy = begin_cgroup_member_cleanup(
+            group.map(|root| root.pid),
+            || fs::write(path.join("cgroup.kill"), b"1").is_ok(),
+            |_| {
+                check_budget(path)?;
+                group.map_or(Ok(()), |root| kill_verified_live_group(path, root))
+            },
+            scan,
+        )?;
+        finish_cgroup_member_cleanup(
+            strategy,
+            scan,
+            || {
+                check_budget(path)?;
+                cgroup_tree_empty(path)
+            },
+            || {
+                pause(time_left(path)?.min(Duration::from_millis(10)));
+                Ok(())
+            },
+        )
     }
 
     fn kill_all_listed_pids_with<Handle, OpenPidfd, SendSignal>(
         path: &Path,
         mut open_pidfd: OpenPidfd,
         mut send_signal: SendSignal,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     ) -> Result<(), ResourceError>
     where
         OpenPidfd: FnMut(i32) -> io::Result<Handle>,
         SendSignal: FnMut(&Handle) -> io::Result<()>,
     {
-        for cgroup in cgroup_tree(path)? {
+        for cgroup in cgroup_tree(path, check_budget)? {
+            check_budget(&cgroup)?;
             let members = match read_cgroup_members(&cgroup) {
                 Err(error)
                     if cgroup.as_path() != path
@@ -1731,6 +1760,7 @@ mod platform {
                 result => result?,
             };
             for pid in members {
+                check_budget(&cgroup)?;
                 signal_verified_member(
                     &cgroup,
                     pid,
@@ -1843,7 +1873,11 @@ mod platform {
         }
     }
 
-    fn cgroup_tree(root: &Path) -> Result<Vec<PathBuf>, ResourceError> {
+    fn cgroup_tree(
+        root: &Path,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<Vec<PathBuf>, ResourceError> {
+        check_budget(root)?;
         match root.try_exists() {
             Ok(false) => return Ok(Vec::new()),
             Ok(true) => {}
@@ -1853,7 +1887,8 @@ mod platform {
         let mut index = 0;
         while index < tree.len() {
             let parent = tree[index].clone();
-            let entries = match fs::read_dir(&parent) {
+            check_budget(&parent)?;
+            let mut entries = match fs::read_dir(&parent) {
                 Ok(entries) => entries,
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     index += 1;
@@ -1861,7 +1896,11 @@ mod platform {
                 }
                 Err(error) => return Err(cleanup_error(&parent, error)),
             };
-            for entry in entries {
+            loop {
+                check_budget(&parent)?;
+                let Some(entry) = entries.next() else {
+                    break;
+                };
                 let entry = entry.map_err(|error| cleanup_error(&parent, error))?;
                 let file_type = entry
                     .file_type()
@@ -2399,10 +2438,141 @@ mod platform {
                     Ok("original process")
                 },
                 |_| panic!("a process that migrated away must not be signaled"),
+                &|_| Ok(()),
             )
             .unwrap();
 
             assert_eq!(opened.get(), 1);
+        }
+
+        #[test]
+        fn expired_cgroup_population_attempt_leaves_cleanup_retryable() {
+            let timeout_history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_population_deadline_expiredKernelStep_0.itf.json"
+            ));
+            let retry_history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_population_deadline_retryStep_0.itf.json"
+            ));
+            let fixture = tempfile::tempdir().unwrap();
+            let cgroup = fixture.path();
+            std::fs::write(cgroup.join("cgroup.kill"), b"0").unwrap();
+            std::fs::write(cgroup.join("cgroup.events"), b"populated 0\n").unwrap();
+
+            let first = super::settle_cgroup_population(
+                cgroup,
+                None,
+                || Duration::ZERO,
+                |_| panic!("expired cleanup must not sleep"),
+            );
+            assert_eq!(
+                population_result(first),
+                timeout_history.last().unwrap()["s"]["outcome"]["tag"]
+            );
+            assert_eq!(std::fs::read(cgroup.join("cgroup.kill")).unwrap(), b"0");
+
+            let later = &retry_history.last().unwrap()["s"];
+            let remaining = Duration::from_millis(crate::quint_itf::number(&later["remaining"]));
+            let retry = super::settle_cgroup_population(
+                cgroup,
+                None,
+                || remaining,
+                |_| panic!("an empty cgroup must not sleep"),
+            );
+            assert_eq!(population_result(retry), later["outcome"]["tag"]);
+            assert_eq!(std::fs::read(cgroup.join("cgroup.kill")).unwrap(), b"1");
+        }
+
+        #[rstest::rstest]
+        #[case::short(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_shortPauseStep_0.itf.json"))]
+        #[case::full(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_fullPauseStep_0.itf.json"))]
+        fn cgroup_population_pause_follows_remaining_budget(#[case] trace: &str) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let fixture = tempfile::tempdir().unwrap();
+            let cgroup = fixture.path();
+            let events = cgroup.join("cgroup.events");
+            std::fs::write(&events, b"populated 1\n").unwrap();
+            let initial = Duration::from_millis(crate::quint_itf::number(&expected["remaining"]));
+            let remaining = Cell::new(initial);
+            let slept = Cell::new(None);
+
+            let result = super::settle_cgroup_population(
+                cgroup,
+                None,
+                || remaining.get(),
+                |delay| {
+                    assert!(slept.replace(Some(delay)).is_none());
+                    remaining.set(Duration::ZERO);
+                    // An inspection started after expiry would read this invalid data.
+                    std::fs::write(&events, b"populated 2\n").unwrap();
+                },
+            );
+
+            let delay = Duration::from_millis(crate::quint_itf::number(&expected["delay"]));
+            assert_eq!(slept.get(), Some(delay));
+            assert_eq!(population_result(result), "TimedOut");
+        }
+
+        #[rstest::rstest]
+        #[case::directory(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_expiredEnumerateStep_0.itf.json"), "Enumerate", &[])]
+        #[case::member(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_expiredMemberStep_0.itf.json"), "Members", &[41])]
+        fn cgroup_population_scan_stops_when_budget_expires(
+            #[case] trace: &str,
+            #[case] stopped_work: &str,
+            #[case] expected_signals: &[i32],
+        ) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            assert_eq!(expected["work"]["tag"], stopped_work);
+            let fixture = tempfile::tempdir().unwrap();
+            let directory = fixture.path().join("descendant");
+            std::fs::create_dir(&directory).unwrap();
+            std::fs::write(directory.join("cgroup.procs"), b"").unwrap();
+            std::fs::write(fixture.path().join("cgroup.procs"), b"41\n42\n").unwrap();
+            let signals = RefCell::new(Vec::new());
+            let opened = RefCell::new(Vec::new());
+
+            let result = kill_all_listed_pids_with(
+                fixture.path(),
+                |pid| {
+                    opened.borrow_mut().push(pid);
+                    Ok(pid)
+                },
+                |pid| {
+                    signals.borrow_mut().push(*pid);
+                    Ok(())
+                },
+                &|path| {
+                    let expired = if stopped_work == "Enumerate" {
+                        path == directory
+                    } else {
+                        !signals.borrow().is_empty()
+                    };
+                    if expired {
+                        return Err(super::cleanup_error(
+                            path,
+                            io::Error::from(io::ErrorKind::TimedOut),
+                        ));
+                    }
+                    Ok(())
+                },
+            );
+
+            assert_eq!(population_result(result), expected["outcome"]["tag"]);
+            assert_eq!(signals.into_inner().as_slice(), expected_signals);
+            assert_eq!(opened.into_inner().as_slice(), expected_signals);
+        }
+
+        fn population_result(result: Result<(), ResourceError>) -> &'static str {
+            match result {
+                Ok(()) => "Started",
+                Err(ResourceError::CgroupCleanup { source, .. })
+                    if source.kind() == io::ErrorKind::TimedOut =>
+                {
+                    "TimedOut"
+                }
+                other => panic!("unexpected cgroup population result: {other:?}"),
+            }
         }
 
         #[test]

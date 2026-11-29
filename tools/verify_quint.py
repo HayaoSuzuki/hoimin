@@ -849,6 +849,16 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_population_deadline.qnt",
+        "CgroupPopulationDeadline",
+        "cgroup_population_deadline",
+        scenarios=("expiredKernelStep", "expiredEnumerateStep", "expiredMemberStep",
+                   "shortPauseStep", "fullPauseStep", "retryStep"),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="legacyExpiryStep",
+    ),
+    Model(
         "cgroup_threaded_cleanup.qnt",
         "CgroupThreadedCleanup",
         "cgroup_threaded_cleanup",

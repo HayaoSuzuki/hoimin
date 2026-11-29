@@ -851,6 +851,7 @@ jobs:
             HoiminOracle.ProcessGroupCases
             ProcessGroupAuditMain
             HoiminOracle.CgroupCleanupModel
+            HoiminOracle.CgroupPopulationDeadlineModel
             HoiminOracle.CgroupCleanupCases
             CgroupCleanupAuditMain
             HoiminOracle.CgroupMemberModel
