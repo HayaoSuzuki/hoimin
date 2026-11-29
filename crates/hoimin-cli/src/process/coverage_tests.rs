@@ -204,6 +204,7 @@ async fn a_failed_stderr_pipe_keeps_its_failure_after_collector_completion() {
         stderr,
         collector,
         tokio::time::Instant::now() + Duration::from_secs(1),
+        None,
     )
     .await;
 
@@ -1541,6 +1542,7 @@ async fn stdout_failure_aborts_stderr_and_still_observes_collector_completion() 
         stderr,
         collector,
         tokio::time::Instant::now() + Duration::from_secs(1),
+        None,
     )
     .await;
 

@@ -4,13 +4,13 @@ use std::{
 };
 
 use camino::Utf8PathBuf;
-use hoimin_core::OutputSpoolRef;
+use hoimin_core::{EffectFailure, OutputSpoolRef};
 use tokio::fs::{File, OpenOptions};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncSeek, AsyncSeekExt, AsyncWrite, AsyncWriteExt};
-use tokio::sync::mpsc;
+use tokio::sync::{mpsc, oneshot};
 
 use super::ProcessCancellation;
-use crate::workspace::DiskWriteBudget;
+use crate::workspace::{DiskWriteBudget, WorkspaceError};
 
 const PIPE_CHUNK_BYTES: usize = 8 * 1024;
 const PIPE_CHANNEL_CHUNKS: usize = 8;
@@ -37,12 +37,50 @@ where
     }
 }
 
-pub(crate) async fn collect_output(
+pub(super) struct SpoolBudget {
+    disk: Arc<DiskWriteBudget>,
+    cancellation: ProcessCancellation,
+    refusal: Option<oneshot::Sender<EffectFailure>>,
+}
+
+impl SpoolBudget {
+    pub(super) fn new(
+        disk: Arc<DiskWriteBudget>,
+        cancellation: ProcessCancellation,
+    ) -> (Self, oneshot::Receiver<EffectFailure>) {
+        let (refusal, recorded) = oneshot::channel();
+        (
+            Self {
+                disk,
+                cancellation,
+                refusal: Some(refusal),
+            },
+            recorded,
+        )
+    }
+
+    fn cancel_after_reservation_error(&mut self, error: &io::Error) {
+        if let Some(workspace) = error
+            .get_ref()
+            .and_then(|cause| cause.downcast_ref::<WorkspaceError>())
+            && super::is_output_admission_refusal(workspace.code())
+            && let Some(refusal) = self.refusal.take()
+        {
+            let _ = refusal.send(EffectFailure::Other {
+                code: workspace.code().into(),
+                message: workspace.to_string(),
+            });
+        }
+        self.cancellation.cancel();
+    }
+}
+
+pub(super) async fn collect_output(
     path: Utf8PathBuf,
     token: String,
     max_retained: u64,
     receiver: mpsc::Receiver<Vec<u8>>,
-    budget: Option<(Arc<DiskWriteBudget>, ProcessCancellation)>,
+    budget: Option<SpoolBudget>,
 ) -> io::Result<OutputSpoolRef> {
     let spool = async {
         let file = OpenOptions::new()
@@ -52,11 +90,10 @@ pub(crate) async fn collect_output(
             .write(true)
             .open(&path)
             .await?;
-        let admission = if let Some((budget, cancellation)) = budget {
+        let admission = if let Some(budget) = budget {
             let destination = file.try_clone().await?.into_std().await;
             Some(SpoolAdmission {
                 budget,
-                cancellation,
                 path: Arc::new(path),
                 destination: Arc::new(destination),
                 retained: 0,
@@ -82,8 +119,7 @@ struct FileOutputSink {
 }
 
 struct SpoolAdmission {
-    budget: Arc<DiskWriteBudget>,
-    cancellation: ProcessCancellation,
+    budget: SpoolBudget,
     path: Arc<Utf8PathBuf>,
     destination: Arc<std::fs::File>,
     retained: u64,
@@ -106,7 +142,7 @@ impl SpoolAdmission {
             return write_ring(file, capacity, position, chunk).await;
         }
         let first_write = self.retained == 0;
-        let budget = Arc::clone(&self.budget);
+        let budget = Arc::clone(&self.budget.disk);
         let path = Arc::clone(&self.path);
         let destination = Arc::clone(&self.destination);
         let decision = tokio::task::spawn_blocking(move || {
@@ -115,8 +151,9 @@ impl SpoolAdmission {
         .await
         .map_err(io::Error::other)
         .and_then(|result| result.map_err(io::Error::other));
-        if decision.is_err() {
-            self.cancellation.cancel();
+        if let Err(error) = &decision {
+            // Report the refusal before cancelling; draining to EOF may hit the join deadline.
+            self.budget.cancel_after_reservation_error(error);
         }
         let claim = decision?;
         let next_position = write_ring(file, capacity, position, chunk).await?;
@@ -948,6 +985,63 @@ mod tests {
                 case.id
             );
         }
+    }
+
+    #[tokio::test]
+    async fn output_join_preserves_disk_refusal_before_eof() {
+        use crate::workspace::{DiskMeter, DiskWriteBudget, RootCapability, SystemAvailableSpace};
+        use std::sync::Arc;
+        use std::time::Duration;
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = camino::Utf8Path::from_path(directory.path()).unwrap();
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: 1_u64.try_into().unwrap(),
+                min_free_bytes: 1_u64.try_into().unwrap(),
+            },
+            Some(0),
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+        let cancellation = super::ProcessCancellation::new();
+        let (budget, refusal) = super::SpoolBudget::new(budget, cancellation.clone());
+        let (sender, receiver) = pipe_channel();
+        let collector = tokio::spawn(collect_output(
+            path.join("output"),
+            "token".into(),
+            8,
+            receiver,
+            Some(budget),
+        ));
+        sender.send(vec![1, 2]).await.unwrap();
+        tokio::time::timeout(Duration::from_secs(3), cancellation.cancelled())
+            .await
+            .expect("the write exceeds the owned-byte limit");
+        assert!(!collector.is_finished(), "the sender still owns EOF");
+
+        let stdout = tokio::spawn(async { Err(std::io::Error::other("fixture stdout failure")) });
+        let stderr = tokio::spawn(async { Ok(()) });
+        let outcome = super::super::await_output(
+            hoimin_core::EffectId(9),
+            stdout,
+            stderr,
+            collector,
+            tokio::time::Instant::now() + Duration::from_millis(35),
+            Some(refusal),
+        )
+        .await;
+        drop(sender);
+
+        assert!(
+            !outcome.quiescent,
+            "the collector was aborted at the deadline"
+        );
+        let error = outcome.result.unwrap_err();
+        assert_eq!(error.failure.code(), hoimin_core::WORKSPACE_SIZE_EXCEEDED);
+        assert!(error.failure.message().contains("fixture stdout failure"));
     }
 
     #[tokio::test]

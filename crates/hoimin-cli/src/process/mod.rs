@@ -49,7 +49,7 @@ use hoimin_core::{
 #[cfg(test)]
 use tokio::process::Child;
 use tokio::process::Command;
-use tokio::sync::Notify;
+use tokio::sync::{Notify, oneshot};
 use tracing::Instrument;
 use uuid::Uuid;
 
@@ -855,9 +855,10 @@ impl ProcessHandler {
         // The shell may use one caller token for several requests. Surface the
         // admission error from this child before the shell cancels the run.
         let output_cancellation = ProcessCancellation::new();
-        let output_guard = output_budget
+        let (output_guard, output_refusal) = output_budget
             .or_else(|| self.output_budget.clone())
-            .map(|budget| (budget, output_cancellation.clone()));
+            .map(|budget| output::SpoolBudget::new(budget, output_cancellation.clone()))
+            .unzip();
         let collector_task = tokio::spawn(async move {
             // A per-handler fixture gates the real collector before filesystem I/O.
             #[cfg(test)]
@@ -921,6 +922,7 @@ impl ProcessHandler {
             stderr_task,
             collector_task,
             tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            output_refusal,
         )
         .await;
         if output_outcome.quiescent {
@@ -980,6 +982,7 @@ async fn await_output(
     mut stderr_task: tokio::task::JoinHandle<std::io::Result<()>>,
     mut collector_task: tokio::task::JoinHandle<std::io::Result<OutputSpoolRef>>,
     deadline: tokio::time::Instant,
+    refusal: Option<oneshot::Receiver<EffectFailure>>,
 ) -> OutputDrainOutcome {
     let stdout = await_pipe_until(id, "stdout", &mut stdout_task, deadline).await;
     let stderr = if stdout
@@ -994,10 +997,39 @@ async fn await_output(
         await_pipe_until(id, "stderr", &mut stderr_task, deadline).await
     };
     let collector = await_collector(id, &mut collector_task, deadline).await;
+    let refusal = refusal.and_then(|mut recorded| recorded.try_recv().ok());
     OutputDrainOutcome {
-        result: select_output_result(stdout, stderr, collector.result),
+        result: preserve_output_admission_refusal(
+            id,
+            select_output_result(stdout, stderr, collector.result),
+            refusal,
+        ),
         quiescent: collector.quiescent,
     }
+}
+
+fn is_output_admission_refusal(code: &str) -> bool {
+    matches!(
+        code,
+        hoimin_core::WORKSPACE_SIZE_EXCEEDED | hoimin_core::FILESYSTEM_RESERVE_REACHED
+    )
+}
+
+fn preserve_output_admission_refusal(
+    id: EffectId,
+    result: Result<OutputSpoolRef, EffectFailed>,
+    refusal: Option<EffectFailure>,
+) -> Result<OutputSpoolRef, EffectFailed> {
+    let Some(failure) = refusal else {
+        return result;
+    };
+    let mut primary = EffectFailed { id, failure };
+    if let Err(error) = result
+        && error != primary
+    {
+        append_cleanup_failure(&mut primary, "output drain failed", &error);
+    }
+    Err(primary)
 }
 
 fn output_close_timed_out(error: &EffectFailed) -> bool {
@@ -1527,7 +1559,7 @@ fn combine_process_and_output(
         Err(error) => {
             if let Err(mut refusal) = output
                 && matches!(&refusal.failure, EffectFailure::Other { code, .. }
-                    if matches!(code.as_str(), hoimin_core::WORKSPACE_SIZE_EXCEEDED | hoimin_core::FILESYSTEM_RESERVE_REACHED))
+                    if is_output_admission_refusal(code))
             {
                 append_cleanup_failure(&mut refusal, "process shutdown failed", &error);
                 Err(refusal)
@@ -1943,6 +1975,7 @@ mod tests {
             stderr,
             collector,
             tokio::time::Instant::now() + Duration::from_millis(20),
+            None,
         )
         .await;
         assert!(!outcome.quiescent);
@@ -1967,6 +2000,7 @@ mod tests {
             stderr,
             collector,
             tokio::time::Instant::now() + POST_TERMINATION_GRACE,
+            None,
         )
         .await;
 
@@ -2028,6 +2062,141 @@ mod tests {
                 _ => panic!("incomplete expected drain failure: {case:?}"),
             };
             assert_eq!(actual, expected, "{case:?}");
+        }
+    }
+
+    fn workspace_refusal_fixture(tag: &str) -> Option<crate::workspace::WorkspaceError> {
+        use crate::workspace::WorkspaceError;
+
+        match tag {
+            "NoError" => None,
+            "OwnedLimit" => Some(WorkspaceError::OwnedWorkspaceLimit {
+                planned: 12,
+                limit: 10,
+            }),
+            "Reserve" => Some(WorkspaceError::CopyFilesystemReserve {
+                available: 4,
+                reserve: 3,
+                additional: 2,
+            }),
+            other => panic!("unknown modeled refusal {other}"),
+        }
+    }
+
+    fn admission_diagnostic_fixture(tag: &str) -> (&'static str, String) {
+        match tag {
+            "PipeError" => ("process.stdout.read", "fixture stdout failure".into()),
+            "CloseTimeout" => (
+                PROCESS_OUTPUT_CLOSE_TIMEOUT_CODE,
+                "timed out draining process output after termination".into(),
+            ),
+            "ProcessError" => (
+                "process.resource.terminate",
+                "fixture process failure".into(),
+            ),
+            refusal => {
+                let error = workspace_refusal_fixture(refusal).unwrap();
+                (error.code(), error.to_string())
+            }
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::cutoff(include_str!("../../../../formal/quint/traces/process_output_admission_lostAtCutoffStep_0.itf.json"))]
+    #[case::pipe(include_str!("../../../../formal/quint/traces/process_output_admission_lostToPipeStep_0.itf.json"))]
+    #[case::simultaneous(include_str!("../../../../formal/quint/traces/process_output_admission_simultaneousStep_0.itf.json"))]
+    #[case::duplicate(include_str!("../../../../formal/quint/traces/process_output_admission_duplicateStep_0.itf.json"))]
+    #[case::ordinary_timeout(include_str!("../../../../formal/quint/traces/process_output_admission_ordinaryTimeoutStep_0.itf.json"))]
+    #[case::ordinary_errors(include_str!("../../../../formal/quint/traces/process_output_admission_ordinaryErrorsStep_0.itf.json"))]
+    #[case::seed_0(include_str!("../../../../formal/quint/traces/process_output_admission_0.itf.json"))]
+    #[case::seed_1(include_str!("../../../../formal/quint/traces/process_output_admission_1.itf.json"))]
+    #[case::seed_2(include_str!("../../../../formal/quint/traces/process_output_admission_2.itf.json"))]
+    #[case::seed_3(include_str!("../../../../formal/quint/traces/process_output_admission_3.itf.json"))]
+    #[tokio::test(start_paused = true)]
+    async fn process_output_admission_matches_quint(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let id = EffectId(48);
+        let pipe_failed = input["pipeFailed"] == true;
+        let stdout = tokio::spawn(async move {
+            if pipe_failed {
+                Err(std::io::Error::other("fixture stdout failure"))
+            } else {
+                Ok(())
+            }
+        });
+        let collector_timed_out = input["collectorTimedOut"] == true;
+        let workspace_error = workspace_refusal_fixture(input["refusal"]["tag"].as_str().unwrap());
+        let collector = tokio::spawn(async move {
+            if collector_timed_out {
+                pending().await
+            } else {
+                workspace_error.map_or_else(
+                    || Ok(output_ref()),
+                    |error| Err(std::io::Error::other(error)),
+                )
+            }
+        });
+        let published = workspace_refusal_fixture(expected["published"]["tag"].as_str().unwrap())
+            .map(|error| {
+                let (sender, receiver) = tokio::sync::oneshot::channel();
+                sender
+                    .send(EffectFailed::other(id, error.code(), error.to_string()).failure)
+                    .unwrap();
+                receiver
+            });
+        let joined = await_output(
+            id,
+            stdout,
+            tokio::spawn(async { Ok(()) }),
+            collector,
+            tokio::time::Instant::now() + Duration::from_millis(20),
+            published,
+        )
+        .await;
+        assert_eq!(joined.quiescent, expected["quiescent"] == true);
+        let process = if input["processFailed"] == true {
+            Err(EffectFailed::other(
+                id,
+                "process.resource.terminate",
+                "fixture process failure",
+            ))
+        } else {
+            Ok(ProcessTermination::Exit(0))
+        };
+        let actual = combine_process_and_output(
+            process,
+            joined.result,
+            &execution_context("mutant"),
+            output_ref(),
+        );
+        let diagnostics = expected["diagnostics"].as_array().unwrap();
+        if diagnostics.is_empty() {
+            let (_, _, state) = actual.unwrap();
+            assert_eq!(
+                state == ProcessOutputState::CloseTimedOut,
+                expected["degraded"] == true
+            );
+        } else {
+            let error = actual.unwrap_err();
+            let primary = admission_diagnostic_fixture(diagnostics[0]["tag"].as_str().unwrap());
+            assert_eq!(error.failure.code(), primary.0);
+            let message = error.failure.message();
+            let mut offset = 0;
+            for diagnostic in diagnostics {
+                let (_, detail) = admission_diagnostic_fixture(diagnostic["tag"].as_str().unwrap());
+                let start = message[offset..]
+                    .find(&detail)
+                    .expect("diagnostic appears in model order");
+                assert_eq!(message.matches(&detail).count(), 1);
+                offset += start + detail.len();
+            }
+            assert_eq!(
+                message.contains("; "),
+                diagnostics.len() > 1,
+                "only distinct diagnostics are appended"
+            );
         }
     }
 

@@ -676,6 +676,18 @@ MODELS = (
         simulation_mutant_step="forgetRunningOwnerStep",
     ),
     Model(
+        "process_output_admission.qnt",
+        "ProcessOutputAdmission",
+        "process_output_admission",
+        scenarios=(
+            "lostAtCutoffStep", "lostToPipeStep", "simultaneousStep", "duplicateStep",
+            "ordinaryTimeoutStep", "ordinaryErrorsStep",
+        ),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "process_termination_recovery.qnt",
         "ProcessTerminationRecovery",
         "process_termination_recovery",

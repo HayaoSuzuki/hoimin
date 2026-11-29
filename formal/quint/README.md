@@ -1630,6 +1630,24 @@ cargo test --locked -p hoimin-cli --lib expired_running_probe_blocks_shutdown_th
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessProbeCutoffModel:o')
 ```
 
+## Process output admission refusals
+
+`process_output_admission.qnt` models the output collector recording a
+workspace limit or filesystem reserve refusal before it requests root
+cancellation. The recorded refusal remains primary even when a pipe
+fails or the collector misses its join deadline. A distinct drain
+failure and a process failure follow it in that order. Repeating the
+same refusal in the collector result adds no second diagnostic. The
+join deadline still controls output-quiescence evidence. Lean proves
+the diagnostic rules. Rust replays the traces and drives a real write
+budget while a sender keeps the output stream open past the cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_output_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib output_join_preserves_disk_refusal_before_eof
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOutputProofs:o')
+```
+
 ## Process recovery after a failed termination signal
 
 `process_termination_recovery.qnt` follows a failed process-tree signal through

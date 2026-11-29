@@ -61,6 +61,30 @@ def failureDiagnostics (processFailed outputFailed admissionRefused : Bool) : Li
   else if outputFailed then [.output]
   else []
 
+inductive AdmissionRefusal
+  | ownedLimit | filesystemReserve
+  deriving DecidableEq
+
+inductive JoinDiagnostic
+  | admission (refusal : AdmissionRefusal)
+  | pipe | closeTimeout | process
+  deriving DecidableEq
+
+def preferRecordedRefusal (recorded : Option AdmissionRefusal) (drain : Option JoinDiagnostic) :
+    List JoinDiagnostic :=
+  match recorded with
+  | none => drain.toList
+  | some refusal =>
+      let primary := JoinDiagnostic.admission refusal
+      primary :: (drain.toList.filter (fun error => decide (error ≠ primary)))
+
+def mutantJoinDiagnostics (recorded : Option AdmissionRefusal) (drain : Option JoinDiagnostic)
+    (processFailed : Bool) : List JoinDiagnostic :=
+  match preferRecordedRefusal recorded drain with
+  | .admission refusal :: rest =>
+      .admission refusal :: (rest ++ if processFailed then [.process] else [])
+  | errors => if processFailed then [.process] else errors.filter (fun error => decide (error ≠ .closeTimeout))
+
 structure Decision where
   failure : Option FailureSource := none
   status : Option Status
