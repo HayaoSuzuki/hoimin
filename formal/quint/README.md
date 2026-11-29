@@ -1815,6 +1815,17 @@ cargo test --locked -p hoimin-cli --lib cgroup_delegated_parent_selection_matche
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupDelegatedParentModel:o')
 ```
 
+`cgroup_directory_removal.qnt` follows a listed cgroup through a membership
+read. `ENOENT` is treated as an empty group only after confirming the
+directory disappeared. The mutant treats a missing membership file in a
+surviving cgroup as empty. The Linux fixture replays removed, surviving and
+populated directories. Lean covers the separate existence-check error.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_membership_read_distinguishes_removal_from_a_missing_file
+(cd formal/HoiminOracle && lake build HoiminOracle.CgroupCleanupModel)
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

@@ -141,4 +141,33 @@ theorem group_signal_error_precedes_member_scan_and_inspection (start : Start) (
       accountingFailed⟩ := by
   simp [run, beginCleanup, choose, kernelFailed, liveRoot, groupFailed]
 
+namespace DirectoryRead
+
+inductive Read | empty | members | missing | unreadable
+  deriving DecidableEq
+
+inductive Directory | present | removed | unknown
+  deriving DecidableEq
+
+inductive Result | empty | populated | readError | existenceError
+  deriving DecidableEq
+
+def inspect : Read → Directory → Result
+  | .empty, _ => .empty
+  | .members, _ => .populated
+  | .missing, .removed => .empty
+  | .missing, .unknown => .existenceError
+  | _, _ => .readError
+
+theorem missing_membership_is_empty_only_after_confirmed_removal (directory : Directory)
+    (empty : inspect .missing directory = .empty) : directory = .removed := by
+  revert empty
+  cases directory <;> decide
+
+theorem unreadable_membership_preserves_error (directory : Directory) :
+    inspect .unreadable directory = .readError := by
+  cases directory <;> rfl
+
+end DirectoryRead
+
 end HoiminOracle.CgroupCleanup

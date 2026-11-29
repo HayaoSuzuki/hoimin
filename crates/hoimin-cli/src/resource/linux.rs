@@ -1566,9 +1566,7 @@ mod platform {
         SendSignal: FnMut(&Handle) -> io::Result<()>,
     {
         for cgroup in cgroup_tree(path)? {
-            let procs = fs::read(cgroup.join("cgroup.procs"))
-                .map_err(|error| cleanup_error(&cgroup, error))?;
-            for pid in parse_member_pids(&procs)? {
+            for pid in read_cgroup_members(&cgroup)? {
                 signal_verified_member(
                     &cgroup,
                     pid,
@@ -1582,9 +1580,26 @@ mod platform {
     }
 
     fn read_cgroup_members(path: &Path) -> Result<Vec<u32>, ResourceError> {
-        let procs =
-            fs::read(path.join("cgroup.procs")).map_err(|error| cleanup_error(path, error))?;
-        parse_member_pids(&procs)
+        read_cgroup_file(path, "cgroup.procs")?
+            .as_deref()
+            .map_or_else(|| Ok(Vec::new()), parse_member_pids)
+    }
+
+    fn read_cgroup_file(path: &Path, name: &str) -> Result<Option<Vec<u8>>, ResourceError> {
+        match fs::read(path.join(name)) {
+            Ok(contents) => Ok(Some(contents)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+                if path
+                    .try_exists()
+                    .map_err(|error| cleanup_error(path, error))?
+                {
+                    Err(cleanup_error(path, error))
+                } else {
+                    Ok(None)
+                }
+            }
+            Err(error) => Err(cleanup_error(path, error)),
+        }
     }
 
     fn open_pidfd(pid: i32) -> io::Result<OwnedFd> {
@@ -1645,9 +1660,9 @@ mod platform {
 
     fn cgroup_tree_empty(path: &Path) -> Result<bool, ResourceError> {
         for cgroup in cgroup_tree(path)? {
-            let procs = fs::read(cgroup.join("cgroup.procs"))
-                .map_err(|error| cleanup_error(&cgroup, error))?;
-            if !procs.trim_ascii().is_empty() {
+            if read_cgroup_file(&cgroup, "cgroup.procs")?
+                .is_some_and(|procs| !procs.trim_ascii().is_empty())
+            {
                 return Ok(false);
             }
         }
@@ -2008,6 +2023,38 @@ mod platform {
             fn drop(&mut self) {
                 self.0.set(self.0.get() + 1);
             }
+        }
+
+        #[rstest::rstest]
+        #[case::vanished(include_str!("../../../../formal/quint/traces/cgroup_directory_removal_vanishedStep_0.itf.json"))]
+        #[case::missing_file(include_str!("../../../../formal/quint/traces/cgroup_directory_removal_missingFileStep_0.itf.json"))]
+        #[case::members(include_str!("../../../../formal/quint/traces/cgroup_directory_removal_membersStep_0.itf.json"))]
+        fn cgroup_membership_read_distinguishes_removal_from_a_missing_file(#[case] trace: &str) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let temporary = tempfile::tempdir().unwrap();
+            let group = temporary.path().join("listed");
+            std::fs::create_dir(&group).unwrap();
+            if expected["directory"]["tag"] == "Removed" {
+                std::fs::remove_dir(&group).unwrap();
+            } else if expected["membership"]["tag"] == "LiveMembers" {
+                std::fs::write(group.join("cgroup.procs"), b"42\n").unwrap();
+            }
+
+            let outcome = match super::read_cgroup_members(&group) {
+                Ok(members) if members.is_empty() => "Empty",
+                Ok(members) => {
+                    assert_eq!(members, [42]);
+                    "Populated"
+                }
+                Err(ResourceError::CgroupCleanup { source, .. })
+                    if source.kind() == io::ErrorKind::NotFound =>
+                {
+                    "ReadError"
+                }
+                other => panic!("unexpected membership read: {other:?}"),
+            };
+            assert_eq!(outcome, expected["outcome"]["tag"].as_str().unwrap());
         }
 
         #[test]

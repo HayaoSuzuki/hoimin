@@ -807,6 +807,14 @@ MODELS = (
         scenario_steps=2,
     ),
     Model(
+        "cgroup_directory_removal.qnt",
+        "CgroupDirectoryRemoval",
+        "cgroup_directory_removal",
+        "CgroupDirectoryRemovalIgnoresMissing",
+        scenarios=("vanishedStep", "missingFileStep", "membersStep", "existenceErrorStep"),
+        scenario_steps=3,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",
