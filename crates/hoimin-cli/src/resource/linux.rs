@@ -593,9 +593,9 @@ mod platform {
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
         classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
-        normalized_memory_limit, parse_member_pids, path_from_bytes, remove_cgroup_dir,
-        resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent, signal_cgroup_group,
-        signal_verified_member, wrap_launcher_argv,
+        normalized_memory_limit, parse_member_pids, parse_named_counters, path_from_bytes,
+        remove_cgroup_dir, resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent,
+        signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{
         GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
@@ -1566,7 +1566,27 @@ mod platform {
         SendSignal: FnMut(&Handle) -> io::Result<()>,
     {
         for cgroup in cgroup_tree(path)? {
-            for pid in read_cgroup_members(&cgroup)? {
+            let members = match read_cgroup_members(&cgroup) {
+                Err(error)
+                    if cgroup.as_path() != path
+                        && matches!(
+                            &error,
+                            ResourceError::CgroupCleanup { source, .. }
+                                if source.raw_os_error() == Some(libc::EOPNOTSUPP)
+                        ) =>
+                {
+                    // The threaded domain already accounts for these processes.
+                    if read_cgroup_file(&cgroup, "cgroup.type")?
+                        .as_deref()
+                        .is_none_or(|kind| kind.trim_ascii() == b"threaded")
+                    {
+                        continue;
+                    }
+                    return Err(error);
+                }
+                result => result?,
+            };
+            for pid in members {
                 signal_verified_member(
                     &cgroup,
                     pid,
@@ -1659,14 +1679,20 @@ mod platform {
     }
 
     fn cgroup_tree_empty(path: &Path) -> Result<bool, ResourceError> {
-        for cgroup in cgroup_tree(path)? {
-            if read_cgroup_file(&cgroup, "cgroup.procs")?
-                .is_some_and(|procs| !procs.trim_ascii().is_empty())
-            {
-                return Ok(false);
-            }
+        let Some(events) = read_cgroup_file(path, "cgroup.events")? else {
+            return Ok(true);
+        };
+        let mut population = parse_named_counters(&events)?
+            .into_iter()
+            .filter_map(|(name, value)| (name == b"populated").then_some(value));
+        match (population.next(), population.next()) {
+            (Some(0), None) => Ok(true),
+            (Some(1), None) => Ok(false),
+            _ => Err(ResourceError::InvalidCgroupData(format!(
+                "expected one populated flag (0 or 1) in {}",
+                path.join("cgroup.events").display(),
+            ))),
         }
-        Ok(true)
     }
 
     fn cgroup_tree(root: &Path) -> Result<Vec<PathBuf>, ResourceError> {
@@ -2053,6 +2079,31 @@ mod platform {
                     "ReadError"
                 }
                 other => panic!("unexpected membership read: {other:?}"),
+            };
+            assert_eq!(outcome, expected["outcome"]["tag"].as_str().unwrap());
+        }
+
+        #[rstest::rstest]
+        #[case::empty(include_str!("../../../../formal/quint/traces/cgroup_threaded_cleanup_kernelStep_0.itf.json"), b"populated 0\nfrozen 0\n")]
+        #[case::populated(include_str!("../../../../formal/quint/traces/cgroup_threaded_cleanup_populatedStep_0.itf.json"), b"frozen 0\npopulated 1\n")]
+        #[case::missing_status(include_str!("../../../../formal/quint/traces/cgroup_threaded_cleanup_unreadableStep_0.itf.json"), b"frozen 0\n")]
+        #[case::invalid_status(include_str!("../../../../formal/quint/traces/cgroup_threaded_cleanup_unreadableStep_0.itf.json"), b"populated 2\n")]
+        #[case::duplicate_status(include_str!("../../../../formal/quint/traces/cgroup_threaded_cleanup_unreadableStep_0.itf.json"), b"populated 0\npopulated 1\n")]
+        fn cgroup_cleanup_observes_hierarchical_population(
+            #[case] trace: &str,
+            #[case] events: &[u8],
+        ) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let temporary = tempfile::tempdir().unwrap();
+            std::fs::create_dir(temporary.path().join("threads")).unwrap();
+            std::fs::write(temporary.path().join("cgroup.events"), events).unwrap();
+
+            let outcome = match super::cgroup_tree_empty(temporary.path()) {
+                Ok(true) => "Complete",
+                Ok(false) => "Retry",
+                Err(ResourceError::InvalidCgroupData(_)) => "PopulationError",
+                other => panic!("unexpected population read: {other:?}"),
             };
             assert_eq!(outcome, expected["outcome"]["tag"].as_str().unwrap());
         }

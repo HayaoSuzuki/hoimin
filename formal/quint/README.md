@@ -1826,6 +1826,25 @@ cargo test --locked -p hoimin-cli --lib cgroup_membership_read_distinguishes_rem
 (cd formal/HoiminOracle && lake build HoiminOracle.CgroupCleanupModel)
 ```
 
+`cgroup_threaded_cleanup.qnt` models how cleanup reads process membership
+and confirms that the whole subtree is empty. The `populated` flag in the
+owned group's `cgroup.events` includes descendants. The compatibility scan
+reads processes at their threaded domain and accepts the kernel's unsupported
+membership result in its threaded descendants. The mutant requires that
+descendant read to succeed.
+[Linux cgroup v2 documentation](https://docs.kernel.org/admin-guide/cgroup-v2.html#threads)
+
+The Linux fixture compares population readings with the model. The live
+integration test moves a child into a threaded cgroup. Its fallback case
+disables writes to the owned root's `cgroup.kill` when run as an unprivileged
+delegate.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_cleanup_observes_hierarchical_population
+cargo test --locked -p hoimin-cli --test process_handler natural_root_exit_cleans_a_threaded_subtree -- --nocapture
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupThreadedCleanupModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

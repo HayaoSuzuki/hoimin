@@ -815,6 +815,14 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_threaded_cleanup.qnt",
+        "CgroupThreadedCleanup",
+        "cgroup_threaded_cleanup",
+        "CgroupThreadedCleanupReadsEveryMember",
+        scenarios=("kernelStep", "fallbackStep", "threadedRootStep", "populatedStep", "unreadableStep"),
+        scenario_steps=2,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

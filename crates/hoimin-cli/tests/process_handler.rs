@@ -728,6 +728,60 @@ sys.exit(0 if child.poll() is None else 42)
         }
     }
 
+    #[rstest::rstest]
+    #[case::kernel("kernel")]
+    #[case::fallback("fallback")]
+    #[tokio::test]
+    async fn natural_root_exit_cleans_a_threaded_subtree(#[case] cleanup_mode: &str) {
+        let Some(backend) = hard_backend(256 * 1024 * 1024, 16) else {
+            return;
+        };
+        let output = tempfile::tempdir().unwrap();
+        let output_dir = Utf8Path::from_path(output.path()).unwrap();
+        let run_path = backend.run_cgroup_path_for_tests();
+        let handler = ProcessHandler::new(ResourceBackend::LinuxHard(backend), output_dir.into());
+        let _close_guard = NativeHandlerCloseGuard(&handler);
+        let child_file = output_dir.join("threaded-child.pid");
+        let child_guard = FixtureChildGuard::new(child_file.clone());
+        let code = r"
+import os, pathlib, subprocess, sys
+run, marker = map(pathlib.Path, sys.argv[1:3])
+pid = str(os.getpid())
+root = next(group for group in run.iterdir() if group.is_dir()
+            and pid in (group / 'cgroup.procs').read_text().split())
+kill_file = root / 'cgroup.kill'
+if sys.argv[3] == 'fallback' and kill_file.exists() and os.getuid() != 0:
+    kill_file.chmod(0o444)
+    assert not os.access(kill_file, os.W_OK)
+threaded = root / 'threaded'
+threaded.mkdir()
+(threaded / 'cgroup.type').write_text('threaded')
+child = subprocess.Popen(
+    [sys.executable, '-c', 'import time; time.sleep(30)'],
+    stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+    start_new_session=True,
+)
+marker.write_text(str(child.pid))
+(threaded / 'cgroup.procs').write_text(str(child.pid))
+assert 'populated 1' in (root / 'cgroup.events').read_text().splitlines()
+";
+        let mut request = run_python(212, code, limits(REAL_PROCESS_TIMEOUT, 64));
+        request.argv.extend([
+            native_arg(run_path.as_os_str()),
+            native_arg(child_file.as_std_path().as_os_str()),
+            utf8_arg(cleanup_mode),
+        ]);
+
+        let result = tokio::time::timeout(REAL_PROCESS_FIXTURE_BUDGET, handler.handle(request))
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(result.termination, ProcessTermination::Exit(0));
+        assert!(wait_until_process_stops(child_guard.pid().unwrap()).await);
+        handler.close().unwrap();
+        assert!(!run_path.exists());
+    }
+
     #[tokio::test]
     async fn hard_cgroup_allows_four_roots_with_one_process_each_and_denies_a_child() {
         let output = tempfile::tempdir().unwrap();
