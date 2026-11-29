@@ -118,6 +118,15 @@ def sensitivity : IO UInt32 := do
         let result := observe item
         { result with calls := result.calls.filter (· != .rollback) })
     , ("hide_rollback_failure", fun item => { observe item with rollbackFailed := false })
+    , ("block_preparation_on_sibling_accounting_fault", fun item =>
+        match item with
+        | .prepare false .accounting _ => { prepare false .validate false with failure := some .accounting }
+        | _ => observe item)
+    , ("block_attachment_on_sibling_accounting_fault", fun item =>
+        match item with
+        | .attach .valid registered .openRun .accounting =>
+          { attach .valid registered .openRun .wait with failure := some .accounting }
+        | _ => observe item)
     , ("publish_before_reading_initial_counters", fun item =>
         let result := observe item
         if result.failure == some .initialCounters then

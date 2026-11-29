@@ -59,14 +59,13 @@ def prepare (closed : Bool) (fault : PrepareFault) (rollbackFails : Bool) : Obse
   if closed then ⟨start, [], some .closed, false⟩
   else match fault with
   | .validate => ⟨start, [.validate], some .validate, false⟩
-  | .accounting => ⟨start, [.validate], some .accounting, false⟩
   | .create => ⟨start, [.validate, .create], some .create, false⟩
   | .memory => rollback start .directory [.validate, .create, .memory] .memory rollbackFails
   | .pids => rollback start .memory [.validate, .create, .memory, .pids] .pids rollbackFails
   | .oom => rollback start .pids [.validate, .create, .memory, .pids, .oom] .oom rollbackFails
   | .initialCounters =>
     rollback start .oom [.validate, .create, .memory, .pids, .oom] .initialCounters rollbackFails
-  | .none =>
+  | .none | .accounting =>
     ⟨{ start with files := .oom, registration := .inactive }, [.validate, .create, .memory, .pids, .oom], none, false⟩
 
 def attach (pid : Pid) (registered : Bool) (timing : Timing) (fault : AttachFault) : Observation :=
@@ -79,7 +78,6 @@ def attach (pid : Pid) (registered : Bool) (timing : Timing) (fault : AttachFaul
     else if timing == .closeDuringWait then
       ⟨{ closed := true, cleaned := true }, [.wait], some .closed, false⟩
     else if start.closed then ⟨start, [.wait], some .closed, false⟩
-    else if fault == .accounting then ⟨start, [.wait], some .accounting, false⟩
     else if !registered then ⟨start, [.wait], some .missingRoot, false⟩
     else if fault == .writeMembership then ⟨start, [.wait, .writeMembership], some .writeMembership, false⟩
     else
@@ -125,6 +123,13 @@ theorem resume_requires_a_stopped_registered_member (pid : Pid) (registered : Bo
 theorem close_during_wait_prevents_attaching (registered : Bool) (fault : AttachFault) :
     (attach .valid registered .closeDuringWait fault).calls = [.wait] := by
   cases registered <;> cases fault <;> decide
+
+theorem sibling_accounting_failure_does_not_prevent_preparation (closed rollbackFails : Bool) :
+    prepare closed .accounting rollbackFails = prepare closed .none rollbackFails := rfl
+
+theorem sibling_accounting_failure_does_not_prevent_attachment (pid : Pid) (registered : Bool)
+    (timing : Timing) : attach pid registered timing .accounting = attach pid registered timing .none := by
+  cases pid <;> cases registered <;> cases timing <;> decide
 
 theorem unregistered_root_cannot_write_membership (pid : Pid) (timing : Timing) (fault : AttachFault) :
     (attach pid false timing fault).calls.contains .writeMembership = false ∧

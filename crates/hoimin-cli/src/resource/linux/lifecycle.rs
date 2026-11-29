@@ -82,7 +82,6 @@ impl LinuxRunCgroup {
         }
         // Reject invalid limits before creating a root cgroup or launching a child.
         validate_limit()?;
-        Self::refresh_events(&mut state)?;
         let path = create_root(&self.path)?;
         let setup = (|| {
             write_memory(&path.join("memory.max"))?;
@@ -139,7 +138,6 @@ impl LinuxRunCgroup {
         if state.closed {
             return Err(ResourceError::RunClosed);
         }
-        Self::refresh_events(&mut state)?;
         let entry = state.roots.get_mut(&root.id).ok_or_else(|| {
             ResourceError::InvalidCgroupData("prepared root cgroup is missing".into())
         })?;
