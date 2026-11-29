@@ -705,6 +705,8 @@ where
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
+mod control_file;
+#[cfg(any(target_os = "linux", all(test, unix)))]
 mod membership;
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
@@ -1010,8 +1012,8 @@ mod platform {
         CgroupCapabilities, CgroupPopulationError, CgroupVisitor, INTERNAL_LAUNCHER_ARG,
         LauncherStopCheck, begin_cgroup_member_cleanup, bounded_probe_reap_with,
         cgroup_group_signal_result, check_launcher_stop_with, classify_violations, cleanup_error,
-        confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
-        finish_cgroup_member_cleanup, membership, migration_probe_reap_result,
+        confirm_cgroup_member_sweep, control_file, enable_required_controllers_with,
+        find_unified_mounts, finish_cgroup_member_cleanup, membership, migration_probe_reap_result,
         normalized_memory_limit, observe_launcher_with_pidfd, parse_named_counters,
         path_from_bytes, probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir,
         resolve_unified_cgroup, resume_launcher_with, scan_cgroup_members, select_cgroup_parent,
@@ -2027,7 +2029,7 @@ mod platform {
                     if remaining().is_zero() {
                         Ok(None)
                     } else {
-                        cgroup_tree_empty(path).map(Some)
+                        cgroup_tree_empty(path, &check_budget).map(Some)
                     }
                 },
             )
@@ -2047,10 +2049,7 @@ mod platform {
         finish_cgroup_member_cleanup(
             started,
             scan,
-            || {
-                check_budget(path)?;
-                cgroup_tree_empty(path)
-            },
+            || cgroup_tree_empty(path, &check_budget),
             || {
                 pause(time_left(path)?.min(Duration::from_millis(10)));
                 Ok(())
@@ -2100,7 +2099,7 @@ mod platform {
                     ) =>
             {
                 // The threaded domain already accounts for these processes.
-                if read_cgroup_file(path, "cgroup.type")?
+                if read_cgroup_file(path, "cgroup.type", check_budget)?
                     .as_deref()
                     .is_none_or(|kind| kind.trim_ascii() == b"threaded")
                 {
@@ -2117,7 +2116,7 @@ mod platform {
         path: &Path,
         check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     ) -> Result<Vec<u32>, CgroupPopulationError> {
-        read_cleanup_membership(path, |file| {
+        read_admitted_cgroup_file(path, "cgroup.procs", check_budget, |file| {
             let mut members = Vec::new();
             membership::scan(
                 file,
@@ -2135,7 +2134,7 @@ mod platform {
         pid: u32,
         check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     ) -> Result<bool, CgroupPopulationError> {
-        read_cleanup_membership(path, |file| {
+        read_admitted_cgroup_file(path, "cgroup.procs", check_budget, |file| {
             membership::contains(
                 file,
                 pid,
@@ -2146,50 +2145,38 @@ mod platform {
         .map(Option::unwrap_or_default)
     }
 
-    fn read_cleanup_membership<T>(
+    fn read_admitted_cgroup_file<T>(
         path: &Path,
+        name: &str,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
         read: impl FnOnce(fs::File) -> Result<T, CgroupPopulationError>,
     ) -> Result<Option<T>, CgroupPopulationError> {
-        let result = fs::File::open(path.join("cgroup.procs"))
+        let result = fs::File::open(path.join(name))
             .map_err(|error| cleanup_error(path, error).into())
             .and_then(read);
-        match result {
-            Ok(value) => Ok(Some(value)),
-            Err(CgroupPopulationError::Operation(error)) => {
-                optional_cgroup_file(path, Err(error)).map_err(Into::into)
-            }
-            Err(error) => Err(error),
-        }
-    }
-
-    fn read_cgroup_file(path: &Path, name: &str) -> Result<Option<Vec<u8>>, ResourceError> {
-        optional_cgroup_file(
-            path,
-            fs::read(path.join(name)).map_err(|error| cleanup_error(path, error)),
+        control_file::finish_optional_read(
+            result,
+            || check_budget(path),
+            || {
+                path.try_exists()
+                    .map_err(|error| cleanup_error(path, error))
+            },
         )
     }
 
-    fn optional_cgroup_file<T>(
+    fn read_cgroup_file(
         path: &Path,
-        result: Result<T, ResourceError>,
-    ) -> Result<Option<T>, ResourceError> {
-        match result {
-            Ok(contents) => Ok(Some(contents)),
-            Err(error)
-                if matches!(&error, ResourceError::CgroupCleanup { source, .. }
-                    if source.kind() == io::ErrorKind::NotFound) =>
-            {
-                if path
-                    .try_exists()
-                    .map_err(|error| cleanup_error(path, error))?
-                {
-                    Err(error)
-                } else {
-                    Ok(None)
-                }
-            }
-            Err(error) => Err(error),
-        }
+        name: &str,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<Option<Vec<u8>>, CgroupPopulationError> {
+        check_budget(path).map_err(CgroupPopulationError::Deadline)?;
+        read_admitted_cgroup_file(path, name, check_budget, |file| {
+            control_file::read_to_end(
+                file,
+                |error| cleanup_error(path, error),
+                || check_budget(path),
+            )
+        })
     }
 
     fn open_pidfd(pid: i32) -> io::Result<OwnedFd> {
@@ -2263,8 +2250,13 @@ mod platform {
         )
     }
 
-    fn cgroup_tree_empty(path: &Path) -> Result<bool, ResourceError> {
-        let Some(events) = read_cgroup_file(path, "cgroup.events")? else {
+    fn cgroup_tree_empty(
+        path: &Path,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+    ) -> Result<bool, ResourceError> {
+        let Some(events) = read_cgroup_file(path, "cgroup.events", check_budget)
+            .map_err(CgroupPopulationError::into_resource_error)?
+        else {
             return Ok(true);
         };
         let mut population = parse_named_counters(&events)?
@@ -2923,7 +2915,7 @@ mod platform {
             std::fs::create_dir(temporary.path().join("threads")).unwrap();
             std::fs::write(temporary.path().join("cgroup.events"), events).unwrap();
 
-            let outcome = match super::cgroup_tree_empty(temporary.path()) {
+            let outcome = match super::cgroup_tree_empty(temporary.path(), &|_| Ok(())) {
                 Ok(true) => "Complete",
                 Ok(false) => "Retry",
                 Err(ResourceError::InvalidCgroupData(_)) => "PopulationError",
@@ -3255,6 +3247,40 @@ mod platform {
             );
             assert_eq!(population_result(result), expected["decision"]["tag"]);
             assert_eq!(opened.get(), 0);
+        }
+
+        #[rstest::rstest]
+        #[case::after_open(include_str!("../../../../formal/quint/traces/cgroup_control_file_deadline_afterOpenStep_0.itf.json"))]
+        #[case::before_eof(include_str!("../../../../formal/quint/traces/cgroup_control_file_deadline_beforeEofStep_0.itf.json"))]
+        #[case::after_missing(include_str!("../../../../formal/quint/traces/cgroup_control_file_deadline_afterMissingStep_0.itf.json"))]
+        fn cgroup_events_honors_deadline_during_inspection(#[case] trace: &str) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let limit = crate::quint_itf::number(&expected["limit"]);
+            let fixture = tempfile::tempdir().unwrap();
+            let path = fixture.path();
+            std::fs::write(path.join("cgroup.kill"), b"0").unwrap();
+            if expected["script"][0]["tag"] == "Opened" {
+                std::fs::write(path.join("cgroup.events"), b"populated 0\n").unwrap();
+            }
+            let checks = Cell::new(0);
+            let result = super::settle_cgroup_population(
+                path,
+                None,
+                || {
+                    let checked = checks.replace(checks.get() + 1);
+                    // The kernel kill has a separate admission before the modeled open.
+                    if checked <= limit {
+                        Duration::from_secs(1)
+                    } else {
+                        Duration::ZERO
+                    }
+                },
+                |_| panic!("an expired observation must not pause"),
+            );
+
+            assert_eq!(population_result(result), expected["outcome"]["tag"]);
+            assert_eq!(checks.get(), limit + 2);
         }
 
         #[test]

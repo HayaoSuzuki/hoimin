@@ -1970,6 +1970,22 @@ cargo test --locked -p hoimin-cli --lib cgroup_population_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
 ```
 
+`cgroup_control_file_deadline.qnt` follows a control file from open to EOF
+or a missing-file check. During population cleanup, `cgroup.events` and
+`cgroup.type` require separate admission to open and to each read. If opening
+or reading a control file yields `ENOENT`, the directory existence check
+also needs time remaining. An existing directory keeps the missing-file
+error, and a failed existence check reports its own error. Lean proves that
+the existence check must be admitted and report absence before the cleanup
+can treat the directory as gone. Rust replays interrupted reads and missing
+files, and a Linux fixture exercises the population inspection.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resource::linux::control_file::tests
+cargo test --locked -p hoimin-cli --lib cgroup_events_honors_deadline_during_inspection
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
+```
+
 `cgroup_group_deadline.qnt` follows the live-root group fallback after
 `cgroup.kill` fails. The population deadline is checked before reading
 membership, before entering the ownership check, and inside the ownership

@@ -1,8 +1,7 @@
 use std::io::{self, Read};
 
+use super::control_file::{READ_BUFFER_SIZE, read_chunk};
 use super::{CgroupPopulationError, ResourceError};
-
-const READ_BUFFER_SIZE: usize = 4096;
 
 enum Token {
     Empty,
@@ -55,13 +54,10 @@ pub(super) fn scan(
     let mut token = Token::Empty;
     let mut buffer = [0; READ_BUFFER_SIZE];
     loop {
-        check_budget().map_err(CgroupPopulationError::Deadline)?;
-        let count = match input.read(&mut buffer) {
-            Ok(0) => break,
-            Ok(count) => count,
-            Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
-            Err(error) => return Err(read_error(error).into()),
-        };
+        let count = read_chunk(&mut input, &mut buffer, &read_error, &mut check_budget)?;
+        if count == 0 {
+            break;
+        }
         // A later I/O failure takes precedence over any malformed token already read.
         if !matches!(token, Token::Invalid) {
             for &byte in &buffer[..count] {
