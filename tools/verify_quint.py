@@ -847,6 +847,15 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_terminal_counters.qnt",
+        "CgroupTerminalCounters",
+        "cgroup_terminal_counters",
+        "CgroupTerminalCountersDefaultInvalid",
+        scenarios=("zeroStep", "positiveStep", "memoryMissingStep", "processesMissingStep",
+                   "memoryDuplicateStep", "processesDuplicateStep"),
+        scenario_steps=2,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

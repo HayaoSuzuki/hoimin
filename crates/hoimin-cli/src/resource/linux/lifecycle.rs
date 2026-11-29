@@ -7,7 +7,7 @@ use std::sync::{Arc, Mutex};
 use uuid::Uuid;
 
 use super::{
-    CgroupEventCounters, ResourceError, parse_cgroup_event_counters, run_cleanup_after_accounting,
+    CgroupEventCounters, ResourceError, parse_event_counters, run_cleanup_after_accounting,
     violations_since,
 };
 
@@ -279,10 +279,75 @@ impl LinuxRunCgroup {
     }
 }
 
-fn read_events(path: &Path) -> Result<CgroupEventCounters, ResourceError> {
+pub(super) fn read_events(path: &Path) -> Result<CgroupEventCounters, ResourceError> {
     let memory = fs::read(path.join("memory.events"))
         .map_err(|error| ResourceError::io("read cgroup memory events", error))?;
     let pids = fs::read(path.join("pids.events"))
         .map_err(|error| ResourceError::io("read cgroup process events", error))?;
-    parse_cgroup_event_counters(&memory, &pids)
+    parse_event_counters(&memory, &pids, true)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+    use std::sync::{Arc, Mutex};
+
+    use uuid::Uuid;
+
+    use super::{CgroupEventCounters, RootCgroup, RootEntry, RootSignal};
+    use crate::quint_itf::number;
+
+    #[rstest::rstest]
+    #[case::zero(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_zeroStep_0.itf.json"))]
+    #[case::positive(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_positiveStep_0.itf.json"))]
+    #[case::memory_missing(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_memoryMissingStep_0.itf.json"))]
+    #[case::processes_missing(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_processesMissingStep_0.itf.json"))]
+    #[case::memory_duplicate(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_memoryDuplicateStep_0.itf.json"))]
+    #[case::processes_duplicate(include_str!("../../../../../formal/quint/traces/cgroup_terminal_counters_processesDuplicateStep_0.itf.json"))]
+    fn active_sample_requires_exactly_one_terminal_counter(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let before = &history[0]["s"];
+        let expected = &history.last().unwrap()["s"];
+        let evidence = &expected["evidence"];
+        let directory = tempfile::tempdir().unwrap();
+        for (file, key, field) in [
+            ("memory.events", "oom_kill", "memory"),
+            ("pids.events", "max", "processes"),
+        ] {
+            let contents = match evidence[field]["tag"].as_str().unwrap() {
+                "SingleZero" => format!("{key} 0\n"),
+                "SinglePositive" => format!("{key} 1\n"),
+                "Missing" => "unknown 0\n".to_owned(),
+                "Duplicate" => format!("{key} 0\n{key} 8\n"),
+                tag => panic!("unexpected counter shape {tag}"),
+            };
+            fs::write(directory.path().join(file), contents).unwrap();
+        }
+        let mut entry = RootEntry {
+            root: Arc::new(RootCgroup {
+                id: Uuid::nil(),
+                path: directory.path().to_owned(),
+                cleanup_gate: Mutex::new(()),
+            }),
+            signal: Arc::new(RootSignal::default()),
+            active: true,
+            counters: CgroupEventCounters {
+                oom_kill: number(&before["recordedMemory"]),
+                pids_max: number(&before["recordedProcesses"]),
+                ..CgroupEventCounters::default()
+            },
+        };
+
+        let result = entry.refresh_events();
+        assert_eq!(
+            result.is_ok(),
+            expected["outcome"]["tag"] == "Recorded",
+            "{result:?}"
+        );
+        assert_eq!(entry.counters.oom_kill, number(&expected["recordedMemory"]));
+        assert_eq!(
+            entry.counters.pids_max,
+            number(&expected["recordedProcesses"])
+        );
+    }
 }

@@ -1879,6 +1879,16 @@ cargo test --locked -p hoimin-cli --lib cgroup_event_mount_admission_matches_qui
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupEventMountModel:o')
 ```
 
+`cgroup_terminal_counters.qnt` models the required `oom_kill` and `max`
+counters in supervised reads. A zero counter is a valid observation. A
+missing or duplicate key rejects the sample and preserves the prior counters.
+The Rust fixture replays these cases through the root accounting update.
+
+```sh
+cargo test --locked -p hoimin-cli --lib active_sample_requires_exactly_one_terminal_counter
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupTerminalCountersModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

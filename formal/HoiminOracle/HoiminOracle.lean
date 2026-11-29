@@ -163,6 +163,7 @@ import HoiminOracle.CgroupDelegatedParentModel
 import HoiminOracle.CgroupThreadedCleanupModel
 import HoiminOracle.CgroupCloseAccountingModel
 import HoiminOracle.CgroupEventMountModel
+import HoiminOracle.CgroupTerminalCountersModel
 import HoiminOracle.GitRootReapModel
 import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel

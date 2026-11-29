@@ -159,8 +159,33 @@ pub fn parse_cgroup_event_counters(
     memory_events: &[u8],
     pids_events: &[u8],
 ) -> Result<CgroupEventCounters, ResourceError> {
+    parse_event_counters(memory_events, pids_events, false)
+}
+
+fn parse_event_counters(
+    memory_events: &[u8],
+    pids_events: &[u8],
+    require_terminal_counters: bool,
+) -> Result<CgroupEventCounters, ResourceError> {
     let memory = parse_named_counters(memory_events)?;
     let pids = parse_named_counters(pids_events)?;
+    if require_terminal_counters {
+        for (file, key, counters) in [
+            ("memory.events", "oom_kill", &memory),
+            ("pids.events", "max", &pids),
+        ] {
+            if counters
+                .iter()
+                .filter(|(name, _)| *name == key.as_bytes())
+                .count()
+                != 1
+            {
+                return Err(ResourceError::InvalidCgroupData(format!(
+                    "expected exactly one {key} counter in {file}"
+                )));
+            }
+        }
+    }
     Ok(CgroupEventCounters {
         memory_max: value(&memory, b"max"),
         oom: value(&memory, b"oom"),
@@ -624,7 +649,7 @@ mod platform {
     use super::CgroupEventCounters;
     #[cfg(test)]
     use super::lifecycle::RootEntry;
-    use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState};
+    use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, begin_cgroup_member_cleanup,
         classify_violations, cleanup_error, find_unified_mounts, finish_cgroup_member_cleanup,
@@ -761,6 +786,7 @@ mod platform {
 
             let run_path = create_unique_child(&parent, "hoimin")?;
             let setup = (|| {
+                read_events(&run_path)?;
                 enable_required_controllers(&run_path, diagnostics)?;
                 verify_migration(&run_path, &launcher)?;
                 Ok(LinuxRunCgroup {

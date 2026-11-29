@@ -699,6 +699,7 @@ jobs:
             HoiminOracle.CgroupThreadedCleanupModel
             HoiminOracle.CgroupCloseAccountingModel
             HoiminOracle.CgroupEventMountModel
+            HoiminOracle.CgroupTerminalCountersModel
             HoiminOracle.GitRootReapModel
             HoiminOracle.DiskMonitorJoinModel
             HoiminOracle.ProcessOwnedDrainModel
