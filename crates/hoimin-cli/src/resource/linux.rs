@@ -697,35 +697,36 @@ fn cleanup_error(path: &Path, source: io::Error) -> ResourceError {
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
+type CgroupVisitor<'a> = dyn FnMut(&Path) -> Result<(), ResourceError> + 'a;
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
 fn scan_cgroup_members(
-    cgroups: Vec<PathBuf>,
+    walk: impl FnOnce(&mut CgroupVisitor<'_>) -> Result<(), ResourceError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     mut read_members: impl FnMut(&Path) -> Result<Vec<u32>, ResourceError>,
     mut signal_member: impl FnMut(&Path, u32) -> Result<(), ResourceError>,
 ) -> Result<(), ResourceError> {
     let mut first_error = None;
-    let scanned = (|| {
-        for cgroup in cgroups {
-            check_budget(&cgroup)?;
-            let members = match read_members(&cgroup) {
-                Ok(members) => members,
-                Err(error) => {
-                    first_error.get_or_insert(error);
-                    continue;
-                }
-            };
-            for pid in members {
-                check_budget(&cgroup)?;
-                if let Err(error) = signal_member(&cgroup, pid) {
-                    first_error.get_or_insert(error);
-                }
+    let scanned = walk(&mut |cgroup| {
+        check_budget(cgroup)?;
+        let members = match read_members(cgroup) {
+            Ok(members) => members,
+            Err(error) => {
+                first_error.get_or_insert(error);
+                return Ok(());
+            }
+        };
+        for pid in members {
+            check_budget(cgroup)?;
+            if let Err(error) = signal_member(cgroup, pid) {
+                first_error.get_or_insert(error);
             }
         }
         Ok(())
-    })();
+    });
     match scanned {
         Ok(()) => first_error.map_or(Ok(()), Err),
-        Err(deadline) => Err(include_prior_cgroup_error(first_error, deadline)),
+        Err(error) => Err(include_prior_cgroup_error(first_error, error)),
     }
 }
 
@@ -959,6 +960,7 @@ mod lifecycle;
 
 #[cfg(target_os = "linux")]
 mod platform {
+    use std::collections::VecDeque;
     use std::ffi::{OsStr, OsString};
     use std::fs;
     use std::io;
@@ -980,12 +982,13 @@ mod platform {
     use super::lifecycle::RootEntry;
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
-        CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
-        bounded_probe_reap_with, check_launcher_stop_with, classify_violations, cleanup_error,
-        confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
-        finish_cgroup_member_cleanup, migration_probe_reap_result, normalized_memory_limit,
-        observe_launcher_with_pidfd, parse_member_pids, parse_named_counters, path_from_bytes,
-        probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
+        CgroupCapabilities, CgroupVisitor, INTERNAL_LAUNCHER_ARG, LauncherStopCheck,
+        begin_cgroup_member_cleanup, bounded_probe_reap_with, check_launcher_stop_with,
+        classify_violations, cleanup_error, confirm_cgroup_member_sweep,
+        enable_required_controllers_with, find_unified_mounts, finish_cgroup_member_cleanup,
+        migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
+        parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
+        probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
         resume_launcher_with, scan_cgroup_members, select_cgroup_parent, signal_cgroup_group,
         signal_verified_member, wrap_launcher_argv,
     };
@@ -1915,7 +1918,7 @@ mod platform {
             || deadline.saturating_duration_since(Instant::now()),
             std::thread::sleep,
         )?;
-        let mut tree = cgroup_tree(path, &|_| Ok(()))?;
+        let mut tree = cgroup_tree(path)?;
         tree.sort_by_key(|candidate| std::cmp::Reverse(candidate.components().count()));
         for cgroup in tree {
             remove_cgroup_dir(&cgroup)?;
@@ -1995,7 +1998,7 @@ mod platform {
         SendSignal: FnMut(&Handle) -> io::Result<()>,
     {
         scan_cgroup_members(
-            cgroup_tree(path, check_budget)?,
+            |visit| visit_cgroup_tree(path, check_budget, visit),
             check_budget,
             |cgroup| read_cleanup_members(path, cgroup),
             |cgroup, pid| {
@@ -2134,11 +2137,31 @@ mod platform {
         }
     }
 
-    fn cgroup_tree(
+    fn visit_cgroup_tree(
         root: &Path,
         check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
-    ) -> Result<Vec<PathBuf>, ResourceError> {
+        visit: &mut CgroupVisitor<'_>,
+    ) -> Result<(), ResourceError> {
         check_budget(root)?;
+        if !root
+            .try_exists()
+            .map_err(|error| cleanup_error(root, error))?
+        {
+            return Ok(());
+        }
+        visit(root)?;
+        let mut pending = VecDeque::from([root.to_owned()]);
+        while let Some(parent) = pending.pop_front() {
+            visit_cgroup_children(root, &parent, check_budget, |child| {
+                visit(&child)?;
+                pending.push_back(child);
+                Ok(())
+            })?;
+        }
+        Ok(())
+    }
+
+    fn cgroup_tree(root: &Path) -> Result<Vec<PathBuf>, ResourceError> {
         match root.try_exists() {
             Ok(false) => return Ok(Vec::new()),
             Ok(true) => {}
@@ -2148,44 +2171,53 @@ mod platform {
         let mut index = 0;
         while index < tree.len() {
             let parent = tree[index].clone();
-            check_budget(&parent)?;
-            let mut entries = match fs::read_dir(&parent) {
-                Ok(entries) => entries,
-                Err(error) if error.kind() == io::ErrorKind::NotFound => {
-                    index += 1;
-                    continue;
-                }
-                Err(error) => return Err(cleanup_error(&parent, error)),
-            };
-            loop {
-                check_budget(&parent)?;
-                let Some(entry) = entries.next() else {
-                    break;
-                };
-                let entry = entry.map_err(|error| cleanup_error(&parent, error))?;
-                let file_type = entry
-                    .file_type()
-                    .map_err(|error| cleanup_error(&entry.path(), error))?;
-                if file_type.is_symlink() {
-                    return Err(cleanup_error(
-                        &entry.path(),
-                        io::Error::other("symlink inside owned cgroup subtree"),
-                    ));
-                }
-                if file_type.is_dir() {
-                    let child = entry.path();
-                    if !child.starts_with(root) {
-                        return Err(cleanup_error(
-                            &child,
-                            io::Error::other("cgroup traversal escaped owned subtree"),
-                        ));
-                    }
-                    tree.push(child);
-                }
-            }
+            visit_cgroup_children(root, &parent, &|_| Ok(()), |child| {
+                tree.push(child);
+                Ok(())
+            })?;
             index += 1;
         }
         Ok(tree)
+    }
+
+    fn visit_cgroup_children(
+        root: &Path,
+        parent: &Path,
+        check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
+        mut visit: impl FnMut(PathBuf) -> Result<(), ResourceError>,
+    ) -> Result<(), ResourceError> {
+        check_budget(parent)?;
+        let mut entries = match fs::read_dir(parent) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(cleanup_error(parent, error)),
+        };
+        loop {
+            check_budget(parent)?;
+            let Some(entry) = entries.next() else {
+                return Ok(());
+            };
+            let entry = entry.map_err(|error| cleanup_error(parent, error))?;
+            let file_type = entry
+                .file_type()
+                .map_err(|error| cleanup_error(&entry.path(), error))?;
+            if file_type.is_symlink() {
+                return Err(cleanup_error(
+                    &entry.path(),
+                    io::Error::other("symlink inside owned cgroup subtree"),
+                ));
+            }
+            if file_type.is_dir() {
+                let child = entry.path();
+                if !child.starts_with(root) {
+                    return Err(cleanup_error(
+                        &child,
+                        io::Error::other("cgroup traversal escaped owned subtree"),
+                    ));
+                }
+                visit(child)?;
+            }
+        }
     }
 
     #[cfg(test)]
@@ -2740,6 +2772,68 @@ mod platform {
             );
         }
 
+        #[rstest::rstest]
+        #[case::complete(include_str!("../../../../formal/quint/traces/cgroup_member_traversal_completeStep_0.itf.json"))]
+        #[case::before_root(include_str!("../../../../formal/quint/traces/cgroup_member_traversal_beforeRootStep_0.itf.json"))]
+        #[case::after_root(include_str!("../../../../formal/quint/traces/cgroup_member_traversal_afterRootStep_0.itf.json"))]
+        #[case::invalid(include_str!("../../../../formal/quint/traces/cgroup_member_traversal_invalidEntryStep_0.itf.json"))]
+        fn cgroup_member_traversal_matches_quint(#[case] trace: &str) {
+            let history = crate::quint_itf::states(trace);
+            let expected = &history.last().unwrap()["s"];
+            let limit = crate::quint_itf::number(&expected["limit"]);
+            let fixture = tempfile::tempdir().unwrap();
+            let root = fixture.path().join("root");
+            let child = root.join("child");
+            std::fs::create_dir_all(&child).unwrap();
+            std::fs::write(root.join("cgroup.procs"), b"41\n").unwrap();
+            std::fs::write(child.join("cgroup.procs"), b"42\n").unwrap();
+            if expected["outcome"]["tag"] == "InvalidEntry" {
+                let outside = fixture.path().join("outside");
+                std::fs::create_dir(&outside).unwrap();
+                std::fs::write(outside.join("cgroup.procs"), b"99\n").unwrap();
+                std::os::unix::fs::symlink(outside, child.join("invalid")).unwrap();
+            } else if expected["outcome"]["tag"] == "Complete" {
+                let nested = child.join("nested");
+                std::fs::create_dir(&nested).unwrap();
+                std::fs::write(nested.join("cgroup.procs"), b"43\n").unwrap();
+            }
+            let mut signaled = Vec::new();
+            let result = kill_all_listed_pids_with(
+                &root,
+                Ok,
+                |pid| {
+                    signaled.push(*pid);
+                    Ok(())
+                },
+                &|path| {
+                    if limit == 0 || (limit == 1 && path == child) {
+                        return Err(super::cleanup_error(
+                            path,
+                            io::Error::from(io::ErrorKind::TimedOut),
+                        ));
+                    }
+                    Ok(())
+                },
+            );
+            let outcome = match result {
+                Ok(()) => "Complete",
+                Err(ResourceError::CgroupCleanup { source, .. })
+                    if source.kind() == io::ErrorKind::TimedOut =>
+                {
+                    "TimedOut"
+                }
+                Err(ResourceError::CgroupCleanup { path, source })
+                    if path == child.join("invalid") && source.to_string().contains("symlink") =>
+                {
+                    "InvalidEntry"
+                }
+                other => panic!("unexpected member traversal outcome: {other:?}"),
+            };
+            let visits = expected["visited"].as_array().unwrap().len();
+            assert_eq!(outcome, expected["outcome"]["tag"]);
+            assert_eq!(signaled.as_slice(), &[41, 42, 43][..visits]);
+        }
+
         #[test]
         fn cgroup_confirmation_uses_population_after_a_failed_scan() {
             let fixture = tempfile::tempdir().unwrap();
@@ -2826,7 +2920,7 @@ mod platform {
         }
 
         #[rstest::rstest]
-        #[case::directory(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_expiredEnumerateStep_0.itf.json"), "Enumerate", &[])]
+        #[case::directory(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_expiredEnumerateStep_0.itf.json"), "Enumerate", &[41, 42])]
         #[case::member(include_str!("../../../../formal/quint/traces/cgroup_population_deadline_expiredMemberStep_0.itf.json"), "Members", &[41])]
         fn cgroup_population_scan_stops_when_budget_expires(
             #[case] trace: &str,
@@ -2841,6 +2935,7 @@ mod platform {
             std::fs::create_dir(&directory).unwrap();
             std::fs::write(directory.join("cgroup.procs"), b"").unwrap();
             std::fs::write(fixture.path().join("cgroup.procs"), b"41\n42\n").unwrap();
+            let directory_members_checked = Cell::new(false);
             let signals = RefCell::new(Vec::new());
             let opened = RefCell::new(Vec::new());
 
@@ -2856,7 +2951,7 @@ mod platform {
                 },
                 &|path| {
                     let expired = if stopped_work == "Enumerate" {
-                        path == directory
+                        path == directory && directory_members_checked.replace(true)
                     } else {
                         !signals.borrow().is_empty()
                     };
@@ -3559,9 +3654,12 @@ mod tests {
         let index = |path: &std::path::Path| path.to_str().unwrap().parse::<usize>().unwrap();
 
         let result = super::scan_cgroup_members(
-            (0..groups.len())
-                .map(|group| PathBuf::from(group.to_string()))
-                .collect(),
+            |visit| {
+                for group in 0..groups.len() {
+                    visit(&PathBuf::from(group.to_string()))?;
+                }
+                Ok(())
+            },
             &|path| {
                 if admitted.get() == limit {
                     Err(super::cleanup_error(

@@ -900,6 +900,15 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_member_traversal.qnt",
+        "CgroupMemberTraversal",
+        "cgroup_member_traversal",
+        scenarios=("completeStep", "beforeRootStep", "afterRootStep", "invalidEntryStep"),
+        scenario_steps=10,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_scan_confirmation.qnt",
         "CgroupScanConfirmation",
         "cgroup_scan_confirmation",

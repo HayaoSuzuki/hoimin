@@ -859,6 +859,7 @@ jobs:
             CgroupCleanupAuditMain
             HoiminOracle.CgroupMemberModel
             HoiminOracle.CgroupMemberSweepModel
+            HoiminOracle.CgroupMemberTraversalModel
             HoiminOracle.CgroupScanConfirmationModel
             HoiminOracle.CgroupMemberCases
             CgroupMemberAuditMain

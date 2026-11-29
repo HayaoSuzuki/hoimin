@@ -1,0 +1,390 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "discovered": [],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Walking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Symlink",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "1"
+        },
+        "discovered": [
+          {
+            "#bigint": "1"
+          }
+        ],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Walking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Symlink",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": [
+          {
+            "#bigint": "1"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "discovered": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ],
+        "expanded": {
+          "#bigint": "0"
+        },
+        "limit": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "2"
+        },
+        "phase": {
+          "tag": "Walking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Symlink",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "3"
+        },
+        "discovered": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ],
+        "expanded": {
+          "#bigint": "1"
+        },
+        "limit": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Walking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Symlink",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "4"
+        },
+        "discovered": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ],
+        "expanded": {
+          "#bigint": "1"
+        },
+        "limit": {
+          "#bigint": "4"
+        },
+        "outcome": {
+          "tag": "InvalidEntry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "#bigint": "1"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "schedule": [
+          {
+            "tag": "Root",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Child",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Expanded",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Symlink",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "visited": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

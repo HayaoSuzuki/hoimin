@@ -1949,10 +1949,10 @@ cargo test --locked -p hoimin-cli --lib cgroup_population_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupPopulationDeadlineModel:o')
 ```
 
-`cgroup_member_sweep.qnt` follows one verified member sweep after tree
-enumeration. A failed membership read skips that group's members. A failed
-member signal leaves other candidates eligible. The sweep retains the first
-error and admits work while its budget remains. If the deadline stops the
+`cgroup_member_sweep.qnt` follows one verified member sweep. A failed
+membership read skips that group's members. A failed member signal leaves
+other candidates eligible. The sweep retains the first error and admits
+work while its budget remains. If the deadline stops the
 sweep, it also reports the timeout. The legacy steps stop at the first read
 or signal error. Rust fixtures replay the visitation order and error results,
 and a Linux fixture verifies that a valid child group is still cleaned up
@@ -1962,6 +1962,20 @@ after a malformed membership list in its parent.
 cargo test --locked -p hoimin-cli --lib cgroup_member_sweep_matches_quint
 cargo test --locked -p hoimin-cli --lib cgroup_member_sweep_keeps_independent_linux_targets
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberSweepModel:o')
+```
+
+`cgroup_member_traversal.qnt` follows membership scans during directory
+enumeration. A directory's member scan starts once the directory is admitted
+within the deadline. A later expired check or invalid entry stops traversal
+after the already admitted scans. The legacy step waits for enumeration to
+finish before starting any member scan. The Linux walker keeps one directory
+iterator open and retires paths from its queue as it expands them. Lean relates
+pending directory work to visited directories and proves that expiry and
+invalid entries cannot start a visit.
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_member_traversal_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberTraversalModel:o')
 ```
 
 `cgroup_scan_confirmation.qnt` models the population check after a failed
