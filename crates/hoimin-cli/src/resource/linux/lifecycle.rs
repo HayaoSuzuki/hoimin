@@ -109,12 +109,12 @@ impl LinuxRunCgroup {
             return Err(ResourceError::RunClosed);
         }
         Self::refresh_events(&mut state)?;
-        write_membership(&root.path.join("cgroup.procs"), pid, &launcher)?;
         let entry = state.roots.get_mut(&root.id).ok_or_else(|| {
             ResourceError::InvalidCgroupData("prepared root cgroup is missing".into())
         })?;
-        entry.active = true;
         debug_assert!(Arc::ptr_eq(&entry.signal, signal));
+        write_membership(&root.path.join("cgroup.procs"), pid, &launcher)?;
+        entry.active = true;
         resume(pid, &launcher)?;
         Ok((pid, launcher))
     }

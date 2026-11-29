@@ -75,11 +75,10 @@ def attach (pid : Pid) (registered : Bool) (timing : Timing) (fault : AttachFaul
       ⟨{ closed := true, cleaned := true }, [.wait], some .closed⟩
     else if start.closed then ⟨start, [.wait], some .closed⟩
     else if fault == .accounting then ⟨start, [.wait], some .accounting⟩
+    else if !registered then ⟨start, [.wait], some .missingRoot⟩
     else if fault == .writeMembership then ⟨start, [.wait, .writeMembership], some .writeMembership⟩
     else
-      let member := { start with memberWritten := true }
-      if !registered then ⟨member, [.wait, .writeMembership], some .missingRoot⟩
-      else ⟨{ member with registration := .active }, [.wait, .writeMembership, .resume],
+      ⟨{ start with memberWritten := true, registration := .active }, [.wait, .writeMembership, .resume],
         if fault == .resume then some .resume else none⟩
 
 def cleanupCalls (state : State) : List String :=
@@ -111,6 +110,11 @@ theorem resume_requires_a_stopped_registered_member (pid : Pid) (registered : Bo
 theorem close_during_wait_prevents_attaching (registered : Bool) (fault : AttachFault) :
     (attach .valid registered .closeDuringWait fault).calls = [.wait] := by
   cases registered <;> cases fault <;> decide
+
+theorem unregistered_root_cannot_write_membership (pid : Pid) (timing : Timing) (fault : AttachFault) :
+    (attach pid false timing fault).calls.contains .writeMembership = false ∧
+      (attach pid false timing fault).after.memberWritten = false := by
+  cases pid <;> cases timing <;> cases fault <;> decide
 
 theorem failed_resume_leaves_the_root_registered_for_cleanup :
     cleanupCalls (attach .valid true .openRun .resume).after = ["root", "run"] := rfl

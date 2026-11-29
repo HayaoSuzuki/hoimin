@@ -125,6 +125,11 @@ def sensitivity : IO UInt32 := do
         let result := observe item
         if result.calls.contains .resume then { result with calls := [.wait, .resume, .writeMembership] }
         else result)
+    , ("write_membership_before_checking_registration", fun item =>
+        let result := observe item
+        if result.failure == some .missingRoot then
+          { result with calls := [.wait, .writeMembership], after := { result.after with memberWritten := true } }
+        else result)
     , ("allow_resume_for_unregistered_root", fun item =>
         match item with
         | .attach pid false timing fault => attach pid true timing fault
