@@ -368,7 +368,7 @@ fn rename_open_entry_relative(
     destination: &OsStr,
     expected_identity: (u64, u64),
     before_preparation: &impl Fn() -> io::Result<()>,
-    before_rename: &impl Fn() -> io::Result<()>,
+    before_rename: &dyn Fn() -> io::Result<()>,
 ) -> io::Result<()> {
     if !windows_final_name_units_are_valid(&encode_final_name(destination)) {
         return Err(io::Error::new(
@@ -430,7 +430,7 @@ pub(crate) fn rename_regular_file_noreplace(
     parent: &(impl AsRawHandle + ?Sized),
     source: &OsStr,
     destination: &OsStr,
-    before_rename: &impl Fn() -> io::Result<()>,
+    before_rename: &dyn Fn() -> io::Result<()>,
 ) -> io::Result<()> {
     let file = open_regular_file_for_delete_pinned(parent, source)?;
     let identity = file_identity_io(&file)?;
