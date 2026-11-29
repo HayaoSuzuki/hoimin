@@ -843,6 +843,16 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_termination_admission.qnt",
+        "CgroupTerminationAdmission",
+        "cgroup_termination_admission",
+        scenarios=("subtreeStep", "descriptorStep", "missingStep", "goneStep", "deniedStep",
+                   "migrationFailureStep", "cleanupPendingStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_delegated_parent.qnt",
         "CgroupDelegatedParent",
         "cgroup_delegated_parent",

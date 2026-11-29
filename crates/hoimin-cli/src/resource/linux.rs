@@ -484,6 +484,30 @@ enum CleanupStrategy {
     VerifiedMembershipPidLoop,
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn probe_migrated_cgroup_with<Handle>(
+    migrate: impl FnOnce() -> Result<(), ResourceError>,
+    kill_subtree: impl FnOnce() -> io::Result<()>,
+    descriptor: Option<&Handle>,
+    kill_member: impl FnOnce(&Handle) -> io::Result<()>,
+) -> Result<(), ResourceError> {
+    migrate()?;
+    let Err(subtree_error) = kill_subtree() else {
+        return Ok(());
+    };
+    let member_failure = if let Some(handle) = descriptor {
+        let Err(error) = kill_member(handle) else {
+            return Ok(());
+        };
+        format!("pidfd signal failed: {error}")
+    } else {
+        "no probe pidfd was captured".to_owned()
+    };
+    Err(ResourceError::InvalidCgroupData(format!(
+        "delegated cgroup termination has no verified route (cgroup.kill failed: {subtree_error}, {member_failure})"
+    )))
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn cleanup_strategy(cgroup_kill_succeeded: bool, live_root_owned: bool) -> CleanupStrategy {
     if cgroup_kill_succeeded {
@@ -867,8 +891,9 @@ mod platform {
         enable_required_controllers_with, find_unified_mounts, finish_cgroup_member_cleanup,
         migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
         parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
-        remove_cgroup_dir, resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent,
-        signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
+        probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
+        resume_launcher_with, select_cgroup_parent, signal_cgroup_group, signal_verified_member,
+        wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -1479,10 +1504,17 @@ mod platform {
             child.descriptor = pin_launcher_descriptor(pid_i32)?;
             wait_for_launcher_stop(pid_i32, child.descriptor.as_ref())?;
             require_stopped_launcher(pid_i32, child.descriptor.as_ref())?;
-            fs::write(guard.probe_path.join("cgroup.procs"), pid.to_string())
-                .map_err(|error| ResourceError::io("migrate stopped cgroup probe", error))?;
-            verify_member(&guard.probe_path, pid)?;
-            Ok(())
+            probe_migrated_cgroup_with(
+                || {
+                    fs::write(guard.probe_path.join("cgroup.procs"), pid.to_string()).map_err(
+                        |error| ResourceError::io("migrate stopped cgroup probe", error),
+                    )?;
+                    verify_member(&guard.probe_path, pid)
+                },
+                || kill_cgroup_subtree(&guard.probe_path),
+                child.descriptor.as_ref(),
+                send_sigkill,
+            )
         })();
         guard.finish(operation)
     }
@@ -1505,6 +1537,13 @@ mod platform {
                 self.finished = true;
                 return operation;
             };
+            let probe_path = self.probe_path.display();
+            let reason = match &operation {
+                Ok(()) => format!("cgroup migration probe cleanup for {probe_path} is pending"),
+                Err(error) => format!(
+                    "cgroup migration probe cleanup for {probe_path} is pending after probe failure ({error})"
+                ),
+            };
             let cleanup = match operation {
                 Ok(()) => cleanup,
                 Err(operation) => ResourceError::CgroupOperationAndCleanup {
@@ -1512,10 +1551,6 @@ mod platform {
                     cleanup: Box::new(cleanup),
                 },
             };
-            let reason = format!(
-                "cgroup migration probe cleanup for {} is pending",
-                self.probe_path.display()
-            );
             let pending = PendingCgroupCleanup::new(
                 vec![self.probe_path.clone(), self.run_path.clone()],
                 reason.clone(),
@@ -1794,6 +1829,10 @@ mod platform {
         Ok(())
     }
 
+    fn kill_cgroup_subtree(path: &Path) -> io::Result<()> {
+        fs::write(path.join("cgroup.kill"), b"1")
+    }
+
     fn settle_cgroup_population(
         path: &Path,
         group: Option<RootGroup<'_>>,
@@ -1819,7 +1858,7 @@ mod platform {
         check_budget(path)?;
         let strategy = begin_cgroup_member_cleanup(
             group.map(|root| root.pid),
-            || fs::write(path.join("cgroup.kill"), b"1").is_ok(),
+            || kill_cgroup_subtree(path).is_ok(),
             |_| {
                 check_budget(path)?;
                 group.map_or(Ok(()), |root| kill_verified_live_group(path, root))
@@ -3056,6 +3095,46 @@ mod platform {
             }
         }
 
+        #[rstest::rstest]
+        #[case::settled(false)]
+        #[case::pending(true)]
+        fn migration_probe_cleanup_preserves_unverified_route_failure(#[case] blocked: bool) {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_termination_admission_missingStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("probe");
+            if blocked {
+                std::fs::create_dir(&path).unwrap();
+            }
+            let guard = super::MigrationProbeGuard {
+                child: Some(externally_reaped_probe()),
+                probe_path: path.clone(),
+                run_path: path,
+                finished: false,
+            };
+            let operation = super::probe_migrated_cgroup_with(
+                || Ok(()),
+                || Err(io::Error::from_raw_os_error(libc::EOPNOTSUPP)),
+                None::<&()>,
+                |()| panic!("no pidfd was captured"),
+            );
+
+            let result = guard.finish(operation);
+
+            assert_eq!(result.is_ok(), expected["outcome"]["tag"] == "Available");
+            let reason = match result.unwrap_err() {
+                ResourceError::InvalidCgroupData(message) if !blocked => message,
+                ResourceError::CgroupCleanupPending { pending, .. } if blocked => {
+                    assert!(pending.inner.state.lock().unwrap().child.is_none());
+                    pending.reason().to_owned()
+                }
+                other => panic!("unexpected probe cleanup result: {other:?}"),
+            };
+            assert!(reason.contains("cgroup.kill") && reason.contains("no probe pidfd"));
+        }
+
         #[test]
         fn migration_probe_cleanup_releases_an_externally_reaped_child() {
             let history = crate::quint_itf::states(include_str!(
@@ -3195,6 +3274,64 @@ mod member_oracle_tests;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::subtree(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_subtreeStep_0.itf.json"))]
+    #[case::descriptor(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_descriptorStep_0.itf.json"))]
+    #[case::no_descriptor(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_missingStep_0.itf.json"))]
+    #[case::gone(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_goneStep_0.itf.json"))]
+    #[case::denied(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_deniedStep_0.itf.json"))]
+    #[case::migration_error(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_migrationFailureStep_0.itf.json"))]
+    #[case::cleanup_pending(include_str!("../../../../formal/quint/traces/cgroup_termination_admission_cleanupPendingStep_0.itf.json"))]
+    fn cgroup_termination_admission_matches_quint(#[case] trace: &str) {
+        use std::{cell::RefCell, io};
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let calls = RefCell::new(Vec::new());
+
+        let result = super::probe_migrated_cgroup_with(
+            || {
+                calls.borrow_mut().push("migration");
+                (input["migrated"] == true).then_some(()).ok_or_else(|| {
+                    ResourceError::InvalidCgroupData("probe membership verification failed".into())
+                })
+            },
+            || {
+                calls.borrow_mut().push("subtree");
+                (input["kernelOk"] == true)
+                    .then_some(())
+                    .ok_or_else(|| io::Error::from_raw_os_error(libc::EOPNOTSUPP))
+            },
+            (input["descriptor"] == true).then_some(&"captured pidfd"),
+            |handle| {
+                assert_eq!(*handle, "captured pidfd");
+                calls.borrow_mut().push("descriptor");
+                match input["member"]["tag"].as_str().unwrap() {
+                    "Delivered" => Ok(()),
+                    "Gone" => Err(io::Error::from_raw_os_error(libc::ESRCH)),
+                    "Denied" => Err(io::Error::from_raw_os_error(libc::EPERM)),
+                    tag => panic!("unexpected descriptor signal result: {tag}"),
+                }
+            },
+        );
+
+        assert_eq!(
+            result.is_ok(),
+            expected["route"]["tag"] != "Unverified",
+            "{result:?}"
+        );
+        let mut expected_calls = vec!["migration"];
+        if expected["triedKernel"] == true {
+            expected_calls.push("subtree");
+        }
+        if expected["triedDescriptor"] == true {
+            expected_calls.push("descriptor");
+        }
+        assert_eq!(calls.into_inner(), expected_calls);
+    }
+
     #[cfg(unix)]
     #[rstest::rstest]
     #[case::already_enabled(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_alreadyEnabledStep_0.itf.json"))]

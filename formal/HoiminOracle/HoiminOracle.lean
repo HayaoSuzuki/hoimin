@@ -164,6 +164,7 @@ import HoiminOracle.CgroupLauncherStopCheckModel
 import HoiminOracle.CgroupLauncherPidfdWaitModel
 import HoiminOracle.CgroupProbeCleanupModel
 import HoiminOracle.CgroupProbeReapWaitModel
+import HoiminOracle.CgroupTerminationAdmissionModel
 import HoiminOracle.CgroupDelegatedParentModel
 import HoiminOracle.CgroupControllerSetupModel
 import HoiminOracle.CgroupThreadedCleanupModel

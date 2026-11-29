@@ -1876,6 +1876,23 @@ cargo test --locked -p hoimin-cli --lib migration_probe_pidfd_wakes_on_exit
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeReapWaitModel:o')
 ```
 
+`cgroup_termination_admission.qnt` follows the hard backend's setup probe.
+After the stopped child is confirmed in its private cgroup, setup tests
+`cgroup.kill` or, if that fails, sends a signal through the captured pidfd.
+Hard mode requires an accepted route and completed cleanup. Reaping the
+individual child during cleanup can settle ownership even when both tree
+termination routes fail. The legacy variant admits hard mode after that
+cleanup alone. The Rust tests compare operation order and confirm that a
+settled or pending cleanup preserves the setup failure.
+[Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html#core-interface-files)
+[Linux pidfd signaling](https://man7.org/linux/man-pages/man2/pidfd_send_signal.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_termination_admission_matches_quint
+cargo test --locked -p hoimin-cli --lib migration_probe_cleanup_preserves_unverified_route_failure
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupTerminationAdmissionModel:o')
+```
+
 `cgroup_delegated_parent.qnt` models selection of the setup cgroup after
 verifying Hoimin's own membership. Without an explicit path it selects the
 current group. An explicit path must resolve to the direct parent within
