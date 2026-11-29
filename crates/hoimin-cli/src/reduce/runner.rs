@@ -29,6 +29,8 @@ use std::{
 };
 use tokio::time::Instant;
 
+#[path = "runner_output.rs"]
+mod output_copy;
 #[path = "runner_preparation.rs"]
 mod preparation;
 #[path = "runner_trial.rs"]
@@ -163,7 +165,8 @@ type TrialIoFault = (
 pub(super) struct Runner {
     workspace: WorkspaceHandler,
     trial_preparation: Option<trial::TrialPreparation>,
-    spool: Option<ManagedChild>,
+    output_copy: Option<output_copy::OutputCopy>,
+    spool: Option<Arc<ManagedChild>>,
     process: ProcessHandler,
     root: Arc<ManagedRunRoot>,
     monitor: DiskMonitor,
@@ -183,6 +186,8 @@ pub(super) struct Runner {
     interrupt_seen: bool,
     #[cfg(test)]
     trial_io_fault: Option<TrialIoFault>,
+    #[cfg(test)]
+    output_copy_fault: Option<TrialIoFault>,
     #[cfg(test)]
     integrity_pause: Option<Box<dyn FnOnce() + Send>>,
 }
@@ -234,9 +239,10 @@ impl Runner {
         let runner = Self {
             workspace: prepared.workspace,
             trial_preparation: None,
+            output_copy: None,
             root: prepared.rollback.transfer(),
             process: prepared.process,
-            spool: Some(prepared.spool),
+            spool: Some(Arc::new(prepared.spool)),
             monitor: prepared.monitor,
             inherited,
             config: input.config.clone(),
@@ -254,6 +260,8 @@ impl Runner {
             interrupt_seen: false,
             #[cfg(test)]
             trial_io_fault: None,
+            #[cfg(test)]
+            output_copy_fault: None,
             #[cfg(test)]
             integrity_pause: None,
         };
@@ -287,6 +295,9 @@ impl Runner {
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
+        if self.output_copy.is_some() {
+            return Err(Stop::infrastructure("previous output copy has not joined"));
+        }
         let owned_bytes = self.check_execution_disk().await?;
         self.prepare_trial(owned_bytes, files, mutant.cloned())
             .await?;
@@ -576,10 +587,7 @@ impl Runner {
         self.check_artifact_capacity(0, "disk policy exceeded")?;
         self.check_artifact_capacity(bytes, "disk: artifact admission exceeds resource policy")?;
         self.check_trial_stop().await?;
-        let staged = self
-            .artifacts
-            .stage_copy(name, source, bytes)
-            .map_err(Stop::infrastructure)?;
+        let staged = self.copy_trial_output(name, source, bytes).await?;
         let verified = async {
             self.check_execution_disk().await?;
             self.check_artifact_capacity(0, "disk policy exceeded")?;
@@ -603,6 +611,11 @@ impl Runner {
     }
     /// Publication remains capability-relative and disk-admitted through its final write.
     pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
+        if self.output_copy.is_some() {
+            return Err(Stop::infrastructure(
+                "artifact admission requires joined output copy",
+            ));
+        }
         if self.trial_preparation.is_some() {
             return Err(Stop::infrastructure(
                 "artifact admission requires joined trial preparation",
@@ -700,6 +713,8 @@ impl Runner {
         }
         self.join_trial_preparation(self.shutdown_deadline.unwrap_or(deadline))
             .await?;
+        self.join_output_copy(self.shutdown_deadline.unwrap_or(deadline))
+            .await?;
         self.workspace.release_managed_workers();
         drop(self.spool.take());
         self.root
@@ -755,6 +770,7 @@ impl Runner {
 
 impl Drop for Runner {
     fn drop(&mut self) {
+        self.cancel_output_copy();
         // Only the root's bounded cleanup can delete these children once the
         // runner owns them. Drop can run with process or monitor work still live.
         self.workspace.retain_workers_for_janitor();

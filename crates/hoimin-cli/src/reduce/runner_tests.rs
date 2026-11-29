@@ -883,6 +883,131 @@ async fn assert_final_integrity_artifacts(
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_copy_stop_deadlineRetainedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_copy_stop_interruptWithinGraceStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_copy_stop_interruptRetainedStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let interrupted = expected["stop"]["tag"] == "Interrupted";
+    let beyond_grace = expected["graceExpired"] == true;
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('captured')".into()]).await;
+    let root = runner.root.path().to_owned();
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    let output = runner.output.clone();
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    if !interrupted {
+        runner.deadline = Instant::now() + Duration::from_secs(2);
+    }
+    let deadline = runner.deadline;
+    let (entered, entered_copy) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    runner.output_copy_fault = Some((
+        "reduce.artifact.copy_started",
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(8)).unwrap();
+            Ok(())
+        }),
+    ));
+    let (report, stopped) = tokio::sync::oneshot::channel();
+    let mut job = tokio::spawn(execute_held_output_copy(runner, report));
+    tokio::time::timeout(Duration::from_secs(3), entered_copy)
+        .await
+        .unwrap()
+        .unwrap();
+    assert!(has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+    assert!(!output.join("execution-0.bin").exists());
+    let stopped_at = if interrupted {
+        signals.send(Ok(())).unwrap();
+        Instant::now()
+    } else {
+        deadline
+    };
+    let observation =
+        tokio::time::timeout_at(stopped_at + Duration::from_millis(700), stopped).await;
+    let Ok(Ok(stop)) = observation else {
+        release.send(()).unwrap();
+        let _ = job.await;
+        panic!("the output copy held up the stopped trial");
+    };
+    assert_eq!(stop.exit_code, if interrupted { 130 } else { 4 });
+    let finalization = if beyond_grace {
+        Some(
+            tokio::time::timeout_at(
+                stopped_at + SHUTDOWN_GRACE + Duration::from_secs(1),
+                &mut job,
+            )
+            .await
+            .unwrap()
+            .unwrap(),
+        )
+    } else {
+        None
+    };
+    assert!(spool.exists());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    if let Some((runner, _)) = &finalization {
+        assert_report_blocked_by_output_copy(runner).await;
+    }
+    release.send(()).unwrap();
+    let (mut runner, closed) = match finalization {
+        Some(result) => result,
+        None => tokio::time::timeout(Duration::from_secs(3), job)
+            .await
+            .unwrap()
+            .unwrap(),
+    };
+    assert_eq!(closed, expected["cleanupReady"] == true);
+    assert!(runner.observations.is_empty());
+    assert!(!output.join("execution-0.bin").exists());
+    assert_eq!(root.exists(), beyond_grace);
+    if beyond_grace {
+        runner
+            .join_output_copy(Instant::now() + Duration::from_secs(2))
+            .await
+            .unwrap();
+        assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    } else {
+        runner.publish("report.json", b"{}").await.unwrap();
+    }
+    assert_eq!(
+        output.join("report.json").is_file(),
+        expected["report"] == true
+    );
+    assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+}
+
+async fn assert_report_blocked_by_output_copy(runner: &Runner) {
+    let error = runner.publish("report.json", b"{}").await.unwrap_err();
+    assert_eq!(
+        error.reason,
+        "artifact admission requires joined output copy"
+    );
+    assert!(!runner.output.join("report.json").exists());
+}
+
+async fn execute_held_output_copy(
+    mut runner: Runner,
+    report: tokio::sync::oneshot::Sender<Stop>,
+) -> (Runner, bool) {
+    let stop = runner
+        .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
+        .await
+        .unwrap_err();
+    report.send(stop.clone()).ok();
+    let _ = runner.finish_execution(Some(&stop)).await;
+    let closed = runner.close().await.is_ok();
+    (runner, closed)
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_finishedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeniedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_collisionStep_0.itf.json"))]
@@ -910,17 +1035,17 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         "SpoolCleanupFailed" => Some(crate::io_faults::arm("reduce.output.remove_spool")),
         "CopyFailed" => {
             let spool = runner.spool.as_ref().unwrap().path().to_owned();
-            Some(crate::io_faults::arm_action(
+            runner.output_copy_fault = Some((
                 "reduce.artifact.before_copy",
-                0,
-                move || {
+                Box::new(move || {
                     let source = std::fs::read_dir(spool)?.next().unwrap()?.path();
                     std::fs::OpenOptions::new()
                         .write(true)
                         .open(source)?
                         .set_len(2)
-                },
-            ))
+                }),
+            ));
+            None
         }
         "Conflict" if states[1]["s"]["destination"]["tag"] != "Existing" => {
             let output = output.clone();
@@ -962,6 +1087,14 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         outcome => panic!("unexpected output disposition {outcome}"),
     }
     let spool = runner.spool.as_ref().unwrap();
+    if expected_phase == "CopyFailed" {
+        let source = std::fs::read_dir(spool.path())
+            .unwrap()
+            .next()
+            .unwrap()
+            .unwrap();
+        assert_eq!(source.metadata().unwrap().len(), 2);
+    }
     let retained = std::fs::read_dir(spool.path())
         .unwrap()
         .map(|entry| entry.unwrap().path())

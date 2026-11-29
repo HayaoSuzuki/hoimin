@@ -511,6 +511,15 @@ MODELS = (
         simulation_mutant_step="forgetOtherClaimsStep",
     ),
     Model(
+        "reduce_output_copy_stop.qnt",
+        "ReduceOutputCopyStop",
+        "reduce_output_copy_stop",
+        scenarios=("deadlineRetainedStep", "interruptWithinGraceStep", "interruptRetainedStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="reportWithPendingCopyStep",
+    ),
+    Model(
         "reduce_trial_preparation.qnt",
         "ReduceTrialPreparation",
         "reduce_trial_preparation",

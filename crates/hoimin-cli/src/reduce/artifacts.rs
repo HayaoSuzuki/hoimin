@@ -5,7 +5,7 @@ use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, OpenOptions};
 use hoimin_core::{DiskDecision, DiskObservation, DiskPolicy, RunLimits};
 use std::{
-    io::{self, Write},
+    io::{self, Read, Write},
     path::Path,
     sync::Arc,
 };
@@ -49,6 +49,19 @@ pub(super) struct Artifacts {
 pub(super) struct StagedArtifact {
     directory: Arc<Dir>,
     name: Option<String>,
+}
+
+#[derive(Debug, thiserror::Error)]
+#[error("{operation} (discard staged artifact: {discard})")]
+struct StageDiscardError {
+    operation: io::Error,
+    discard: io::Error,
+}
+
+pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
+    error
+        .get_ref()
+        .is_some_and(<dyn std::error::Error + Send + Sync>::is::<StageDiscardError>)
 }
 
 impl StagedArtifact {
@@ -95,9 +108,19 @@ impl StagedArtifact {
         self.remove_staging_name()
     }
 
+    fn reject(self, operation: io::Error) -> io::Error {
+        match self.discard() {
+            Ok(()) => operation,
+            Err(discard) => io::Error::other(StageDiscardError { operation, discard }),
+        }
+    }
+
     fn remove_staging_name(&mut self) -> io::Result<()> {
         if let Some(name) = self.name.as_deref() {
-            match self.directory.remove_file(name) {
+            match crate::io_faults::checked_io!(
+                "reduce.artifact.discard",
+                self.directory.remove_file(name)
+            ) {
                 Ok(()) => {}
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {}
                 Err(error) => return Err(error),
@@ -154,7 +177,9 @@ impl Artifacts {
         };
         let result = write(&mut file).and_then(|()| file.sync_all());
         drop(file);
-        result?;
+        if let Err(error) = result {
+            return Err(staged.reject(error));
+        }
         Ok(staged)
     }
     pub(super) fn stage_write(&self, name: &str, bytes: &[u8]) -> io::Result<StagedArtifact> {
@@ -169,7 +194,9 @@ impl Artifacts {
         name: &str,
         source: &Path,
         expected: u64,
+        check: impl Fn() -> io::Result<()>,
     ) -> io::Result<StagedArtifact> {
+        check()?;
         let mut source = crate::artifacts::open_regular_file(source)?
             .ok_or_else(|| std::io::Error::other("execution output is not a regular file"))?;
         if source.metadata()?.len() != expected {
@@ -177,18 +204,42 @@ impl Artifacts {
         }
         #[cfg(test)]
         crate::io_faults::check("reduce.artifact.before_copy")?;
+        check()?;
         // Use the size admitted by the runner as the transfer's byte budget.
-        let mut source = crate::finite_file::SnapshotReader::borrowed(&mut source, expected);
-        self.stage_file(name, |target| {
-            std::io::copy(&mut source, target).map(|_| ())
-        })
+        let mut source = CheckedRead {
+            source: crate::finite_file::SnapshotReader::borrowed(&mut source, expected),
+            check: &check,
+        };
+        let staged = self.stage_file(name, |target| {
+            #[cfg(test)]
+            crate::io_faults::check("reduce.artifact.copy_started")?;
+            std::io::copy(&mut source, target)?;
+            check()
+        })?;
+        if let Err(error) = check() {
+            return Err(staged.reject(error));
+        }
+        Ok(staged)
     }
     #[cfg(test)]
     fn copy(&self, name: &str, source: &Path, expected: u64) -> io::Result<()> {
-        self.stage_copy(name, source, expected)?.publish(name)
+        self.stage_copy(name, source, expected, || Ok(()))?
+            .publish(name)
     }
     pub fn remove(&self, name: &str) -> std::io::Result<()> {
         self.directory.remove_file(name)
+    }
+}
+
+struct CheckedRead<R, F> {
+    source: R,
+    check: F,
+}
+
+impl<R: Read, F: Fn() -> io::Result<()>> Read for CheckedRead<R, F> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        (self.check)()?;
+        self.source.read(buffer)
     }
 }
 
@@ -320,6 +371,30 @@ mod tests {
         assert!(result.is_err());
         assert!(!path.join("proposal.diff").exists());
         assert!(std::fs::read_dir(path).unwrap().next().is_none());
+    }
+
+    #[test]
+    fn a_copy_error_reports_failed_staging_discard() {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("output");
+        let artifacts = Artifacts::create(&path).unwrap();
+        let fault = crate::io_faults::arm("reduce.artifact.discard");
+
+        let Err(error) = artifacts.stage_file("execution.bin", |file| {
+            file.write_all(b"partial")?;
+            Err(io::Error::other("copy failed"))
+        }) else {
+            panic!("the copy failure was lost");
+        };
+
+        assert!(fault.triggered());
+        assert!(stage_discard_failed(&error));
+        assert!(
+            error
+                .to_string()
+                .contains("copy failed (discard staged artifact:")
+        );
+        assert!(!path.join("execution.bin").exists());
     }
 
     #[test]

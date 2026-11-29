@@ -1244,6 +1244,31 @@ cargo test --locked -p hoimin-cli --lib reduce_trial_output_samples_obey_run_sto
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
 ```
 
+## Reduce output copy during shutdown
+
+`reduce_output_copy_stop.qnt` distinguishes a running copy, a returned
+result, and completion of the join and discard. The waiter can return a
+deadline or interrupt while a copy still owns the source spool and the
+temporary file. It uses the established shutdown cutoff to await that
+ownership. The model requires a joined copy and a discarded temporary file
+before authorizing root cleanup or admitting a report.
+`reportWithPendingCopyStep` bypasses that requirement and violates safety.
+
+The Rust replay holds a real copy after staging has begun, then drives the
+deadline or interrupt. It checks the final output name, the observation
+list, and retention of the spool and root marker state. It also checks
+report admission while the copy is held and after an in-grace join. The
+worker checks cancellation between bounded reads. A filesystem call
+already in progress can outlive the shutdown waiter. A staging discard
+failure keeps finalization blocked and supplies a diagnostic. Lean's
+`ReduceOutputCopyStopModel` proves the publication and cleanup conditions
+and the original cutoff for confirmed discard.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_output_copy_obeys_stop_while_held
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCopyStopModel:o')
+```
+
 ## Reduce disk check before process launch
 
 `reduce_dispatch_disk.qnt` separates the initial disk check, worker
