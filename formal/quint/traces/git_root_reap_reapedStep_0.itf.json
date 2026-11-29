@@ -1,0 +1,143 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "GitRootReap::GitRootReapSpec::s": {
+        "failedDrain": false,
+        "input": {
+          "initialLost": false,
+          "signalLost": false,
+          "wait": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lost": false,
+        "proof": false,
+        "sends": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "transientRecorded": false,
+        "waits": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "GitRootReap::GitRootReapSpec::s": {
+        "failedDrain": false,
+        "input": {
+          "initialLost": false,
+          "signalLost": false,
+          "wait": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lost": false,
+        "proof": false,
+        "sends": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Signalling",
+          "value": {
+            "#tup": []
+          }
+        },
+        "transientRecorded": false,
+        "waits": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "GitRootReap::GitRootReapSpec::s": {
+        "failedDrain": false,
+        "input": {
+          "initialLost": false,
+          "signalLost": false,
+          "wait": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lost": false,
+        "proof": false,
+        "sends": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "transientRecorded": false,
+        "waits": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "GitRootReap::GitRootReapSpec::s": {
+        "failedDrain": false,
+        "input": {
+          "initialLost": false,
+          "signalLost": false,
+          "wait": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "lost": false,
+        "proof": true,
+        "sends": {
+          "#bigint": "1"
+        },
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "transientRecorded": false,
+        "waits": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "GitRootReap::GitRootReapSpec::s"
+  ]
+}

@@ -1,4 +1,4 @@
-use super::{ActiveLifecycle, GitChild, GitRunner, terminate_and_reap};
+use super::{ActiveLifecycle, CaptureError, GitChild, GitRunner, terminate_and_reap};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::io;
@@ -92,8 +92,9 @@ impl Running {
                 entered_wait: entered,
                 results: receive_results,
             };
-            let primary = primary.then(|| format!("{name} capture"));
-            terminate_and_reap(&mut child, &mut lifecycle, primary.as_deref()).await
+            let primary =
+                primary.then(|| CaptureError::Io(io::Error::other(format!("{name} capture"))));
+            terminate_and_reap(&mut child, &mut lifecycle, primary.as_ref()).await
         });
         Self {
             results,

@@ -772,6 +772,14 @@ MODELS = (
         scenario_steps=6,
     ),
     Model(
+        "git_root_reap.qnt",
+        "GitRootReap",
+        "git_root_reap",
+        "GitRootReapRetriesLostChild",
+        scenarios=("captureLostStep", "signalLostStep", "waitLostStep", "transientStep", "reapedStep"),
+        scenario_steps=5,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

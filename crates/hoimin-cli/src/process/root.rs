@@ -1,7 +1,7 @@
 use std::io;
 use std::process::ExitStatus;
 
-use tokio::process::Child;
+use tokio::process::{Child, Command};
 
 use crate::resource::{GroupSignalAuthority, root_is_unwaitable};
 #[cfg(unix)]
@@ -16,8 +16,8 @@ enum RootSignal {
     Released,
 }
 
-pub(super) struct OwnedRoot {
-    pub(super) child: Child,
+pub(crate) struct OwnedRoot {
+    pub(crate) child: Child,
     signal: RootSignal,
     #[cfg(unix)]
     authority: Option<UnixRootSignal>,
@@ -26,6 +26,10 @@ pub(super) struct OwnedRoot {
 }
 
 impl OwnedRoot {
+    pub(crate) fn spawn(command: &mut Command) -> io::Result<Self> {
+        command.kill_on_drop(false).spawn().map(Self::new)
+    }
+
     pub(super) fn new(child: Child) -> Self {
         Self {
             #[cfg(unix)]
@@ -37,12 +41,16 @@ impl OwnedRoot {
         }
     }
 
-    pub(super) async fn wait(&mut self) -> io::Result<ExitStatus> {
+    pub(crate) async fn wait(&mut self) -> io::Result<ExitStatus> {
         let result = self.child.wait().await;
         if result.is_ok() || result.as_ref().is_err_and(root_is_unwaitable) {
             self.release_signals();
         }
         result
+    }
+
+    pub(crate) fn start_kill(&mut self) -> io::Result<()> {
+        self.signal(false, true)
     }
 
     #[cfg(unix)]
@@ -123,7 +131,7 @@ impl TerminatingRoot for OwnedRoot {
     }
 
     fn kill_root(&mut self) -> io::Result<()> {
-        self.signal(false, true)
+        self.start_kill()
     }
 }
 

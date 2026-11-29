@@ -58,7 +58,7 @@ use crate::resource::{
 };
 use crate::workspace::{CommandEnvironment, DiskWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
-use root::OwnedRoot;
+pub(crate) use root::OwnedRoot;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
 const PROCESS_TREE_QUIESCENCE_GRACE: Duration = Duration::from_millis(250);
@@ -783,8 +783,8 @@ impl ProcessHandler {
         check_run_deadline(id, run_deadline)?;
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
-        let mut child = match command.spawn() {
-            Ok(child) => OwnedRoot::new(child),
+        let mut child = match OwnedRoot::spawn(&mut command) {
+            Ok(child) => child,
             Err(error) => {
                 active_process.complete();
                 return Err(io_failure(

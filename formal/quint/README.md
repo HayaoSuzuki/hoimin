@@ -1770,6 +1770,22 @@ cargo test --locked -p hoimin-cli --lib pidfd_group_flag_targets_an_owned_linux_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
 ```
 
+`git_root_reap.qnt` follows an admitted Git child through the capture wait,
+termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
+failed drain evidence at each of these points. A transient wait error retains
+the owner for another wait. `GitRootReapRetriesLostChild` repeats the wait after
+ownership is lost.
+
+The scripted Rust fixture compares cleanup attempt counts. A Unix process
+fixture reaps a real command while Git still owns its capture task and checks
+that the resulting drain reports the wait error without consuming its budget.
+
+```sh
+cargo test --locked -p hoimin-cli --lib git_cleanup_stops_waiting_after_echild
+cargo test --locked -p hoimin-cli --lib git_runner_releases_a_child_reaped_by_another_waiter
+(cd formal/HoiminOracle && lake build '+HoiminOracle.GitRootReapModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against
