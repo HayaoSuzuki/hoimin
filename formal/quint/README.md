@@ -1209,32 +1209,34 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_artifact_copy_uses_admitted
 ## Reduce execution-output publication
 
 `reduce_output_publication.qnt` follows one spool file through admission,
-exclusive creation, the post-copy disk check, and spool removal. It checks the
-successful path, denied admission, an existing output, a failed post-copy
-check, and a failed spool removal. The model also stops a held sample at either
-disk check when the search deadline expires or the user interrupts.
+an exclusive staging write, the post-copy disk check, publication, and spool
+removal. It covers denied admission, an incomplete copy, a failed post-copy
+check, a conflict before or during staging, and a failed spool removal. The
+model also stops a held sample at either disk check when the search deadline
+expires or the user interrupts.
 `keepRejectedStep` retains a rejected copy and
 `ReduceOutputPublicationWaitsAfterStop` ignores a stop while sampling. Both
 violate `Safety`.
 
-The Rust replays run a real child and exercise the runner, output directory,
-and report observations. A failing post-copy check now removes the copy and
-leaves the spool for shutdown cleanup. A failing spool removal still stops
-the run and keeps the observation for the verified copy. The replay also
-checks that a pre-existing destination retains its original bytes. The model
-assumes a successful rollback when the writer owns the copy and an unchanged
-output namespace during publication.
+The Rust replays run a real child and check the output directory and report
+observations. A copy or post-copy failure discards the staged file and keeps
+the spool for shutdown cleanup. A failing spool removal preserves the
+verified observation. The replay creates a conflicting file during the
+post-copy sample and checks that publication preserves its bytes. The model
+assumes the writer keeps ownership of its staging name through publication
+or discard.
 
 The four held-sample replays use a real process and a disk monitor blocked
-before or after the copy. The runner returns the stop while the sample is still
-held, keeps the spool, and removes any unverified copy. The check covers the
-asynchronous sample wait and the gates around the synchronous filesystem calls.
+before or after the copy. They check that the final name stays absent while a
+complete copy awaits verification. The runner returns the stop while the
+sample is still held, keeps the spool, and discards its staged file. The check covers the
+asynchronous sample wait and the gates around the synchronous filesystem
+calls.
 
-Lean's `ReduceOutputPublicationModel` proves that each retained copy has a
-recorded observation and that an existing destination survives every modeled
-outcome. It detects both retaining a rejected copy and dropping a verified
-observation when spool cleanup fails. A stop during sampling preserves the spool
-and the stop reason and leaves the copy unrecorded.
+Lean's `ReduceOutputPublicationModel` proves that publication requires a
+complete copy and a successful check, that a destination created before the
+commit is preserved, and that a published copy retains its observation if
+spool cleanup fails.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies

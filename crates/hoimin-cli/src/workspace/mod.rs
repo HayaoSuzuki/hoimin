@@ -10,6 +10,8 @@ mod operation;
 mod owned;
 mod reset;
 mod root;
+#[cfg(windows)]
+pub(crate) use root::windows::rename_regular_file_noreplace;
 mod stream;
 #[cfg(all(test, unix))]
 mod test_file_size_limit;

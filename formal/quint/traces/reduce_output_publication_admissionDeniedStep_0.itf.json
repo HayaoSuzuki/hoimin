@@ -23,6 +23,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -50,6 +51,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -77,6 +79,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {

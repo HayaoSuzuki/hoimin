@@ -4,7 +4,13 @@ use crate::workspace::MeterReading;
 use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, OpenOptions};
 use hoimin_core::{DiskDecision, DiskObservation, DiskPolicy, RunLimits};
-use std::{io::Write, path::Path, sync::Arc};
+use std::{
+    io::{self, Write},
+    path::Path,
+    sync::Arc,
+};
+
+pub(super) const ARTIFACT_STAGE_PREFIX: &str = ".hoimin-artifact-";
 
 pub(super) fn disk_policy(limits: &RunLimits) -> DiskPolicy {
     DiskPolicy {
@@ -39,6 +45,74 @@ pub(super) fn fits_on_disk(reading: &MeterReading, policy: DiskPolicy, additiona
 pub(super) struct Artifacts {
     directory: Arc<Dir>,
 }
+
+pub(super) struct StagedArtifact {
+    directory: Arc<Dir>,
+    name: Option<String>,
+}
+
+impl StagedArtifact {
+    pub(super) fn publish(mut self, destination: &str) -> io::Result<()> {
+        let source = self.name.as_deref().expect("owned staging name");
+        #[cfg(windows)]
+        {
+            crate::workspace::rename_regular_file_noreplace(
+                self.directory.as_ref(),
+                source.as_ref(),
+                destination.as_ref(),
+            )?;
+            self.name = None;
+        }
+        #[cfg(any(target_os = "linux", target_os = "macos"))]
+        {
+            use rustix::{
+                fs::{RenameFlags, renameat_with},
+                io::Errno,
+            };
+            match renameat_with(
+                self.directory.as_ref(),
+                source,
+                self.directory.as_ref(),
+                destination,
+                RenameFlags::NOREPLACE,
+            ) {
+                Ok(()) => self.name = None,
+                // Filesystems without exclusive rename can still publish a complete file by link.
+                Err(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP) => {
+                    self.directory
+                        .hard_link(source, self.directory.as_ref(), destination)?;
+                }
+                Err(error) => return Err(error.into()),
+            }
+        }
+        #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
+        self.directory
+            .hard_link(source, self.directory.as_ref(), destination)?;
+        Ok(())
+    }
+
+    pub(super) fn discard(mut self) -> io::Result<()> {
+        self.remove_staging_name()
+    }
+
+    fn remove_staging_name(&mut self) -> io::Result<()> {
+        if let Some(name) = self.name.as_deref() {
+            match self.directory.remove_file(name) {
+                Ok(()) => {}
+                Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error),
+            }
+            self.name = None;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for StagedArtifact {
+    fn drop(&mut self) {
+        let _ = self.remove_staging_name();
+    }
+}
 impl Artifacts {
     pub fn create(path: &Path) -> std::io::Result<Self> {
         let parent = Dir::open_ambient_dir(
@@ -60,25 +134,42 @@ impl Artifacts {
     ) -> std::io::Result<crate::workspace::RootCapability> {
         crate::workspace::RootCapability::from_dir(&self.directory, path)
     }
-    fn with_new_file(
+    fn stage_file(
         &self,
-        name: &str,
-        write: impl FnOnce(&mut cap_std::fs::File) -> std::io::Result<()>,
-    ) -> std::io::Result<()> {
+        destination: &str,
+        write: impl FnOnce(&mut cap_std::fs::File) -> io::Result<()>,
+    ) -> io::Result<StagedArtifact> {
+        match self.directory.symlink_metadata(destination) {
+            Ok(_) => return Err(io::Error::new(io::ErrorKind::AlreadyExists, destination)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+            Err(error) => return Err(error),
+        }
+        let name = format!("{ARTIFACT_STAGE_PREFIX}{}", uuid::Uuid::new_v4());
         let mut file = self
             .directory
-            .open_with(name, OpenOptions::new().write(true).create_new(true))?;
+            .open_with(&name, OpenOptions::new().write(true).create_new(true))?;
+        let staged = StagedArtifact {
+            directory: Arc::clone(&self.directory),
+            name: Some(name),
+        };
         let result = write(&mut file).and_then(|()| file.sync_all());
         drop(file);
-        if result.is_err() {
-            let _ = self.directory.remove_file(name);
-        }
-        result
+        result?;
+        Ok(staged)
     }
+    pub(super) fn stage_write(&self, name: &str, bytes: &[u8]) -> io::Result<StagedArtifact> {
+        self.stage_file(name, |file| file.write_all(bytes))
+    }
+    #[cfg(test)]
     pub fn write(&self, name: &str, bytes: &[u8]) -> std::io::Result<()> {
-        self.with_new_file(name, |file| file.write_all(bytes))
+        self.stage_write(name, bytes)?.publish(name)
     }
-    pub fn copy(&self, name: &str, source: &Path, expected: u64) -> std::io::Result<()> {
+    pub(super) fn stage_copy(
+        &self,
+        name: &str,
+        source: &Path,
+        expected: u64,
+    ) -> io::Result<StagedArtifact> {
         let mut source = crate::artifacts::open_regular_file(source)?
             .ok_or_else(|| std::io::Error::other("execution output is not a regular file"))?;
         if source.metadata()?.len() != expected {
@@ -88,9 +179,13 @@ impl Artifacts {
         crate::io_faults::check("reduce.artifact.before_copy")?;
         // Use the size admitted by the runner as the transfer's byte budget.
         let mut source = crate::finite_file::SnapshotReader::borrowed(&mut source, expected);
-        self.with_new_file(name, |target| {
+        self.stage_file(name, |target| {
             std::io::copy(&mut source, target).map(|_| ())
         })
+    }
+    #[cfg(test)]
+    fn copy(&self, name: &str, source: &Path, expected: u64) -> io::Result<()> {
+        self.stage_copy(name, source, expected)?.publish(name)
     }
     pub fn remove(&self, name: &str) -> std::io::Result<()> {
         self.directory.remove_file(name)
@@ -216,13 +311,15 @@ mod tests {
         let path = parent.path().join("output");
         let artifacts = Artifacts::create(&path).unwrap();
         // Act
-        let result = artifacts.with_new_file("proposal.diff", |file| {
+        let result = artifacts.stage_file("proposal.diff", |file| {
             file.write_all(b"partial")?;
+            assert!(!path.join("proposal.diff").exists());
             Err(std::io::Error::other("injected write failure"))
         });
         // Assert
         assert!(result.is_err());
         assert!(!path.join("proposal.diff").exists());
+        assert!(std::fs::read_dir(path).unwrap().next().is_none());
     }
 
     #[test]

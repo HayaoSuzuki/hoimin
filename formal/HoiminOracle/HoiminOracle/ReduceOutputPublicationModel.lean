@@ -66,6 +66,30 @@ theorem stopped_postcopy_removes_unverified_destination (reason : Stop) :
 theorem stop_before_admission_preserves_existing_destination (reason : Stop) :
     (stopSampling (.admission true) reason).destination = .existing := rfl
 
+structure Staging where
+  destination : File
+  complete : Bool
+
+def verifyAndPublish (staging : Staging) (passed : Bool) : File :=
+  if staging.complete && passed && decide (staging.destination = .absent) then .written
+  else staging.destination
+
+theorem final_name_requires_a_complete_verified_copy (staging : Staging) (passed : Bool)
+    (unpublished : staging.destination ≠ .written)
+    (published : verifyAndPublish staging passed = .written) :
+    staging.complete = true ∧ passed = true ∧ staging.destination = .absent := by
+  cases staging with
+  | mk destination complete =>
+      cases destination <;> cases complete <;> cases passed <;>
+        simp_all [verifyAndPublish]
+
+theorem failed_copy_keeps_the_final_name_absent (passed : Bool) :
+    verifyAndPublish ⟨.absent, false⟩ passed = .absent := rfl
+
+theorem a_destination_created_before_publication_is_preserved (passed complete : Bool) :
+    verifyAndPublish ⟨.existing, complete⟩ passed = .existing := by
+  cases passed <;> cases complete <;> rfl
+
 private def keepRejected : Outcome := { destination := .written, stop := some .postcheck }
 private def forgetEvidence : Outcome := { destination := .written, stop := some .spoolCleanup }
 

@@ -23,6 +23,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -50,6 +51,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -77,6 +79,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -91,7 +94,7 @@
       },
       "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
-          "tag": "Written",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -104,6 +107,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": true,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -124,15 +128,16 @@
           }
         },
         "phase": {
-          "tag": "Stopped",
+          "tag": "PostcheckFailed",
           "value": {
             "#tup": []
           }
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
-          "tag": "Deadline",
+          "tag": "NoStop",
           "value": {
             "#tup": []
           }

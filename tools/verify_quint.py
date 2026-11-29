@@ -432,6 +432,8 @@ MODELS = (
             "postcopyDeadlineStep",
             "admissionInterruptStep",
             "postcopyInterruptStep",
+            "copyFailedStep",
+            "lateCollisionStep",
         ),
         scenario_steps=6,
         simulation_mutant_step="keepRejectedStep",

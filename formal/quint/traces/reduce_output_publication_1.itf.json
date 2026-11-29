@@ -23,6 +23,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -37,7 +38,7 @@
       },
       "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
@@ -50,6 +51,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -64,7 +66,7 @@
       },
       "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
@@ -77,6 +79,7 @@
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -91,48 +94,22 @@
       },
       "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
         "destination": {
-          "tag": "Written",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Copied",
+          "tag": "Conflict",
           "value": {
             "#tup": []
           }
         },
         "recorded": false,
         "spool": true,
+        "staged": false,
         "stop": {
           "tag": "NoStop",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "ReduceOutputPublication::ReduceOutputPublicationSpec::s": {
-        "destination": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Stopped",
-          "value": {
-            "#tup": []
-          }
-        },
-        "recorded": false,
-        "spool": true,
-        "stop": {
-          "tag": "Interrupted",
           "value": {
             "#tup": []
           }

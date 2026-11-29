@@ -274,16 +274,16 @@ fn publish_setup_report(
         }
     };
     check(bytes.len() as u64)?;
-    artifacts
-        .write("report.json", bytes)
+    let staged = artifacts
+        .stage_write("report.json", bytes)
         .map_err(|e| e.to_string())?;
     if let Err(error) = check(0) {
-        artifacts
-            .remove("report.json")
+        staged
+            .discard()
             .map_err(|rollback| format!("{error} (setup report rollback failed, {rollback})"))?;
         return Err(error);
     }
-    Ok(())
+    staged.publish("report.json").map_err(|e| e.to_string())
 }
 
 async fn normal(runner: &mut Runner, id: u64, files: &Arc<Files>) -> Result<Option<u128>, Stop> {

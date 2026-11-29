@@ -1,6 +1,6 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{
-    artifacts::{Artifacts, disk_policy, fits_on_disk},
+    artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
     input::{Files, Input},
 };
 use crate::interrupt::InterruptMonitor;
@@ -576,8 +576,9 @@ impl Runner {
         self.check_artifact_capacity(0, "disk policy exceeded")?;
         self.check_artifact_capacity(bytes, "disk: artifact admission exceeds resource policy")?;
         self.check_trial_stop().await?;
-        self.artifacts
-            .copy(name, source, bytes)
+        let staged = self
+            .artifacts
+            .stage_copy(name, source, bytes)
             .map_err(Stop::infrastructure)?;
         let verified = async {
             self.check_execution_disk().await?;
@@ -585,40 +586,34 @@ impl Runner {
             self.check_trial_stop().await
         }
         .await;
-        self.finish_artifact(name, verified)
+        Self::finish_artifact(name, staged, verified)
     }
-    fn finish_artifact(&self, name: &str, verified: Result<(), Stop>) -> Result<(), Stop> {
-        verified.map_err(|mut stop| {
-            if let Err(error) = self.artifacts.remove(name)
-                && error.kind() != std::io::ErrorKind::NotFound
-            {
-                stop.reason = format!("{} (remove unverified {name}: {error})", stop.reason);
-            }
-            stop
-        })
-    }
-    async fn store_artifact(
-        &self,
+    fn finish_artifact(
         name: &str,
-        bytes: u64,
-        write: impl FnOnce(&Artifacts) -> std::io::Result<()>,
+        staged: StagedArtifact,
+        verified: Result<(), Stop>,
     ) -> Result<(), Stop> {
+        if let Err(mut stop) = verified {
+            if let Err(error) = staged.discard() {
+                stop.reason = format!("{} (discard staged {name}: {error})", stop.reason);
+            }
+            return Err(stop);
+        }
+        staged.publish(name).map_err(Stop::infrastructure)
+    }
+    /// Publication remains capability-relative and disk-admitted through its final write.
+    pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
         if self.trial_preparation.is_some() {
             return Err(Stop::infrastructure(
                 "artifact admission requires joined trial preparation",
             ));
         }
-        self.admit(bytes).await?;
-        write(&self.artifacts).map_err(Stop::infrastructure)?;
-        self.finish_artifact(name, self.sample().await)
-    }
-    /// Publication remains capability-relative and disk-admitted through its final
-    /// write. Failed admission cannot create an applicable diff.
-    pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
-        self.store_artifact(name, bytes.len() as u64, |artifacts| {
-            artifacts.write(name, bytes)
-        })
-        .await
+        self.admit(bytes.len() as u64).await?;
+        let staged = self
+            .artifacts
+            .stage_write(name, bytes)
+            .map_err(Stop::infrastructure)?;
+        Self::finish_artifact(name, staged, self.sample().await)
     }
     pub fn environment_hash(&self) -> String {
         let mut hash = blake3::Hasher::new();

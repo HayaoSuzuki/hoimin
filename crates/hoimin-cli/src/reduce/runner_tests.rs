@@ -1,5 +1,6 @@
 use super::*;
 use crate::reduce::ReduceArgs;
+use crate::reduce::artifacts::ARTIFACT_STAGE_PREFIX;
 use crate::reduce::session::{
     FinalizationStops, finish_runner, publish_final_artifacts, resolve_final_integrity,
 };
@@ -887,6 +888,8 @@ async fn assert_final_integrity_artifacts(
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_collisionStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_postcheckFailedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_spoolCleanupFailedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_copyFailedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_lateCollisionStep_0.itf.json"))]
 #[tokio::test]
 async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] trace: &str) {
     let states = crate::quint_itf::states(trace);
@@ -905,6 +908,35 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         "AdmissionFailed" => Some(crate::io_faults::arm("reduce.output.measure")),
         "PostcheckFailed" => Some(crate::io_faults::arm_after("reduce.output.measure", 2)),
         "SpoolCleanupFailed" => Some(crate::io_faults::arm("reduce.output.remove_spool")),
+        "CopyFailed" => {
+            let spool = runner.spool.as_ref().unwrap().path().to_owned();
+            Some(crate::io_faults::arm_action(
+                "reduce.artifact.before_copy",
+                0,
+                move || {
+                    let source = std::fs::read_dir(spool)?.next().unwrap()?.path();
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .open(source)?
+                        .set_len(2)
+                },
+            ))
+        }
+        "Conflict" if states[1]["s"]["destination"]["tag"] != "Existing" => {
+            let output = output.clone();
+            Some(crate::io_faults::arm_action(
+                "reduce.output.measure",
+                2,
+                move || {
+                    use std::io::Write;
+                    std::fs::OpenOptions::new()
+                        .write(true)
+                        .create_new(true)
+                        .open(output)?
+                        .write_all(b"pre-existing")
+                },
+            ))
+        }
         _ => None,
     };
 
@@ -943,6 +975,10 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         actual_record,
         expected["recorded"].as_bool().unwrap().then_some(name)
     );
+    assert!(!has_child_with_prefix(
+        &runner.output,
+        ARTIFACT_STAGE_PREFIX
+    ));
     runner.finish_execution(None).await.unwrap();
     runner.close().await.unwrap();
 }
@@ -1288,9 +1324,7 @@ async fn reduce_observes_a_published_disk_stop_without_waiting_for_another_readi
 async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
     let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
-    let copied = history
-        .iter()
-        .any(|state| state["s"]["destination"]["tag"] == "Written");
+    let copied = history.iter().any(|state| state["s"]["staged"] == true);
     let interrupted = expected["stop"]["tag"] == "Interrupted";
     let python = std::env::var_os("PYTHON")
         .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
@@ -1325,6 +1359,8 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
         () = tokio::time::sleep(Duration::from_secs(5)) => panic!("trial did not reach its output sample"),
     }
     let file_before_stop = destination.exists();
+    let staged_before_stop =
+        has_child_with_prefix(destination.parent().unwrap(), ARTIFACT_STAGE_PREFIX);
     tokio::time::pause();
     let bound = if interrupted {
         signals.send(Ok(())).unwrap();
@@ -1352,8 +1388,13 @@ async fn reduce_trial_output_samples_obey_run_stop(#[case] trace: &str) {
         (4, "total_timeout")
     };
     assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
-    assert_eq!(file_before_stop, copied);
+    assert!(!file_before_stop);
+    assert_eq!(staged_before_stop, copied);
     assert_eq!(file_after_stop, expected["destination"]["tag"] == "Written");
+    assert!(!has_child_with_prefix(
+        &runner.output,
+        ARTIFACT_STAGE_PREFIX
+    ));
     assert_eq!(recorded, expected["recorded"].as_bool().unwrap());
     assert_eq!(spool_retained, expected["spool"].as_bool().unwrap());
 }

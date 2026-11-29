@@ -407,6 +407,16 @@ pub(crate) fn rename_open_entry_relative_with_guard(
     }
 }
 
+pub(crate) fn rename_regular_file_noreplace(
+    parent: &(impl AsRawHandle + ?Sized),
+    source: &OsStr,
+    destination: &OsStr,
+) -> io::Result<()> {
+    let file = open_regular_file_for_delete_pinned(parent, source)?;
+    let identity = file_identity_io(&file)?;
+    rename_open_entry_relative_with_guard(parent, &file, destination, identity, &|| Ok(()))
+}
+
 pub(crate) fn file_identity_io(file: &(impl AsRawHandle + ?Sized)) -> io::Result<(u64, u64)> {
     let volume_serial = supported_volume_serial(file)?;
     // SAFETY: information is writable and file owns a live handle.
