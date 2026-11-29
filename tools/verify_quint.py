@@ -496,6 +496,19 @@ MODELS = (
         simulation_mutant_step="forgetPendingStep",
     ),
     Model(
+        "disk_write_claims.qnt",
+        "DiskWriteClaims",
+        "disk_write_claims",
+        scenarios=(
+            "sharedDestinationStep",
+            "multipleCancellationsStep",
+            "visibilityBeforeCompletionStep",
+        ),
+        scenario_steps=16,
+        simulation_only=True,
+        simulation_mutant_step="forgetOtherClaimsStep",
+    ),
+    Model(
         "reduce_spool_write_budget.qnt",
         "ReduceSpoolWriteBudget",
         "reduce_spool_write_budget",

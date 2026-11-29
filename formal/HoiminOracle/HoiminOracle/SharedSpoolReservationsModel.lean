@@ -74,6 +74,52 @@ theorem in_flight_abandonment_cannot_credit_any_capacity (state : Accounting)
     (owned filesystem : Nat) (sameDestination : Bool) :
     reconcileAbandonment state owned filesystem sameDestination .writeMayBeInFlight = state := rfl
 
+structure ReservationCharge where
+  destination : Nat
+  owned : Nat
+  filesystem : Nat
+
+def queuedOwned : List ReservationCharge → Nat
+  | [] => 0
+  | charge :: rest => charge.owned + queuedOwned rest
+
+def queuedOn (destination : Nat) : List ReservationCharge → Nat
+  | [] => 0
+  | charge :: rest =>
+      (if charge.destination = destination then charge.filesystem else 0) +
+        queuedOn destination rest
+
+def reconcileQueue (destination : Nat) (state : Accounting) :
+    List ReservationCharge → Accounting
+  | [] => state
+  | charge :: rest =>
+      reconcileQueue destination
+        (reconcileAbandonment state charge.owned charge.filesystem
+          (decide (charge.destination = destination)) .unused) rest
+
+theorem reconcile_queue_subtracts_its_total (destination : Nat) (state : Accounting)
+    (queue : List ReservationCharge) :
+    reconcileQueue destination state queue =
+      ⟨state.upperOwned - queuedOwned queue, state.pendingOwned - queuedOwned queue,
+        state.pendingOnDestination - queuedOn destination queue⟩ := by
+  induction queue generalizing state with
+  | nil => simp [reconcileQueue, queuedOwned, queuedOn]
+  | cons charge rest ih =>
+      rw [reconcileQueue, ih]
+      by_cases same : charge.destination = destination <;>
+        simp [reconcileAbandonment, queuedOwned, queuedOn, same, Nat.sub_sub]
+
+theorem reconciling_unused_preserves_every_remaining_charge (destination : Nat)
+    (committed : Nat) (remaining queue : List ReservationCharge) :
+    reconcileQueue destination
+      ⟨committed + queuedOwned remaining + queuedOwned queue,
+        queuedOwned remaining + queuedOwned queue,
+        queuedOn destination remaining + queuedOn destination queue⟩ queue =
+      ⟨committed + queuedOwned remaining, queuedOwned remaining,
+        queuedOn destination remaining⟩ := by
+  rw [reconcile_queue_subtracts_its_total]
+  simp
+
 example : reserveOwned 100 40 35 35 = false := by decide
 example : reserveOwned 100 40 0 35 = true := by decide
 example : reserveFilesystem 80 10 35 35 = false := by decide

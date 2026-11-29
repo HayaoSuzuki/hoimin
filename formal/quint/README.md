@@ -1107,8 +1107,28 @@ projections for bytes still pending, the conservation of the charge when
 a successful flush becomes part of the visible file length, and that
 reconciling an unused reservation credits only its own pending charge.
 
+`disk_write_claims.qnt` lets up to four reservation slots interleave across two
+filesystems. It follows the shared owned-byte bound and the pending bytes on
+each destination separately, including reservations that charge just one of
+the two limits. Directed histories cover batches of unused reservations,
+a canceled reservation alongside a started write on the same destination,
+and a write that becomes visible before completion. The
+`forgetOtherClaimsStep` mutant drops every pending charge on the canceled
+reservation's filesystem and fails the accounting invariant.
+
+The Rust replay uses the budget's internal capacity fixture to supply
+destination identities and free-space readings. Owned-byte samples come
+from real temporary files. The replay compares admissions, refusal details,
+the cached owned-byte bound, and pending totals after each operation.
+The model treats each write's full growth as visible in one step and holds
+unrelated disk usage fixed. Lean's
+`reconciling_unused_preserves_every_remaining_charge` covers an arbitrary
+queue of canceled reservations and any destination, given that the initial
+totals include both the canceled and surviving charges.
+
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_shared_spools_preserve_unconfirmed_growth
+cargo test --locked -p hoimin-cli --lib quint_disk_write_claims_reconcile_only_unused_charges
 cargo test --locked -p hoimin-cli --lib aborted_waiter_releases_the_reservation_produced_by_its_worker
 cargo test --locked -p hoimin-cli --lib shell_collectors_share_one_output_budget
 (cd formal/HoiminOracle && lake build '+HoiminOracle.SharedSpoolReservationsModel:o')

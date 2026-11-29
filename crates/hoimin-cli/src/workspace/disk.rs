@@ -1674,6 +1674,9 @@ mod native_name_tests;
 mod replacement_tests;
 
 #[cfg(test)]
+mod write_claim_tests;
+
+#[cfg(test)]
 mod tests {
     use std::collections::{BTreeMap, VecDeque};
 
