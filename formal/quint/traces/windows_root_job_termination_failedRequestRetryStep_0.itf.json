@@ -1,0 +1,482 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "history": [],
+        "outcome": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": false,
+        "queries": {
+          "#bigint": "0"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "RequestError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": false,
+        "queries": {
+          "#bigint": "0"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "StillLive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "1"
+        },
+        "reply": {
+          "tag": "Live",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "history": [
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": true,
+              "reply": {
+                "tag": "Live",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "Terminate",
+            "value": {
+              "accepted": false,
+              "reply": {
+                "tag": "Empty",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          }
+        ],
+        "outcome": {
+          "tag": "Quiescent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queried": true,
+        "queries": {
+          "#bigint": "2"
+        },
+        "reply": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

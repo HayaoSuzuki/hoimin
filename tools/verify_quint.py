@@ -780,6 +780,20 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_root_job_termination.qnt",
+        "WindowsRootJobTermination",
+        "windows_root_job_termination",
+        scenarios=(
+            "failedRequestRetryStep",
+            "failedQueryRetryStep",
+            "freshCountStep",
+            "refreshStep",
+        ),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="prematureQuiescenceStep",
+    ),
+    Model(
         "windows_job_notification_drain.qnt",
         "WindowsJobNotificationDrain",
         "windows_job_notification_drain",

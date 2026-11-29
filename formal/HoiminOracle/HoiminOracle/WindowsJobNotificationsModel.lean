@@ -274,4 +274,70 @@ theorem a_failed_close_can_retry_without_reopening (phase : RunClosePhase)
 theorem an_acknowledged_close_never_sends_another_request (succeeded : Bool) :
     closeRun .terminationRequested succeeded = (.terminationRequested, false) := rfl
 
+inductive RootJobError where
+  | requestFailed | accountingFailed
+  deriving DecidableEq
+
+structure RootJobResult where
+  requested : Bool
+  sentRequest : Bool
+  queried : Bool
+  quiescence : Except RootJobError Bool
+
+def rootJobQuiescence : Except Unit Nat → Except RootJobError Bool
+  | .error _ => .error .accountingFailed
+  | .ok active => .ok (active == 0)
+
+def refreshRootJob (requested : Bool) (accounting : Except Unit Nat) : RootJobResult :=
+  ⟨requested, false, true, rootJobQuiescence accounting⟩
+
+def terminateRootJob (requested accepted : Bool) (accounting : Except Unit Nat) : RootJobResult :=
+  if requested then refreshRootJob true accounting
+  else if accepted then { refreshRootJob true accounting with sentRequest := true }
+  else ⟨false, true, false, .error .requestFailed⟩
+
+theorem root_job_request_failure_skips_accounting (accounting : Except Unit Nat) :
+    terminateRootJob false false accounting = ⟨false, true, false, .error .requestFailed⟩ := rfl
+
+theorem root_job_acknowledgement_survives_accounting (requested accepted : Bool)
+    (accounting : Except Unit Nat) :
+    (terminateRootJob requested accepted accounting).requested = (requested || accepted) := by
+  cases requested <;> cases accepted <;> rfl
+
+theorem root_job_accepted_request_is_never_resent (accepted : Bool)
+    (accounting : Except Unit Nat) :
+    terminateRootJob true accepted accounting = refreshRootJob true accounting := rfl
+
+theorem root_job_refresh_requires_zero (requested : Bool) (accounting : Except Unit Nat) :
+    (refreshRootJob requested accounting).quiescence = .ok true ↔ accounting = .ok 0 := by
+  cases accounting with
+  | error error => cases error <;> simp [refreshRootJob, rootJobQuiescence]
+  | ok count => cases count <;> simp [refreshRootJob, rootJobQuiescence]
+
+theorem root_job_termination_requires_zero (requested accepted : Bool)
+    (accounting : Except Unit Nat) :
+    (terminateRootJob requested accepted accounting).quiescence = .ok true ↔
+      (requested = true ∨ accepted = true) ∧ accounting = .ok 0 := by
+  have observed := root_job_refresh_requires_zero true accounting
+  change (rootJobQuiescence accounting = .ok true ↔ accounting = .ok 0) at observed
+  cases requested <;> cases accepted <;>
+    simp [terminateRootJob, refreshRootJob, observed]
+
+def AccountingResult.toRootJobCount : AccountingResult → Except Unit Nat
+  | .observed active => .ok active
+  | .queryFailed | .invalidLength => .error ()
+
+theorem root_job_termination_requires_complete_zero (requested accepted : Bool)
+    (fieldEnd capacity : Nat) (reply : AccountingReply) :
+    (terminateRootJob requested accepted
+      (decodeAccounting fieldEnd capacity reply).toRootJobCount).quiescence = .ok true ↔
+      (requested = true ∨ accepted = true) ∧
+        ∃ bytes, reply = .written bytes 0 ∧ fieldEnd ≤ bytes ∧ bytes ≤ capacity := by
+  have zero (result : AccountingResult) :
+      result.toRootJobCount = .ok 0 ↔ result = .observed 0 := by
+    cases result <;> simp [AccountingResult.toRootJobCount]
+  simp only [root_job_termination_requires_zero, zero, accounting_count_requires_complete_reply]
+
+example : (terminateRootJob false true (.error ())).quiescence = .error .accountingFailed := rfl
+
 end HoiminOracle.WindowsJobNotifications

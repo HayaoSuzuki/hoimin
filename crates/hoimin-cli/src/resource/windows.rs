@@ -32,7 +32,8 @@ use windows_sys::Win32::System::Threading::{
 };
 
 use super::windows_notifications::{
-    self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation, RunJobClose,
+    self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation, RootJobTermination,
+    RunJobClose, root_job_is_quiescent,
 };
 use super::{ProcessSupervisor, ResourceError, suspended, windows_startup};
 
@@ -121,7 +122,7 @@ impl WindowsBackend {
             completion_port,
             root_id: Uuid::new_v4(),
             pid: None,
-            terminated: false,
+            termination: RootJobTermination::default(),
             attach_fault: self.attach_fault,
         }))
     }
@@ -457,7 +458,7 @@ pub(crate) struct WindowsSupervisor {
     completion_port: OwnedHandle,
     root_id: Uuid,
     pid: Option<u32>,
-    terminated: bool,
+    termination: RootJobTermination,
     attach_fault: AttachFault,
 }
 
@@ -497,20 +498,15 @@ impl WindowsSupervisor {
     }
 
     pub(crate) fn terminate(&mut self) -> Result<bool, ResourceError> {
-        if self.terminated {
-            return self.tree_is_quiescent();
-        }
-        terminate_job(self.root_job.raw(), "terminate nested root process job")?;
-        self.terminated = true;
-        self.tree_is_quiescent()
+        let job = self.root_job.raw();
+        self.termination.terminate(
+            || terminate_job(job, "terminate nested root process job"),
+            || active_process_count(job),
+        )
     }
 
     pub(crate) fn refresh_tree_quiescence_after_root_reap(&self) -> Result<bool, ResourceError> {
-        self.tree_is_quiescent()
-    }
-
-    fn tree_is_quiescent(&self) -> Result<bool, ResourceError> {
-        active_process_count(self.root_job.raw()).map(|active| active == 0)
+        root_job_is_quiescent(active_process_count(self.root_job.raw()))
     }
 }
 

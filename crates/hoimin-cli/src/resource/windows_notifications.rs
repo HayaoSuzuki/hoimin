@@ -36,6 +36,31 @@ impl RunJobClose {
     }
 }
 
+#[derive(Debug, Default)]
+pub(super) struct RootJobTermination {
+    requested: bool,
+}
+
+impl RootJobTermination {
+    pub(super) fn terminate(
+        &mut self,
+        request: impl FnOnce() -> Result<(), ResourceError>,
+        active_process_count: impl FnOnce() -> Result<u32, ResourceError>,
+    ) -> Result<bool, ResourceError> {
+        if !self.requested {
+            request()?;
+            self.requested = true;
+        }
+        root_job_is_quiescent(active_process_count())
+    }
+}
+
+pub(super) fn root_job_is_quiescent(
+    active_process_count: Result<u32, ResourceError>,
+) -> Result<bool, ResourceError> {
+    active_process_count.map(|active| active == 0)
+}
+
 pub(super) fn decode_active_process_count(
     reply: io::Result<u32>,
     field_end: u32,
@@ -180,7 +205,8 @@ mod tests {
 
     use super::{
         DrainStop, JobNotice, MAX_NOTIFICATION_READS, ResourceError, RootExitObservation,
-        RunJobClose, classify, decode_active_process_count, drain, wait_for_root_exit,
+        RootJobTermination, RunJobClose, classify, decode_active_process_count, drain,
+        root_job_is_quiescent, wait_for_root_exit,
     };
 
     #[rstest::rstest]
@@ -245,6 +271,94 @@ mod tests {
             assert_eq!(prepared, expected["prepared"] == true);
             assert_eq!(launches, number(&expected["launches"]));
             assert_eq!(requests, number(&expected["requests"]));
+        }
+    }
+
+    #[rstest::rstest]
+    #[case::failed_request_retry(include_str!("../../../../formal/quint/traces/windows_root_job_termination_failedRequestRetryStep_0.itf.json"))]
+    #[case::failed_query_retry(include_str!("../../../../formal/quint/traces/windows_root_job_termination_failedQueryRetryStep_0.itf.json"))]
+    #[case::fresh_count(include_str!("../../../../formal/quint/traces/windows_root_job_termination_freshCountStep_0.itf.json"))]
+    #[case::refresh(include_str!("../../../../formal/quint/traces/windows_root_job_termination_refreshStep_0.itf.json"))]
+    #[case::seed_0(include_str!("../../../../formal/quint/traces/windows_root_job_termination_0.itf.json"))]
+    #[case::seed_1(include_str!("../../../../formal/quint/traces/windows_root_job_termination_1.itf.json"))]
+    #[case::seed_2(include_str!("../../../../formal/quint/traces/windows_root_job_termination_2.itf.json"))]
+    #[case::seed_3(include_str!("../../../../formal/quint/traces/windows_root_job_termination_3.itf.json"))]
+    fn windows_root_job_termination_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let final_state = &history.last().unwrap()["s"];
+        let commands = final_state["history"].as_array().unwrap();
+        let (expected_steps, stutter) = history[1..].split_at(commands.len());
+        assert!(stutter.iter().all(|state| &state["s"] == final_state));
+        let mut termination = RootJobTermination::default();
+        let mut attempts = 0;
+        let mut accepted = 0;
+        let mut queries = 0;
+        for (command, state) in commands.iter().zip(expected_steps) {
+            let (request_accepted, reply) = match command["tag"].as_str().unwrap() {
+                "Terminate" => (
+                    Some(command["value"]["accepted"].as_bool().unwrap()),
+                    &command["value"]["reply"],
+                ),
+                "Refresh" => (None, &command["value"]),
+                unknown => panic!("unknown root job command {unknown}"),
+            };
+            let query_started = Cell::new(false);
+            let mut read_count = || {
+                query_started.set(true);
+                queries += 1;
+                match reply["tag"].as_str().unwrap() {
+                    "Empty" => Ok(0),
+                    "Live" => Ok(3),
+                    "QueryFailed" => Err(ResourceError::io(
+                        "query active Job Object process count",
+                        io::Error::from_raw_os_error(6),
+                    )),
+                    unknown => panic!("unknown root job accounting reply {unknown}"),
+                }
+            };
+            let result = if let Some(request_accepted) = request_accepted {
+                termination.terminate(
+                    || {
+                        assert!(!query_started.get());
+                        attempts += 1;
+                        if request_accepted {
+                            accepted += 1;
+                            Ok(())
+                        } else {
+                            Err(ResourceError::io(
+                                "terminate nested root process job",
+                                io::Error::from_raw_os_error(5),
+                            ))
+                        }
+                    },
+                    read_count,
+                )
+            } else {
+                root_job_is_quiescent(read_count())
+            };
+            let outcome = match result {
+                Ok(true) => "Quiescent",
+                Ok(false) => "StillLive",
+                Err(ResourceError::Io { operation, source }) => match operation {
+                    "terminate nested root process job" => {
+                        assert_eq!(source.raw_os_error(), Some(5));
+                        "RequestError"
+                    }
+                    "query active Job Object process count" => {
+                        assert_eq!(source.raw_os_error(), Some(6));
+                        "QueryError"
+                    }
+                    unknown => panic!("unexpected operation {unknown}"),
+                },
+                other => panic!("unexpected termination outcome: {other:?}"),
+            };
+            let expected = &state["s"];
+            assert_eq!(outcome, expected["outcome"]["tag"]);
+            assert_eq!(termination.requested, expected["requested"] == true);
+            assert_eq!(attempts, number(&expected["attempts"]));
+            assert_eq!(accepted, number(&expected["accepted"]));
+            assert_eq!(queries, number(&expected["queries"]));
+            assert_eq!(query_started.get(), expected["queried"] == true);
         }
     }
 
