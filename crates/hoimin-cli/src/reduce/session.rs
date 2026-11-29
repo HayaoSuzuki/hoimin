@@ -62,7 +62,7 @@ pub(super) async fn run_with_interrupts(
         return Ok(4);
     }
     let input = Arc::new(input?);
-    let artifacts = Artifacts::create(&input.output).map_err(|e| e.to_string())?;
+    let artifacts = Artifacts::prepare(&input.output, deadline, &mut interrupts).await?;
     let mut runner = match Runner::new(&input, artifacts.clone(), start, deadline, interrupts).await
     {
         Ok(runner) => runner,

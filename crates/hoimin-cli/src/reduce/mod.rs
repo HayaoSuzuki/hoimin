@@ -3,6 +3,7 @@
 //! evidence can become an applicable diff.
 mod artifacts;
 mod input;
+mod output_directory;
 mod runner;
 mod session;
 use clap::Args;

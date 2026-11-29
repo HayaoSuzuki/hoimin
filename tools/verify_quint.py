@@ -1480,6 +1480,15 @@ MODELS = (
         simulation_mutant_step="replacesStopStep",
     ),
     Model(
+        "reduce_output_directory.qnt",
+        "ReduceOutputDirectory",
+        "reduce_output_directory",
+        scenarios=("heldDeadlineStep", "readyInterruptStep", "replacementStep", "collisionStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="reopenOutputStep",
+    ),
+    Model(
         "reduce_input_stop.qnt",
         "ReduceInputStop",
         "reduce_input_stop",

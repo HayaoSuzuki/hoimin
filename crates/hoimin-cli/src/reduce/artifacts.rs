@@ -1,14 +1,22 @@
 //! Artifact names stay relative to an owned directory even if its public path is
 //! renamed or replaced. Callers own disk admission before these writes.
+use super::{output_directory::OutputDirectory, runner::Stop};
+use crate::interrupt::InterruptMonitor;
 use crate::workspace::MeterReading;
-use cap_fs_ext::DirExt;
 use cap_std::fs::{Dir, OpenOptions};
 use hoimin_core::{DiskDecision, DiskObservation, DiskPolicy, RunLimits};
 use std::{
     io::{self, Read, Write},
     path::Path,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
 };
+use tokio::time::Instant;
+
+#[cfg(test)]
+type OutputPrepareFault = (&'static str, Box<dyn FnOnce() -> io::Result<()> + Send>);
 
 pub(super) const ARTIFACT_STAGE_PREFIX: &str = ".hoimin-artifact-";
 
@@ -137,18 +145,94 @@ impl Drop for StagedArtifact {
     }
 }
 impl Artifacts {
+    pub(super) async fn prepare(
+        path: &Path,
+        deadline: Instant,
+        interrupts: &mut InterruptMonitor,
+    ) -> Result<Self, Stop> {
+        Self::prepare_inner(
+            path,
+            deadline,
+            interrupts,
+            #[cfg(test)]
+            None,
+        )
+        .await
+    }
+
+    async fn prepare_inner(
+        path: &Path,
+        deadline: Instant,
+        interrupts: &mut InterruptMonitor,
+        #[cfg(test)] fault: Option<OutputPrepareFault>,
+    ) -> Result<Self, Stop> {
+        if Instant::now() >= deadline {
+            return Err(Stop::budget());
+        }
+        let path = path.to_owned();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let mut task = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            let _fault =
+                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
+            OutputDirectory::prepare(&path, || {
+                if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+                    Err(io::Error::other("output directory preparation stopped"))
+                } else {
+                    Ok(())
+                }
+            })
+        });
+        let prepared = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+            signal = interrupts.first() => Err(if Instant::now() >= deadline {
+                Stop::budget()
+            } else {
+                Stop::interrupt(signal)
+            }),
+            result = &mut task => Ok(result),
+        };
+        let prepared = match prepared {
+            Ok(result) => result,
+            Err(stop) => {
+                cancelled.store(true, Ordering::Release);
+                task.abort();
+                // A ready worker result may already own the staging name.
+                tokio::spawn(async move {
+                    if let Ok(Ok(prepared)) = task.await {
+                        drop(tokio::task::spawn_blocking(move || drop(prepared)));
+                    }
+                });
+                return Err(stop);
+            }
+        };
+        if Instant::now() >= deadline {
+            drop(tokio::task::spawn_blocking(move || drop(prepared)));
+            return Err(Stop::budget());
+        }
+        let mut prepared = prepared
+            .map_err(Stop::infrastructure)?
+            .map_err(Stop::infrastructure)?;
+        let result = Self::publish_directory(&mut prepared).map_err(Stop::infrastructure);
+        if result.is_err() {
+            drop(tokio::task::spawn_blocking(move || drop(prepared)));
+        }
+        result
+    }
+
+    #[cfg(test)]
     pub fn create(path: &Path) -> std::io::Result<Self> {
-        let parent = Dir::open_ambient_dir(
-            path.parent()
-                .ok_or_else(|| std::io::Error::other("missing output parent"))?,
-            cap_std::ambient_authority(),
-        )?;
-        let name = path
-            .file_name()
-            .ok_or_else(|| std::io::Error::other("missing output name"))?;
-        parent.create_dir(name)?;
+        Self::publish_directory(&mut OutputDirectory::prepare(path, || Ok(()))?)
+    }
+
+    fn publish_directory(prepared: &mut OutputDirectory) -> io::Result<Self> {
+        let directory = prepared.publish()?;
+        #[cfg(test)]
+        crate::io_faults::check("reduce.output.published")?;
         Ok(Self {
-            directory: Arc::new(parent.open_dir_nofollow(name)?),
+            directory: Arc::new(directory),
         })
     }
     pub fn capability(
@@ -352,6 +436,180 @@ mod tests {
         assert_eq!(result.unwrap_err().kind(), error_kind);
         assert!(!destination.exists());
     }
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_output_directory_heldDeadlineStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_output_directory_readyInterruptStep_0.itf.json"))]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quint_output_directory_stops_while_preparing(#[case] trace: &str) {
+        use std::time::Duration;
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let interrupted = expected["stop"]["tag"] == "Interrupted";
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let task_path = output.clone();
+        let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let point = if interrupted {
+            "reduce.output.ready"
+        } else {
+            "reduce.output.prepare"
+        };
+        let fault: OutputPrepareFault = (
+            point,
+            Box::new(move || {
+                entered.send(()).unwrap();
+                gate.recv_timeout(Duration::from_secs(5)).unwrap();
+                Ok(())
+            }),
+        );
+        let deadline = Instant::now()
+            + if interrupted {
+                Duration::from_secs(4)
+            } else {
+                Duration::from_millis(600)
+            };
+        let mut task = tokio::spawn(async move {
+            Artifacts::prepare_inner(&task_path, deadline, &mut interrupts, Some(fault)).await
+        });
+        tokio::time::timeout(Duration::from_secs(1), started)
+            .await
+            .unwrap()
+            .unwrap();
+        if interrupted {
+            signals.send(Ok(())).unwrap();
+        }
+        let Ok(outcome) = tokio::time::timeout(Duration::from_millis(1400), &mut task).await else {
+            release.send(()).unwrap();
+            let _ = task.await;
+            panic!("reduce waited for output directory preparation after it stopped");
+        };
+        let Err(stop) = outcome.unwrap() else {
+            panic!("stopped session accepted an output directory");
+        };
+        assert_eq!(stop.exit_code, if interrupted { 130 } else { 4 });
+        assert_eq!(output.exists(), expected["created"].as_bool().unwrap());
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while std::fs::read_dir(parent.path()).unwrap().next().is_some() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos", windows))]
+    #[test]
+    fn quint_output_directory_handoff_keeps_the_created_directory() {
+        let trace = include_str!(
+            "../../../../formal/quint/traces/reduce_output_directory_replacementStep_0.itf.json"
+        );
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let retained = parent.path().join("retained");
+        let dest = output.clone();
+        let moved = retained.clone();
+        let fault = crate::io_faults::arm_action("reduce.output.published", 0, move || {
+            std::fs::rename(&dest, moved)?;
+            std::fs::create_dir(&dest)?;
+            std::fs::write(dest.join("existing"), b"foreign")
+        });
+
+        let artifacts = Artifacts::create(&output).unwrap();
+        assert!(fault.triggered());
+        artifacts.write("report.json", b"owned").unwrap();
+
+        assert_eq!(expected["written"]["tag"], "Owned");
+        assert_eq!(
+            std::fs::read(retained.join("report.json")).unwrap(),
+            b"owned"
+        );
+        assert!(!output.join("report.json").exists());
+        assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
+    }
+
+    #[test]
+    fn quint_output_directory_collision_preserves_the_new_occupant() {
+        let trace = include_str!(
+            "../../../../formal/quint/traces/reduce_output_directory_collisionStep_0.itf.json"
+        );
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let parent = tempfile::tempdir().unwrap();
+        let output = parent.path().join("output");
+        let dest = output.clone();
+        let fault = crate::io_faults::arm_action("reduce.output.ready", 0, move || {
+            std::fs::create_dir(&dest)?;
+            std::fs::write(dest.join("existing"), b"foreign")
+        });
+
+        let Err(error) = Artifacts::create(&output) else {
+            panic!("output creation replaced an existing directory");
+        };
+        assert!(fault.triggered());
+        assert_eq!(expected["phase"]["tag"], "Collision");
+        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
+        assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 1);
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[test]
+    fn output_directory_rejects_a_replaced_staging_entry() {
+        use crate::reduce::output_directory::OUTPUT_STAGE_PREFIX;
+
+        let parent = tempfile::tempdir().unwrap();
+        let directory = parent.path().to_owned();
+        let output = directory.join("output");
+        let fault = crate::io_faults::arm_action("reduce.output.ready", 0, move || {
+            let staged = std::fs::read_dir(&directory)?
+                .map(|entry| entry.unwrap())
+                .find(|entry| {
+                    entry
+                        .file_name()
+                        .to_string_lossy()
+                        .starts_with(OUTPUT_STAGE_PREFIX)
+                })
+                .expect("prepared staging directory");
+            std::fs::rename(staged.path(), directory.join("retained"))?;
+            std::fs::create_dir(staged.path())?;
+            std::fs::write(staged.path().join("existing"), b"foreign")
+        });
+
+        let Err(error) = Artifacts::create(&output) else {
+            panic!("handoff accepted a replaced staging entry");
+        };
+        assert!(fault.triggered());
+        assert!(
+            error
+                .to_string()
+                .contains("staged output directory was replaced")
+        );
+        assert!(!output.exists());
+        let retained = std::fs::read_dir(parent.path())
+            .unwrap()
+            .map(|entry| entry.unwrap())
+            .find(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(OUTPUT_STAGE_PREFIX)
+            })
+            .unwrap();
+        assert_eq!(
+            std::fs::read(retained.path().join("existing")).unwrap(),
+            b"foreign"
+        );
+    }
+
     #[cfg(unix)]
     #[test]
     fn output_directory_replacement_cannot_redirect_publication() {

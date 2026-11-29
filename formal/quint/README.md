@@ -1368,6 +1368,31 @@ cargo test --locked -p hoimin-cli --lib reduce_input_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceInputStopModel:o')
 ```
 
+## Reduce output directory setup
+
+`reduce_output_directory.qnt` follows output preparation after the input has
+been accepted. The session can stop while preparation is held or discard a
+ready result after an interrupt. Publication requires an unoccupied final name
+and transfers the directory's existing authority. Replacing the public entry
+after publication leaves that authority attached to the created directory.
+`waitForDirectoryStep` and `reopenOutputStep` violate these properties.
+
+The Rust replays hold preparation at the deadline and at a ready interrupt,
+insert an occupant before publication, and move the published directory aside
+before the session receives it. Linux and macOS open a uniquely named sibling
+before an exclusive rename. Windows creates the final directory exclusively
+and obtains its handle in the same operation. The model treats publication as
+one filesystem operation and assumes control of the staging entry between its
+identity check and rename. Preparatory I/O can outlive the caller, and a process
+that exits during that interval may leave a staging directory.
+`ReduceOutputDirectoryModel` proves stop and collision preservation and shows
+that public replacement cannot redirect a write through the retained authority.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_output_directory
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputDirectoryModel:o')
+```
+
 ## Reduce workspace preparation ownership
 
 `reduce_workspace_preparation.qnt` models one preparation from root creation

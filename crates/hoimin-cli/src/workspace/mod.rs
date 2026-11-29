@@ -8,6 +8,8 @@ mod manifest;
 mod mutation;
 mod operation;
 mod owned;
+#[cfg(any(target_os = "linux", target_os = "macos"))]
+pub(crate) use owned::verify_current_user_owned_metadata;
 mod reset;
 mod root;
 #[cfg(windows)]

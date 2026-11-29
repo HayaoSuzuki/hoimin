@@ -4002,7 +4002,9 @@ fn open_owned_directory_for_rename(
 }
 
 #[cfg(unix)]
-fn verify_current_user_owned_metadata(metadata: &cap_std::fs::Metadata) -> std::io::Result<()> {
+pub(crate) fn verify_current_user_owned_metadata(
+    metadata: &cap_std::fs::Metadata,
+) -> std::io::Result<()> {
     use cap_fs_ext::OsMetadataExt;
 
     let current_uid = unsafe { libc::geteuid() };
