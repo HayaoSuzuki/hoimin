@@ -799,11 +799,14 @@ impl ProcessHandler {
             if root_reaped {
                 supervisor.value_mut(id)?.record_root_reaped();
             }
+            let supervisor_cleanup =
+                cleanup_after_failed_attachment(id, &mut supervisor, root_reaped).await;
             let (primary, reaped) = failed_attachment_outcome(
                 id,
                 &error,
                 root_result.as_ref().err(),
                 root_reaped,
+                supervisor_cleanup,
                 supervisor.finish(id).await,
             );
             if reaped {
@@ -1500,14 +1503,41 @@ fn failed_attachment_outcome(
     attach: &ResourceError,
     root_error: Option<&EffectFailed>,
     root_reaped: bool,
-    supervisor_cleanup: Result<(), EffectFailed>,
+    supervisor_cleanup: Result<bool, EffectFailed>,
+    disposal: Result<(), EffectFailed>,
 ) -> (EffectFailed, bool) {
-    let reaped = root_reaped && supervisor_cleanup.is_ok();
+    let reaped = root_reaped && matches!(supervisor_cleanup, Ok(true)) && disposal.is_ok();
     let mut primary = attach_failure(id, attach, root_error);
     if let Err(cleanup) = supervisor_cleanup {
+        append_cleanup_failure(&mut primary, "supervisor cleanup failed", &cleanup);
+    }
+    if let Err(cleanup) = disposal {
         append_cleanup_failure(&mut primary, "supervisor destruction failed", &cleanup);
     }
     (primary, reaped)
+}
+
+async fn cleanup_after_failed_attachment(
+    id: EffectId,
+    supervisor: &mut BlockingOwner<ProcessSupervisor>,
+    root_reaped: bool,
+) -> Result<bool, EffectFailed> {
+    let cleared = supervisor
+        .run(id, ProcessSupervisor::terminate_after_failed_attachment)
+        .await?
+        .map_err(|error| {
+            resource_failure(
+                id,
+                "process.resource.terminate",
+                "clean up supervisor after failed attachment",
+                &error,
+            )
+        })?;
+    if cleared || !root_reaped {
+        Ok(cleared)
+    } else {
+        await_tree_quiescence_after_root_reap(id, supervisor).await
+    }
 }
 
 async fn terminate_supervised(

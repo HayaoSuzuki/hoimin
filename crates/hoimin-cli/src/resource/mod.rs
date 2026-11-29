@@ -228,6 +228,15 @@ impl ProcessSupervisor {
         }
     }
 
+    pub(crate) fn terminate_after_failed_attachment(&mut self) -> Result<bool, ResourceError> {
+        match self {
+            #[cfg(unix)]
+            Self::Portable(supervisor) => supervisor.terminate_after_failed_attachment(),
+            #[cfg(any(target_os = "linux", not(unix)))]
+            _ => self.terminate(false),
+        }
+    }
+
     pub(crate) fn refresh_tree_quiescence_after_root_reap(
         &mut self,
     ) -> Result<bool, ResourceError> {

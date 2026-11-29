@@ -100,6 +100,14 @@ impl PortableBackend {
     }
 
     #[cfg(all(test, unix))]
+    pub(crate) fn for_tests_with_attachment_and_termination_failure() -> Self {
+        Self {
+            termination_failures: Arc::new(AtomicU8::new(1)),
+            ..Self::for_tests_with_attachment_failure()
+        }
+    }
+
+    #[cfg(all(test, unix))]
     pub(crate) fn for_tests_with_attachment_failure_after_external_reap() -> Self {
         Self {
             // Mode 2 reaps the finite fixture child before exposing the attach error.
@@ -442,6 +450,14 @@ impl PortableSupervisor {
             self.tree_quiescent = true;
         }
         Ok(self.tree_quiescent)
+    }
+
+    #[cfg(unix)]
+    pub(crate) fn terminate_after_failed_attachment(&mut self) -> Result<bool, ResourceError> {
+        // Portable Unix attachment installs the group as its final step.
+        let unassigned = matches!(self.process_group, ProcessGroup::None);
+        self.terminate(false)
+            .map(|quiescent| unassigned || quiescent)
     }
 
     #[cfg(all(test, unix))]

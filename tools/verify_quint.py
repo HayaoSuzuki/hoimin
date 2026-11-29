@@ -709,6 +709,17 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "process_attachment_cleanup.qnt",
+        "ProcessAttachmentCleanup",
+        "process_attachment_cleanup",
+        "ProcessAttachmentTrustsDisposal",
+        scenarios=(
+            "verifiedStep", "cleanupFailedStep", "supervisorActiveStep",
+            "rootUnprovenStep", "disposalFailedStep",
+        ),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

@@ -803,8 +803,14 @@ async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(#[c
     } else {
         Ok(())
     };
-    let (failure, all_reaped) =
-        failed_attachment_outcome(id, &attach, result.as_ref().err(), root_reaped, disposal);
+    let (failure, all_reaped) = failed_attachment_outcome(
+        id,
+        &attach,
+        result.as_ref().err(),
+        root_reaped,
+        Ok(true),
+        disposal,
+    );
     let message = failure_message(&failure);
     let mut diagnostic_order: Vec<_> = [
         ("Attachment", "attachment failed"),
@@ -851,17 +857,31 @@ async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(#[c
 }
 
 #[cfg(unix)]
+#[rstest::rstest]
+#[case::reaped(
+    PortableBackend::for_tests_with_attachment_failure(),
+    include_str!("../../../../formal/quint/traces/process_attachment_cleanup_verifiedStep_0.itf.json"),
+)]
+#[case::cleanup_failed(
+    PortableBackend::for_tests_with_attachment_and_termination_failure(),
+    include_str!("../../../../formal/quint/traces/process_attachment_cleanup_cleanupFailedStep_0.itf.json"),
+)]
 #[tokio::test]
-async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership() {
+async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership(
+    #[case] backend: PortableBackend,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
     let directory = tempfile::tempdir().unwrap();
     let handler = ProcessHandler::new(
-        ResourceBackend::Portable(PortableBackend::for_tests_with_attachment_failure()),
+        ResourceBackend::Portable(backend),
         Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap(),
     );
     let mut process = request(vec![
         CommandArg::Unix(b"/bin/sh".to_vec()),
         CommandArg::Unix(b"-c".to_vec()),
-        CommandArg::Unix(b"while :; do :; done".to_vec()),
+        CommandArg::Unix(b"exec sleep 20".to_vec()),
     ]);
     process.process.limits.max_memory_bytes = 64 * 1024 * 1024;
     let error = handler.run(process).await.unwrap_err();
@@ -876,7 +896,11 @@ async fn failed_attachment_reaps_the_root_before_releasing_lifecycle_ownership()
 
     assert_eq!(attachment_error_code, "process.resource.attach");
     assert!(injected_failure_reported);
-    assert!(all_reaped);
+    assert_eq!(all_reaped, expected["allReaped"] == true);
+    assert_eq!(
+        failure_message(&error).contains("injected portable termination failure"),
+        expected["cleanupError"] == true,
+    );
     assert!(output_joined);
     assert_eq!(secondary_errors, Vec::<String>::new());
     assert_eq!(spool_count, 0);
@@ -1299,45 +1323,69 @@ async fn a_failed_root_kill_does_not_skip_probe_after_successful_wait() {
 }
 
 #[rstest::rstest]
-fn attachment_failure_retains_each_cleanup_error_and_requires_both_completion_proofs(
-    #[values(false, true)] root_failed: bool,
-    #[values(false, true)] supervisor_failed: bool,
-) {
+#[case::verified(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_verifiedStep_0.itf.json"))]
+#[case::backend_failure(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_cleanupFailedStep_0.itf.json"))]
+#[case::still_active(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_supervisorActiveStep_0.itf.json"))]
+#[case::root_unproven(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_rootUnprovenStep_0.itf.json"))]
+#[case::disposal_failed(include_str!("../../../../formal/quint/traces/process_attachment_cleanup_disposalFailedStep_0.itf.json"))]
+fn attachment_failure_requires_confirmed_supervisor_cleanup(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let input = &expected["input"];
+    let id = EffectId(95);
     let attachment = ResourceError::io(
         "attach supervisor",
         std::io::Error::other("attachment failure"),
     );
-    let root_cleanup = root_failed
-        .then(|| EffectFailed::other(EffectId(95), "process.wait", "root cleanup failure"));
-    let supervisor = supervisor_failed
-        .then(|| {
-            EffectFailed::other(
-                EffectId(95),
-                "process.resource.join",
-                "supervisor cleanup failure",
-            )
-        })
-        .map_or(Ok(()), Err);
+    let root_reaped = input["rootReaped"] == true;
+    let root_error =
+        (!root_reaped).then(|| EffectFailed::other(id, "process.wait", "root cleanup failure"));
+    let backend = match input["cleanup"]["tag"].as_str().unwrap() {
+        "Cleared" => Ok(true),
+        "StillActive" => Ok(false),
+        "BackendError" => Err(EffectFailed::other(
+            id,
+            "process.resource.terminate",
+            "backend cleanup failure",
+        )),
+        tag => panic!("unexpected backend cleanup: {tag}"),
+    };
+    let disposed = input["disposed"] == true;
+    let disposal = if disposed {
+        Ok(())
+    } else {
+        Err(EffectFailed::other(
+            id,
+            "process.resource.join",
+            "supervisor disposal failure",
+        ))
+    };
 
     let (failure, reaped) = failed_attachment_outcome(
-        EffectId(95),
+        id,
         &attachment,
-        root_cleanup.as_ref(),
-        !root_failed,
-        supervisor,
+        root_error.as_ref(),
+        root_reaped,
+        backend,
+        disposal,
     );
     let message = failure_message(&failure);
 
-    let actual = (failure.failure.code()).to_owned();
-    let actual_2 = message.contains("attachment failure");
-    let actual_3 = message.contains("spawned-child cleanup failed: root cleanup failure");
-    let actual_4 = message.contains("supervisor destruction failed: supervisor cleanup failure");
-
-    assert_eq!(actual, "process.resource.attach");
-    assert_eq!(reaped, !root_failed && !supervisor_failed);
-    assert!(actual_2);
-    assert_eq!(actual_3, root_failed);
-    assert_eq!(actual_4, supervisor_failed);
+    assert_eq!(failure.failure.code(), "process.resource.attach");
+    assert!(message.starts_with("attach supervisor failed: attachment failure"));
+    assert_eq!(
+        message.contains("spawned-child cleanup failed: root cleanup failure"),
+        !root_reaped
+    );
+    assert_eq!(
+        message.contains("supervisor cleanup failed: backend cleanup failure"),
+        expected["cleanupError"] == true
+    );
+    assert_eq!(
+        message.contains("supervisor destruction failed: supervisor disposal failure"),
+        !disposed
+    );
+    assert_eq!(reaped, expected["allReaped"] == true);
 }
 
 #[tokio::test]
