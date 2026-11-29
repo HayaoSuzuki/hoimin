@@ -9,8 +9,9 @@ use windows_sys::Win32::System::Diagnostics::ToolHelp::{
 };
 use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
 use windows_sys::Win32::System::Threading::{
-    CREATE_SUSPENDED, OpenProcess, OpenThread, PROCESS_QUERY_LIMITED_INFORMATION,
-    PROCESS_SET_QUOTA, PROCESS_TERMINATE, ResumeThread, THREAD_SUSPEND_RESUME,
+    CREATE_SUSPENDED, GetProcessIdOfThread, OpenProcess, OpenThread,
+    PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SET_QUOTA, PROCESS_TERMINATE, ResumeThread,
+    THREAD_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
 };
 
 use super::{ResourceError, windows::OwnedHandle, windows_startup};
@@ -83,21 +84,25 @@ pub(super) fn resume_primary_thread(pid: u32) -> Result<(), ResourceError> {
     }
     loop {
         if entry.th32OwnerProcessID == pid {
-            // SAFETY: thread id came from a live snapshot entry.
-            let thread = OwnedHandle::new(
-                unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, entry.th32ThreadID) },
-                "open suspended primary thread",
-            )?;
-            // SAFETY: thread is the sole primary thread of a CREATE_SUSPENDED process.
-            let previous_suspend_count = unsafe { ResumeThread(thread.raw()) };
-            let result =
-                windows_startup::resume_result(previous_suspend_count, io::Error::last_os_error);
-            #[cfg(test)]
-            eprintln!(
-                "native fixture resume: pid={pid}; thread={}; previous_suspend_count={previous_suspend_count}",
-                entry.th32ThreadID
+            return windows_startup::resume_owned_thread(
+                pid,
+                || open_resume_thread(entry.th32ThreadID),
+                thread_process_id,
+                |thread| {
+                    // SAFETY: this is the same owned handle whose process ID was just checked.
+                    let previous_suspend_count = unsafe { ResumeThread(thread.raw()) };
+                    let result = windows_startup::resume_result(
+                        previous_suspend_count,
+                        io::Error::last_os_error,
+                    );
+                    #[cfg(test)]
+                    eprintln!(
+                        "native fixture resume: pid={pid}; thread={}; previous_suspend_count={previous_suspend_count}",
+                        entry.th32ThreadID
+                    );
+                    result
+                },
             );
-            return result;
         }
         // SAFETY: entry remains valid and has unchanged dwSize.
         if unsafe { Thread32Next(snapshot.raw(), &raw mut entry) } == 0 {
@@ -111,4 +116,59 @@ pub(super) fn resume_primary_thread(pid: u32) -> Result<(), ResourceError> {
             "suspended primary thread not found",
         ),
     ))
+}
+
+fn open_resume_thread(thread_id: u32) -> Result<OwnedHandle, ResourceError> {
+    // SAFETY: OpenThread validates the numeric ID and returns an owned handle on success.
+    OwnedHandle::new(
+        unsafe {
+            OpenThread(
+                THREAD_SUSPEND_RESUME | THREAD_QUERY_LIMITED_INFORMATION,
+                0,
+                thread_id,
+            )
+        },
+        "open suspended primary thread",
+    )
+}
+
+fn thread_process_id(thread: &OwnedHandle) -> io::Result<u32> {
+    // SAFETY: the owned handle is live and was opened with thread query rights.
+    let pid = unsafe { GetProcessIdOfThread(thread.raw()) };
+    if pid == 0 {
+        Err(io::Error::last_os_error())
+    } else {
+        Ok(pid)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::io;
+
+    use windows_sys::Win32::System::Threading::GetCurrentThreadId;
+
+    use super::{ResourceError, open_resume_thread, thread_process_id, windows_startup};
+
+    #[test]
+    fn a_live_thread_from_a_different_process_is_not_resumed() {
+        // SAFETY: this query returns the running test thread's ID without affecting it.
+        let thread_id = unsafe { GetCurrentThreadId() };
+        let pid = std::process::id();
+        let different_pid = if pid == 1 { 2 } else { 1 };
+        let result = windows_startup::resume_owned_thread(
+            different_pid,
+            || open_resume_thread(thread_id),
+            |thread| {
+                let owner = thread_process_id(thread)?;
+                assert_eq!(owner, pid);
+                Ok(owner)
+            },
+            |_| panic!("must never resume a thread from a different process"),
+        );
+        assert!(matches!(
+            result,
+            Err(ResourceError::Io { source, .. }) if source.kind() == io::ErrorKind::InvalidData
+        ));
+    }
 }

@@ -1768,6 +1768,19 @@ cargo test --locked -p hoimin-cli --lib windows_root_startup_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
 ```
 
+`windows_thread_owner.qnt` follows the thread ID selected from the system
+snapshot. The launcher reads the owner PID from the opened thread handle,
+then uses that same handle to resume the thread only if the PID matches
+the retained process. A foreign or unreadable owner ends the attempt.
+Lean proves the admission rule for arbitrary process IDs. Rust replays
+the decisions and checks the owner of a live thread in a Windows fixture.
+[Windows thread owner query](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-getprocessidofthread)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_thread_owner_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation

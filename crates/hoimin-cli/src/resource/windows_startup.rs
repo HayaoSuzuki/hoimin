@@ -33,6 +33,27 @@ pub(super) fn resume_result(
     Err(ResourceError::io("resume suspended primary thread", error))
 }
 
+pub(super) fn resume_owned_thread<Handle>(
+    expected_pid: u32,
+    open: impl FnOnce() -> Result<Handle, ResourceError>,
+    read_owner: impl FnOnce(&Handle) -> io::Result<u32>,
+    resume: impl FnOnce(&Handle) -> Result<(), ResourceError>,
+) -> Result<(), ResourceError> {
+    let thread = open()?;
+    let actual_pid = read_owner(&thread)
+        .map_err(|error| ResourceError::io("verify suspended primary thread owner", error))?;
+    if actual_pid != expected_pid {
+        return Err(ResourceError::io(
+            "verify suspended primary thread owner",
+            io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("thread belongs to process {actual_pid}, expected {expected_pid}"),
+            ),
+        ));
+    }
+    resume(&thread)
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::{Cell, RefCell};
@@ -40,7 +61,85 @@ mod tests {
 
     use crate::quint_itf::{number, states};
 
-    use super::{ResourceError, attach, resume_result};
+    use super::{ResourceError, attach, resume_owned_thread, resume_result};
+
+    #[rstest::rstest]
+    #[case::owned(include_str!("../../../../formal/quint/traces/windows_thread_owner_ownedStep_0.itf.json"))]
+    #[case::foreign(include_str!("../../../../formal/quint/traces/windows_thread_owner_foreignStep_0.itf.json"))]
+    #[case::owner_error(include_str!("../../../../formal/quint/traces/windows_thread_owner_ownerErrorStep_0.itf.json"))]
+    #[case::open_error(include_str!("../../../../formal/quint/traces/windows_thread_owner_openErrorStep_0.itf.json"))]
+    #[case::resume_error(include_str!("../../../../formal/quint/traces/windows_thread_owner_resumeErrorStep_0.itf.json"))]
+    fn windows_thread_owner_matches_quint(#[case] trace: &str) {
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let mut opened = false;
+        let mut checked = false;
+        let mut resume_called = false;
+
+        let outcome = resume_owned_thread(
+            41,
+            || {
+                if input["opens"] == true {
+                    opened = true;
+                    Ok("opened thread")
+                } else {
+                    Err(ResourceError::io(
+                        "open suspended primary thread",
+                        io::Error::other("fixture open failure"),
+                    ))
+                }
+            },
+            |&handle| {
+                assert_eq!(handle, "opened thread");
+                checked = true;
+                match input["owner"]["tag"].as_str().unwrap() {
+                    "Owned" => Ok(41),
+                    "OtherProcess" => Ok(42),
+                    "Unreadable" => Err(io::Error::other("fixture owner failure")),
+                    tag => panic!("unexpected thread owner observation: {tag}"),
+                }
+            },
+            |&handle| {
+                assert_eq!(handle, "opened thread");
+                resume_called = true;
+                let count = if input["resumeOk"] == true {
+                    1
+                } else {
+                    u32::MAX
+                };
+                resume_result(count, || io::Error::other("fixture resume failure"))
+            },
+        );
+        let outcome = match outcome {
+            Ok(()) => "Resumed",
+            Err(ResourceError::Io { operation, source }) => match operation {
+                "open suspended primary thread" => {
+                    assert_eq!(source.to_string(), "fixture open failure");
+                    "OpenFailed"
+                }
+                "verify suspended primary thread owner"
+                    if source.kind() == io::ErrorKind::InvalidData =>
+                {
+                    "ForeignThread"
+                }
+                "verify suspended primary thread owner" => {
+                    assert_eq!(source.to_string(), "fixture owner failure");
+                    "OwnerFailed"
+                }
+                "resume suspended primary thread" => {
+                    assert_eq!(source.to_string(), "fixture resume failure");
+                    "ResumeFailed"
+                }
+                _ => panic!("unexpected thread resume error: {operation}: {source}"),
+            },
+            other => panic!("unexpected thread resume outcome: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(opened, expected["opened"] == true);
+        assert_eq!(checked, expected["checked"] == true);
+        assert_eq!(resume_called, expected["resumeCalled"] == true);
+    }
 
     #[rstest::rstest]
     #[case::attached(include_str!("../../../../formal/quint/traces/windows_root_startup_attachedStep_0.itf.json"))]

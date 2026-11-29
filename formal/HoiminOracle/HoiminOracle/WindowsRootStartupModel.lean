@@ -55,4 +55,47 @@ example : resumeOutcome 0 = .alreadyRunnable := rfl
 example : resumeOutcome 2 = .stillSuspended := rfl
 example : resumeOutcome resumeFailure = .resumeFailed := rfl
 
+inductive ThreadOutcome where
+  | openFailed | ownerFailed | foreignThread | resumed | resumeFailed
+  deriving DecidableEq
+
+structure ThreadResume where
+  checked : Bool
+  resumeCalled : Bool
+  outcome : ThreadOutcome
+  deriving DecidableEq
+
+def resumeThread (expected : Nat) (opened : Bool) (owner : Option Nat) (resumeOk : Bool) :
+    ThreadResume :=
+  if !opened then ⟨false, false, .openFailed⟩
+  else match owner with
+    | none => ⟨true, false, .ownerFailed⟩
+    | some actual =>
+        if actual = expected then ⟨true, true, if resumeOk then .resumed else .resumeFailed⟩
+        else ⟨true, false, .foreignThread⟩
+
+theorem verifies_only_an_opened_handle (expected : Nat) (opened : Bool) (owner : Option Nat)
+    (resumeOk : Bool) : (resumeThread expected opened owner resumeOk).checked = opened := by
+  cases opened <;> cases owner <;> simp [resumeThread]
+  split <;> rfl
+
+theorem a_resume_call_requires_a_verified_owner (expected : Nat) (opened : Bool)
+    (owner : Option Nat) (resumeOk : Bool) :
+    (resumeThread expected opened owner resumeOk).resumeCalled = true ↔
+      opened = true ∧ owner = some expected := by
+  cases opened <;> cases owner <;> simp [resumeThread]
+  split <;> simp_all
+
+theorem unreadable_owner_cannot_admit_resume (expected : Nat) (resumeOk : Bool) :
+    resumeThread expected true none resumeOk = ⟨true, false, .ownerFailed⟩ := rfl
+
+theorem a_foreign_thread_cannot_admit_resume (expected actual : Nat) (resumeOk : Bool)
+    (different : actual ≠ expected) :
+    resumeThread expected true (some actual) resumeOk = ⟨true, false, .foreignThread⟩ := by
+  simp [resumeThread, different]
+
+theorem a_verified_handles_resume_error_is_preserved (expected : Nat) :
+    resumeThread expected true (some expected) false = ⟨true, true, .resumeFailed⟩ := by
+  simp [resumeThread]
+
 end HoiminOracle.WindowsRootStartup

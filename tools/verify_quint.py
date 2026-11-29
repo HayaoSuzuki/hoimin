@@ -802,6 +802,21 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "windows_thread_owner.qnt",
+        "WindowsThreadOwner",
+        "windows_thread_owner",
+        scenarios=(
+            "ownedStep",
+            "foreignStep",
+            "ownerErrorStep",
+            "openErrorStep",
+            "resumeErrorStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "process_wait_authority.qnt",
         "ProcessWaitAuthority",
         "process_wait_authority",
