@@ -388,6 +388,94 @@ fn select_cgroup_parent<'a>(
     Ok(parent)
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+#[derive(Clone, Copy)]
+struct RequiredControllers {
+    memory: bool,
+    pids: bool,
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+impl RequiredControllers {
+    fn from_snapshot(snapshot: &[u8]) -> Self {
+        let mut controllers = Self {
+            memory: false,
+            pids: false,
+        };
+        for token in snapshot.split(u8::is_ascii_whitespace) {
+            match token {
+                b"memory" => controllers.memory = true,
+                b"pids" => controllers.pids = true,
+                _ => (),
+            }
+        }
+        controllers
+    }
+
+    fn missing(self) -> Option<&'static str> {
+        match (self.memory, self.pids) {
+            (false, _) => Some("memory"),
+            (_, false) => Some("pids"),
+            (true, true) => None,
+        }
+    }
+
+    fn enable_command(self) -> Option<&'static str> {
+        match (self.memory, self.pids) {
+            (false, false) => Some("+memory +pids"),
+            (false, true) => Some("+memory"),
+            (true, false) => Some("+pids"),
+            (true, true) => None,
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn enable_required_controllers_with(
+    read_available: impl FnOnce() -> io::Result<Vec<u8>>,
+    mut read_enabled: impl FnMut() -> io::Result<Vec<u8>>,
+    mut write_enabled: impl FnMut(&str) -> io::Result<()>,
+    diagnostics: &mut Vec<String>,
+) -> Result<(), ResourceError> {
+    let available = read_available()
+        .map_err(|error| ResourceError::io("read delegated cgroup controllers", error))?;
+    if let Some(controller) = RequiredControllers::from_snapshot(&available).missing() {
+        return Err(ResourceError::InvalidCgroupData(format!(
+            "delegated cgroup lacks {controller} controller"
+        )));
+    }
+    let mut enabled = read_enabled()
+        .map_err(|error| ResourceError::io("read delegated subtree controllers", error))?;
+    let mut accepted_commands = Vec::new();
+    let mut corrected = false;
+    loop {
+        if let Some(command) = RequiredControllers::from_snapshot(&enabled).enable_command() {
+            write_enabled(command).map_err(|error| {
+                diagnostics.push(format!(
+                    "failed enabling delegated controllers with `{command}`; existing subtree_control is `{}`",
+                    String::from_utf8_lossy(&enabled)
+                ));
+                ResourceError::io("enable delegated cgroup controllers", error)
+            })?;
+            accepted_commands.push(command);
+        }
+        enabled = read_enabled()
+            .map_err(|error| ResourceError::io("verify delegated subtree controllers", error))?;
+        let Some(controller) = RequiredControllers::from_snapshot(&enabled).missing() else {
+            diagnostics.extend(accepted_commands.into_iter().map(|command| {
+                format!("enabled delegated subtree controllers with `{command}`; the parent setting is intentionally retained")
+            }));
+            return Ok(());
+        };
+        if corrected {
+            return Err(ResourceError::InvalidCgroupData(format!(
+                "delegated subtree did not enable {controller}"
+            )));
+        }
+        corrected = true;
+    }
+}
+
 #[cfg(any(target_os = "linux", test))]
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum CleanupStrategy {
@@ -776,11 +864,11 @@ mod platform {
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
         bounded_probe_reap_with, check_launcher_stop_with, classify_violations, cleanup_error,
-        find_unified_mounts, finish_cgroup_member_cleanup, migration_probe_reap_result,
-        normalized_memory_limit, observe_launcher_with_pidfd, parse_member_pids,
-        parse_named_counters, path_from_bytes, probe_exit_observed, remove_cgroup_dir,
-        resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent, signal_cgroup_group,
-        signal_verified_member, wrap_launcher_argv,
+        enable_required_controllers_with, find_unified_mounts, finish_cgroup_member_cleanup,
+        migration_probe_reap_result, normalized_memory_limit, observe_launcher_with_pidfd,
+        parse_member_pids, parse_named_counters, path_from_bytes, probe_exit_observed,
+        remove_cgroup_dir, resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent,
+        signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -1263,61 +1351,13 @@ mod platform {
         parent: &Path,
         diagnostics: &mut Vec<String>,
     ) -> Result<(), ResourceError> {
-        let available = fs::read(parent.join("cgroup.controllers"))
-            .map_err(|error| ResourceError::io("read delegated cgroup controllers", error))?;
-        for required in [b"memory".as_slice(), b"pids".as_slice()] {
-            if !available
-                .split(u8::is_ascii_whitespace)
-                .any(|controller| controller == required)
-            {
-                return Err(ResourceError::InvalidCgroupData(format!(
-                    "delegated cgroup lacks {} controller",
-                    String::from_utf8_lossy(required)
-                )));
-            }
-        }
         let control_path = parent.join("cgroup.subtree_control");
-        let enabled = fs::read(&control_path)
-            .map_err(|error| ResourceError::io("read delegated subtree controllers", error))?;
-        let missing: Vec<_> = [b"memory".as_slice(), b"pids".as_slice()]
-            .into_iter()
-            .filter(|required| {
-                !enabled
-                    .split(u8::is_ascii_whitespace)
-                    .any(|controller| controller == *required)
-            })
-            .collect();
-        if !missing.is_empty() {
-            let command = missing
-                .iter()
-                .map(|controller| format!("+{}", String::from_utf8_lossy(controller)))
-                .collect::<Vec<_>>()
-                .join(" ");
-            fs::write(&control_path, command.as_bytes()).map_err(|error| {
-                diagnostics.push(format!(
-                    "failed enabling delegated controllers with `{command}`; existing subtree_control is `{}`",
-                    String::from_utf8_lossy(&enabled)
-                ));
-                ResourceError::io("enable delegated cgroup controllers", error)
-            })?;
-            diagnostics.push(format!(
-                "enabled delegated subtree controllers with `{command}`; the parent setting is intentionally retained"
-            ));
-        }
-        let verified = fs::read(&control_path)
-            .map_err(|error| ResourceError::io("verify delegated subtree controllers", error))?;
-        for required in [b"memory".as_slice(), b"pids".as_slice()] {
-            if !verified
-                .split(u8::is_ascii_whitespace)
-                .any(|controller| controller == required)
-            {
-                return Err(ResourceError::InvalidCgroupData(format!(
-                    "delegated subtree did not enable {}",
-                    String::from_utf8_lossy(required)
-                )));
-            }
-        }
-        Ok(())
+        enable_required_controllers_with(
+            || fs::read(parent.join("cgroup.controllers")),
+            || fs::read(&control_path),
+            |command| fs::write(&control_path, command.as_bytes()),
+            diagnostics,
+        )
     }
 
     fn create_unique_child(parent: &Path, prefix: &str) -> Result<PathBuf, ResourceError> {
@@ -3155,6 +3195,108 @@ mod member_oracle_tests;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::already_enabled(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_alreadyEnabledStep_0.itf.json"))]
+    #[case::lost_before_readback(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_lostBeforeVerifyStep_0.itf.json"))]
+    #[case::repaired(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_repairStep_0.itf.json"))]
+    #[case::persistent(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_persistentStep_0.itf.json"))]
+    #[case::unavailable(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_unavailableStep_0.itf.json"))]
+    #[case::write_failed(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_writeFailedStep_0.itf.json"))]
+    #[case::verify_failed(include_str!("../../../../formal/quint/traces/cgroup_controller_setup_verifyFailedStep_0.itf.json"))]
+    fn cgroup_controller_setup_matches_quint(#[case] trace: &str) {
+        use std::io;
+
+        use crate::quint_itf::{number, states};
+
+        fn snapshot(controllers: &serde_json::Value) -> Vec<u8> {
+            let memory = if controllers["memory"] == true {
+                "memory"
+            } else {
+                ""
+            };
+            let pids = if controllers["pids"] == true {
+                "pids"
+            } else {
+                ""
+            };
+            format!("cpu memory_extra pids_extra {memory}\t{pids}\n").into_bytes()
+        }
+
+        let history = states(trace);
+        let input = &history[1]["s"];
+        let expected = &history.last().unwrap()["s"];
+        let mut initial = Some(snapshot(&input["initial"]));
+        let mut readbacks = expected["reads"].as_array().unwrap().iter();
+        let mut writes = Vec::new();
+        let mut diagnostics = Vec::new();
+        let accepted = usize::try_from(number(&expected["accepted"])).unwrap();
+        let result = super::enable_required_controllers_with(
+            || Ok(snapshot(&input["available"])),
+            || {
+                initial
+                    .take()
+                    .or_else(|| readbacks.next().map(snapshot))
+                    .ok_or_else(|| io::Error::from_raw_os_error(libc::EIO))
+            },
+            |command| {
+                writes.push(command.to_owned());
+                if writes.len() <= accepted {
+                    Ok(())
+                } else {
+                    Err(io::Error::from_raw_os_error(libc::EPERM))
+                }
+            },
+            &mut diagnostics,
+        );
+        let outcome = match result {
+            Ok(()) => "Enabled",
+            Err(ResourceError::InvalidCgroupData(error))
+                if error.starts_with("delegated cgroup lacks") =>
+            {
+                "Unavailable"
+            }
+            Err(ResourceError::InvalidCgroupData(error))
+                if error.starts_with("delegated subtree did not enable") =>
+            {
+                "Missing"
+            }
+            Err(ResourceError::Io {
+                operation: "enable delegated cgroup controllers",
+                source,
+            }) if source.raw_os_error() == Some(libc::EPERM) => "WriteFailed",
+            Err(ResourceError::Io {
+                operation: "verify delegated subtree controllers",
+                source,
+            }) if source.raw_os_error() == Some(libc::EIO) => "VerifyFailed",
+            other => panic!("unexpected controller setup result: {other:?}"),
+        };
+        let expected_writes: Vec<_> = expected["writes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|controllers| {
+                [("memory", "+memory"), ("pids", "+pids")]
+                    .into_iter()
+                    .filter_map(|(name, command)| (controllers[name] == true).then_some(command))
+                    .collect::<Vec<_>>()
+                    .join(" ")
+            })
+            .collect();
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(writes, expected_writes);
+        assert_eq!(initial.is_some(), outcome == "Unavailable");
+        assert!(readbacks.next().is_none());
+        let reported = diagnostics
+            .iter()
+            .filter(|line| line.starts_with("enabled delegated"))
+            .count();
+        assert_eq!(
+            reported,
+            usize::try_from(number(&expected["reported"])).unwrap()
+        );
+    }
+
     #[cfg(unix)]
     #[rstest::rstest]
     #[case::ready(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_readyStep_0.itf.json"))]

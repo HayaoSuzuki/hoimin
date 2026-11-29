@@ -851,6 +851,16 @@ MODELS = (
         scenario_steps=2,
     ),
     Model(
+        "cgroup_controller_setup.qnt",
+        "CgroupControllerSetup",
+        "cgroup_controller_setup",
+        scenarios=("alreadyEnabledStep", "lostBeforeVerifyStep", "repairStep", "persistentStep",
+                   "unavailableStep", "writeFailedStep", "verifyFailedStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_directory_removal.qnt",
         "CgroupDirectoryRemoval",
         "cgroup_directory_removal",

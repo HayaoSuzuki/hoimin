@@ -1,0 +1,414 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "available": {
+          "memory": false,
+          "pids": false
+        },
+        "corrected": false,
+        "enabled": {
+          "memory": false,
+          "pids": false
+        },
+        "initial": {
+          "memory": false,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "0"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": false,
+        "enabled": {
+          "memory": true,
+          "pids": false
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Configure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": false,
+        "enabled": {
+          "memory": true,
+          "pids": false
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "1"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": true,
+        "enabled": {
+          "memory": false,
+          "pids": true
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Configure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "memory": false,
+            "pids": true
+          }
+        ],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "2"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": true,
+        "enabled": {
+          "memory": false,
+          "pids": true
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "memory": false,
+            "pids": true
+          }
+        ],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": true,
+            "pids": false
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "2"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": true,
+        "enabled": {
+          "memory": false,
+          "pids": true
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": false,
+            "pids": true
+          }
+        ],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": true,
+            "pids": false
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "2"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": true,
+        "enabled": {
+          "memory": false,
+          "pids": true
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": false,
+            "pids": true
+          }
+        ],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": true,
+            "pids": false
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "accepted": {
+          "#bigint": "2"
+        },
+        "available": {
+          "memory": true,
+          "pids": true
+        },
+        "corrected": true,
+        "enabled": {
+          "memory": false,
+          "pids": true
+        },
+        "initial": {
+          "memory": true,
+          "pids": false
+        },
+        "outcome": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reads": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": false,
+            "pids": true
+          }
+        ],
+        "reported": {
+          "#bigint": "0"
+        },
+        "writes": [
+          {
+            "memory": false,
+            "pids": true
+          },
+          {
+            "memory": true,
+            "pids": false
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

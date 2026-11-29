@@ -1886,6 +1886,20 @@ cargo test --locked -p hoimin-cli --lib cgroup_delegated_parent_selection_matche
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupDelegatedParentModel:o')
 ```
 
+`cgroup_controller_setup.qnt` follows enabling `memory` and `pids` in a
+delegated subtree. Both must be available. A write enables only the missing
+controllers in one command, preserving unrelated settings. If the first
+readback still lacks a controller, setup recomputes the command from that
+readback and makes one correction. A complete readback is required before
+reporting success. Rust fixtures compare the write commands, outcome and
+diagnostics to the traces using scripted kernel responses.
+[Linux cgroup v2 controller interface](https://docs.kernel.org/admin-guide/cgroup-v2.html#enabling-and-disabling)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_controller_setup_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupControllerSetupModel:o')
+```
+
 `cgroup_directory_removal.qnt` follows a listed cgroup through a membership
 read. `ENOENT` is treated as an empty group only after confirming the
 directory disappeared. The mutant treats a missing membership file in a

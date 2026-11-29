@@ -701,6 +701,7 @@ jobs:
             HoiminOracle.CgroupProbeCleanupModel
             HoiminOracle.CgroupProbeReapWaitModel
             HoiminOracle.CgroupDelegatedParentModel
+            HoiminOracle.CgroupControllerSetupModel
             HoiminOracle.CgroupThreadedCleanupModel
             HoiminOracle.CgroupCloseAccountingModel
             HoiminOracle.CgroupEventMountModel
