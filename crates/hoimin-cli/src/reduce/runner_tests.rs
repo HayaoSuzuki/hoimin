@@ -1258,6 +1258,96 @@ async fn quint_reduce_stops_while_releasing_a_published_trial_spool(#[case] trac
     assert!(output.exists());
 }
 
+#[rstest::rstest]
+#[case::deadline(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldDeadlineStep_0.itf.json"))]
+#[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldInterruptStep_0.itf.json"))]
+#[case::collision(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldCollisionStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let stopped = &history[3]["s"];
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(stopped["worker"]["tag"], "Publishing");
+    let interrupted = stopped["outcome"]["tag"] == "Interrupted";
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('published trial')".into()]).await;
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    if !interrupted {
+        runner.deadline = Instant::now() + Duration::from_secs(2);
+    }
+    let output = runner.output.join("execution-0.bin");
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.trial_publication_fault = Some((
+        "reduce.trial_output.publish",
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(8))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+    let mut execution = tokio::spawn(async move {
+        let result = runner
+            .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
+            .await;
+        (runner, result)
+    });
+    tokio::time::timeout(Duration::from_secs(4), started)
+        .await
+        .expect("trial reached final publication")
+        .unwrap();
+    if interrupted {
+        signals.send(Ok(())).unwrap();
+    }
+    let Ok(result) = tokio::time::timeout(Duration::from_secs(3), &mut execution).await else {
+        release.send(()).unwrap();
+        let _ = execution.await;
+        panic!("trial publication held the search after a stop");
+    };
+    let (mut runner, result) = result.unwrap();
+    let stop = result.unwrap_err();
+    assert_eq!(stop.exit_code, if interrupted { 130 } else { 4 });
+    assert_eq!(!runner.observations.is_empty(), stopped["recorded"]);
+    assert!(!output.exists());
+    let pending = runner
+        .join_artifact_work(Instant::now() + Duration::from_millis(10))
+        .await
+        .unwrap_err();
+    assert_eq!(
+        pending.reason,
+        "publication of execution-0.bin did not settle by the shutdown deadline"
+    );
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    let expected_bytes = match expected["destination"]["tag"].as_str().unwrap() {
+        "Existing" => {
+            std::fs::write(&output, b"other process").unwrap();
+            "other process"
+        }
+        "Owned" => "published trial",
+        other => panic!("unexpected destination {other}"),
+    };
+    release.send(()).unwrap();
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(runner.observations.len() == 1, expected["recorded"]);
+    assert!(!has_child_with_prefix(
+        &runner.output,
+        ARTIFACT_STAGE_PREFIX
+    ));
+    assert_eq!(
+        std::fs::read_to_string(output).unwrap().trim_end(),
+        expected_bytes
+    );
+    assert_eq!(
+        runner.publish("report.json", b"{}".to_vec()).await.is_ok(),
+        expected["report"]
+    );
+}
+
 fn fixed_diff(bytes: &'static [u8]) -> DiffRenderer {
     Box::new(move |_| Ok(bytes.to_vec()))
 }
@@ -2200,8 +2290,9 @@ async fn quint_reduce_trial_output_stops_while_capacity_scan_is_held(#[case] tra
     }
     let mut task = tokio::spawn(async move {
         let result = runner
-            .store_trial_output(name, source.as_std_path(), 8)
-            .await;
+            .stage_trial_output(name, source.as_std_path(), 8)
+            .await
+            .map(drop);
         (runner, result)
     });
     tokio::time::timeout(Duration::from_secs(3), started)

@@ -131,6 +131,7 @@ import HoiminOracle.ResourceSizeModel
 import HoiminOracle.SnapshotReadModel
 import HoiminOracle.ReduceArtifactCopyModel
 import HoiminOracle.ReduceOutputPublicationModel
+import HoiminOracle.ReduceTrialPublicationModel
 import HoiminOracle.ReduceTrialSpoolRemovalModel
 import HoiminOracle.ReduceOutputCapacityScanModel
 import HoiminOracle.ReduceOutputCopyStopModel

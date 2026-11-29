@@ -10,6 +10,7 @@ use std::{
 
 use tokio::{runtime::Handle, sync::oneshot, task::JoinHandle, time::Instant};
 
+use super::trial_publication::TrialPublication;
 use super::{Runner, StagedArtifact, Stop, disk_policy, open_disk_meter, wait_for_disk_stop};
 use crate::reduce::ArtifactCheckpoint;
 use crate::reduce::artifact_rollback::{
@@ -22,6 +23,7 @@ use hoimin_core::DiskPolicy;
 
 pub(super) enum ArtifactWork {
     Staging(StageTask),
+    PublishingTrial(TrialPublication),
     RemovingSpool(SpoolRemoval),
     Settling(JoinHandle<Result<(), Stop>>),
     Unresolved(Stop),
@@ -58,7 +60,17 @@ struct TrialCopyChecks {
 
 pub(in crate::reduce) struct StageFailure {
     pub(in crate::reduce) stop: Stop,
-    unresolved: bool,
+    pub(super) unresolved: bool,
+}
+
+impl StageFailure {
+    pub(in crate::reduce) fn after_discard(mut self, name: &str, result: io::Result<()>) -> Self {
+        if let Err(error) = result {
+            let _ = write!(self.stop.reason, " (discard staged {name}: {error})");
+            self.unresolved = true;
+        }
+        self
+    }
 }
 
 impl From<io::Error> for StageFailure {
@@ -203,12 +215,12 @@ impl Runner {
         .map_err(Stop::infrastructure)?
     }
 
-    pub(super) async fn store_trial_output(
+    pub(super) async fn stage_trial_output(
         &mut self,
         name: &str,
         source: &Path,
         bytes: u64,
-    ) -> Result<(), Stop> {
+    ) -> Result<StagedArtifact, Stop> {
         self.check_execution_disk().await?;
         self.check_trial_stop().await?;
         let spool = self
@@ -226,62 +238,56 @@ impl Runner {
         let (copied, copy) = oneshot::channel();
         #[cfg(test)]
         let fault = self.output_copy_fault.take();
-        let staged = self
-            .await_stage(
-                self.deadline,
-                true,
-                move |check| {
-                    // Keep the source lease until the worker has settled the copy and scan.
-                    let _spool = spool;
-                    let check = &|| {
-                        check()?;
-                        if published_stop.borrow().is_some() {
-                            return Err(io::Error::other("disk stopped trial output"));
-                        }
-                        Ok(())
-                    };
+        self.await_stage(
+            self.deadline,
+            true,
+            move |check| {
+                // Keep the source lease until the worker has settled the copy and scan.
+                let _spool = spool;
+                let check = &|| {
                     check()?;
-                    let meter = open_disk_meter(&artifacts, output, root.as_deref())?;
+                    if published_stop.borrow().is_some() {
+                        return Err(io::Error::other("disk stopped trial output"));
+                    }
+                    Ok(())
+                };
+                check()?;
+                let meter = open_disk_meter(&artifacts, output, root.as_deref())?;
+                let reading = crate::io_faults::checked_io!(
+                    "reduce.trial_output.before_capacity",
+                    check().and_then(|()| meter.measure())
+                )
+                .map_err(Stop::infrastructure)?;
+                require_capacity(&reading, policy, 0, "disk policy exceeded")?;
+                require_capacity(
+                    &reading,
+                    policy,
+                    bytes,
+                    "disk: artifact admission exceeds resource policy",
+                )?;
+                wait_for_trial_output_check(admitted)?;
+                let staged = artifacts.stage_copy(&destination, &source, bytes, check)?;
+                let verify = || -> Result<(), StageFailure> {
+                    check()?;
+                    wait_for_trial_output_check(copied)?;
                     let reading = crate::io_faults::checked_io!(
-                        "reduce.trial_output.before_capacity",
+                        "reduce.trial_output.after_capacity",
                         check().and_then(|()| meter.measure())
                     )
                     .map_err(Stop::infrastructure)?;
                     require_capacity(&reading, policy, 0, "disk policy exceeded")?;
-                    require_capacity(
-                        &reading,
-                        policy,
-                        bytes,
-                        "disk: artifact admission exceeds resource policy",
-                    )?;
-                    wait_for_trial_output_check(admitted)?;
-                    let staged = artifacts.stage_copy(&destination, &source, bytes, check)?;
-                    let verify = || -> Result<(), StageFailure> {
-                        check()?;
-                        wait_for_trial_output_check(copied)?;
-                        let reading = crate::io_faults::checked_io!(
-                            "reduce.trial_output.after_capacity",
-                            check().and_then(|()| meter.measure())
-                        )
-                        .map_err(Stop::infrastructure)?;
-                        require_capacity(&reading, policy, 0, "disk policy exceeded")?;
-                        Ok(())
-                    };
-                    finish_staging(&destination, staged, verify())
-                },
-                Some(TrialCopyChecks {
-                    admission,
-                    copied: copy,
-                }),
-                #[cfg(test)]
-                fault,
-            )
-            .await?;
-        if let Err(stop) = self.check_trial_stop().await {
-            self.artifact_work = Some(ArtifactWork::Settling(discard(staged)));
-            return Err(stop);
-        }
-        staged.publish(name).map_err(Stop::infrastructure)
+                    Ok(())
+                };
+                finish_staging(&destination, staged, verify())
+            },
+            Some(TrialCopyChecks {
+                admission,
+                copied: copy,
+            }),
+            #[cfg(test)]
+            fault,
+        )
+        .await
     }
 
     pub(super) async fn remove_trial_spool(&mut self, path: &Utf8Path) -> Result<(), Stop> {
@@ -475,6 +481,10 @@ impl Runner {
     pub(super) fn cancel_artifact_work(&mut self) {
         self.artifact_work = self.artifact_work.take().map(|work| match work {
             ArtifactWork::Staging(task) => ArtifactWork::Settling(task.discard()),
+            ArtifactWork::PublishingTrial(task) => {
+                task.cancel();
+                ArtifactWork::PublishingTrial(task)
+            }
             ArtifactWork::RemovingSpool(task) => ArtifactWork::Settling(task.settle()),
             other => other,
         });
@@ -488,6 +498,17 @@ impl Runner {
         let task = match work {
             ArtifactWork::Settling(task) => task,
             ArtifactWork::Unresolved(error) => return Err(error.clone()),
+            ArtifactWork::PublishingTrial(task) => {
+                let result = task.join_until(deadline).await?;
+                return self.accept_trial_publication(result).or_else(|failure| {
+                    if failure.unresolved {
+                        Err(failure.stop)
+                    } else {
+                        // The search already has its stop and the staging file was discarded.
+                        Ok(())
+                    }
+                });
+            }
             ArtifactWork::Staging(_) | ArtifactWork::RemovingSpool(_) => {
                 unreachable!("artifact work was cancelled")
             }
@@ -551,12 +572,8 @@ fn finish_staging(
     staged: StagedArtifact,
     verified: Result<(), StageFailure>,
 ) -> Result<StagedArtifact, StageFailure> {
-    if let Err(mut failure) = verified {
-        if let Err(error) = staged.discard() {
-            let _ = write!(failure.stop.reason, " (discard staged {name}: {error})");
-            failure.unresolved = true;
-        }
-        return Err(failure);
+    if let Err(failure) = verified {
+        return Err(failure.after_discard(name, staged.discard()));
     }
     Ok(staged)
 }

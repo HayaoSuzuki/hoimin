@@ -5,6 +5,16 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-trial-publication
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs
+  revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
+  working_tree: untracked
+  sha256: b2b747fca4f64462a0e32f4cb3b141b991261fc664e9b91c890ca55d1be003d1
+- id: reduce-trial-publication-model
+  resource: ../../../../formal/quint/reduce_trial_publication.qnt
+  revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
+  working_tree: untracked
+  sha256: c34383a9858cb1543610f59ed0ad2a17cbfbef42828ea49dd3d2ea613d345baa
 - id: reduce-trial-output-scans
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
   revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
@@ -1474,3 +1484,20 @@ hold an unlink under a deadline and interrupt.[^reduce-trial-output-scans][^redu
 
 [^reduce-trial-output-scans]: [Trial output worker, admission, and discard](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
 [^reduce-trial-output-models]: [Execution-output publication model and replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).
+
+## Reduce trial publication after a stop
+
+The publication worker owns staging cleanup and the receipt for installing
+the final execution output name. A run can stop waiting before the worker
+returns. The shutdown join records a successful publication once and keeps
+the original stop. A collision preserves the other file and leaves the
+observation absent. A pending receipt or unresolved staging cleanup blocks
+root reclamation and final artifact admission.[^reduce-trial-publication]
+
+Quint models late success, a collision, a cutoff while the worker is
+queued, and the gate on finalization. Rust replays pause the publication
+operation before it returns. These checks cover the waiter, ownership, and
+recording conditions for an in-flight operation.[^reduce-trial-publication-model]
+
+[^reduce-trial-publication]: [Trial publication worker and receipt handling](../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs).
+[^reduce-trial-publication-model]: [Quint trial publication model](../../../../formal/quint/reduce_trial_publication.qnt).

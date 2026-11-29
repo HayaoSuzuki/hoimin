@@ -1,7 +1,9 @@
 //! Artifact names stay relative to an owned directory even if its public path is
 //! renamed or replaced. Callers own disk admission before these writes.
 use super::{
-    artifact_rollback::PublishedArtifact, output_directory::OutputDirectory, runner::Stop,
+    artifact_rollback::PublishedArtifact,
+    output_directory::OutputDirectory,
+    runner::{StageFailure, Stop},
 };
 use crate::interrupt::InterruptMonitor;
 use crate::workspace::MeterReading;
@@ -93,6 +95,26 @@ impl StagedArtifact {
                 .take()
                 .expect("finished artifact retains its file handle"),
         ))
+    }
+
+    /// The cleanup result is separate evidence from a successful publication.
+    /// The hard-link fallback can install the final name and fail to remove the staging alias.
+    pub(super) fn publish_trial(
+        mut self,
+        destination: &str,
+        admit: impl FnOnce() -> Result<(), Stop>,
+    ) -> Result<io::Result<()>, StageFailure> {
+        drop(self.file.take());
+        if let Err(stop) = admit() {
+            return Err(StageFailure::from(stop).after_discard(destination, self.discard()));
+        }
+        if let Err(error) = crate::io_faults::checked_io!(
+            "reduce.trial_output.publish",
+            self.publish_name(destination)
+        ) {
+            return Err(self.reject(error).into());
+        }
+        Ok(self.discard())
     }
 
     fn publish_name(&mut self, destination: &str) -> io::Result<()> {

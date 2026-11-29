@@ -1,0 +1,299 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "2"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Publishing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "2"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "report": true,
+        "rootReclaimed": true,
+        "signal": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "report": true,
+        "rootReclaimed": true,
+        "signal": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "destination": {
+          "tag": "Owned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Success",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": true,
+        "report": true,
+        "rootReclaimed": true,
+        "signal": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

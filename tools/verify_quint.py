@@ -457,6 +457,21 @@ MODELS = (
         simulation_mutant_step="waitsForScanStep",
     ),
     Model(
+        "reduce_trial_publication.qnt",
+        "ReduceTrialPublication",
+        "reduce_trial_publication",
+        scenarios=(
+            "heldDeadlineStep",
+            "heldInterruptStep",
+            "heldCollisionStep",
+            "queuedDeadlineStep",
+            "timelyStep",
+        ),
+        scenario_steps=8,
+        simulation_only=True,
+        simulation_mutant_step="waitsForIoStep",
+    ),
+    Model(
         "reduce_trial_spool_removal.qnt",
         "ReduceTrialSpoolRemoval",
         "reduce_trial_spool_removal",

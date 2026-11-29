@@ -1254,6 +1254,29 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_ca
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCapacityScanModel:o')
 ```
 
+## Reduce trial publication after a stop
+
+`reduce_trial_publication.qnt` separates permission to install an execution
+output's final name from receiving the result. The run can stop while the
+filesystem operation is active. A publication that settles during shutdown
+still contributes its observation. A collision preserves the existing file
+and contributes no observation. While publication remains unconfirmed, the
+run has no authority to reclaim the root or publish its report.
+`waitsForIoStep`, `forgetsObservationStep`, and `finalizesWhileHeldStep` violate
+these constraints.
+
+Rust replays hold the native publication boundary through the deadline or
+interrupt, then allow a successful commit or a racing file collision. The
+recording path accepts a successful commit once. An unsettled staging alias,
+which can occur after a hard-link publication, also blocks finalization.
+`ReduceTrialPublicationModel` proves the admission and receipt conditions with
+that cleanup distinction.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_joins_trial_publication_before_final_reporting
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPublicationModel:o')
+```
+
 ## Reduce trial spool removal
 
 `reduce_trial_spool_removal.qnt` starts with a published execution output and

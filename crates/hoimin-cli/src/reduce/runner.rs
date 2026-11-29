@@ -38,6 +38,8 @@ mod output_copy;
 mod preparation;
 #[path = "runner_trial.rs"]
 mod trial;
+#[path = "runner_trial_publication.rs"]
+mod trial_publication;
 pub(super) use output_copy::{StageFailure, StageTask, discard};
 pub(super) use preparation::{SetupFailure, SetupReportRoots};
 
@@ -194,6 +196,8 @@ pub(super) struct Runner {
     #[cfg(test)]
     output_copy_fault: Option<TrialIoFault>,
     #[cfg(test)]
+    trial_publication_fault: Option<TrialIoFault>,
+    #[cfg(test)]
     spool_removal_fault: Option<TrialIoFault>,
     #[cfg(test)]
     final_artifact_fault: Option<TrialIoFault>,
@@ -283,6 +287,8 @@ impl Runner {
             trial_io_fault: None,
             #[cfg(test)]
             output_copy_fault: None,
+            #[cfg(test)]
+            trial_publication_fault: None,
             #[cfg(test)]
             spool_removal_fault: None,
             #[cfg(test)]
@@ -434,7 +440,8 @@ impl Runner {
             .spool_path(&finished.output)
             .map_err(Stop::infrastructure)?;
         let output = format!("execution-{index}.bin");
-        self.store_trial_output(&output, path.as_std_path(), finished.output.retained)
+        let staged = self
+            .stage_trial_output(&output, path.as_std_path(), finished.output.retained)
             .await?;
         let observation = Observation {
             index,
@@ -448,7 +455,8 @@ impl Runner {
             retained: finished.output.retained,
             observed: finished.output.observed,
         };
-        self.observations.push(observation.clone());
+        self.publish_trial_output(staged, observation.clone())
+            .await?;
         self.remove_trial_spool(&path).await?;
         self.check_deadline()?;
         if !finished.output_state.is_complete() {

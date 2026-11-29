@@ -1383,6 +1383,13 @@ cancellation. Earlier confirmed evidence can survive a later stop. Reserving the
 remaining time for confirmation can also end an incomplete search before the
 absolute deadline.
 
+When an execution output's final name is being installed, a stop can return
+while that filesystem operation is still active. The session records a
+successful publication confirmed during shutdown. It withholds the report
+while publication remains unconfirmed. If the publication wait reaches the
+shutdown deadline, the diagnostic identifies the pending output by name.
+An already started operation may finish after the session returns.
+
 After a completed search, cleanup uses the remaining total budget and the
 two-second shutdown grace. A stopped search gets only the shutdown grace,
 capped by the original deadline plus two seconds; changing cleanup stages
