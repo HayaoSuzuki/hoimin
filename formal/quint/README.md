@@ -1790,6 +1790,21 @@ cargo test --locked -p hoimin-cli --lib reaped_launcher_cannot_be_assigned_or_re
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherResumeModel:o')
 ```
 
+`cgroup_probe_cleanup.qnt` models the migration probe's child ownership and
+cgroup cleanup across attempts. `ECHILD` releases the child without a signal.
+A live child is signaled through its captured pidfd when available. Cleanup
+finishes when the child has settled and the final cgroup sweep succeeds.
+`CgroupProbeCleanupRetainsLostChild` leaves an unwaitable child pending.
+
+The Rust tests use real Linux children for external reaping and pidfd
+termination. The path retry fixture injects sweep results. The model does not
+resolve PID reuse between a numeric fallback's ownership check and signal.
+
+```sh
+cargo test --locked -p hoimin-cli --lib migration_probe
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeCleanupModel:o')
+```
+
 `git_root_reap.qnt` follows an admitted Git child through the capture wait,
 termination check, and cleanup wait. `ECHILD` ends the owned lifecycle with
 failed drain evidence at each of these points. A transient wait error retains

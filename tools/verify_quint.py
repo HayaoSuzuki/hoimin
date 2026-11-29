@@ -791,6 +791,14 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "cgroup_probe_cleanup.qnt",
+        "CgroupProbeCleanup",
+        "cgroup_probe_cleanup",
+        "CgroupProbeCleanupRetainsLostChild",
+        scenarios=("unwaitableStep", "recoverPathsStep", "runningDescriptorStep"),
+        scenario_steps=3,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

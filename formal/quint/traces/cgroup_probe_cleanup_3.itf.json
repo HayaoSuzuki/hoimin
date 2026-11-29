@@ -1,0 +1,98 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "CgroupProbeCleanup::CgroupProbeCleanupSpec::s": {
+        "attempted": false,
+        "childRetained": true,
+        "complete": false,
+        "evidence": {
+          "descriptor": true,
+          "finalPathsClean": true,
+          "firstPathsClean": true,
+          "poll": {
+            "tag": "Unwaitable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reapSettled": false
+        },
+        "signal": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wasRetained": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "CgroupProbeCleanup::CgroupProbeCleanupSpec::s": {
+        "attempted": true,
+        "childRetained": true,
+        "complete": false,
+        "evidence": {
+          "descriptor": true,
+          "finalPathsClean": true,
+          "firstPathsClean": false,
+          "poll": {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reapSettled": false
+        },
+        "signal": {
+          "tag": "Descriptor",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wasRetained": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "CgroupProbeCleanup::CgroupProbeCleanupSpec::s": {
+        "attempted": true,
+        "childRetained": false,
+        "complete": true,
+        "evidence": {
+          "descriptor": false,
+          "finalPathsClean": true,
+          "firstPathsClean": false,
+          "poll": {
+            "tag": "Unwaitable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reapSettled": true
+        },
+        "signal": {
+          "tag": "NoSignal",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wasRetained": true
+      }
+    }
+  ],
+  "vars": [
+    "CgroupProbeCleanup::CgroupProbeCleanupSpec::s"
+  ]
+}

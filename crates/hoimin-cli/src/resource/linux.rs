@@ -578,7 +578,9 @@ mod platform {
         resolve_unified_cgroup, resume_launcher_with, signal_cgroup_group, signal_verified_member,
         wrap_launcher_argv,
     };
-    use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
+    use crate::resource::{
+        GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
+    };
 
     const CONTROL_WAIT: Duration = Duration::from_secs(1);
     const CGROUP2_SUPER_MAGIC: libc::c_long = 0x6367_7270;
@@ -595,12 +597,14 @@ mod platform {
         reason = "These methods are public only within the private Linux cgroup backend module."
     )]
     impl PendingCgroupCleanup {
-        fn new(paths: Vec<PathBuf>, reason: String, child: Option<std::process::Child>) -> Self {
+        fn new(paths: Vec<PathBuf>, reason: String, child: Option<MigrationProbeChild>) -> Self {
             Self {
                 inner: Arc::new(PendingCleanupInner {
                     paths,
-                    child: Mutex::new(child),
-                    cleaned: std::sync::atomic::AtomicBool::new(false),
+                    state: Mutex::new(PendingCleanupState {
+                        child,
+                        cleaned: false,
+                    }),
                 }),
                 reason: reason.into(),
             }
@@ -611,89 +615,41 @@ mod platform {
         }
 
         pub fn retry_cleanup(&self) -> Result<(), ResourceError> {
-            if self.inner.cleaned.load(Ordering::Acquire) {
-                return Ok(());
-            }
-            for path in &self.inner.paths {
-                let _ = cleanup_cgroup(path, None);
-            }
-            {
-                let mut child = self
-                    .inner
-                    .child
-                    .lock()
-                    .unwrap_or_else(std::sync::PoisonError::into_inner);
-                if let Some(owned) = child.as_mut() {
-                    match owned.try_wait() {
-                        Ok(Some(_)) => {}
-                        Ok(None) => {
-                            let _ = owned.kill();
-                            bounded_reap(owned)?;
-                        }
-                        Err(error) => {
-                            return Err(ResourceError::io(
-                                "poll pending cgroup probe child",
-                                error,
-                            ));
-                        }
-                    }
-                    child.take();
-                }
-            }
-            let mut cleanup_error = None;
-            for path in &self.inner.paths {
-                if let Err(error) = cleanup_cgroup(path, None) {
-                    cleanup_error.get_or_insert(error);
-                }
-            }
-            if let Some(error) = cleanup_error {
-                return Err(error);
-            }
-            self.inner.cleaned.store(true, Ordering::Release);
-            Ok(())
+            self.inner.cleanup()
         }
     }
 
     #[derive(Debug)]
     struct PendingCleanupInner {
         paths: Vec<PathBuf>,
-        child: Mutex<Option<std::process::Child>>,
-        cleaned: std::sync::atomic::AtomicBool,
+        state: Mutex<PendingCleanupState>,
+    }
+
+    #[derive(Debug)]
+    struct PendingCleanupState {
+        child: Option<MigrationProbeChild>,
+        cleaned: bool,
+    }
+
+    impl PendingCleanupInner {
+        fn cleanup(&self) -> Result<(), ResourceError> {
+            let mut state = self
+                .state
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if !state.cleaned {
+                settle_probe_cleanup(&self.paths, &mut state.child, |path| {
+                    cleanup_cgroup(path, None)
+                })?;
+                state.cleaned = true;
+            }
+            Ok(())
+        }
     }
 
     impl Drop for PendingCleanupInner {
         fn drop(&mut self) {
-            if self.cleaned.load(Ordering::Acquire) {
-                return;
-            }
-            for path in &self.paths {
-                let _ = cleanup_cgroup(path, None);
-            }
-            let child = self
-                .child
-                .get_mut()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
-            let child_clean = match child.as_mut() {
-                Some(owned) => {
-                    let _ = owned.kill();
-                    if bounded_reap(owned).is_ok() {
-                        child.take();
-                        true
-                    } else {
-                        false
-                    }
-                }
-                None => true,
-            };
-            let mut paths_clean = true;
-            for path in &self.paths {
-                if cleanup_cgroup(path, None).is_err() {
-                    paths_clean = false;
-                }
-            }
-            if child_clean && paths_clean {
-                self.cleaned.store(true, Ordering::Release);
-            }
+            let _ = self.cleanup();
         }
     }
 
@@ -1241,23 +1197,27 @@ mod platform {
                 ));
             }
         };
-        let guard = MigrationProbeGuard {
-            child: Some(child),
+        let mut guard = MigrationProbeGuard {
+            child: Some(MigrationProbeChild {
+                process: child,
+                descriptor: None,
+            }),
             probe_path,
             run_path: run_path.to_path_buf(),
             finished: false,
         };
-        let pid = guard
+        let child = guard
             .child
-            .as_ref()
-            .expect("migration probe child is owned until cleanup")
-            .id();
+            .as_mut()
+            .expect("migration probe child is owned until cleanup");
         let operation = (|| {
+            let pid = child.process.id();
             let pid_i32 = i32::try_from(pid).map_err(|_| {
                 ResourceError::InvalidCgroupData("migration probe pid overflow".into())
             })?;
-            let descriptor = pin_stopped_launcher(pid_i32)?;
-            require_stopped_launcher(pid_i32, descriptor.as_ref())?;
+            child.descriptor = pin_launcher_descriptor(pid_i32)?;
+            wait_for_launcher_stop(pid_i32, child.descriptor.as_ref())?;
+            require_stopped_launcher(pid_i32, child.descriptor.as_ref())?;
             fs::write(guard.probe_path.join("cgroup.procs"), pid.to_string())
                 .map_err(|error| ResourceError::io("migrate stopped cgroup probe", error))?;
             verify_member(&guard.probe_path, pid)?;
@@ -1267,7 +1227,7 @@ mod platform {
     }
 
     struct MigrationProbeGuard {
-        child: Option<std::process::Child>,
+        child: Option<MigrationProbeChild>,
         probe_path: PathBuf,
         run_path: PathBuf,
         finished: bool,
@@ -1275,31 +1235,12 @@ mod platform {
 
     impl MigrationProbeGuard {
         fn finish(mut self, operation: Result<(), ResourceError>) -> Result<(), ResourceError> {
-            let mut cleanup_error = cleanup_cgroup(&self.probe_path, None).err();
-            if let Some(child) = self.child.as_mut() {
-                match child.try_wait() {
-                    Ok(None) => {
-                        if let Err(error) = child.kill() {
-                            cleanup_error.get_or_insert_with(|| {
-                                ResourceError::io("kill cgroup migration probe", error)
-                            });
-                        }
-                    }
-                    Ok(Some(_)) => {}
-                    Err(error) => {
-                        cleanup_error.get_or_insert_with(|| {
-                            ResourceError::io("poll cgroup migration probe", error)
-                        });
-                    }
-                }
-                if let Err(error) = bounded_reap(child) {
-                    cleanup_error.get_or_insert(error);
-                }
-            }
-            if let Err(error) = cleanup_cgroup(&self.probe_path, None) {
-                cleanup_error.get_or_insert(error);
-            }
-            let Some(cleanup) = cleanup_error else {
+            let cleanup = settle_probe_cleanup(
+                std::slice::from_ref(&self.probe_path),
+                &mut self.child,
+                |path| cleanup_cgroup(path, None),
+            );
+            let Err(cleanup) = cleanup else {
                 self.finished = true;
                 return operation;
             };
@@ -1333,43 +1274,101 @@ mod platform {
             if self.finished {
                 return;
             }
-            if let Some(child) = self.child.as_mut() {
-                let _ = child.kill();
-                let _ = bounded_reap(child);
-            }
-            let _ = cleanup_cgroup(&self.probe_path, None);
+            let _ = settle_probe_cleanup(
+                std::slice::from_ref(&self.probe_path),
+                &mut self.child,
+                |path| cleanup_cgroup(path, None),
+            );
             let _ = cleanup_cgroup(&self.run_path, None);
+        }
+    }
+
+    fn settle_probe_cleanup(
+        paths: &[PathBuf],
+        child: &mut Option<MigrationProbeChild>,
+        mut cleanup_path: impl FnMut(&Path) -> Result<(), ResourceError>,
+    ) -> Result<(), ResourceError> {
+        for path in paths {
+            let _ = cleanup_path(path);
+        }
+        let mut failure = child.as_mut().and_then(|probe| probe.terminate().err());
+        if failure.is_none() {
+            *child = None;
+        }
+        // A probe can keep its cgroup populated until the child has settled.
+        for path in paths {
+            if let Err(error) = cleanup_path(path) {
+                failure.get_or_insert(error);
+            }
+        }
+        failure.map_or(Ok(()), Err)
+    }
+
+    #[derive(Debug)]
+    struct MigrationProbeChild {
+        process: std::process::Child,
+        descriptor: Option<OwnedFd>,
+    }
+
+    impl MigrationProbeChild {
+        fn terminate(&mut self) -> Result<(), ResourceError> {
+            if migration_probe_exited(&mut self.process)
+                .map_err(|error| ResourceError::io("poll cgroup migration probe", error))?
+            {
+                return Ok(());
+            }
+            let signal = self
+                .descriptor
+                .as_ref()
+                .map_or_else(|| self.process.kill(), send_sigkill);
+            bounded_reap(&mut self.process).map_err(|reap_error| match signal {
+                Err(error) if error.raw_os_error() != Some(libc::ESRCH) => {
+                    ResourceError::io("kill cgroup migration probe", error)
+                }
+                _ => reap_error,
+            })
+        }
+    }
+
+    fn migration_probe_exited(child: &mut std::process::Child) -> io::Result<bool> {
+        match child.try_wait() {
+            Ok(status) => Ok(status.is_some()),
+            Err(error) if root_is_unwaitable(&error) => Ok(true),
+            Err(error) => Err(error),
         }
     }
 
     fn bounded_reap(child: &mut std::process::Child) -> Result<(), ResourceError> {
         let deadline = Instant::now() + CONTROL_WAIT;
         loop {
-            match child
-                .try_wait()
+            match migration_probe_exited(child)
                 .map_err(|error| ResourceError::io("reap cgroup migration probe", error))?
             {
-                Some(_) => return Ok(()),
-                None if Instant::now() >= deadline => {
+                true => return Ok(()),
+                false if Instant::now() >= deadline => {
                     return Err(ResourceError::io(
                         "reap cgroup migration probe",
                         io::Error::new(io::ErrorKind::TimedOut, "migration probe reap timed out"),
                     ));
                 }
-                None => std::thread::sleep(Duration::from_millis(5)),
+                false => std::thread::sleep(Duration::from_millis(5)),
             }
         }
     }
 
     fn pin_stopped_launcher(pid: i32) -> Result<Option<OwnedFd>, ResourceError> {
-        let descriptor = match open_pidfd(pid) {
-            Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {
-                return Err(ResourceError::io("pin cgroup launcher", error));
-            }
-            result => result.ok(),
-        };
+        let descriptor = pin_launcher_descriptor(pid)?;
         wait_for_launcher_stop(pid, descriptor.as_ref())?;
         Ok(descriptor)
+    }
+
+    fn pin_launcher_descriptor(pid: i32) -> Result<Option<OwnedFd>, ResourceError> {
+        match open_pidfd(pid) {
+            Err(error) if error.raw_os_error() == Some(libc::ESRCH) => {
+                Err(ResourceError::io("pin cgroup launcher", error))
+            }
+            result => Ok(result.ok()),
+        }
     }
 
     fn wait_for_launcher_stop(pid: i32, descriptor: Option<&OwnedFd>) -> Result<(), ResourceError> {
@@ -2320,6 +2319,123 @@ mod platform {
             let error = super::resume_stopped_launcher(pid, Some(&descriptor)).unwrap_err();
             assert!(
                 matches!(error, ResourceError::Io { source, .. } if source.raw_os_error() == Some(libc::ESRCH))
+            );
+        }
+
+        fn externally_reaped_probe() -> super::MigrationProbeChild {
+            let mut child = Command::new("sh").args(["-c", "exit 0"]).spawn().unwrap();
+            let pid = i32::try_from(child.id()).unwrap();
+            let descriptor = open_pidfd(pid).ok();
+            // SAFETY: pid is the fixture's own child and the status is deliberately discarded.
+            assert_eq!(unsafe { libc::waitpid(pid, std::ptr::null_mut(), 0) }, pid);
+            assert_eq!(
+                child.try_wait().unwrap_err().raw_os_error(),
+                Some(libc::ECHILD)
+            );
+            super::MigrationProbeChild {
+                process: child,
+                descriptor,
+            }
+        }
+
+        #[test]
+        fn migration_probe_cleanup_releases_an_externally_reaped_child() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_probe_cleanup_unwaitableStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("absent");
+            let pending = super::PendingCgroupCleanup::new(
+                vec![path.clone()],
+                "fixture".into(),
+                Some(externally_reaped_probe()),
+            );
+            let result = pending.retry_cleanup();
+            {
+                let state = pending.inner.state.lock().unwrap();
+                assert_eq!(result.is_ok(), expected["complete"] == true, "{result:?}");
+                assert_eq!(state.child.is_some(), expected["childRetained"] == true);
+            }
+            pending.retry_cleanup().unwrap();
+
+            let guard = super::MigrationProbeGuard {
+                child: Some(externally_reaped_probe()),
+                probe_path: path.clone(),
+                run_path: path,
+                finished: false,
+            };
+            let operation = ResourceError::InvalidCgroupData("probe operation failed".into());
+            let result = guard.finish(Err(operation));
+            assert!(matches!(result, Err(ResourceError::InvalidCgroupData(_))));
+        }
+
+        #[test]
+        fn migration_probe_cleanup_retries_paths_after_releasing_the_child() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_probe_cleanup_recoverPathsStep_0.itf.json"
+            ));
+            let path = std::path::PathBuf::from("probe");
+            let mut child = Some(externally_reaped_probe());
+            for step in &history[1..] {
+                let expected = &step["s"];
+                let evidence = &expected["evidence"];
+                let mut results = [
+                    evidence["firstPathsClean"] == true,
+                    evidence["finalPathsClean"] == true,
+                ]
+                .into_iter();
+                let result = super::settle_probe_cleanup(
+                    std::slice::from_ref(&path),
+                    &mut child,
+                    |candidate| {
+                        assert_eq!(candidate, path);
+                        results.next().unwrap().then_some(()).ok_or_else(|| {
+                            ResourceError::InvalidCgroupData("probe path remained busy".into())
+                        })
+                    },
+                );
+                assert!(results.next().is_none());
+                assert_eq!(result.is_ok(), expected["complete"] == true, "{result:?}");
+                assert_eq!(child.is_some(), expected["childRetained"] == true);
+            }
+        }
+
+        #[test]
+        fn running_migration_probe_is_killed_and_reaped() {
+            let history = crate::quint_itf::states(include_str!(
+                "../../../../formal/quint/traces/cgroup_probe_cleanup_runningDescriptorStep_0.itf.json"
+            ));
+            let expected = &history.last().unwrap()["s"];
+            let directory = tempfile::tempdir().unwrap();
+            let path = directory.path().join("absent");
+            let process = Command::new("sh")
+                .args(["-c", "kill -STOP $$; exit 0"])
+                .spawn()
+                .unwrap();
+            let pid = i32::try_from(process.id()).unwrap();
+            let mut guard = super::MigrationProbeGuard {
+                child: Some(super::MigrationProbeChild {
+                    process,
+                    descriptor: None,
+                }),
+                probe_path: path.clone(),
+                run_path: path,
+                finished: false,
+            };
+            guard.child.as_mut().unwrap().descriptor = Some(open_pidfd(pid).unwrap());
+            wait_for_launcher_stop(pid, guard.child.as_ref().unwrap().descriptor.as_ref()).unwrap();
+
+            let result = guard.finish(Ok(()));
+            assert_eq!(result.is_ok(), expected["complete"] == true, "{result:?}");
+            // SAFETY: pid was the probe child. A nonblocking check cannot wait on any other pid.
+            assert_eq!(
+                unsafe { libc::waitpid(pid, std::ptr::null_mut(), libc::WNOHANG) },
+                -1
+            );
+            assert_eq!(
+                io::Error::last_os_error().raw_os_error(),
+                Some(libc::ECHILD)
             );
         }
     }
