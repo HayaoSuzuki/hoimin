@@ -409,9 +409,13 @@ impl PortableSupervisor {
         suspended.assign(self.job as _, "assign spawned process to job")
     }
 
+    pub(crate) fn termination_result(&self) -> Option<bool> {
+        self.terminated.then_some(self.tree_quiescent)
+    }
+
     pub(crate) fn terminate(&mut self, live_root_owned: bool) -> Result<bool, ResourceError> {
-        if self.terminated {
-            return Ok(self.tree_quiescent);
+        if let Some(quiescent) = self.termination_result() {
+            return Ok(quiescent);
         }
         #[cfg(unix)]
         let reaped_root_quiescent = if live_root_owned {

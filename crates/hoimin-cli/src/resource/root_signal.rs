@@ -14,6 +14,8 @@ pub(crate) enum GroupSignalAuthority {
     Root(UnixRootSignal),
     #[cfg(all(test, unix))]
     Fixture,
+    #[cfg(all(test, unix))]
+    FixtureCheckInterrupted,
 }
 
 impl GroupSignalAuthority {
@@ -34,19 +36,23 @@ impl GroupSignalAuthority {
         &self,
         expected: Option<i32>,
         signal: impl FnOnce() -> T,
-    ) -> Option<T> {
+    ) -> io::Result<Option<T>> {
         match self {
-            Self::None => None,
+            Self::None => Ok(None),
             Self::Root(root) => {
                 let expected = expected.and_then(|pid| u32::try_from(pid).ok());
-                if expected == Some(root.pid) {
-                    root.with_current(signal).ok().flatten()
-                } else {
-                    None
+                if expected != Some(root.pid) {
+                    return Ok(None);
+                }
+                match root.with_current(signal) {
+                    Err(error) if root_is_unwaitable(&error) => Ok(None),
+                    outcome => outcome,
                 }
             }
             #[cfg(test)]
-            Self::Fixture => Some(signal()),
+            Self::Fixture => Ok(Some(signal())),
+            #[cfg(test)]
+            Self::FixtureCheckInterrupted => Err(io::Error::from_raw_os_error(libc::EINTR)),
         }
     }
 }
@@ -57,6 +63,9 @@ pub(crate) struct UnixRootSignal {
     pid: u32,
     released: Arc<Mutex<bool>>,
 }
+
+#[cfg(unix)]
+const MAX_OWNERSHIP_CHECK_ATTEMPTS: usize = 8;
 
 #[cfg(unix)]
 impl UnixRootSignal {
@@ -95,20 +104,38 @@ impl UnixRootSignal {
     }
 
     pub(crate) fn with_current<T>(&self, signal: impl FnOnce() -> T) -> io::Result<Option<T>> {
-        let mut released = self
-            .released
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
-        if *released {
-            return Ok(None);
-        }
-        if let Err(error) = check_unix_root(self.pid) {
-            if root_is_unwaitable(&error) {
+        self.with_current_checked(|| check_unix_root(self.pid), signal)
+    }
+
+    fn with_current_checked<T>(
+        &self,
+        mut check: impl FnMut() -> io::Result<()>,
+        signal: impl FnOnce() -> T,
+    ) -> io::Result<Option<T>> {
+        let mut remaining = MAX_OWNERSHIP_CHECK_ATTEMPTS;
+        loop {
+            let mut released = self
+                .released
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            if *released {
+                return Ok(None);
+            }
+            let error = match check() {
+                Ok(()) => return Ok(Some(signal())),
+                Err(error) => error,
+            };
+            if error.kind() == io::ErrorKind::Interrupted {
+                remaining -= 1;
+                if remaining != 0 {
+                    // Give wait and release access to the guard before the next probe.
+                    continue;
+                }
+            } else if root_is_unwaitable(&error) {
                 *released = true;
             }
             return Err(error);
         }
-        Ok(Some(signal()))
     }
 }
 
@@ -128,25 +155,21 @@ pub(crate) fn root_is_unwaitable(error: &std::io::Error) -> bool {
 fn check_unix_root(pid: u32) -> io::Result<()> {
     let pid = libc::id_t::try_from(u64::from(pid))
         .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
-    loop {
-        let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
-        // SAFETY: pid is from our Child, info is writable, and WNOWAIT leaves any exit
-        // status for the owned handle. Status contents are not needed for this check.
-        let result = unsafe {
-            libc::waitid(
-                libc::P_PID,
-                pid,
-                info.as_mut_ptr(),
-                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
-            )
-        };
-        if result == 0 {
-            return Ok(());
-        }
-        let error = io::Error::last_os_error();
-        if error.kind() != io::ErrorKind::Interrupted {
-            return Err(error);
-        }
+    let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
+    // SAFETY: pid is from our Child, info is writable, and WNOWAIT leaves any exit
+    // status for the owned handle. Status contents are not needed for this check.
+    let result = unsafe {
+        libc::waitid(
+            libc::P_PID,
+            pid,
+            info.as_mut_ptr(),
+            libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
+        )
+    };
+    if result == 0 {
+        Ok(())
+    } else {
+        Err(io::Error::last_os_error())
     }
 }
 
@@ -157,6 +180,59 @@ mod tests {
     use tokio::process::Command;
 
     use super::{GroupSignalAuthority, UnixRootSignal};
+
+    #[rstest::rstest]
+    #[case::exhausted(include_str!("../../../../formal/quint/traces/process_ownership_interrupts_interruptedStep_0.itf.json"), None)]
+    #[case::sent(include_str!("../../../../formal/quint/traces/process_ownership_interrupts_thenSentStep_0.itf.json"), None)]
+    #[case::missing(include_str!("../../../../formal/quint/traces/process_ownership_interrupts_thenMissingStep_0.itf.json"), Some(libc::ECHILD))]
+    #[case::failed(include_str!("../../../../formal/quint/traces/process_ownership_interrupts_thenFailedStep_0.itf.json"), Some(libc::EACCES))]
+    fn unix_root_ownership_checks_follow_quint_interrupt_policy(
+        #[case] trace: &str,
+        #[case] final_errno: Option<i32>,
+    ) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let expected_attempts = crate::quint_itf::number(&expected["attempts"]);
+        let interruptions = if expected["outcome"]["tag"] == "Interrupted" {
+            expected_attempts
+        } else {
+            1
+        };
+        let authority = UnixRootSignal::new(1);
+        let mut attempts = 0;
+        let result = authority.with_current_checked(
+            || {
+                assert!(matches!(
+                    authority.released.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                ));
+                attempts += 1;
+                if attempts <= interruptions {
+                    return Err(io::Error::from_raw_os_error(libc::EINTR));
+                }
+                final_errno.map_or(Ok(()), |errno| Err(io::Error::from_raw_os_error(errno)))
+            },
+            || {
+                assert!(matches!(
+                    authority.released.try_lock(),
+                    Err(TryLockError::WouldBlock)
+                ));
+            },
+        );
+        let outcome = match result {
+            Ok(Some(())) => "Sent",
+            Err(error) if error.raw_os_error() == Some(libc::ECHILD) => "Missing",
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => "Interrupted",
+            Err(error) if error.raw_os_error() == Some(libc::EACCES) => "Failed",
+            other => panic!("unexpected ownership check result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert_eq!(attempts, expected_attempts);
+        assert_eq!(
+            *authority.released.try_lock().unwrap(),
+            expected["revoked"] == true
+        );
+    }
 
     #[test]
     fn unix_root_wait_polls_follow_quint_authority() {
@@ -222,10 +298,13 @@ mod tests {
         let authority = UnixRootSignal::new(pid);
         let queued = GroupSignalAuthority::Root(authority.clone());
 
-        assert_eq!(queued.with_group(Some(group), || true), Some(true));
-        assert_eq!(queued.with_group(group.checked_add(1), || true), None);
+        assert_eq!(queued.with_group(Some(group), || true).unwrap(), Some(true));
+        assert_eq!(
+            queued.with_group(group.checked_add(1), || true).unwrap(),
+            None
+        );
         authority.release();
-        let still_allowed = queued.with_group(Some(group), || true);
+        let still_allowed = queued.with_group(Some(group), || true).unwrap();
 
         assert!(child.try_wait().unwrap().is_none());
         child.kill().await.unwrap();

@@ -693,6 +693,7 @@ jobs:
             HoiminOracle.ProcessWaitAuthorityModel
             HoiminOracle.ProcessGroupDispatchModel
             HoiminOracle.ProcessReapSignalOrderModel
+            HoiminOracle.ProcessOwnershipInterruptsModel
             HoiminOracle.CgroupGroupHandleModel
             HoiminOracle.CgroupLauncherResumeModel
             HoiminOracle.CgroupLauncherStopCheckModel

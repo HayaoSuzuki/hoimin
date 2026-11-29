@@ -1763,6 +1763,23 @@ cargo test --locked -p hoimin-cli --lib unix_root_wait_polls_follow_quint_author
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessReapSignalOrderModel:o')
 ```
 
+`process_ownership_interrupts.qnt` checks the retry policy for a Unix root
+ownership probe interrupted by a signal. Each retry reacquires the guard and
+honors any intervening revocation. Eight interrupted probes end the current
+operation with `EINTR`, and a later caller can check ownership again.
+`ECHILD` revokes the shared authority. The unbounded variant still expects
+another probe after eight interruptions. Rust tests compare the probe count,
+the result, and the revocation state with the generated traces. Portable
+cleanup retains its signalable group when a probe fails with a retryable
+error and returns its recorded result after termination has completed. Linux
+cgroup cleanup can still scan members using pidfds after a failed root check.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unix_root_ownership_checks_follow_quint_interrupt_policy
+cargo test --locked -p hoimin-cli --lib interrupted_group_check_preserves_portable_termination_retry
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnershipInterruptsModel:o')
+```
+
 `cgroup_group_handle.qnt` checks the Linux cgroup fallback after the kernel
 subtree kill is unavailable. The stopped launcher supplies an optional pidfd
 for group signaling. Cleanup verifies current cgroup membership and root

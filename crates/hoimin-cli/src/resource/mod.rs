@@ -242,9 +242,15 @@ impl ProcessSupervisor {
         match self {
             #[cfg(unix)]
             Self::Portable(supervisor) => {
+                if let Some(quiescent) = supervisor.termination_result() {
+                    return Ok(quiescent);
+                }
                 let group = supervisor.attached_process_group();
                 authority
                     .with_group(group, || supervisor.terminate(true))
+                    .map_err(|error| {
+                        ResourceError::io("verify portable process group ownership", error)
+                    })?
                     .unwrap_or_else(|| supervisor.terminate(false))
             }
             #[cfg(not(unix))]

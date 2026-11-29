@@ -167,7 +167,7 @@ mod tests {
     use tokio::process::Command;
 
     use super::{OwnedRoot, RootSignal, TerminatingRoot, root_is_unwaitable};
-    use crate::resource::{PortableBackend, ResourceBackend};
+    use crate::resource::{GroupSignalAuthority, PortableBackend, ResourceBackend, ResourceError};
 
     #[tokio::test]
     async fn owned_root_wait_revokes_queued_group_authority() {
@@ -183,12 +183,57 @@ mod tests {
         let authority = root.group_signal_authority();
         let pid = i32::try_from(root.child.id().unwrap()).ok();
 
-        assert_eq!(authority.with_group(pid, || ()), Some(()));
+        assert_eq!(authority.with_group(pid, || ()).unwrap(), Some(()));
         assert!(root.wait().await.unwrap().success());
         assert_eq!(
-            authority.with_group(pid, || ()).is_none(),
+            authority.with_group(pid, || ()).unwrap().is_none(),
             expected["released"] == true
         );
+    }
+
+    #[tokio::test]
+    async fn interrupted_group_check_preserves_portable_termination_retry() {
+        let history = crate::quint_itf::states(include_str!(
+            "../../../../formal/quint/traces/process_ownership_interrupts_interruptedStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", "read request; exit 0"])
+            .stdin(Stdio::piped());
+        let limits = hoimin_core::ProcessLimits {
+            timeout: Duration::from_secs(3),
+            max_output_bytes: 64,
+            max_memory_bytes: 64 * 1024 * 1024,
+            max_processes: 8,
+        };
+        let mut supervisor = ResourceBackend::Portable(PortableBackend::for_tests())
+            .prepare(&mut command, limits)
+            .unwrap();
+        let mut root = OwnedRoot::spawn(&mut command).unwrap();
+        supervisor.attach(&root.child).unwrap();
+
+        let error = supervisor
+            .terminate(&GroupSignalAuthority::FixtureCheckInterrupted)
+            .unwrap_err();
+        assert!(
+            matches!(error, ResourceError::Io { source, .. } if source.kind() == std::io::ErrorKind::Interrupted)
+        );
+        assert_eq!(
+            supervisor.attached_portable_group().is_none(),
+            expected["revoked"] == true
+        );
+        let quiescent = supervisor
+            .terminate(&root.group_signal_authority())
+            .unwrap();
+        assert_eq!(
+            supervisor
+                .terminate(&GroupSignalAuthority::FixtureCheckInterrupted)
+                .unwrap(),
+            quiescent
+        );
+
+        assert!(!root.wait().await.unwrap().success());
     }
 
     #[tokio::test]

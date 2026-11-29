@@ -1815,9 +1815,13 @@ mod platform {
             root.descriptor,
             read_cgroup_members,
             |descriptor| {
-                root.authority.with_group(Some(root.pid), || {
-                    send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP)
-                })
+                // A failed root check leaves verified pidfd member cleanup available.
+                root.authority
+                    .with_group(Some(root.pid), || {
+                        send_pidfd_sigkill(descriptor, libc::PIDFD_SIGNAL_PROCESS_GROUP)
+                    })
+                    .ok()
+                    .flatten()
             },
         )
     }

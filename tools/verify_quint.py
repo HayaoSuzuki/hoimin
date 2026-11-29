@@ -769,6 +769,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_ownership_interrupts.qnt",
+        "ProcessOwnershipInterrupts",
+        "process_ownership_interrupts",
+        "ProcessOwnershipInterruptsUnbounded",
+        scenarios=("interruptedStep", "thenSentStep", "thenMissingStep", "thenFailedStep", "thenReleasedStep"),
+        scenario_steps=10,
+    ),
+    Model(
         "cgroup_group_handle.qnt",
         "CgroupGroupHandle",
         "cgroup_group_handle",

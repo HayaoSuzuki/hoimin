@@ -157,6 +157,7 @@ import HoiminOracle.ProcessReapedRetryModel
 import HoiminOracle.ProcessWaitAuthorityModel
 import HoiminOracle.ProcessGroupDispatchModel
 import HoiminOracle.ProcessReapSignalOrderModel
+import HoiminOracle.ProcessOwnershipInterruptsModel
 import HoiminOracle.CgroupGroupHandleModel
 import HoiminOracle.CgroupLauncherResumeModel
 import HoiminOracle.CgroupLauncherStopCheckModel
