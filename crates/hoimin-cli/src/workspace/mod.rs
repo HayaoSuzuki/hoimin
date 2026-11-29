@@ -1264,6 +1264,13 @@ impl WorkspaceHandler {
         Ok(WorkspaceTask::Verify { request, plan })
     }
 
+    pub(crate) fn prepare_originals_check(&self) -> Result<copy::OriginalsCheck, WorkspaceError> {
+        self.plan
+            .as_ref()
+            .map(|plan| plan.originals_check())
+            .ok_or(WorkspaceError::WorkerMissing { worker: 0 })
+    }
+
     pub(crate) fn accept_task_completion(
         &mut self,
         completion: WorkspaceTaskCompletion,

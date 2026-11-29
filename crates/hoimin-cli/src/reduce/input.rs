@@ -228,10 +228,12 @@ impl Input {
         })
     }
 
-    pub fn verify_sources(&self) -> Result<(), String> {
+    pub fn verify_sources(&self, check: impl Fn() -> Result<(), String>) -> Result<(), String> {
+        check()?;
         let reader = crate::source_file::PortableFileReader::open(&self.config.selection.root)
             .map_err(|e| e.to_string())?;
         for source in &self.sources {
+            check()?;
             let current = reader
                 .read_bounded(&source.path, source.bytes.len())
                 .map_err(|e| e.to_string())?;

@@ -18,7 +18,15 @@ use hoimin_core::{
     WORKSPACE_SIZE_EXCEEDED,
 };
 use serde::Serialize;
-use std::{collections::BTreeMap, ffi::OsString, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeMap,
+    ffi::OsString,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    time::Duration,
+};
 use tokio::time::Instant;
 
 #[path = "runner_preparation.rs"]
@@ -141,6 +149,11 @@ enum ExecutionRootState {
     Removed,
 }
 
+pub(super) enum IntegrityFailure {
+    Check(Stop),
+    Unconfirmed(Stop),
+}
+
 #[cfg(test)]
 type TrialIoFault = (
     &'static str,
@@ -170,6 +183,8 @@ pub(super) struct Runner {
     interrupt_seen: bool,
     #[cfg(test)]
     trial_io_fault: Option<TrialIoFault>,
+    #[cfg(test)]
+    integrity_pause: Option<Box<dyn FnOnce() + Send>>,
 }
 impl Runner {
     pub async fn new(
@@ -239,6 +254,8 @@ impl Runner {
             interrupt_seen: false,
             #[cfg(test)]
             trial_io_fault: None,
+            #[cfg(test)]
+            integrity_pause: None,
         };
         Ok(runner)
     }
@@ -411,15 +428,79 @@ impl Runner {
         .with_cancellation(cancellation)
         .with_run_deadline(self.deadline)
     }
-    /// Rechecks the complete copied manifest before discarding its authority.
-    pub fn verify_originals(&self) -> Result<(), Stop> {
-        self.workspace
-            .handle_verify_originals(hoimin_core::VerifyOriginals {
-                id: EffectId(4),
-                checkpoint: hoimin_core::IntegrityCheckpoint::Periodic,
-            })
-            .map(|_| ())
-            .map_err(|e| Stop::infrastructure(format!("{e:?}")))
+    pub(super) async fn verify_final_integrity(
+        &mut self,
+        input: Arc<Input>,
+        stopped: bool,
+    ) -> Result<(), IntegrityFailure> {
+        let cutoff = self.begin_finalization(stopped);
+        if Instant::now() >= cutoff {
+            return Err(IntegrityFailure::Unconfirmed(Stop::budget()));
+        }
+        if let Some(stop) = self.poll_interrupt().await {
+            return Err(IntegrityFailure::Unconfirmed(stop));
+        }
+        // The blocking reader owns no managed directories. Cleanup can proceed if a read stalls.
+        let originals = self
+            .workspace
+            .prepare_originals_check()
+            .map_err(|error| IntegrityFailure::Check(originals_check_error(error)))?;
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let reader_cancelled = Arc::clone(&cancelled);
+        #[cfg(test)]
+        let pause = self.integrity_pause.take();
+        let mut reader = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            if let Some(pause) = pause {
+                pause();
+            }
+            let check = || {
+                if reader_cancelled.load(Ordering::Acquire) || Instant::now() >= cutoff {
+                    Err("original integrity check stopped")
+                } else {
+                    Ok(())
+                }
+            };
+            originals
+                .verify(|| {
+                    check().map_err(|error| {
+                        WorkspaceError::io(
+                            "verify original files",
+                            &input.config.selection.root,
+                            error,
+                        )
+                    })
+                })
+                .map_err(originals_check_error)?;
+            input
+                .verify_sources(|| check().map_err(str::to_owned))
+                .map_err(Stop::infrastructure)
+        });
+        let outcome = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(cutoff) => Err(Stop::budget()),
+            signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
+            result = &mut reader => Ok(result),
+        };
+        let completed = match outcome {
+            Ok(result) => result,
+            Err(stop) => {
+                cancelled.store(true, Ordering::Release);
+                reader.abort();
+                return Err(IntegrityFailure::Unconfirmed(stop));
+            }
+        };
+        if Instant::now() >= cutoff {
+            return Err(IntegrityFailure::Unconfirmed(Stop::budget()));
+        }
+        let result = completed
+            .map_err(Stop::infrastructure)
+            .and_then(std::convert::identity);
+        if result.is_err() {
+            self.shutdown_deadline =
+                Some(cutoff.min(finalization_deadline(self.deadline, true, Instant::now())));
+        }
+        result.map_err(IntegrityFailure::Check)
     }
     fn disk_meter(&self) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
         let mut roots = vec![
@@ -573,9 +654,7 @@ impl Runner {
     /// Establishes process quiescence. `close` joins the monitor before releasing
     /// the workspace and spool for cleanup by their shared root owner.
     pub async fn finish_execution(&mut self, stop: Option<&Stop>) -> Result<(), Stop> {
-        self.shutdown_deadline.get_or_insert_with(|| {
-            finalization_deadline(self.deadline, stop.is_some(), Instant::now())
-        });
+        self.begin_finalization(stop.is_some());
         let mut interrupted = self.poll_interrupt().await;
         let deadline = self
             .shutdown_deadline
@@ -595,6 +674,12 @@ impl Runner {
         }
         self.execution_root = ExecutionRootState::Quiescent;
         interrupted.map_or(Ok(()), Err)
+    }
+
+    fn begin_finalization(&mut self, stopped: bool) -> Instant {
+        *self
+            .shutdown_deadline
+            .get_or_insert_with(|| finalization_deadline(self.deadline, stopped, Instant::now()))
     }
     pub async fn close(&mut self) -> Result<(), Stop> {
         let mut interrupted = self.poll_interrupt().await;
@@ -679,6 +764,11 @@ impl Drop for Runner {
         // runner owns them. Drop can run with process or monitor work still live.
         self.workspace.retain_workers_for_janitor();
     }
+}
+
+fn originals_check_error(error: WorkspaceError) -> Stop {
+    let failure = crate::workspace::effect_failed(EffectId(4), error);
+    Stop::infrastructure(format!("{failure:?}"))
 }
 
 async fn wait_for_disk_stop(

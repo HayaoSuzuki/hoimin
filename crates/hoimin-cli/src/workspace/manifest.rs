@@ -190,12 +190,22 @@ pub fn build_manifest(
     root: &Utf8Path,
     options: &CopyOptions,
 ) -> Result<(WorkspaceManifest, Vec<WorkspaceDiagnostic>), WorkspaceError> {
+    build_manifest_checked(root, options, || Ok(()))
+}
+
+pub(super) fn build_manifest_checked(
+    root: &Utf8Path,
+    options: &CopyOptions,
+    check: impl Fn() -> Result<(), WorkspaceError>,
+) -> Result<(WorkspaceManifest, Vec<WorkspaceDiagnostic>), WorkspaceError> {
+    check()?;
     build_manifest_with_contents(root, options, |path, file| {
+        check()?;
         let mut file = crate::finite_file::SnapshotReader::new(file)
             .map_err(|error| WorkspaceError::io("read original metadata", path, error))?;
         #[cfg(test)]
         crate::source_file::parent_opened("manifest-budget", path);
-        hash_contents(path, &mut file, |_| Ok(()))
+        hash_contents(path, &mut file, |_| check())
     })
 }
 

@@ -2683,6 +2683,30 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_certification_agrees_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialCertificationModel:o')
 ```
 
+## Reduce final source integrity
+
+`reduce_final_integrity.qnt` follows final verification of the copied
+manifest and the original selected test files. The waiter uses the same
+cutoff as cleanup. A proposal needs a successful check accepted strictly
+before that cutoff. A completed verification failure supplies exit 3, and
+an unfinished verification preserves the earlier stop when one exists.
+`unverifiedDiffStep` publishes a diff without an accepted check and violates
+the publication invariant.
+
+The Rust replay holds the reader through expiry or an interrupt, then checks
+the reported stop and the actual artifact files. An interrupt lets cleanup
+release the managed root while the original-files reader is still held. The
+reader retains source paths and immutable manifest metadata. It checks the
+cutoff between reads, and the waiter can end while filesystem work is still
+in progress. Lean's `ReduceFinalIntegrityModel` proves the acceptance
+boundary and the stop and publication rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_integrity_gates_the_diff
+cargo test --locked -p hoimin-cli --test reduce changed_original_snapshot_suppresses_diff
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalIntegrityModel:o')
+```
+
 ## Reduce final artifacts
 
 `reduce_final_artifacts.qnt` starts after execution and cleanup establish the

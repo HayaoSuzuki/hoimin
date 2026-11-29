@@ -467,6 +467,7 @@ jobs:
             HoiminOracle.DiskGuardModel
             HoiminOracle.ReduceDispatchDiskModel
             HoiminOracle.ReduceTrialPreparationModel
+            HoiminOracle.ReduceFinalIntegrityModel
             HoiminOracle.ReduceDiskSampleDeadlineModel
             HoiminOracle.ReduceWorkspacePreparationModel
             HoiminOracle.FactIndexModel

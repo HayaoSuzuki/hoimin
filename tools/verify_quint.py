@@ -1434,6 +1434,15 @@ MODELS = (
         simulation_mutant_step="falseCertificationStep",
     ),
     Model(
+        "reduce_final_integrity.qnt",
+        "ReduceFinalIntegrity",
+        "reduce_final_integrity",
+        scenarios=("verifiedAfterStopStep", "changedAfterStopStep", "expiryStep", "interruptStep", "preservePriorStep"),
+        scenario_steps=4,
+        simulation_only=True,
+        simulation_mutant_step="unverifiedDiffStep",
+    ),
+    Model(
         "reduce_final_artifacts.qnt",
         "ReduceFinalArtifacts",
         "reduce_final_artifacts",

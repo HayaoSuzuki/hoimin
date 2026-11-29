@@ -2,7 +2,7 @@ use super::{
     ReduceArgs,
     artifacts::{Artifacts, disk_policy, fits_on_disk},
     input::Input,
-    runner::{Runner, SetupFailure, SetupReportRoots, Stop},
+    runner::{IntegrityFailure, Runner, SetupFailure, SetupReportRoots, Stop},
 };
 use crate::interrupt::InterruptMonitor;
 use crate::workspace::{DiskMeter, SystemAvailableSpace};
@@ -46,7 +46,7 @@ async fn run_with_interrupts(
     if Instant::now() >= deadline {
         return Ok(4);
     }
-    let input = input?;
+    let input = Arc::new(input?);
     let artifacts = Artifacts::create(&input.output).map_err(|e| e.to_string())?;
     let mut runner = match Runner::new(&input, artifacts.clone(), start, deadline, interrupts).await
     {
@@ -71,20 +71,14 @@ async fn run_with_interrupts(
         &mut frozen_timeout,
     )
     .await;
-    let mut stop = search.err();
-    // Validate the entire copied project and each original edited-file snapshot
-    // while the workspace still owns its immutable manifest.
-    if let Err(error) = runner
-        .verify_originals()
-        .and_then(|()| input.verify_sources().map_err(Stop::infrastructure))
-    {
+    let (stops, verified) = resolve_final_integrity(&mut runner, &input, search.err()).await;
+    if !verified {
         state.best = None;
-        stop = Some(error);
     }
     let FinalizationStops {
         primary: stop,
         secondary: finalization_errors,
-    } = finish_runner(&mut runner, stop).await;
+    } = finish_runner(&mut runner, stops).await;
     let selected_ids: Vec<_> = input.candidates.iter().map(|m| &m.id).collect();
     let definitions:Vec<_>=input.sources.iter().flat_map(|s|s.definitions.definitions().iter().enumerate().map(|(i,d)|json!({"id":s.first_id+i as u64,"path":s.path,"name":d.name,"start":d.range.start,"end":d.range.end}))).collect();
     let source_hashes: Vec<_> = input
@@ -138,6 +132,13 @@ pub(super) struct FinalizationStops {
 }
 
 impl FinalizationStops {
+    pub(super) fn new(primary: Option<Stop>) -> Self {
+        Self {
+            primary,
+            secondary: Vec::new(),
+        }
+    }
+
     fn record(&mut self, result: Result<(), Stop>) {
         if let Err(error) = result {
             if self.primary.is_some() {
@@ -149,11 +150,33 @@ impl FinalizationStops {
     }
 }
 
-pub(super) async fn finish_runner(runner: &mut Runner, stop: Option<Stop>) -> FinalizationStops {
-    let mut stops = FinalizationStops {
-        primary: stop,
-        secondary: Vec::new(),
+pub(super) async fn resolve_final_integrity(
+    runner: &mut Runner,
+    input: &Arc<Input>,
+    stop: Option<Stop>,
+) -> (FinalizationStops, bool) {
+    let mut stops = FinalizationStops::new(stop);
+    let verified = match runner
+        .verify_final_integrity(Arc::clone(input), stops.primary.is_some())
+        .await
+    {
+        Ok(()) => true,
+        Err(IntegrityFailure::Check(error)) => {
+            stops.primary = Some(error);
+            false
+        }
+        Err(IntegrityFailure::Unconfirmed(error)) => {
+            stops.record(Err(error));
+            false
+        }
     };
+    (stops, verified)
+}
+
+pub(super) async fn finish_runner(
+    runner: &mut Runner,
+    mut stops: FinalizationStops,
+) -> FinalizationStops {
     stops.record(runner.finish_execution(stops.primary.as_ref()).await);
     stops.record(runner.close().await);
     stops

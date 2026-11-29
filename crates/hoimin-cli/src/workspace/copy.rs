@@ -21,7 +21,9 @@ use super::disk::{
     AvailableSpace, CopySpace, DiskWriteBudget, DiskWriteReservation, OwnedCopySpace,
     SystemAvailableSpace,
 };
-use super::manifest::{build_manifest, build_manifest_with_contents, inventory_logical_bytes};
+use super::manifest::{
+    build_manifest, build_manifest_checked, build_manifest_with_contents, inventory_logical_bytes,
+};
 use super::{
     CopyOptions, DiskSnapshot, ManagedRunRoot, OwnedWorkspaceDirectory, SnapshotFile, WorkerRoot,
     WorkerWorkspace, WorkspaceDiagnostic, WorkspaceError, WorkspaceManifest,
@@ -116,6 +118,37 @@ pub struct WorkspacePlan {
     initial_grant_hook: Option<Arc<InitialGrantHook>>,
     #[cfg(test)]
     materialization_pause: Option<MaterializationPause>,
+}
+
+/// An owned check of original files. Its manifest shares only immutable metadata.
+pub(crate) struct OriginalsCheck {
+    original_root: Utf8PathBuf,
+    options: CopyOptions,
+    manifest: WorkspaceManifest,
+    #[cfg(test)]
+    metrics: Arc<MaterializationIoMetrics>,
+}
+
+impl OriginalsCheck {
+    pub(crate) fn verify(
+        &self,
+        check: impl Fn() -> Result<(), WorkspaceError>,
+    ) -> Result<(), WorkspaceError> {
+        let (current, _) = build_manifest_checked(&self.original_root, &self.options, check)?;
+        #[cfg(test)]
+        self.metrics
+            .record_original_manifest(current.logical_bytes());
+        if self.manifest.content_matches(&current) {
+            Ok(())
+        } else {
+            Err(WorkspaceError::OriginalChanged {
+                path: self
+                    .manifest
+                    .first_content_difference(&current)
+                    .unwrap_or_default(),
+            })
+        }
+    }
 }
 
 #[cfg(test)]
@@ -649,19 +682,16 @@ impl WorkspacePlan {
     ///
     /// Returns an error if the source cannot be scanned or its contents changed.
     pub fn verify_originals(&self) -> Result<(), WorkspaceError> {
-        let (current, _) = build_manifest(&self.original_root, &self.options)?;
-        #[cfg(test)]
-        self.materialization_metrics
-            .record_original_manifest(current.logical_bytes());
-        if self.manifest.content_matches(&current) {
-            Ok(())
-        } else {
-            Err(WorkspaceError::OriginalChanged {
-                path: self
-                    .manifest
-                    .first_content_difference(&current)
-                    .unwrap_or_default(),
-            })
+        self.originals_check().verify(|| Ok(()))
+    }
+
+    pub(super) fn originals_check(&self) -> OriginalsCheck {
+        OriginalsCheck {
+            original_root: self.original_root.clone(),
+            options: self.options.clone(),
+            manifest: self.manifest.clone(),
+            #[cfg(test)]
+            metrics: Arc::clone(&self.materialization_metrics),
         }
     }
 

@@ -1,6 +1,8 @@
 use super::*;
 use crate::reduce::ReduceArgs;
-use crate::reduce::session::publish_final_artifacts;
+use crate::reduce::session::{
+    FinalizationStops, finish_runner, publish_final_artifacts, resolve_final_integrity,
+};
 use hoimin_core::DiskPolicy;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -765,6 +767,121 @@ async fn assert_trial_report_blocked(runner: &Runner) {
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_integrity_verifiedAfterStopStep_0.itf.json"), false)]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_integrity_changedAfterStopStep_0.itf.json"), false)]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_integrity_expiryStep_0.itf.json"), false)]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_integrity_interruptStep_0.itf.json"), true)]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_integrity_preservePriorStep_0.itf.json"), true)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_integrity_gates_the_diff(#[case] trace: &str, #[case] interrupt: bool) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let held = expected["integrity"]["tag"] == "Unconfirmed";
+    let prior = (crate::quint_itf::number(&expected["prior"]) != 0).then(Stop::budget);
+    let (project, _parent, input, mut runner) = final_integrity_fixture().await;
+    let root = runner.root.path().to_owned();
+    if expected["integrity"]["tag"] == "Changed" {
+        std::fs::write(project.path().join("subject.py"), b"changed").unwrap();
+    }
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    if held {
+        runner.integrity_pause = Some(Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(6)).unwrap();
+        }));
+    }
+    let cutoff = (held && !interrupt).then(|| Instant::now() + Duration::from_millis(700));
+    if let Some(cutoff) = cutoff {
+        runner.shutdown_deadline = Some(cutoff);
+    }
+    let mut job = tokio::spawn(async move {
+        let (stops, verified) = resolve_final_integrity(&mut runner, &input, prior).await;
+        (runner, stops, verified)
+    });
+    if held {
+        tokio::time::timeout(Duration::from_secs(2), started)
+            .await
+            .unwrap()
+            .unwrap();
+        if interrupt {
+            signals.send(Ok(())).unwrap();
+        }
+    }
+    let timeout = if held {
+        Duration::from_millis(1250)
+    } else {
+        Duration::from_secs(2)
+    };
+    let Ok(result) = tokio::time::timeout(timeout, &mut job).await else {
+        release.send(()).unwrap();
+        let _ = job.await;
+        panic!("integrity confirmation waited past the stop for the held reader");
+    };
+    let (mut runner, stops, verified) = result.unwrap();
+    let expected_exit = i32::try_from(crate::quint_itf::number(&expected["stop"])).unwrap();
+    assert_eq!(
+        stops.primary.as_ref().map_or(0, |stop| stop.exit_code),
+        expected_exit
+    );
+    assert_eq!(verified, expected["diff"] == true);
+    if let Some(cutoff) = cutoff {
+        assert_eq!(runner.shutdown_deadline, Some(cutoff));
+    }
+    let stops = finish_runner(&mut runner, stops).await;
+    if held && interrupt {
+        assert!(
+            !root.exists(),
+            "the held reader retained workspace ownership"
+        );
+    }
+    if held {
+        release.send(()).unwrap();
+    }
+    assert_final_integrity_artifacts(&runner, stops, verified, expected_exit).await;
+}
+
+async fn final_integrity_fixture() -> (tempfile::TempDir, tempfile::TempDir, Arc<Input>, Runner) {
+    let (project, parent, input) = runner_input(vec!["unused-test-command".into()]).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let runner = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        parent.path().to_owned(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        None,
+    )
+    .await
+    .unwrap();
+    (project, parent, Arc::new(input), runner)
+}
+
+async fn assert_final_integrity_artifacts(
+    runner: &Runner,
+    stops: FinalizationStops,
+    verified: bool,
+    expected_exit: i32,
+) {
+    let code = publish_final_artifacts(
+        runner,
+        verified.then_some(b"confirmed diff"),
+        stops.primary,
+        |diff, stop, _| serde_json::json!({"diff": diff, "stop": stop}),
+    )
+    .await
+    .unwrap();
+    assert_eq!(code, expected_exit);
+    assert_eq!(runner.output.join("proposal.diff").is_file(), verified);
+    assert!(runner.output.join("report.json").is_file());
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_finishedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_admissionDeniedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_output_publication_collisionStep_0.itf.json"))]
@@ -1388,7 +1505,7 @@ async fn reduce_shutdown_retains_the_stop_when_process_reaping_is_unproven() {
         exit_code: 4,
     };
 
-    let stops = super::super::session::finish_runner(&mut runner, Some(stop.clone())).await;
+    let stops = finish_runner(&mut runner, FinalizationStops::new(Some(stop.clone()))).await;
     assert!(runner.root.path().exists());
     runner.root.cleanup(Duration::from_secs(2));
 
@@ -1405,8 +1522,11 @@ async fn reduce_shutdown_retains_cancelled_status_when_cleanup_marker_fails() {
     let (_project, _output, mut runner) = runner_fixture().await;
     let fault = crate::io_faults::arm("ready.reserved.activate");
 
-    let stops =
-        super::super::session::finish_runner(&mut runner, Some(Stop::interrupt(Ok(())))).await;
+    let stops = finish_runner(
+        &mut runner,
+        FinalizationStops::new(Some(Stop::interrupt(Ok(())))),
+    )
+    .await;
 
     assert!(fault.triggered());
     drop(fault);
