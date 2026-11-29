@@ -97,16 +97,24 @@ impl DefinitionSource {
                 let mut r = raw_range(r)?;
                 r.start = raw[..r.start]
                     .iter()
-                    .rposition(|b| *b == b'\n')
+                    .rposition(|b| matches!(b, b'\r' | b'\n'))
                     .map_or(0, |i| i + 1);
                 // A BOM belongs to the file, never to its first definition.
                 if r.start == 0 && raw.starts_with(b"\xef\xbb\xbf") {
                     r.start = 3;
                 }
-                r.end = raw[r.end..]
+                let following = &raw[r.end..];
+                r.end = following
                     .iter()
-                    .position(|b| *b == b'\n')
-                    .map_or(raw.len(), |i| r.end + i + 1);
+                    .position(|b| matches!(b, b'\r' | b'\n'))
+                    .map_or(raw.len(), |i| {
+                        let terminator_len = if following[i..].starts_with(b"\r\n") {
+                            2
+                        } else {
+                            1
+                        };
+                        r.end + i + terminator_len
+                    });
                 Ok(Definition { name, range: r })
             })
             .collect::<Result<Vec<_>, String>>()?;
@@ -222,10 +230,11 @@ impl DefinitionSource {
                     .count();
                 replacement.extend_from_slice(&self.raw[start..start + indent]);
                 replacement.extend_from_slice(b"pass");
-                if self.raw[range.clone()].ends_with(b"\r\n") {
+                let removed = &self.raw[range.clone()];
+                if removed.ends_with(b"\r\n") {
                     replacement.extend_from_slice(b"\r\n");
-                } else if self.raw[range.clone()].ends_with(b"\n") {
-                    replacement.push(b'\n');
+                } else if let Some(&newline @ (b'\r' | b'\n')) = removed.last() {
+                    replacement.push(newline);
                 }
             }
         }
