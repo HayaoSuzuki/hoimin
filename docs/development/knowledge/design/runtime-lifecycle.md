@@ -7,14 +7,14 @@ catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
 - id: reduce-trial-output-scans
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
-  revision: 9e0858423047396f95670c190fde7ac559877b94
+  revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
   working_tree: modified
-  sha256: 6824f243c2f48c81b61ebe327e6fc860248897ad9b6d90f59846b61d49931453
+  sha256: 79f0ffe8f9d236cb44384b364c216fc498d32ab411856f93d11a25bc3ab39b96
 - id: reduce-trial-output-models
   resource: ../../../../formal/quint/README.md
-  revision: 9e0858423047396f95670c190fde7ac559877b94
+  revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
   working_tree: modified
-  sha256: 2731695c9c6803ff0a8f9dd1d9e24bdeee151564f2ce5354e20f809095f73016
+  sha256: 2a4d952867f5425f8a3bc01786264b87247a53582dbb5515df743cb7b9f27ca5
 - id: windows-workspace-repair
   resource: ../../work/reports/2026-11-20-windows-workspace-failures.md
   revision: e389cce9beb208c53e832277be4970d0969abc43
@@ -1464,6 +1464,13 @@ admission. Lean proves acceptance and reclamation conditions for the model.
 Rust replays hold filesystem scans before and after copying and observe the
 deadline, interrupt, and eventual cleanup. Recheck this correspondence if the
 copy permit, disk monitor request, or staging ownership changes.[^reduce-trial-output-models]
+
+Once `reduce` has recorded a published trial, spool deletion can fail or
+outlive the session's wait without revoking that observation. The unlink uses
+the retained spool directory capability. Root cleanup and final artifact
+admission wait for the worker to settle. The spool model starts at observation
+commit and checks the stop and join conditions at that boundary. Rust replays
+hold an unlink under a deadline and interrupt.[^reduce-trial-output-scans][^reduce-trial-output-models]
 
 [^reduce-trial-output-scans]: [Trial output worker, admission, and discard](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
 [^reduce-trial-output-models]: [Execution-output publication model and replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).

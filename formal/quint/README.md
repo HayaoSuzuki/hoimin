@@ -1254,6 +1254,26 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_ca
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCapacityScanModel:o')
 ```
 
+## Reduce trial spool removal
+
+`reduce_trial_spool_removal.qnt` starts with a published execution output and
+its recorded observation. A stop can end the session's wait while the unlink
+is active. The worker retains the spool capability until its last possible
+operation. Completion after a stop does not revise the observation or the
+primary stop. Final artifact admission and root cleanup require a joined
+worker. The waiter and recovery conditions are also checked in
+`ReduceTrialSpoolRemovalModel`. Quint detects the variants that wait for the
+unlink past the deadline, drop the observation, or reclaim before joining.
+
+The Rust replay blocks the unlink after a real execution commits its output.
+It checks the deadline and interrupt paths, the surviving observation, the
+report gate while the worker is pending, and successful cleanup after a join.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_stops_while_releasing_a_published_trial_spool
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialSpoolRemovalModel:o')
+```
+
 ## Reduce output copy during shutdown
 
 `reduce_output_copy_stop.qnt` distinguishes a running copy, a returned

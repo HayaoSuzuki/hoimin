@@ -17,12 +17,36 @@ use crate::reduce::artifact_rollback::{
 };
 use crate::reduce::artifacts::{fits_on_disk, stage_discard_failed};
 use crate::workspace::{DiskMeter, MeterReading, SystemAvailableSpace};
+use camino::Utf8Path;
 use hoimin_core::DiskPolicy;
 
 pub(super) enum ArtifactWork {
     Staging(StageTask),
-    Discarding(JoinHandle<Result<(), Stop>>),
-    DiscardFailed(Stop),
+    RemovingSpool(SpoolRemoval),
+    Settling(JoinHandle<Result<(), Stop>>),
+    Unresolved(Stop),
+}
+
+pub(super) struct SpoolRemoval {
+    completion: JoinHandle<Result<(), Stop>>,
+    cancelled: Arc<AtomicBool>,
+    runtime: Handle,
+}
+
+impl SpoolRemoval {
+    fn settle(self) -> JoinHandle<Result<(), Stop>> {
+        self.cancelled.store(true, Ordering::Release);
+        self.completion.abort();
+        self.runtime.spawn(async move {
+            match self.completion.await {
+                // A finished unlink releases the spool back to root cleanup,
+                // which can reclaim it even if the unlink failed.
+                Ok(_) => Ok(()),
+                Err(error) if error.is_cancelled() => Ok(()),
+                Err(error) => Err(Stop::infrastructure(error)),
+            }
+        })
+    }
 }
 
 type TrialCheck = oneshot::Receiver<oneshot::Sender<()>>;
@@ -254,10 +278,71 @@ impl Runner {
             )
             .await?;
         if let Err(stop) = self.check_trial_stop().await {
-            self.artifact_work = Some(ArtifactWork::Discarding(discard(staged)));
+            self.artifact_work = Some(ArtifactWork::Settling(discard(staged)));
             return Err(stop);
         }
         staged.publish(name).map_err(Stop::infrastructure)
+    }
+
+    pub(super) async fn remove_trial_spool(&mut self, path: &Utf8Path) -> Result<(), Stop> {
+        self.check_trial_stop().await?;
+        let spool = self
+            .spool
+            .clone()
+            .ok_or_else(|| Stop::infrastructure("output spool is unavailable"))?;
+        let name = path
+            .file_name()
+            .ok_or_else(|| Stop::infrastructure("output spool entry has no file name"))?
+            .to_owned();
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let deadline = self.deadline;
+        let mut published_stop = self.monitor.stop_receiver();
+        let worker_stop = published_stop.clone();
+        #[cfg(test)]
+        let fault = self.spool_removal_fault.take();
+        let completion = tokio::task::spawn_blocking(move || {
+            if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+                return Err(Stop::budget());
+            }
+            if let Some(failure) = worker_stop.borrow().as_ref() {
+                return Err(Stop::disk_failure(failure));
+            }
+            #[cfg(test)]
+            let _fault =
+                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
+            // The managed directory and lease stay live until its last possible unlink.
+            crate::io_faults::checked_io!("reduce.output.remove_spool", spool.remove_file(&name))
+                .map_err(Stop::infrastructure)
+        });
+        self.artifact_work = Some(ArtifactWork::RemovingSpool(SpoolRemoval {
+            completion,
+            cancelled,
+            runtime: Handle::current(),
+        }));
+        let Some(ArtifactWork::RemovingSpool(work)) = &mut self.artifact_work else {
+            unreachable!("spool removal just started")
+        };
+        let result = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+            signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
+            failure = wait_for_disk_stop(&mut published_stop) => Err(failure),
+            result = &mut work.completion => Ok(result),
+        };
+        match result {
+            Ok(result) => {
+                self.artifact_work = None;
+                self.check_deadline()?;
+                result.map_err(Stop::infrastructure)?
+            }
+            Err(stop) => {
+                self.begin_finalization(true);
+                self.cancel_artifact_work();
+                self.check_deadline()?;
+                Err(stop)
+            }
+        }
     }
 
     pub(super) async fn prepare_final_artifact(
@@ -368,7 +453,7 @@ impl Runner {
                     Ok(Err(failure)) => {
                         if failure.unresolved {
                             self.artifact_work =
-                                Some(ArtifactWork::DiscardFailed(failure.stop.clone()));
+                                Some(ArtifactWork::Unresolved(failure.stop.clone()));
                         }
                         Err(failure.stop)
                     }
@@ -378,7 +463,7 @@ impl Runner {
                 if Instant::now() >= deadline {
                     self.begin_finalization(true);
                     if let Ok(staged) = staged {
-                        self.artifact_work = Some(ArtifactWork::Discarding(discard(staged)));
+                        self.artifact_work = Some(ArtifactWork::Settling(discard(staged)));
                     }
                     return Err(Stop::budget());
                 }
@@ -388,13 +473,11 @@ impl Runner {
     }
 
     pub(super) fn cancel_artifact_work(&mut self) {
-        let Some(ArtifactWork::Staging(task)) = self
-            .artifact_work
-            .take_if(|work| matches!(work, ArtifactWork::Staging(_)))
-        else {
-            return;
-        };
-        self.artifact_work = Some(ArtifactWork::Discarding(task.discard()));
+        self.artifact_work = self.artifact_work.take().map(|work| match work {
+            ArtifactWork::Staging(task) => ArtifactWork::Settling(task.discard()),
+            ArtifactWork::RemovingSpool(task) => ArtifactWork::Settling(task.settle()),
+            other => other,
+        });
     }
 
     pub(super) async fn join_artifact_work(&mut self, deadline: Instant) -> Result<(), Stop> {
@@ -403,20 +486,18 @@ impl Runner {
             return Ok(());
         };
         let task = match work {
-            ArtifactWork::Discarding(task) => task,
-            ArtifactWork::DiscardFailed(error) => return Err(error.clone()),
-            ArtifactWork::Staging(_) => unreachable!("artifact work was cancelled"),
+            ArtifactWork::Settling(task) => task,
+            ArtifactWork::Unresolved(error) => return Err(error.clone()),
+            ArtifactWork::Staging(_) | ArtifactWork::RemovingSpool(_) => {
+                unreachable!("artifact work was cancelled")
+            }
         };
         let result = tokio::time::timeout_at(deadline, task)
             .await
             .map_err(|_| Stop::infrastructure("artifact work did not stop"))?
             .map_err(Stop::infrastructure)
             .and_then(std::convert::identity);
-        self.artifact_work = result
-            .as_ref()
-            .err()
-            .cloned()
-            .map(ArtifactWork::DiscardFailed);
+        self.artifact_work = result.as_ref().err().cloned().map(ArtifactWork::Unresolved);
         result
     }
 }

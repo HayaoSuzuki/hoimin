@@ -980,7 +980,7 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
     assert!(spool.exists());
     assert!(!crate::workspace::cleanup_marker_authorized(&root));
     if let Some((runner, _)) = &mut finalization {
-        assert_report_blocked_by_output_copy(runner).await;
+        assert_report_blocked_by_artifact_work(runner).await;
     }
     release.send(()).unwrap();
     let (mut runner, closed) = match finalization {
@@ -1010,7 +1010,7 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
     assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
 }
 
-async fn assert_report_blocked_by_output_copy(runner: &mut Runner) {
+async fn assert_report_blocked_by_artifact_work(runner: &mut Runner) {
     let error = runner
         .publish("report.json", b"{}".to_vec())
         .await
@@ -1059,8 +1059,12 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
     if had_destination {
         runner.artifacts.write(name, b"pre-existing").unwrap();
     }
-    let fault = (expected_phase == "SpoolCleanupFailed")
-        .then(|| crate::io_faults::arm("reduce.output.remove_spool"));
+    if expected_phase == "SpoolCleanupFailed" {
+        runner.spool_removal_fault = Some((
+            "reduce.output.remove_spool",
+            Box::new(|| Err(std::io::Error::other("injected spool unlink failure"))),
+        ));
+    }
     runner.output_copy_fault =
         trial_output_publication_fault(&runner, expected_phase, had_destination, &output);
 
@@ -1068,9 +1072,6 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
         .await;
 
-    if let Some(fault) = fault {
-        assert!(fault.triggered(), "the {expected_phase} fault was reached");
-    }
     if expected_phase == "Finished" {
         assert_eq!(result.unwrap().output, name);
     } else {
@@ -1078,6 +1079,8 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
         assert_eq!(error.exit_code, 3);
         if matches!(expected_phase, "AdmissionFailed" | "PostcheckFailed") {
             assert_eq!(error.reason, "injected capacity measurement failure");
+        } else if expected_phase == "SpoolCleanupFailed" {
+            assert_eq!(error.reason, "injected spool unlink failure");
         }
     }
     match expected["destination"]["tag"].as_str().unwrap() {
@@ -1170,6 +1173,89 @@ fn trial_output_publication_fault(
         }
         _ => None,
     }
+}
+
+#[rstest::rstest]
+#[case::deadline(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_heldDeadlineStep_0.itf.json"))]
+#[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_heldInterruptStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_stops_while_releasing_a_published_trial_spool(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let stopped = &states[3]["s"];
+    assert_eq!(stopped["worker"]["tag"], "Unlinking");
+    let interrupted = stopped["outcome"]["tag"] == "Interrupted";
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('committed')".into()]).await;
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    if !interrupted {
+        runner.deadline = Instant::now() + Duration::from_secs(2);
+    }
+    let output = runner.output.join("execution-0.bin");
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.spool_removal_fault = Some((
+        "reduce.output.remove_spool",
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(8))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+    let mut execution = tokio::spawn(async move {
+        let result = runner
+            .execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5))
+            .await;
+        (runner, result)
+    });
+    tokio::time::timeout(Duration::from_secs(4), started)
+        .await
+        .expect("trial reached the spool unlink")
+        .unwrap();
+    if interrupted {
+        signals.send(Ok(())).unwrap();
+    }
+    let Ok(result) = tokio::time::timeout(Duration::from_secs(3), &mut execution).await else {
+        release.send(()).unwrap();
+        let _ = execution.await;
+        panic!("spool unlink held the session after a stop");
+    };
+    let (mut runner, result) = result.unwrap();
+    let stop = result.unwrap_err();
+    assert_eq!(
+        (stop.exit_code, stop.reason.as_str()),
+        if interrupted {
+            (130, "cancelled")
+        } else {
+            (4, "total_timeout")
+        }
+    );
+    assert_eq!(runner.observations.len() == 1, stopped["recorded"]);
+    assert_eq!(runner.observations[0].output, "execution-0.bin");
+    assert_eq!(
+        std::fs::read_to_string(&output).unwrap().trim_end(),
+        "committed"
+    );
+    assert_eq!(
+        std::fs::read_dir(&spool).unwrap().next().is_some(),
+        stopped["spool"]
+    );
+    let unjoined = runner
+        .join_artifact_work(Instant::now() + Duration::from_millis(10))
+        .await
+        .unwrap_err();
+    assert_eq!(unjoined.reason, "artifact work did not stop");
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    release.send(()).unwrap();
+
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!spool.exists(), states.last().unwrap()["s"]["reclaimed"]);
+    assert!(output.exists());
 }
 
 fn fixed_diff(bytes: &'static [u8]) -> DiffRenderer {
@@ -2135,7 +2221,7 @@ async fn quint_reduce_trial_output_stops_while_capacity_scan_is_held(#[case] tra
     let pending = runner.artifact_work.is_some();
     let published_during_scan = output.join(name).exists();
     let spool_retained = retained.exists();
-    assert_report_blocked_by_output_copy(&mut runner).await;
+    assert_report_blocked_by_artifact_work(&mut runner).await;
     release.send(()).unwrap();
     let stop = result.unwrap_err();
     assert_eq!(

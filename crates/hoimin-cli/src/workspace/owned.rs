@@ -9418,6 +9418,13 @@ impl ManagedChild {
         &self.path
     }
 
+    pub(crate) fn remove_file(&self, name: &str) -> std::io::Result<()> {
+        self.dir
+            .as_ref()
+            .expect("managed child directory is live before drop")
+            .remove_file(name)
+    }
+
     #[cfg(all(test, windows))]
     pub(crate) fn pause_after_quiescence_for_test(
         &mut self,

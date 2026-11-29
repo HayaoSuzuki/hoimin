@@ -194,6 +194,8 @@ pub(super) struct Runner {
     #[cfg(test)]
     output_copy_fault: Option<TrialIoFault>,
     #[cfg(test)]
+    spool_removal_fault: Option<TrialIoFault>,
+    #[cfg(test)]
     final_artifact_fault: Option<TrialIoFault>,
     #[cfg(test)]
     diff_rollback_fault: Option<TrialIoFault>,
@@ -281,6 +283,8 @@ impl Runner {
             trial_io_fault: None,
             #[cfg(test)]
             output_copy_fault: None,
+            #[cfg(test)]
+            spool_removal_fault: None,
             #[cfg(test)]
             final_artifact_fault: None,
             #[cfg(test)]
@@ -445,8 +449,7 @@ impl Runner {
             observed: finished.output.observed,
         };
         self.observations.push(observation.clone());
-        crate::io_faults::checked_io!("reduce.output.remove_spool", std::fs::remove_file(path))
-            .map_err(Stop::infrastructure)?;
+        self.remove_trial_spool(&path).await?;
         self.check_deadline()?;
         if !finished.output_state.is_complete() {
             return Err(Stop::infrastructure("incomplete process output"));
