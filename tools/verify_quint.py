@@ -786,6 +786,7 @@ MODELS = (
             "unsupportedStep", "deniedStep",
         ),
         scenario_steps=6,
+        simulation_mutant_step="legacyAbortStep",
     ),
     Model(
         "git_root_reap.qnt",

@@ -484,6 +484,13 @@ enum CleanupStrategy {
     VerifiedMembershipPidLoop,
 }
 
+#[cfg(any(target_os = "linux", test))]
+#[derive(Debug)]
+struct StartedCgroupCleanup {
+    strategy: CleanupStrategy,
+    group_error: Option<ResourceError>,
+}
+
 #[cfg(any(target_os = "linux", all(test, unix)))]
 fn probe_migrated_cgroup_with<Handle>(
     migrate: impl FnOnce() -> Result<(), ResourceError>,
@@ -520,47 +527,69 @@ fn cleanup_strategy(cgroup_kill_succeeded: bool, live_root_owned: bool) -> Clean
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, NumericPidKill>(
+fn begin_cgroup_member_cleanup<KernelGroupKill, ProcessGroupKill, SignalMembers>(
     live_root_pid: Option<i32>,
     kernel_group_kill: KernelGroupKill,
     process_group_kill: ProcessGroupKill,
-    numeric_pid_kill: NumericPidKill,
-) -> Result<CleanupStrategy, ResourceError>
+    signal_members: SignalMembers,
+) -> Result<StartedCgroupCleanup, ResourceError>
 where
     KernelGroupKill: FnOnce() -> bool,
     ProcessGroupKill: FnOnce(i32) -> Result<(), ResourceError>,
-    NumericPidKill: FnOnce() -> Result<(), ResourceError>,
+    SignalMembers: FnOnce() -> Result<(), ResourceError>,
 {
     let strategy = cleanup_strategy(kernel_group_kill(), live_root_pid.is_some());
-    if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
-        process_group_kill(live_root_pid.expect("strategy requires a live pid"))?;
+    let group_error = if strategy == CleanupStrategy::VerifiedLiveGroupThenMembershipPidLoop {
+        process_group_kill(live_root_pid.expect("strategy requires a live pid")).err()
+    } else {
+        None
+    };
+    if strategy != CleanupStrategy::KernelRecursiveKill
+        && let Err(cleanup) = signal_members()
+    {
+        return Err(include_group_signal_error(group_error, cleanup));
     }
-    if strategy != CleanupStrategy::KernelRecursiveKill {
-        numeric_pid_kill()?;
-    }
-    Ok(strategy)
+    Ok(StartedCgroupCleanup {
+        strategy,
+        group_error,
+    })
 }
 
 #[cfg(any(target_os = "linux", test))]
-fn finish_cgroup_member_cleanup<NumericPidKill, CgroupTreeEmpty, WaitForCleanup>(
-    strategy: CleanupStrategy,
-    mut numeric_pid_kill: NumericPidKill,
+fn finish_cgroup_member_cleanup<SignalMembers, CgroupTreeEmpty, WaitForCleanup>(
+    started: StartedCgroupCleanup,
+    mut signal_members: SignalMembers,
     mut cgroup_tree_empty: CgroupTreeEmpty,
     mut wait_for_cleanup: WaitForCleanup,
 ) -> Result<(), ResourceError>
 where
-    NumericPidKill: FnMut() -> Result<(), ResourceError>,
+    SignalMembers: FnMut() -> Result<(), ResourceError>,
     CgroupTreeEmpty: FnMut() -> Result<bool, ResourceError>,
     WaitForCleanup: FnMut() -> Result<(), ResourceError>,
 {
-    loop {
+    let result = (|| loop {
         if cgroup_tree_empty()? {
             return Ok(());
         }
-        if strategy != CleanupStrategy::KernelRecursiveKill {
-            numeric_pid_kill()?;
+        if started.strategy != CleanupStrategy::KernelRecursiveKill {
+            signal_members()?;
         }
         wait_for_cleanup()?;
+    })();
+    result.map_err(|cleanup| include_group_signal_error(started.group_error, cleanup))
+}
+
+#[cfg(any(target_os = "linux", test))]
+fn include_group_signal_error(
+    group_error: Option<ResourceError>,
+    cleanup: ResourceError,
+) -> ResourceError {
+    match group_error {
+        Some(operation) => ResourceError::CgroupOperationAndCleanup {
+            operation: Box::new(operation),
+            cleanup: Box::new(cleanup),
+        },
+        None => cleanup,
     }
 }
 
@@ -1856,7 +1885,7 @@ mod platform {
         let scan = || kill_all_listed_pids_with(path, open_pidfd, send_sigkill, &check_budget);
 
         check_budget(path)?;
-        let strategy = begin_cgroup_member_cleanup(
+        let started = begin_cgroup_member_cleanup(
             group.map(|root| root.pid),
             || kill_cgroup_subtree(path).is_ok(),
             |_| {
@@ -1866,7 +1895,7 @@ mod platform {
             scan,
         )?;
         finish_cgroup_member_cleanup(
-            strategy,
+            started,
             scan,
             || {
                 check_budget(path)?;
@@ -3757,8 +3786,8 @@ mod tests {
 
     use super::{
         BOTH_VIOLATIONS, CgroupEventCounters, CleanupStrategy, MEMORY_VIOLATION, PROCESS_VIOLATION,
-        ResourceError, begin_cgroup_member_cleanup, classify_violations, cleanup_strategy,
-        find_unified_mount, find_unified_mounts, finish_cgroup_member_cleanup,
+        ResourceError, StartedCgroupCleanup, begin_cgroup_member_cleanup, classify_violations,
+        cleanup_strategy, find_unified_mount, find_unified_mounts, finish_cgroup_member_cleanup,
         normalized_memory_limit, remove_cgroup_dir, resolve_unified_cgroup,
         run_cleanup_after_accounting, violations_since, wrap_launcher_argv,
     };
@@ -3771,13 +3800,13 @@ mod tests {
     #[case::permission_denied(libc::EPERM, false)]
     fn optional_pidfd_group_signal_respects_the_kernel_result(
         #[case] errno: i32,
-        #[case] membership_allowed: bool,
+        #[case] group_result_ok: bool,
     ) {
         let result = super::cgroup_group_signal_result(
             std::path::Path::new("fixture-cgroup"),
             Err(std::io::Error::from_raw_os_error(errno)),
         );
-        assert_eq!(result.is_ok(), membership_allowed);
+        assert_eq!(result.is_ok(), group_result_ok);
     }
 
     #[cfg(unix)]
@@ -3837,7 +3866,10 @@ mod tests {
             expected["groupTarget"]["tag"].as_str().unwrap()
         );
         assert_eq!(scanned.get(), expected["scanned"] == true);
-        assert_eq!(cleanup.is_err(), expected["groupFailure"] == true);
+        assert_eq!(
+            cleanup.unwrap().group_error.is_some(),
+            expected["groupFailure"] == true
+        );
     }
 
     #[cfg(not(target_os = "linux"))]
@@ -4409,7 +4441,7 @@ mod tests {
         let emptiness_checks = Cell::new(0);
         let signaled_group = Cell::new(None);
 
-        let strategy = begin_cgroup_member_cleanup(
+        let started = begin_cgroup_member_cleanup(
             live_root,
             || kernel_group.kill(kernel_succeeds),
             |pid| {
@@ -4423,8 +4455,9 @@ mod tests {
             },
         )
         .unwrap();
+        assert_eq!(started.strategy, expected_strategy);
         finish_cgroup_member_cleanup(
-            strategy,
+            started,
             || {
                 signals.signal_numeric_pids();
                 Ok(())
@@ -4439,7 +4472,6 @@ mod tests {
         .unwrap();
 
         assert_eq!(signaled_group.get(), live_root.filter(|_| group_calls > 0));
-        assert_eq!(strategy, expected_strategy);
         assert_eq!(signals.numeric_pid_calls(), numeric_calls);
         assert_eq!(signals.process_group_calls(), group_calls);
         assert_eq!(kernel_group.kill_calls(), 1);
@@ -4459,10 +4491,18 @@ mod tests {
     }
 
     #[rstest::rstest]
-    #[case::group_failure(Err("group"), Ok(()), Err("invalid cgroup event data: group"), 0)]
+    #[case::group_failure(Err("group"), Ok(()), Ok(()), 1)]
     #[case::membership_failure(Ok(()), Err("membership"), Err("invalid cgroup event data: membership"), 1)]
+    #[case::both_fail(
+        Err("group"),
+        Err("membership"),
+        Err(
+            "cgroup operation failed: invalid cgroup event data: group; cleanup also failed: invalid cgroup event data: membership"
+        ),
+        1
+    )]
     #[case::success(Ok(()), Ok(()), Ok(()), 1)]
-    fn cgroup_member_cleanup_preserves_the_first_signal_error(
+    fn cgroup_member_cleanup_preserves_both_signal_errors(
         #[case] group_result: Result<(), &str>,
         #[case] numeric_result: Result<(), &str>,
         #[case] expected: Result<(), &str>,
@@ -4505,7 +4545,10 @@ mod tests {
         let wait_calls = Cell::new(0);
 
         let result = finish_cgroup_member_cleanup(
-            CleanupStrategy::VerifiedMembershipPidLoop,
+            StartedCgroupCleanup {
+                strategy: CleanupStrategy::VerifiedMembershipPidLoop,
+                group_error: None,
+            },
             || {
                 signal_calls.set(signal_calls.get() + 1);
                 signal_result.map_err(|message| ResourceError::InvalidCgroupData(message.into()))

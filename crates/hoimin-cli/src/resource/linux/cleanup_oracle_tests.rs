@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use serde::Deserialize;
 
 use super::{
-    CleanupStrategy, ResourceError, begin_cgroup_member_cleanup, finish_cgroup_member_cleanup,
-    run_cleanup_after_accounting,
+    CleanupStrategy, ResourceError, StartedCgroupCleanup, begin_cgroup_member_cleanup,
+    finish_cgroup_member_cleanup, run_cleanup_after_accounting,
 };
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-cleanup.jsonl");
@@ -65,6 +65,8 @@ struct Observation {
     calls: Vec<Call>,
     cleanup_error: Option<Failure>,
     accounting_error: bool,
+    #[serde(default)]
+    group_error: bool,
 }
 
 #[derive(Debug, Deserialize, Eq, PartialEq)]
@@ -140,9 +142,18 @@ fn cleanup_failure(error: &ResourceError) -> Failure {
     .unwrap_or_else(|| panic!("unexpected cleanup failure: {marker}"))
 }
 
-fn errors(result: &Result<(), ResourceError>) -> (bool, Option<Failure>) {
+fn cleanup_errors(error: &ResourceError) -> (Option<Failure>, bool) {
+    if let ResourceError::CgroupOperationAndCleanup { operation, cleanup } = error {
+        assert_eq!(cleanup_failure(operation), Failure::GroupSignal);
+        (Some(cleanup_failure(cleanup)), true)
+    } else {
+        (Some(cleanup_failure(error)), false)
+    }
+}
+
+fn errors(result: &Result<(), ResourceError>) -> (bool, Option<Failure>, bool) {
     match result {
-        Ok(()) => (false, None),
+        Ok(()) => (false, None, false),
         Err(ResourceError::CgroupAccountingAndCleanup {
             accounting,
             cleanup,
@@ -150,14 +161,20 @@ fn errors(result: &Result<(), ResourceError>) -> (bool, Option<Failure>) {
             assert!(
                 matches!(accounting.as_ref(), ResourceError::InvalidCgroupData(marker) if marker == ACCOUNTING)
             );
-            (true, Some(cleanup_failure(cleanup)))
+            let (failure, group_error) = cleanup_errors(cleanup);
+            (true, failure, group_error)
         }
-        Err(ResourceError::InvalidCgroupData(marker)) if marker == ACCOUNTING => (true, None),
-        Err(cleanup) => (false, Some(cleanup_failure(cleanup))),
+        Err(ResourceError::InvalidCgroupData(marker)) if marker == ACCOUNTING => {
+            (true, None, false)
+        }
+        Err(cleanup) => {
+            let (failure, group_error) = cleanup_errors(cleanup);
+            (false, failure, group_error)
+        }
     }
 }
 
-fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<CleanupStrategy, ResourceError> {
+fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<StartedCgroupCleanup, ResourceError> {
     begin_cgroup_member_cleanup(
         start.live_root.then_some(LIVE_ROOT),
         || {
@@ -177,14 +194,14 @@ fn begin(start: &Start, calls: &RefCell<Vec<Call>>) -> Result<CleanupStrategy, R
 }
 
 fn finish(
-    strategy: CleanupStrategy,
+    started: StartedCgroupCleanup,
     rounds: &[Round],
     calls: &RefCell<Vec<Call>>,
 ) -> Result<(), ResourceError> {
     let mut input = rounds.iter().copied().chain(std::iter::once(FINAL_ROUND));
     let last = Cell::<Option<Round>>::new(None);
     finish_cgroup_member_cleanup(
-        strategy,
+        started,
         || {
             let round = last.get().expect("inspect the tree before scanning again");
             assert!(matches!(round.tree, Tree::Populated));
@@ -230,16 +247,17 @@ fn observe(case: &Case) -> Observation {
         .then(|| ResourceError::InvalidCgroupData(ACCOUNTING.to_owned()));
     let mut observed_strategy = None;
     let result = run_cleanup_after_accounting(accounting, || {
-        let strategy = begin(&case.start, &calls)?;
-        observed_strategy = Some(strategy.into());
-        finish(strategy, &case.rounds, &calls)
+        let started = begin(&case.start, &calls)?;
+        observed_strategy = Some(started.strategy.into());
+        finish(started, &case.rounds, &calls)
     });
-    let (accounting_error, cleanup_error) = errors(&result);
+    let (accounting_error, cleanup_error, group_error) = errors(&result);
     Observation {
         strategy: observed_strategy,
         calls: calls.into_inner(),
         cleanup_error,
         accounting_error,
+        group_error,
     }
 }
 

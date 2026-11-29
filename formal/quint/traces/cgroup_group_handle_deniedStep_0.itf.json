@@ -215,7 +215,7 @@
             "#tup": []
           }
         },
-        "scanned": false,
+        "scanned": true,
         "stage": {
           "tag": "Finished",
           "value": {

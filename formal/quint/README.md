@@ -1784,9 +1784,13 @@ cargo test --locked -p hoimin-cli --lib interrupted_group_check_preserves_portab
 subtree kill is unavailable. The stopped launcher supplies an optional pidfd
 for group signaling. Cleanup verifies current cgroup membership and root
 authority before using that descriptor. A missing descriptor, a gone group,
-or an unsupported group flag still allows verified member cleanup.
+an unsupported group flag, or a failed group signal still allows verified
+member cleanup. The group signal error is retained if member cleanup fails
+and cleared when the cgroup is confirmed empty. The Lean cleanup corpus
+checks both outcomes and their interaction with accounting errors.
 `CgroupGroupHandleUsesNumber` targets the process that currently holds the
-old numeric identifier. Linux 6.9 selects the process group using the pidfd
+old numeric identifier. `legacyAbortStep` stops after a denied group signal.
+Linux 6.9 selects the process group using the pidfd
 when `PIDFD_SIGNAL_PROCESS_GROUP` is provided.
 [Linux 6.9 signal implementation](https://github.com/torvalds/linux/blob/v6.9/kernel/signal.c)
 
@@ -1796,8 +1800,10 @@ through a real pidfd for a dedicated process group.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib cgroup_group_fallback_uses_only_the_captured_descriptor
+cargo test --locked -p hoimin-cli --lib cgroup_cleanup_protocol_matches_lean_oracle
 cargo test --locked -p hoimin-cli --lib pidfd_group_flag_targets_an_owned_linux_group
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupGroupHandleModel:o')
+(cd formal/HoiminOracle && lake exe generate_cgroup_cleanup --check corpus/cgroup-cleanup.jsonl)
 ```
 
 `cgroup_launcher_resume.qnt` follows the stopped Linux launcher across cgroup

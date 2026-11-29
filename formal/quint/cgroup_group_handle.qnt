@@ -30,10 +30,11 @@ module CgroupGroupHandleSpec {
       groupTarget: if (not(canSignal)) NoTarget else if (SEND_BY_NUMBER) s.numeric else s.descriptor,
       groupFailure: canSignal and s.input.reply == Denied },
   }
-  action finish = all {
+  action finishWith(legacy: bool): bool = all {
     s.stage == GroupChecked,
-    s' = { ...s, stage: Finished, scanned: not(s.groupFailure) },
+    s' = { ...s, stage: Finished, scanned: not(legacy and s.groupFailure) },
   }
+  action finish = finishWith(false)
 
   action scenario(input: Input, reused: bool): bool = match s.stage {
     | Ready => attach(input)
@@ -49,6 +50,9 @@ module CgroupGroupHandleSpec {
   action revokedStep = scenario({ ...supported, authorized: false }, false)
   action unsupportedStep = scenario({ ...supported, reply: Unsupported }, false)
   action deniedStep = scenario({ ...supported, reply: Denied }, false)
+  action legacyAbortStep =
+    if (s.stage == GroupChecked) finishWith(true)
+    else scenario({ ...supported, reply: Denied }, false)
   action step = any {
     nondet captured = Bool.oneOf()
     nondet member = Bool.oneOf()
@@ -61,8 +65,7 @@ module CgroupGroupHandleSpec {
   val Safety = all {
     s.groupTarget != NoTarget implies
       (s.input.member and s.input.authorized and s.descriptor == Original and s.groupTarget == Original),
-    s.stage == Finished implies (s.scanned == not(s.groupFailure)),
-    (s.stage == Finished and s.input.reply == Unsupported) implies s.scanned,
+    s.stage == Finished implies s.scanned,
   }
 }
 
