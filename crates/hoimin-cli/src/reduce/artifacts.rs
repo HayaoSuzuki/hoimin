@@ -78,16 +78,31 @@ pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
 }
 
 impl StagedArtifact {
-    pub(super) fn publish(mut self, destination: &str) -> io::Result<()> {
+    #[cfg(test)]
+    pub(super) fn publish(self, destination: &str) -> io::Result<()> {
+        self.publish_final(destination, &|| Ok(()))
+    }
+
+    pub(super) fn publish_final(
+        mut self,
+        destination: &str,
+        admit: &super::ArtifactCheckpoint<'_>,
+    ) -> io::Result<()> {
         drop(self.file.take());
-        self.publish_name(destination)
+        match self.publish_name(destination, &|| admit_final_name(admit)) {
+            Ok(()) => Ok(()),
+            Err(error) => Err(self.reject(error)),
+        }
     }
 
     pub(super) fn publish_tracked(
         mut self,
         destination: &'static str,
+        admit: &super::ArtifactCheckpoint<'_>,
     ) -> io::Result<PublishedArtifact> {
-        self.publish_name(destination)?;
+        if let Err(error) = self.publish_name(destination, &|| admit_final_name(admit)) {
+            return Err(self.reject(error));
+        }
         Ok(PublishedArtifact::new(
             Arc::clone(&self.directory),
             destination,
@@ -110,14 +125,18 @@ impl StagedArtifact {
         }
         if let Err(error) = crate::io_faults::checked_io!(
             "reduce.trial_output.publish",
-            self.publish_name(destination)
+            self.publish_name(destination, &|| Ok(()))
         ) {
             return Err(self.reject(error).into());
         }
         Ok(self.discard())
     }
 
-    fn publish_name(&mut self, destination: &str) -> io::Result<()> {
+    fn publish_name(
+        &mut self,
+        destination: &str,
+        admit: &super::ArtifactCheckpoint<'_>,
+    ) -> io::Result<()> {
         let source = self.name.as_deref().expect("owned staging name");
         #[cfg(windows)]
         {
@@ -125,6 +144,7 @@ impl StagedArtifact {
                 self.directory.as_ref(),
                 source.as_ref(),
                 destination.as_ref(),
+                admit,
             )?;
             self.name = None;
         }
@@ -134,6 +154,7 @@ impl StagedArtifact {
                 fs::{RenameFlags, renameat_with},
                 io::Errno,
             };
+            admit()?;
             match renameat_with(
                 self.directory.as_ref(),
                 source,
@@ -144,6 +165,7 @@ impl StagedArtifact {
                 Ok(()) => self.name = None,
                 // Filesystems without exclusive rename can still publish a complete file by link.
                 Err(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP) => {
+                    admit()?;
                     self.directory
                         .hard_link(source, self.directory.as_ref(), destination)?;
                 }
@@ -151,8 +173,11 @@ impl StagedArtifact {
             }
         }
         #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
-        self.directory
-            .hard_link(source, self.directory.as_ref(), destination)?;
+        {
+            admit()?;
+            self.directory
+                .hard_link(source, self.directory.as_ref(), destination)?;
+        }
         Ok(())
     }
 
@@ -182,6 +207,11 @@ impl StagedArtifact {
         }
         Ok(())
     }
+}
+
+fn admit_final_name(admit: &super::ArtifactCheckpoint<'_>) -> io::Result<()> {
+    crate::io_faults::checked_io!("reduce.final_output.before_admission", admit())?;
+    crate::io_faults::checked_io!("reduce.final_output.publish", Ok(()))
 }
 
 impl Drop for StagedArtifact {

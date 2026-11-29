@@ -1784,6 +1784,22 @@ MODELS = (
         simulation_mutant_step="checkThenUnlinkStep",
     ),
     Model(
+        "reduce_final_publication.qnt",
+        "ReduceFinalPublication",
+        "reduce_final_publication",
+        scenarios=(
+            "heldReportStep",
+            "interruptReportStep",
+            "heldDiffStep",
+            "heldSetupReportStep",
+            "queuedReportStep",
+            "rejectedReportStep",
+        ),
+        scenario_steps=8,
+        simulation_only=True,
+        simulation_mutant_step="blocksOnPublicationStep",
+    ),
+    Model(
         "reduce_final_artifacts.qnt",
         "ReduceFinalArtifacts",
         "reduce_final_artifacts",

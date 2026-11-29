@@ -1,0 +1,362 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "kind": {
+          "tag": "Report",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "0"
+        },
+        "report": false,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": false,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "2"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": false,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": false,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": true,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": true,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": true,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": true,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "diff": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "kind": {
+          "tag": "SetupReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mentionsDiff": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "outcome": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "report": true,
+        "rolledBack": false,
+        "signal": false,
+        "work": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

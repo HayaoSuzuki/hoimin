@@ -1394,10 +1394,13 @@ After a completed search, cleanup uses the remaining total budget and the
 two-second shutdown grace. A stopped search gets only the shutdown grace,
 capped by the original deadline plus two seconds; changing cleanup stages
 does not restart it. Final source verification, generation of the diff and
-report, and staging their files use the same cutoff. Publication requires
-accepting the staged file before that cutoff. An unavailable report is diagnosed
-on standard error. A failed report triggers rollback of the diff published by
-that session while the same cutoff still permits it. A diff may remain when
+report, and staging their files use the same cutoff. The session stops waiting
+for publication at that cutoff. An already started filesystem operation may
+finish later. If report publication is unconfirmed, the session keeps the diff
+referenced by that report. If diff publication is unconfirmed, the session
+withholds the report. Standard error identifies the unconfirmed file. A
+confirmed report failure triggers rollback of the diff published by that
+session while the same cutoff still permits it. A diff may remain when
 rollback cannot begin or finish by the cutoff. If the rollback may have moved
 the file, the diagnostic lists where to check for it. A restore collision
 preserves the replacement in the isolation directory and reports its location.

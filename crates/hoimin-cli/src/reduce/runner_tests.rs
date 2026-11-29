@@ -1353,6 +1353,155 @@ fn fixed_diff(bytes: &'static [u8]) -> DiffRenderer {
 }
 
 #[rstest::rstest]
+#[case::report_deadline(include_str!("../../../../formal/quint/traces/reduce_final_publication_heldReportStep_0.itf.json"))]
+#[case::report_interrupt(include_str!("../../../../formal/quint/traces/reduce_final_publication_interruptReportStep_0.itf.json"))]
+#[case::diff_deadline(include_str!("../../../../formal/quint/traces/reduce_final_publication_heldDiffStep_0.itf.json"))]
+#[case::queued_report(include_str!("../../../../formal/quint/traces/reduce_final_publication_queuedReportStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_name_can_remain_unconfirmed_after_a_stop(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let signal_stop = expected["signal"] == true;
+    let unconfirmed = expected["outcome"]["tag"] == "Unconfirmed";
+    let name = if expected["kind"]["tag"] == "Report" {
+        "report.json"
+    } else {
+        "proposal.diff"
+    };
+    let (_project, _temporary, mut runner) = runner_fixture().await;
+    let output = runner.output.clone();
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    runner.shutdown_deadline =
+        Some(Instant::now() + Duration::from_secs(if signal_stop { 10 } else { 2 }));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.final_publication_fault = Some((
+        name,
+        (
+            if unconfirmed {
+                "reduce.final_output.publish"
+            } else {
+                "reduce.final_output.before_admission"
+            },
+            Box::new(move || {
+                entered.send(()).unwrap();
+                hold.recv_timeout(Duration::from_secs(8))
+                    .map_err(std::io::Error::other)
+            }),
+        ),
+    ));
+    let prior = (crate::quint_itf::number(&expected["prior"]) == 3)
+        .then(|| Stop::infrastructure("original failure"));
+    let mut publication = tokio::spawn(async move {
+        publish_final_artifacts(
+            &mut runner,
+            Some(fixed_diff(b"paired diff")),
+            prior,
+            |context, check| encode_report(&serde_json::json!({"diff": context.diff}), check),
+        )
+        .await
+    });
+    tokio::time::timeout(Duration::from_secs(4), started)
+        .await
+        .unwrap()
+        .unwrap();
+    if signal_stop {
+        signals.send(Ok(())).unwrap();
+    }
+    let Ok(result) = tokio::time::timeout(Duration::from_secs(3), &mut publication).await else {
+        release.send(()).unwrap();
+        let _ = publication.await;
+        panic!("final name held the session after a stop");
+    };
+    let stop = result.unwrap().unwrap_err();
+    assert_eq!(
+        stop.exit_code,
+        i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap()
+    );
+    assert_eq!(
+        stop.reason
+            .contains(&format!("{name} publication was not confirmed")),
+        unconfirmed
+    );
+    assert!(!output.join(name).exists());
+    assert_eq!(
+        output.join("proposal.diff").exists(),
+        name == "report.json" && unconfirmed
+    );
+    assert_eq!(
+        stop.reason.contains("proposal.diff retained"),
+        name == "report.json" && unconfirmed
+    );
+    release.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_final_publication_names(&output, expected);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_name_collision_allows_owned_diff_rollback() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_final_publication_rejectedReportStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let (_project, _temporary, mut runner) = runner_fixture().await;
+    let output = runner.output.clone();
+    let competing_report = output.join("report.json");
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(5));
+    runner.final_publication_fault = Some((
+        "report.json",
+        (
+            "reduce.final_output.before_admission",
+            Box::new(move || std::fs::write(competing_report, b"competing report")),
+        ),
+    ));
+    let stop = publish_final_artifacts(
+        &mut runner,
+        Some(fixed_diff(b"paired diff")),
+        Some(Stop::infrastructure("original failure")),
+        |context, check| encode_report(&serde_json::json!({"diff": context.diff}), check),
+    )
+    .await
+    .unwrap_err();
+    assert_eq!(
+        stop.exit_code,
+        i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap()
+    );
+    assert!(stop.reason.contains("original failure"));
+    assert!(stop.reason.contains("report.json unavailable"));
+    assert!(!stop.reason.contains("publication was not confirmed"));
+    assert_eq!(output.join("proposal.diff").exists(), expected["diff"]);
+    assert_eq!(
+        std::fs::read(output.join("report.json")).unwrap(),
+        b"competing report"
+    );
+    assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+}
+
+fn assert_final_publication_names(output: &camino::Utf8Path, expected: &serde_json::Value) {
+    assert_eq!(output.join("report.json").exists(), expected["report"]);
+    assert_eq!(output.join("proposal.diff").exists(), expected["diff"]);
+    if expected["diff"] == true {
+        assert_eq!(
+            std::fs::read(output.join("proposal.diff")).unwrap(),
+            b"paired diff"
+        );
+    }
+    if expected["report"] == true {
+        let report: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(output.join("report.json")).unwrap()).unwrap();
+        assert_eq!(report["diff"], "proposal.diff");
+    }
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_render_diffDeadlineStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_render_diffInterruptedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_render_reportDeadlineStep_0.itf.json"))]

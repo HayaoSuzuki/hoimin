@@ -2,6 +2,7 @@
 use super::{
     artifact_rollback::PublishedArtifact,
     artifacts::{Artifacts, StagedArtifact, disk_policy},
+    final_publication::{FinalPublication, FinalPublicationFailure},
     input::{Files, Input},
 };
 use crate::interrupt::InterruptMonitor;
@@ -202,6 +203,8 @@ pub(super) struct Runner {
     #[cfg(test)]
     final_artifact_fault: Option<TrialIoFault>,
     #[cfg(test)]
+    final_publication_fault: Option<(&'static str, TrialIoFault)>,
+    #[cfg(test)]
     diff_rollback_fault: Option<TrialIoFault>,
     #[cfg(test)]
     root_cleanup_fault: Option<TrialIoFault>,
@@ -293,6 +296,8 @@ impl Runner {
             spool_removal_fault: None,
             #[cfg(test)]
             final_artifact_fault: None,
+            #[cfg(test)]
+            final_publication_fault: None,
             #[cfg(test)]
             diff_rollback_fault: None,
             #[cfg(test)]
@@ -631,23 +636,58 @@ impl Runner {
         self.check_deadline()?;
         interrupted.map_or(Ok(()), Err)
     }
-    /// Publication remains capability-relative and disk-admitted through its final write.
-    pub async fn publish(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Stop> {
-        self.stage_final_output(name, bytes)
-            .await?
-            .publish(name)
-            .map_err(Stop::infrastructure)
+    #[cfg(test)]
+    pub async fn publish(&mut self, name: &'static str, bytes: Vec<u8>) -> Result<(), Stop> {
+        self.publish_final(name, bytes)
+            .await
+            .map_err(|failure| failure.stop)
+    }
+
+    pub(super) async fn publish_final(
+        &mut self,
+        name: &'static str,
+        bytes: Vec<u8>,
+    ) -> Result<(), FinalPublicationFailure> {
+        let staged = self.stage_final_output(name, bytes).await?;
+        self.commit_final_name(name, move |admit| staged.publish_final(name, admit))
+            .await
     }
 
     pub(super) async fn publish_tracked(
         &mut self,
         name: &'static str,
         bytes: Vec<u8>,
-    ) -> Result<PublishedArtifact, Stop> {
-        self.stage_final_output(name, bytes)
-            .await?
-            .publish_tracked(name)
-            .map_err(Stop::infrastructure)
+    ) -> Result<PublishedArtifact, FinalPublicationFailure> {
+        let staged = self.stage_final_output(name, bytes).await?;
+        self.commit_final_name(name, move |admit| staged.publish_tracked(name, admit))
+            .await
+    }
+
+    async fn commit_final_name<T: Send + 'static>(
+        &mut self,
+        name: &'static str,
+        install: impl FnOnce(&super::ArtifactCheckpoint<'_>) -> std::io::Result<T> + Send + 'static,
+    ) -> Result<T, FinalPublicationFailure> {
+        let cutoff = self.begin_finalization(false);
+        #[cfg(test)]
+        let fault = self
+            .final_publication_fault
+            .take_if(|(target, _)| *target == name)
+            .map(|(_, (point, action))| (point, 0, action));
+        let publication = FinalPublication::spawn(
+            name,
+            cutoff,
+            install,
+            #[cfg(test)]
+            fault,
+        );
+        let (result, interrupted) = publication
+            .wait(&mut self.interrupts, self.interrupt_seen)
+            .await;
+        if interrupted {
+            self.note_interrupt();
+        }
+        result
     }
 
     async fn stage_final_output(
@@ -679,10 +719,14 @@ impl Runner {
         hash.finalize().to_hex().to_string()
     }
     fn observe_interrupt(&mut self, signal: Result<(), String>) -> Stop {
+        self.note_interrupt();
+        Stop::interrupt(signal)
+    }
+
+    fn note_interrupt(&mut self) {
         self.interrupt_seen = true;
         let cutoff = finalization_deadline(self.deadline, true, Instant::now());
         self.shutdown_deadline = Some(self.shutdown_deadline.map_or(cutoff, |d| d.min(cutoff)));
-        Stop::interrupt(signal)
     }
     // Poll between bounded shutdown waits/slices. A consumed first signal must
     // never be polled again; the monitor still owns second-signal escalation.

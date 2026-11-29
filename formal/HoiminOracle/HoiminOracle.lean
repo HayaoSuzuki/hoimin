@@ -136,6 +136,7 @@ import HoiminOracle.ReduceTrialSpoolRemovalModel
 import HoiminOracle.ReduceOutputCapacityScanModel
 import HoiminOracle.ReduceOutputCopyStopModel
 import HoiminOracle.ReduceFinalArtifactsModel
+import HoiminOracle.ReduceFinalPublicationModel
 import HoiminOracle.ReduceDiffRollbackModel
 import HoiminOracle.ReduceDiffRollbackDeadlineModel
 import HoiminOracle.ReduceTrialCertificationModel

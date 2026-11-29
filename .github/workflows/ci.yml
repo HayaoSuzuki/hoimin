@@ -680,6 +680,7 @@ jobs:
             HoiminOracle.ReduceOutputCapacityScanModel
             HoiminOracle.ReduceOutputCopyStopModel
             HoiminOracle.ReduceFinalArtifactsModel
+            HoiminOracle.ReduceFinalPublicationModel
             HoiminOracle.ReduceDiffRollbackModel
             HoiminOracle.ReduceDiffRollbackDeadlineModel
             HoiminOracle.ReduceTrialCertificationModel

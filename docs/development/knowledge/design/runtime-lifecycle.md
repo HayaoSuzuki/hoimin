@@ -5,6 +5,16 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-final-publication
+  resource: ../../../../crates/hoimin-cli/src/reduce/final_publication.rs
+  revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
+  working_tree: untracked
+  sha256: ae0ad1458b2d556dcab84e0fc80a3f356af767b1ae01db89edef62cf83db648e
+- id: reduce-final-publication-model
+  resource: ../../../../formal/quint/reduce_final_publication.qnt
+  revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
+  working_tree: untracked
+  sha256: 38d086fefcaf50e8f197b6dc596d5fc23925e59a36003f20d9873ee2de8d6298
 - id: reduce-trial-publication
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs
   revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
@@ -1501,3 +1511,17 @@ recording conditions for an in-flight operation.[^reduce-trial-publication-model
 
 [^reduce-trial-publication]: [Trial publication worker and receipt handling](../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs).
 [^reduce-trial-publication-model]: [Quint trial publication model](../../../../formal/quint/reduce_trial_publication.qnt).
+
+## Reduce final publication after a stop
+
+Final publication accepts the filesystem operation within the shared shutdown
+cutoff. The session stops waiting at that cutoff or upon the first interrupt.
+When report publication was admitted and its result is unconfirmed, the session
+keeps the diff it may reference. An unconfirmed diff causes the session to
+withhold the report. A confirmed report failure permits the session to roll back
+its own diff within the remaining time. The original exit code takes precedence.
+The Quint model checks these rules when the worker stops before admission,
+finishes late, or encounters a collision.[^reduce-final-publication][^reduce-final-publication-model]
+
+[^reduce-final-publication]: [Final publication admission and receipt handling](../../../../crates/hoimin-cli/src/reduce/final_publication.rs).
+[^reduce-final-publication-model]: [Quint final publication model](../../../../formal/quint/reduce_final_publication.qnt).

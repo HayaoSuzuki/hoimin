@@ -3,6 +3,7 @@
 //! evidence can become an applicable diff.
 mod artifact_rollback;
 mod artifacts;
+mod final_publication;
 mod final_report;
 mod input;
 mod output_directory;

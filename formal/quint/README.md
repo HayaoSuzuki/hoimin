@@ -2907,6 +2907,29 @@ cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactsModel:o')
 ```
 
+## Reduce final publication receipts
+
+`reduce_final_publication.qnt` follows publication of `proposal.diff` and
+`report.json` for a normal or stopped session, including a setup failure. It
+distinguishes a queued worker from a filesystem operation already admitted when
+the session reaches its cutoff or observes the first interrupt. If the session
+loses the report receipt, it keeps the diff that report may reference. If it
+loses the diff receipt, it withholds the report. A definite report failure
+allows rollback within the shared cutoff. The prior exit code takes precedence.
+`blocksOnPublicationStep` violates the stop bound and
+`rollsBackUnconfirmedStep` violates the reference invariant.
+
+Rust replays pause the worker before or after admission and exercise a competing
+report installed immediately before admission. Lean's
+`ReduceFinalPublicationModel` proves the rollback permission, the behavior for
+an unconfirmed diff, and the exit precedence.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_name_
+cargo test --locked -p hoimin-cli --lib quint_reduce_setup_final_name_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalPublicationModel:o')
+```
+
 ## Reduce final artifact generation
 
 `reduce_final_artifact_render.qnt` covers generation of the final diff and report

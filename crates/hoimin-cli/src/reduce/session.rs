@@ -1,6 +1,7 @@
 use super::{
     ArtifactCheckpoint, ReduceArgs,
     artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
+    final_publication::FinalPublication,
     final_report::{FinalReportContext, SessionReport, render_bytes},
     input::{Input, Variant, VariantFailure, VariantHash},
     runner::{
@@ -203,11 +204,18 @@ pub(super) async fn publish_final_artifacts(
         Some(render) => {
             let result = match runner.render_final_artifact(render).await {
                 Ok(bytes) => runner.publish_tracked("proposal.diff", bytes).await,
-                Err(error) => Err(error),
+                Err(error) => Err(error.into()),
             };
             match result {
                 Ok(published) => (Some(published), None),
-                Err(error) => (None, Some(error)),
+                Err(error) if error.unconfirmed => {
+                    return Err(final_delivery_failure(
+                        stop,
+                        error.stop.exit_code,
+                        error.stop.reason,
+                    ));
+                }
+                Err(error) => (None, Some(error.stop)),
             }
         }
         None => (None, None),
@@ -223,38 +231,48 @@ pub(super) async fn publish_final_artifacts(
         .render_final_artifact(move |check| report(context, check))
         .await
     {
-        Ok(bytes) => runner.publish("report.json", bytes).await,
-        Err(error) => Err(error),
+        Ok(bytes) => runner.publish_final("report.json", bytes).await,
+        Err(error) => Err(error.into()),
     };
     let stop = stop.or(diff_error);
     if let Err(error) = published {
-        let mut diagnostic = format!("report.json unavailable ({})", error.reason);
+        let mut diagnostic = if error.unconfirmed {
+            error.stop.reason
+        } else {
+            format!("report.json unavailable ({})", error.stop.reason)
+        };
         if let Some(diff) = diff {
             let name = diff.name();
-            if let Err(rollback) = runner.rollback_final_diff(diff).await {
+            if error.unconfirmed {
+                diagnostic = format!("{diagnostic} ({name} retained for the unconfirmed report)");
+            } else if let Err(rollback) = runner.rollback_final_diff(diff).await {
                 diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
             }
         }
-        return Err(match stop {
-            Some(stop) => Stop {
-                reason: format!("{} ({diagnostic})", stop.reason),
-                ..stop
-            },
-            None => Stop {
-                exit_code: error.exit_code,
-                reason: diagnostic,
-            },
-        });
+        return Err(final_delivery_failure(
+            stop,
+            error.stop.exit_code,
+            diagnostic,
+        ));
     }
     Ok(stop.map_or(0, |stop| stop.exit_code))
 }
 
+fn final_delivery_failure(prior: Option<Stop>, exit_code: i32, diagnostic: String) -> Stop {
+    match prior {
+        Some(stop) => Stop {
+            reason: format!("{} ({diagnostic})", stop.reason),
+            ..stop
+        },
+        None => Stop {
+            exit_code,
+            reason: diagnostic,
+        },
+    }
+}
+
 #[cfg(test)]
-type SetupReportFault = (
-    &'static str,
-    usize,
-    Box<dyn FnOnce() -> io::Result<()> + Send>,
-);
+type SetupReportFault = super::final_publication::PublicationFault;
 
 async fn write_setup_failure(
     artifacts: &Artifacts,
@@ -286,6 +304,15 @@ async fn write_setup_failure(
         let report = json!({"schema_version":1,"kind":"reduce","stop":stop,"best":null});
         let bytes = serde_json::to_vec_pretty(&report).map_err(Stop::infrastructure)?;
         let artifacts = artifacts.clone();
+        #[cfg(test)]
+        let (publication_fault, fault) = if fault
+            .as_ref()
+            .is_some_and(|(point, _, _)| *point == "reduce.final_output.publish")
+        {
+            (fault, None)
+        } else {
+            (None, fault)
+        };
         let mut task = StageTask::spawn(cutoff, move |check| {
             #[cfg(test)]
             let _fault = fault
@@ -313,7 +340,18 @@ async fn write_setup_failure(
             }
             return Err(Stop::budget());
         }
-        staged?.publish("report.json").map_err(Stop::infrastructure)
+        let staged = staged?;
+        FinalPublication::spawn(
+            "report.json",
+            cutoff,
+            move |admit| staged.publish_final("report.json", admit),
+            #[cfg(test)]
+            publication_fault,
+        )
+        .wait(interrupts, interrupt_seen)
+        .await
+        .0
+        .map_err(|failure| failure.stop)
     }
     .await;
     published.map(|()| stop.exit_code).map_err(|error| Stop {
@@ -1054,6 +1092,82 @@ mod tests {
         })
         .await
         .unwrap();
+    }
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quint_reduce_setup_final_name_can_remain_unconfirmed_after_a_stop() {
+        let history = states(include_str!(
+            "../../../../formal/quint/traces/reduce_final_publication_heldSetupReportStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let directory = tempfile::tempdir().unwrap();
+        let output = directory.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {});
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, hold) = std::sync::mpsc::channel();
+        let failure = SetupFailure {
+            stop: Stop {
+                reason: "primary setup failure".into(),
+                exit_code: i32::try_from(number(&expected["prior"])).unwrap(),
+            },
+            roots: SetupReportRoots::Absent,
+            cutoff: Instant::now() + Duration::from_millis(700),
+            interrupt_seen: false,
+        };
+        let write_path = output.clone();
+        let mut task = tokio::spawn(async move {
+            write_setup_failure(
+                &artifacts,
+                &write_path,
+                permissive_setup_policy(),
+                failure,
+                &mut interrupts,
+                Some((
+                    "reduce.final_output.publish",
+                    0,
+                    Box::new(move || {
+                        entered.send(()).unwrap();
+                        hold.recv_timeout(Duration::from_secs(5))
+                            .map_err(std::io::Error::other)
+                    }),
+                )),
+            )
+            .await
+        });
+        tokio::time::timeout(Duration::from_secs(1), started)
+            .await
+            .unwrap()
+            .unwrap();
+        let Ok(result) = tokio::time::timeout(Duration::from_millis(1500), &mut task).await else {
+            release.send(()).unwrap();
+            let _ = task.await;
+            panic!("setup final name held the session after a stop");
+        };
+        let stop = result.unwrap().unwrap_err();
+        assert_eq!(
+            stop.exit_code,
+            i32::try_from(number(&expected["exit"])).unwrap()
+        );
+        assert!(stop.reason.starts_with("primary setup failure"));
+        assert!(
+            stop.reason
+                .contains("report.json publication was not confirmed")
+        );
+        let report = output.join("report.json");
+        assert!(!report.exists());
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !report.exists() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        let actual: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
+        assert_eq!(actual["stop"]["reason"], "primary setup failure");
     }
 
     fn setup_failure_at(expected: &serde_json::Value, cutoff: Instant) -> SetupFailure {
