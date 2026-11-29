@@ -158,10 +158,10 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "10"
+          "#bigint": "12"
         },
         "owner": {
-          "tag": "Ready",
+          "tag": "Building",
           "value": {
             "#tup": []
           }
@@ -173,7 +173,7 @@
           }
         },
         "waiter": {
-          "tag": "Stopping",
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }

@@ -30,6 +30,15 @@ const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
 #[cfg(test)]
 type AfterPreflight = Box<dyn FnOnce(&ManagedRunRoot) + Send>;
 
+#[cfg(test)]
+type BeforeMonitor = Box<dyn FnOnce(&ManagedRunRoot) -> std::io::Result<()> + Send>;
+
+#[cfg(test)]
+enum PreparationHook {
+    AfterPreflight(AfterPreflight),
+    BeforeMonitor(BeforeMonitor),
+}
+
 // Normal cleanup can spend the unconsumed run budget. A stopped search gets
 // only the shutdown grace, never extending the original deadline plus grace.
 fn finalization_deadline(run_deadline: Instant, stopped: bool, now: Instant) -> Instant {
@@ -179,55 +188,29 @@ impl Runner {
         deadline: Instant,
         temporary_parent: std::path::PathBuf,
         mut interrupts: InterruptMonitor,
-        #[cfg(test)] after_preflight: Option<AfterPreflight>,
+        #[cfg(test)] hook: Option<PreparationHook>,
     ) -> Result<Self, SetupFailure> {
         let config = input.config.clone();
         let output = Utf8PathBuf::from_path_buf(input.output.clone())
             .map_err(|_| SetupFailure::without_root(Stop::infrastructure("output is not UTF-8")))?;
-        let preparation_output = artifacts
-            .capability(output.clone())
-            .map_err(|error| SetupFailure::without_root(Stop::infrastructure(error)))?;
         let inherited = std::env::vars_os().collect();
         let prepared = preparation::prepare(
             config,
             temporary_parent,
-            preparation_output,
+            artifacts.clone(),
+            output.clone(),
             deadline,
             &mut interrupts,
             #[cfg(test)]
-            after_preflight,
+            hook,
         )
         .await?;
-        let root = prepared.rollback.root();
-        let setup = (|| {
-            let meter = DiskMeter::new(
-                vec![
-                    root.disk_capability().map_err(Stop::infrastructure)?,
-                    artifacts
-                        .capability(output.clone())
-                        .map_err(Stop::infrastructure)?,
-                ],
-                SystemAvailableSpace,
-            );
-            let monitor = DiskMonitor::start_unmeasured_with_meter(
-                meter,
-                disk_policy(&input.config.limits),
-                vec![Arc::clone(root)],
-                hoimin_core::DISK_SAMPLE_INTERVAL,
-            )
-            .map_err(Stop::infrastructure)?;
-            Ok::<_, Stop>(monitor)
-        })();
-        let monitor = match setup {
-            Ok(monitor) => monitor,
-            Err(error) => return Err(prepared.fail(error)),
-        };
         let runner = Self {
             workspace: prepared.workspace,
             root: prepared.rollback.transfer(),
             process: prepared.process,
             spool: Some(prepared.spool),
-            monitor,
+            monitor: prepared.monitor,
             inherited,
             config: input.config.clone(),
             output,

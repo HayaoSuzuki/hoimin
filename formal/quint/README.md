@@ -1301,32 +1301,37 @@ cargo test --locked -p hoimin-cli --lib reduce_observes_a_published_disk_stop_wi
 ## Reduce workspace preparation ownership
 
 `reduce_workspace_preparation.qnt` models one preparation from root creation
-through handoff or rollback. The waiter stops accepting owners at the total
-deadline or at the first observed interrupt, whichever comes first. That
-observation fixes the cleanup cutoff. A worker that outlives the cutoff
-retains its root. The model prohibits publishing a cleanup-ready marker until
-the preparation owner settles. `prematureReadyStep` violates that invariant.
+through idle disk monitor startup and handoff or rollback. The waiter stops
+accepting owners at the total deadline or the first observed interrupt,
+whichever comes first. That observation fixes the cleanup cutoff. A worker
+that outlives the cutoff retains its root. The model prohibits publishing a
+cleanup-ready marker until the preparation owner settles. `prematureReadyStep`
+violates that invariant.
 
-The Rust replay holds a real owner after it has copied a shared snapshot.
-Releasing it during cleanup grace removes the managed root. Holding it past
-grace returns `total_timeout` or `cancelled` with the root still present and
-unmarked. When the blocking owner later resumes, it marks the settled root
-for janitor recovery without starting a worker or restarting the cleanup
-budget. A separate replay injects a pending interrupt before input validation
-and checks exit 130 and the absence of an output directory. The same signal
-monitor is retained when preparation succeeds and execution begins.
+The Rust replay holds a real owner after it has copied a shared snapshot or
+as it starts the disk monitor. Releasing it during cleanup grace removes the
+managed root. Holding it past grace returns `total_timeout` or `cancelled`
+with the root still present and unmarked. When the blocking owner later
+resumes, it marks the settled root for janitor recovery under the original
+cleanup cutoff. A separate replay injects a pending interrupt before input
+validation and checks exit 130 and the absence of an output directory. The same signal
+monitor is retained when preparation succeeds and execution begins. A
+monitor startup error uses the same preparation owner to close the backend
+and roll back the root. `lateMonitorHandoffStep` hands off the work from the
+monitor startup phase at the deadline and violates the acceptance invariant.
 
-Lean's `ReduceWorkspacePreparationModel` proves that a ready time at or after
-the deadline precludes handoff, that marking needs a settled owner, and that
-immediate cleanup needs remaining grace. An earlier interrupt shortens the
-cutoff, and an interrupt observed at or after the deadline keeps the original
-cutoff. The root-removal replay assumes successful cleanup I/O. A blocked
+Lean's `ReduceWorkspacePreparationModel` proves that the workspace and
+monitor must both be ready before the deadline, that marking needs a settled
+owner, and that immediate cleanup needs remaining grace. An earlier interrupt
+shortens the cutoff. An interrupt observed at or after the deadline keeps the
+original cutoff. The root-removal replay assumes successful cleanup I/O. A blocked
 filesystem operation can continue in its owner after the waiter stops. If the
 CLI process exits first, the unmarked root remains subject to the usual
 janitor age and lease checks.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_preparation_ends_without_transferring_late_workspace
+cargo test --locked -p hoimin-cli --lib disk_monitor_start_failure_releases_the_prepared_root
 cargo test --locked -p hoimin-cli --lib quint_reduce_interrupt_before_input_keeps_output_absent
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceWorkspacePreparationModel:o')
 ```

@@ -98,7 +98,7 @@
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "NoStop",
           "value": {
             "#tup": []
           }
@@ -114,10 +114,98 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "10"
+          "#bigint": "0"
         },
         "owner": {
-          "tag": "Building",
+          "tag": "StartingMonitor",
+          "value": {
+            "#tup": []
+          }
+        },
+        "root": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
+        "deadline": {
+          "#bigint": "10"
+        },
+        "grace": {
+          "#bigint": "2"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "root": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cause": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "5"
+        },
+        "deadline": {
+          "#bigint": "10"
+        },
+        "grace": {
+          "#bigint": "2"
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "owner": {
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -138,18 +226,18 @@
     },
     {
       "#meta": {
-        "index": 3
+        "index": 5
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "cleanupReady": false,
         "cutoff": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "deadline": {
           "#bigint": "10"
@@ -158,51 +246,7 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
-        },
-        "owner": {
-          "tag": "Building",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Stopped",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "cause": {
-          "tag": "Deadline",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": false,
-        "cutoff": {
-          "#bigint": "12"
-        },
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "owner": {
           "tag": "Ready",
@@ -226,18 +270,18 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 6
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "cleanupReady": true,
         "cutoff": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "deadline": {
           "#bigint": "10"
@@ -246,7 +290,7 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "owner": {
           "tag": "RolledBack",

@@ -154,13 +154,13 @@ async fn preparation_admits_copies_against_all_owned_bytes(
         start + Duration::from_secs(30),
         output.path().to_path_buf(),
         crate::interrupt::InterruptMonitor::spawn(),
-        Some(Box::new(move |root| {
+        Some(PreparationHook::AfterPreflight(Box::new(move |root| {
             assert!(has_child_with_prefix(root.path(), "snapshot-"));
             if let Some(artifacts) = during {
                 artifacts.write("occupied", &occupied_file).unwrap();
             }
             observed.send(()).unwrap();
-        })),
+        }))),
     )
     .await;
 
@@ -412,10 +412,10 @@ async fn preparation_checks_reserve_before_writing_the_snapshot() {
         start + Duration::from_secs(30),
         output.path().to_path_buf(),
         crate::interrupt::InterruptMonitor::spawn(),
-        Some(Box::new(move |root| {
+        Some(PreparationHook::AfterPreflight(Box::new(move |root| {
             assert!(has_child_with_prefix(root.path(), "snapshot-"));
             observed.send(()).unwrap();
-        })),
+        }))),
     )
     .await
     {
@@ -442,39 +442,63 @@ async fn preparation_checks_reserve_before_writing_the_snapshot() {
 #[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_retainedStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_interruptGraceStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_interruptRetainedStep_0.itf.json"))]
-#[tokio::test]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_monitorGraceStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_monitorRetainedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_monitorInterruptedStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[case] trace: &str) {
     let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
     let beyond_grace = expected["root"]["tag"] == "Recoverable";
     let interrupted = expected["cause"]["tag"] == "Interrupted";
+    let holding_monitor = history
+        .iter()
+        .any(|row| row["s"]["owner"]["tag"] == "StartingMonitor");
     let (_project, output, input) = runner_input(vec!["unused-test-command".into()]).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let deadline = start + Duration::from_secs(if interrupted { 60 } else { 1 });
+    let deadline = start
+        + if interrupted {
+            Duration::from_secs(60)
+        } else {
+            Duration::from_secs(if holding_monitor { 2 } else { 1 })
+        };
     let (signals, received) = tokio::sync::mpsc::unbounded_channel();
     let interrupts =
         crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
     let (started, mut started_rx) = tokio::sync::oneshot::channel();
-    let (release, held) = std::sync::mpsc::channel();
-    let after_preflight: AfterPreflight = Box::new(move |root| {
+    let (release, gate) = std::sync::mpsc::channel();
+    let pause = move |root: &ManagedRunRoot| {
         started.send(root.path().to_owned()).unwrap();
-        held.recv_timeout(Duration::from_secs(5)).unwrap();
+        gate.recv_timeout(Duration::from_secs(5)).unwrap();
+    };
+    let hook = if holding_monitor {
+        PreparationHook::BeforeMonitor(Box::new(move |root| {
+            pause(root);
+            Ok(())
+        }))
+    } else {
+        PreparationHook::AfterPreflight(Box::new(pause))
+    };
+    let parent = output.path().to_path_buf();
+    let mut prepare = tokio::spawn(async move {
+        Runner::new_under(
+            &input,
+            artifacts,
+            start,
+            deadline,
+            parent,
+            interrupts,
+            Some(hook),
+        )
+        .await
     });
-    let mut prepare = Box::pin(Runner::new_under(
-        &input,
-        artifacts,
-        start,
-        deadline,
-        output.path().to_path_buf(),
-        interrupts,
-        Some(after_preflight),
-    ));
     let root = tokio::select! {
-        _ = &mut prepare => panic!("preparation returned before the preflight fixture was reached"),
+        _ = &mut prepare => panic!("preparation returned before reaching the held startup step"),
         root = &mut started_rx => root.unwrap(),
     };
     assert!(has_child_with_prefix(&root, "snapshot-"));
+    assert_eq!(has_child_with_prefix(&root, "worker-"), holding_monitor);
     let stopped_at = if interrupted {
         signals.send(Ok(())).unwrap();
         Instant::now()
@@ -500,7 +524,26 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         _ => tokio::time::timeout(Duration::from_secs(3), &mut prepare)
             .await
             .unwrap(),
+    }
+    .unwrap();
+    assert_eq!(returned_while_held, beyond_grace);
+    assert_eq!(expected["waiter"]["tag"], "Stopped");
+    let expected_stop = if interrupted {
+        (130, "cancelled")
+    } else {
+        (4, "total_timeout")
     };
+    assert_preparation_rolled_back(result, expected_stop, &root, beyond_grace, holding_monitor)
+        .await;
+}
+
+async fn assert_preparation_rolled_back(
+    result: Result<Runner, SetupFailure>,
+    expected_stop: (i32, &str),
+    root: &camino::Utf8Path,
+    beyond_grace: bool,
+    holding_monitor: bool,
+) {
     let failure = match result {
         Ok(mut runner) => {
             let _ = runner.finish_execution(None).await;
@@ -509,13 +552,6 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         }
         Err(failure) => failure,
     };
-    assert_eq!(returned_while_held, beyond_grace);
-    assert_eq!(expected["waiter"]["tag"], "Stopped");
-    let expected_stop = if interrupted {
-        (130, "cancelled")
-    } else {
-        (4, "total_timeout")
-    };
     assert_eq!(
         (failure.stop.exit_code, failure.stop.reason.as_str()),
         expected_stop
@@ -523,18 +559,50 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
     if beyond_grace {
         assert!(matches!(failure.roots, SetupReportRoots::Unknown));
         tokio::time::timeout(Duration::from_secs(2), async {
-            while !crate::workspace::cleanup_marker_authorized(&root) {
+            while !crate::workspace::cleanup_marker_authorized(root) {
                 tokio::time::sleep(Duration::from_millis(10)).await;
             }
         })
         .await
         .unwrap();
         assert!(root.exists());
-        assert!(!has_child_with_prefix(&root, "worker-"));
+        assert_eq!(has_child_with_prefix(root, "worker-"), holding_monitor);
     } else {
         assert!(matches!(failure.roots, SetupReportRoots::Absent));
         assert!(!root.exists());
     }
+}
+
+#[tokio::test]
+async fn disk_monitor_start_failure_releases_the_prepared_root() {
+    let (_project, parent, input) = runner_input(vec!["unused-test-command".into()]).await;
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let start = Instant::now();
+    let (entered, root) = tokio::sync::oneshot::channel();
+    let result = Runner::new_under(
+        &input,
+        artifacts,
+        start,
+        start + Duration::from_secs(30),
+        parent.path().to_path_buf(),
+        crate::interrupt::InterruptMonitor::spawn(),
+        Some(PreparationHook::BeforeMonitor(Box::new(move |root| {
+            entered.send(root.path().to_owned()).unwrap();
+            Err(std::io::Error::other("disk monitor failed to start"))
+        }))),
+    )
+    .await;
+    let failure = match result {
+        Err(failure) => failure,
+        Ok(mut runner) => {
+            let _ = runner.finish_execution(None).await;
+            let _ = runner.close().await;
+            panic!("failed monitor start transferred a runner");
+        }
+    };
+    assert!(matches!(failure.roots, SetupReportRoots::Absent));
+    assert_eq!(failure.stop.reason, "disk monitor failed to start");
+    assert!(!root.await.unwrap().exists());
 }
 
 #[rstest::rstest]

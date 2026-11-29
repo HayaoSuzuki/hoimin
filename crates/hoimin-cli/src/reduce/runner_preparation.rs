@@ -1,15 +1,16 @@
 //! Blocking preparation retains its managed root until the runner accepts it.
+use super::super::artifacts::Artifacts;
 #[cfg(test)]
-use super::AfterPreflight;
+use super::PreparationHook;
 use super::{SHUTDOWN_GRACE, Stop, disk_policy, finalization_deadline};
 use crate::interrupt::InterruptMonitor;
 use crate::process::ProcessHandler;
 use crate::workspace::{
-    CleanupDisposition, CopyOptions, DiskMeter, DiskWriteBudget, ManagedChild,
-    ManagedRootCoordinator, ManagedRunRoot, OwnerKind, RootCapability, RunRootMarkerBudget,
-    SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
+    CleanupDisposition, CopyOptions, DiskMeter, DiskMonitor, DiskWriteBudget, ManagedChild,
+    ManagedRootCoordinator, ManagedRunRoot, OwnerKind, RunRootMarkerBudget, SystemAvailableSpace,
+    WorkspaceError, WorkspaceHandler, WorkspaceManifest,
 };
-use camino::Utf8PathBuf;
+use camino::{Utf8Path, Utf8PathBuf};
 use hoimin_core::{
     BudgetLedger, EffectId, Preflight, RunBudgets, RunConfig, reserve_workspace_copy,
 };
@@ -24,7 +25,9 @@ pub(super) struct Prepared {
     pub(super) process: ProcessHandler,
     pub(super) spool: ManagedChild,
     pub(super) snapshot_hash: String,
-    // Drop the workspace and spool capabilities before authorizing janitor cleanup.
+    // The monitor stays idle until the runner requests a sample.
+    pub(super) monitor: DiskMonitor,
+    // Release the workspace, spool and idle monitor before authorizing janitor cleanup.
     pub(super) rollback: SetupRollback,
 }
 
@@ -47,15 +50,6 @@ impl SetupFailure {
             stop,
             roots: SetupReportRoots::Absent,
         }
-    }
-}
-
-impl Prepared {
-    pub(super) fn fail(self, stop: Stop) -> SetupFailure {
-        let timing = Arc::clone(&self.rollback.timing);
-        let _ = self.process.close();
-        drop(self);
-        timing.failure(stop)
     }
 }
 
@@ -99,7 +93,7 @@ impl SetupRollback {
         Ok(())
     }
 
-    pub(super) fn root(&self) -> &Arc<ManagedRunRoot> {
+    fn root(&self) -> &Arc<ManagedRunRoot> {
         let PreparingRoot::Published(root) = &self.root else {
             unreachable!("preparation owns the root")
         };
@@ -196,10 +190,11 @@ impl PreparationTiming {
 pub(super) async fn prepare(
     config: RunConfig,
     temporary_parent: PathBuf,
-    output: RootCapability,
+    artifacts: Artifacts,
+    output: Utf8PathBuf,
     deadline: Instant,
     interrupts: &mut InterruptMonitor,
-    #[cfg(test)] after_preflight: Option<AfterPreflight>,
+    #[cfg(test)] hook: Option<PreparationHook>,
 ) -> Result<Prepared, SetupFailure> {
     let timing = Arc::new(PreparationTiming {
         deadline,
@@ -212,10 +207,11 @@ pub(super) async fn prepare(
         prepare_blocking(
             &config,
             temporary_parent,
-            output,
+            &artifacts,
+            &output,
             worker_timing,
             #[cfg(test)]
-            after_preflight,
+            hook,
         )
     });
     let ready = tokio::select! {
@@ -257,9 +253,10 @@ pub(super) async fn prepare(
 fn prepare_blocking(
     config: &RunConfig,
     temporary_parent: PathBuf,
-    output: RootCapability,
+    artifacts: &Artifacts,
+    output: &Utf8Path,
     timing: Arc<PreparationTiming>,
-    #[cfg(test)] after_preflight: Option<AfterPreflight>,
+    #[cfg(test)] hook: Option<PreparationHook>,
 ) -> Result<Prepared, Stop> {
     let mut rollback = SetupRollback {
         root: PreparingRoot::Absent,
@@ -269,17 +266,21 @@ fn prepare_blocking(
     timing.check()?;
     let parent = Utf8PathBuf::from_path_buf(temporary_parent)
         .map_err(|_| Stop::infrastructure("temporary path is not UTF-8"))?;
+    let preparation_output = artifacts
+        .capability(output.to_owned())
+        .map_err(Stop::infrastructure)?;
     let coordinator = ManagedRootCoordinator::open(&parent).map_err(Stop::infrastructure)?;
     timing.check()?;
-    let marker_budget = RunRootMarkerBudget::measure(&output, disk_policy(&config.limits))
-        .map_err(Stop::infrastructure)?;
+    let marker_budget =
+        RunRootMarkerBudget::measure(&preparation_output, disk_policy(&config.limits))
+            .map_err(Stop::infrastructure)?;
     rollback.publish_root(&coordinator, marker_budget)?;
     let root = rollback.root();
     let timing = &rollback.timing;
     let meter = DiskMeter::new(
         vec![
             root.disk_capability().map_err(Stop::infrastructure)?,
-            output,
+            preparation_output,
         ],
         SystemAvailableSpace,
     );
@@ -288,6 +289,66 @@ fn prepare_blocking(
         None,
         meter,
     ));
+    #[cfg(test)]
+    let (after_preflight, before_monitor) = match hook {
+        Some(PreparationHook::AfterPreflight(hook)) => (Some(hook), None),
+        Some(PreparationHook::BeforeMonitor(hook)) => (None, Some(hook)),
+        None => (None, None),
+    };
+    let workspace = prepare_workspace(
+        config,
+        root,
+        timing,
+        disk_budget,
+        #[cfg(test)]
+        after_preflight,
+    )?;
+    timing.check()?;
+    let backend = crate::shell::resource_backend(config).map_err(Stop::infrastructure)?;
+    timing.check()?;
+    let spool = root
+        .create_child("reduce-output-")
+        .map_err(Stop::infrastructure)?;
+    let process = ProcessHandler::new(backend, spool.path().to_owned());
+    let snapshot_hash = snapshot_hash(
+        workspace.worker(0).expect("created worker").manifest(),
+        timing,
+    )?;
+    let monitor = match timing.check().and_then(|()| {
+        start_monitor(
+            config,
+            artifacts,
+            output,
+            root,
+            timing,
+            #[cfg(test)]
+            before_monitor,
+        )
+    }) {
+        Ok(monitor) => monitor,
+        Err(error) => {
+            // Backend close and rollback can both block. They stay with the preparation owner.
+            let _ = process.close();
+            return Err(error);
+        }
+    };
+    Ok(Prepared {
+        workspace,
+        process,
+        spool,
+        snapshot_hash,
+        monitor,
+        rollback,
+    })
+}
+
+fn prepare_workspace(
+    config: &RunConfig,
+    root: &Arc<ManagedRunRoot>,
+    timing: &PreparationTiming,
+    disk_budget: Arc<DiskWriteBudget>,
+    #[cfg(test)] after_preflight: Option<super::AfterPreflight>,
+) -> Result<WorkspaceHandler, Stop> {
     let mut workspace = WorkspaceHandler::new(
         config.selection.root.clone(),
         config.selection.sources.clone(),
@@ -324,14 +385,10 @@ fn prepare_blocking(
                 .map_err(Stop::infrastructure)?,
         )
         .map_err(|error| Stop::workspace_effect(&error))?;
-    timing.check()?;
-    let backend = crate::shell::resource_backend(config).map_err(Stop::infrastructure)?;
-    timing.check()?;
-    let spool = root
-        .create_child("reduce-output-")
-        .map_err(Stop::infrastructure)?;
-    let process = ProcessHandler::new(backend, spool.path().to_owned());
-    let manifest = workspace.worker(0).expect("created worker").manifest();
+    Ok(workspace)
+}
+
+fn snapshot_hash(manifest: &WorkspaceManifest, timing: &PreparationTiming) -> Result<String, Stop> {
     let mut snapshot = blake3::Hasher::new();
     for entry in manifest.entries() {
         timing.check()?;
@@ -347,13 +404,38 @@ fn prepare_blocking(
         snapshot.update(&(name.len() as u64).to_le_bytes());
         snapshot.update(name);
     }
-    Ok(Prepared {
-        workspace,
-        process,
-        spool,
-        snapshot_hash: snapshot.finalize().to_hex().to_string(),
-        rollback,
-    })
+    Ok(snapshot.finalize().to_hex().to_string())
+}
+
+fn start_monitor(
+    config: &RunConfig,
+    artifacts: &Artifacts,
+    output: &Utf8Path,
+    root: &Arc<ManagedRunRoot>,
+    timing: &PreparationTiming,
+    #[cfg(test)] before_monitor: Option<super::BeforeMonitor>,
+) -> Result<DiskMonitor, Stop> {
+    let meter = DiskMeter::new(
+        vec![
+            root.disk_capability().map_err(Stop::infrastructure)?,
+            artifacts
+                .capability(output.to_owned())
+                .map_err(Stop::infrastructure)?,
+        ],
+        SystemAvailableSpace,
+    );
+    timing.check()?;
+    #[cfg(test)]
+    if let Some(hook) = before_monitor {
+        hook(root).map_err(Stop::infrastructure)?;
+    }
+    DiskMonitor::start_unmeasured_with_meter(
+        meter,
+        disk_policy(&config.limits),
+        vec![Arc::clone(root)],
+        hoimin_core::DISK_SAMPLE_INTERVAL,
+    )
+    .map_err(Stop::infrastructure)
 }
 
 #[cfg(test)]
@@ -393,14 +475,12 @@ async fn insufficient_root_marker_capacity_stops_before_creating_the_lease(
     #[case] limit: Option<u64>,
     #[case] reason: &str,
 ) {
-    use super::{Artifacts, tests::runner_input_with_disk_limits};
+    use super::tests::runner_input_with_disk_limits;
 
     let (_project, parent, input) =
         runner_input_with_disk_limits(vec!["unused-test-command".into()], reserve, limit).await;
-    let output = Artifacts::create(&input.output)
-        .unwrap()
-        .capability(Utf8PathBuf::from_path_buf(input.output).unwrap())
-        .unwrap();
+    let artifacts = Artifacts::create(&input.output).unwrap();
+    let output = Utf8PathBuf::from_path_buf(input.output).unwrap();
     let timing = Arc::new(PreparationTiming {
         deadline: Instant::now() + std::time::Duration::from_secs(30),
         stopped: OnceLock::new(),
@@ -411,7 +491,8 @@ async fn insufficient_root_marker_capacity_stops_before_creating_the_lease(
     let error = prepare_blocking(
         &input.config,
         parent.path().to_owned(),
-        output,
+        &artifacts,
+        &output,
         Arc::clone(&timing),
         None,
     )

@@ -117,7 +117,7 @@
           "#bigint": "0"
         },
         "owner": {
-          "tag": "Ready",
+          "tag": "StartingMonitor",
           "value": {
             "#tup": []
           }
@@ -142,14 +142,14 @@
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "cleanupReady": false,
         "cutoff": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "deadline": {
           "#bigint": "10"
@@ -158,10 +158,10 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "owner": {
-          "tag": "Ready",
+          "tag": "StartingMonitor",
           "value": {
             "#tup": []
           }
@@ -186,14 +186,14 @@
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "cleanupReady": false,
         "cutoff": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "deadline": {
           "#bigint": "10"
@@ -202,7 +202,7 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
+          "#bigint": "3"
         },
         "owner": {
           "tag": "Ready",
@@ -217,7 +217,7 @@
           }
         },
         "waiter": {
-          "tag": "Stopped",
+          "tag": "Stopping",
           "value": {
             "#tup": []
           }
@@ -230,14 +230,14 @@
       },
       "s": {
         "cause": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "cleanupReady": true,
         "cutoff": {
-          "#bigint": "12"
+          "#bigint": "5"
         },
         "deadline": {
           "#bigint": "10"
@@ -246,7 +246,7 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
+          "#bigint": "3"
         },
         "owner": {
           "tag": "RolledBack",
@@ -255,7 +255,7 @@
           }
         },
         "root": {
-          "tag": "Recoverable",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }

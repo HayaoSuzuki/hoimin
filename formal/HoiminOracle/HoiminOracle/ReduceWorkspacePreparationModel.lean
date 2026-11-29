@@ -70,4 +70,32 @@ theorem late_interrupt_keeps_original_cutoff (deadline grace observed : Nat)
 
 example : resolveInterrupted 10 2 3 (some 6) = { returnedAt := 5, mayMarkAt := some 6 } := rfl
 
+def preparationReadyAt (workspace monitor : Option Nat) : Option Nat := do
+  let workspaceReady ← workspace
+  let monitorReady ← monitor
+  pure (max workspaceReady monitorReady)
+
+theorem handoff_requires_workspace_and_monitor_before_deadline
+    (deadline grace workspace monitor : Nat) :
+    (resolve deadline grace (preparationReadyAt (some workspace) (some monitor))).transferred =
+        true ↔ workspace < deadline ∧ monitor < deadline := by
+  change (resolve deadline grace (some (max workspace monitor))).transferred =
+    true ↔ workspace < deadline ∧ monitor < deadline
+  rw [deadline_precedes_handoff]
+  omega
+
+theorem a_held_monitor_preserves_the_original_cutoff_and_does_not_authorize_cleanup
+    (deadline grace workspace : Nat) :
+    resolve deadline grace (preparationReadyAt (some workspace) none) =
+      { returnedAt := deadline + grace } := rfl
+
+theorem an_interrupt_during_monitor_startup_prevents_handoff
+    (deadline grace observed workspace monitor : Nat) (stopped : observed ≤ monitor) :
+    (resolveInterrupted deadline grace observed
+      (preparationReadyAt (some workspace) (some monitor))).transferred = false := by
+  change (resolveInterrupted deadline grace observed (some (max workspace monitor))).transferred =
+    false
+  apply interrupt_prevents_handoff_at_its_observation
+  omega
+
 end HoiminOracle.ReduceWorkspacePreparation

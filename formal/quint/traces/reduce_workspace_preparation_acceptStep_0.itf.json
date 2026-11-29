@@ -117,7 +117,7 @@
           "#bigint": "0"
         },
         "owner": {
-          "tag": "Ready",
+          "tag": "StartingMonitor",
           "value": {
             "#tup": []
           }
@@ -139,6 +139,50 @@
     {
       "#meta": {
         "index": 3
+      },
+      "s": {
+        "cause": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
+        "deadline": {
+          "#bigint": "10"
+        },
+        "grace": {
+          "#bigint": "2"
+        },
+        "now": {
+          "#bigint": "0"
+        },
+        "owner": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "root": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
       },
       "s": {
         "cause": {
