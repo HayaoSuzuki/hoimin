@@ -7,6 +7,8 @@ mod suspended;
 mod windows;
 #[cfg(any(windows, test))]
 mod windows_notifications;
+#[cfg(any(windows, test))]
+mod windows_startup;
 
 use hoimin_core::{ProcessLimits, ResourceMode};
 use std::ffi::OsString;

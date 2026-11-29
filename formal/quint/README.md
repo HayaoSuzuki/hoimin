@@ -1751,6 +1751,23 @@ cargo test --locked -p hoimin-cli --lib root_exit_barrier_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
 
+`windows_root_startup.qnt` follows assignment of a suspended root to
+the run and nested Job Objects, registration of its exit handle, and
+one call to resume the primary thread. The launcher calls
+`ResumeThread` only after both assignments and registration succeed.
+Once run assignment succeeds, the registry retains a process handle
+on every later failure.
+If nested assignment and exit-handle registration both fail, the
+nested assignment error is returned. Startup succeeds only when
+`ResumeThread` reports a previous suspend count of one. Lean proves
+these conditions, and Rust replays the action order and error outcomes.
+[Windows ResumeThread contract](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-resumethread)
+
+```sh
+cargo test --locked -p hoimin-cli --lib windows_root_startup_matches_quint
+(cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsRootStartupModel:o')
+```
+
 `process_wait_authority.qnt` distinguishes an observed reap from an `ECHILD`
 wait error. `ECHILD` revokes authority to retry root operations or signal the
 numeric process group. A root dropped with no terminal wait observation

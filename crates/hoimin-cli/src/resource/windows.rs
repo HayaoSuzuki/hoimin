@@ -34,7 +34,7 @@ use windows_sys::Win32::System::Threading::{
 use super::windows_notifications::{
     self, DrainStop, JobNotice, MAX_NOTIFICATION_READS, RootExitObservation,
 };
-use super::{ProcessSupervisor, ResourceError};
+use super::{ProcessSupervisor, ResourceError, suspended, windows_startup};
 
 const NOTIFICATION_BARRIER_TIMEOUT: Duration = Duration::from_secs(1);
 
@@ -220,34 +220,33 @@ impl WindowsRunJob {
                 io::Error::other("injected assignment failure"),
             ));
         }
-        let child = super::suspended::SuspendedChild::open(child)?;
+        let child = suspended::SuspendedChild::open(child)?;
         let pid = child.pid();
-        child.assign(self.job.raw(), "assign process to run-wide job")?;
-        #[cfg(test)]
-        if attach_fault == AttachFault::NestedAssign {
-            register_root(&mut state, root_id, pid, child, attach_fault)?;
-            return Err(ResourceError::io(
-                "assign process to nested root job",
-                io::Error::other("injected nested assignment failure"),
-            ));
-        }
-        if let Err(error) = child.assign(root_job, "assign process to nested root job") {
-            register_root(&mut state, root_id, pid, child, attach_fault)?;
-            return Err(error);
-        }
-        #[cfg(test)]
-        if attach_fault == AttachFault::Resume {
-            register_root(&mut state, root_id, pid, child, attach_fault)?;
-            return Err(ResourceError::io(
-                "resume suspended primary thread",
-                io::Error::other("injected resume failure"),
-            ));
-        }
-        if let Err(error) = child.resume() {
-            register_root(&mut state, root_id, pid, child, attach_fault)?;
-            return Err(error);
-        }
-        register_root(&mut state, root_id, pid, child, attach_fault)?;
+        windows_startup::attach(
+            child,
+            |child| child.assign(self.job.raw(), "assign process to run-wide job"),
+            |child| {
+                #[cfg(test)]
+                if attach_fault == AttachFault::NestedAssign {
+                    return Err(ResourceError::io(
+                        "assign process to nested root job",
+                        io::Error::other("injected nested assignment failure"),
+                    ));
+                }
+                child.assign(root_job, "assign process to nested root job")
+            },
+            |child| register_root(&mut state, root_id, pid, child, attach_fault),
+            || {
+                #[cfg(test)]
+                if attach_fault == AttachFault::Resume {
+                    return Err(ResourceError::io(
+                        "resume suspended primary thread",
+                        io::Error::other("injected resume failure"),
+                    ));
+                }
+                suspended::resume_primary_thread(pid)
+            },
+        )?;
         Ok(pid)
     }
 
@@ -409,7 +408,7 @@ fn register_root(
     state: &mut RunState,
     root_id: Uuid,
     pid: u32,
-    child: super::suspended::SuspendedChild,
+    child: suspended::SuspendedChild,
     attach_fault: AttachFault,
 ) -> Result<(), ResourceError> {
     let original_process = child.into_process_handle();
@@ -1522,20 +1521,31 @@ diagnostic.write('release observed\n')";
     async fn exit_handle_reopen_failure_preserves_owned_generation_identity() {
         let temporary = tempfile::tempdir().unwrap();
         let output_dir = Utf8Path::from_path(temporary.path()).unwrap();
+        let marker = output_dir.join("exit-handle-open.marker");
         let backend = WindowsBackend::with_test_fault(AttachFault::ExitHandleOpen).unwrap();
         let handler = ProcessHandler::new(
             ResourceBackend::Windows(backend.clone()),
             output_dir.to_owned(),
         );
 
-        let error = tokio::time::timeout(
-            Duration::from_secs(2),
-            handler.handle(sleeping_fixture(270)),
-        )
-        .await
-        .expect("exit-handle reopen failure cleanup is bounded")
-        .expect_err("injected exit-handle reopen failure is returned");
+        let mut request = sleeping_fixture(270);
+        request.argv = vec![
+            python(),
+            arg("-c"),
+            arg(
+                "import pathlib,sys,time; pathlib.Path(sys.argv[1]).write_text('ran'); time.sleep(30)",
+            ),
+            arg(marker.as_std_path()),
+        ];
+        let error = tokio::time::timeout(Duration::from_secs(2), handler.handle(request))
+            .await
+            .expect("exit-handle reopen failure cleanup is bounded")
+            .expect_err("injected exit-handle reopen failure is returned");
 
+        assert!(
+            !marker.exists(),
+            "the child stays suspended until registration succeeds"
+        );
         assert!(matches!(
             error.failure,
             EffectFailure::Io {
