@@ -3479,10 +3479,9 @@ async fn run_loop_context(
                         .deadline()
                         .saturating_duration_since(tokio::time::Instant::now());
                     let git_drain = context.git.drain_for_shutdown(remaining).await;
-                    let remaining = cleanup_budget.deadline().saturating_duration_since(tokio::time::Instant::now());
                     let mut process_drain = context
                         .process
-                        .drain_for_shutdown(remaining)
+                        .drain_until(cleanup_budget.deadline())
                         .await;
                     if let Err(error) = git_drain {
                         process_drain.all_reaped = false;
@@ -4985,14 +4984,7 @@ async fn run_loop_context(
                         .saturating_duration_since(tokio::time::Instant::now()),
                 )
                 .await;
-            let mut report = context
-                .process
-                .drain_for_shutdown(
-                    budget
-                        .deadline()
-                        .saturating_duration_since(tokio::time::Instant::now()),
-                )
-                .await;
+            let mut report = context.process.drain_until(budget.deadline()).await;
             if let Err(error) = git_drain {
                 report.all_reaped = false;
                 report.secondary_errors.push(error);

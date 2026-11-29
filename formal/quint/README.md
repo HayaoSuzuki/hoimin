@@ -1568,6 +1568,23 @@ cargo test --locked -p hoimin-cli --lib cleanup_thread_obeys_the_admission_windo
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupThreadAdmissionModel:o')
 ```
 
+## Process backend close cutoff
+
+`process_close_cutoff.qnt` starts after the process and output tasks settle.
+Backend close checks the original cutoff before submission and again in the
+blocking worker. Cancelling the wait discards a queued job. The previous
+ordering permits late backend work in `ProcessCloseWithoutCutoff`.
+
+Reap and output-drain evidence remain available when close is skipped or
+times out. The Rust replay checks whether the backend actually ran using a
+one-shot fault. Lean proves the admission conditions and evidence preservation.
+A close that already entered a blocking system call can finish after cutoff.
+
+```sh
+cargo test --locked -p hoimin-cli --lib shutdown_budget_refuses_late_backend_close
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessCloseCutoffModel:o')
+```
+
 ## Execution disk sample interruption
 
 `execution_disk_sample.qnt` checks policy samples before guarded dispatch

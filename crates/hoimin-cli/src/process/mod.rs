@@ -451,37 +451,32 @@ impl ProcessHandler {
     /// `budget` starts when this future is polled and covers observation plus the
     /// close wait under one deadline. Pass the remaining duration of an existing
     /// shutdown deadline, rather than restarting its grace period. This is an async
-    /// waiting deadline, not a hard wall-clock or blocking-cleanup lifetime limit:
-    /// scheduling can delay observation, and close retains the backend after timeout.
+    /// waiting deadline and a cutoff for starting backend close. A close already
+    /// running can retain the backend after timeout while its blocking call finishes.
     /// Inspect both flags and errors in the report; a close error does not erase
     /// completed reap/output observations.
     pub async fn drain_for_shutdown(&self, budget: Duration) -> ProcessDrainReport {
         let deadline = tokio::time::Instant::now()
             .checked_add(budget)
             .unwrap_or_else(tokio::time::Instant::now);
+        self.drain_until(deadline).await
+    }
+
+    pub(crate) async fn drain_until(&self, deadline: tokio::time::Instant) -> ProcessDrainReport {
         loop {
             let process_tasks_settled = self.active_processes.load(Ordering::Acquire) == 0;
             let output_tasks_settled = self.active_output_drains.load(Ordering::Acquire) == 0;
             if process_tasks_settled && output_tasks_settled {
                 let all_reaped = !self.process_reap_failed.load(Ordering::Acquire);
                 let output_drains_joined = !self.output_drain_failed.load(Ordering::Acquire);
-                let backend = self.backend.clone();
-                let close = tokio::task::spawn_blocking(move || backend.close());
-                let secondary_errors = match tokio::time::timeout_at(deadline, close).await {
-                    Ok(Ok(Ok(()))) => Vec::new(),
-                    Ok(Ok(Err(error))) => vec![format!("process.resource.close: {error}")],
-                    Ok(Err(error)) => vec![format!(
-                        "process.resource.close: process resource close task failed: {error}"
-                    )],
-                    Err(_) => vec![
-                        "process.resource.close: process resource close exceeded shutdown budget"
-                            .to_owned(),
-                    ],
-                };
                 return ProcessDrainReport {
                     all_reaped,
                     output_drains_joined,
-                    secondary_errors,
+                    secondary_errors: self
+                        .close_backend_before(deadline)
+                        .await
+                        .into_iter()
+                        .collect(),
                 };
             }
             if tokio::time::Instant::now() >= deadline {
@@ -491,7 +486,38 @@ impl ProcessHandler {
                     secondary_errors: Vec::new(),
                 };
             }
-            tokio::time::sleep(Duration::from_millis(10)).await;
+            tokio::time::sleep_until(
+                deadline.min(tokio::time::Instant::now() + Duration::from_millis(10)),
+            )
+            .await;
+        }
+    }
+
+    async fn close_backend_before(&self, deadline: tokio::time::Instant) -> Option<String> {
+        const EXPIRED: &str =
+            "process.resource.close: process resource close exceeded shutdown budget";
+        if tokio::time::Instant::now() >= deadline {
+            return Some(EXPIRED.to_owned());
+        }
+        let backend = self.backend.clone();
+        // Dropping the set aborts a queued job when the caller stops waiting.
+        let mut tasks = tokio::task::JoinSet::new();
+        tasks.spawn_blocking(move || {
+            (tokio::time::Instant::now() < deadline).then(|| backend.close())
+        });
+        let completion = async {
+            tasks
+                .join_next()
+                .await
+                .expect("one backend close task was submitted")
+        };
+        match tokio::time::timeout_at(deadline, completion).await {
+            Ok(Ok(Some(Ok(())))) => None,
+            Ok(Ok(Some(Err(error)))) => Some(format!("process.resource.close: {error}")),
+            Ok(Err(error)) => Some(format!(
+                "process.resource.close: process resource close task failed: {error}"
+            )),
+            Ok(Ok(None)) | Err(_) => Some(EXPIRED.to_owned()),
         }
     }
 
@@ -1509,6 +1535,88 @@ mod tests {
         assert!(report.all_reaped);
         assert!(report.output_drains_joined);
         assert_eq!(report.secondary_errors, Vec::<String>::new());
+    }
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_fundedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_expiredOnEntryStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_expiredInQueueStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_cancelledStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/process_close_cutoff_priorFailureStep_0.itf.json"))]
+    fn shutdown_budget_refuses_late_backend_close(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let closed = expected["closed"].as_bool().unwrap();
+        let queued = expected["queued"].as_bool().unwrap();
+        let waiting = expected["input"]["waiting"].as_bool().unwrap();
+        let reaped = expected["input"]["reaped"].as_bool().unwrap();
+        let output_joined = expected["input"]["outputJoined"].as_bool().unwrap();
+        let output = tempfile::tempdir().unwrap();
+        let backend = PortableBackend::for_tests_with_close_failure();
+        let handler = ProcessHandler::new(
+            ResourceBackend::Portable(backend.clone()),
+            camino::Utf8PathBuf::from_path_buf(output.path().to_owned()).unwrap(),
+        );
+        handler
+            .process_reap_failed
+            .store(!reaped, Ordering::Release);
+        handler
+            .output_drain_failed
+            .store(!output_joined, Ordering::Release);
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        let report = runtime.block_on(async {
+            if closed {
+                Some(handler.drain_for_shutdown(Duration::from_secs(1)).await)
+            } else if queued {
+                let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+                let (release_tx, release_rx) = std::sync::mpsc::channel();
+                let blocker = tokio::task::spawn_blocking(move || {
+                    entered_tx.send(()).unwrap();
+                    release_rx.recv().unwrap();
+                });
+                entered_rx.await.unwrap();
+                let report = if waiting {
+                    Some(handler.drain_for_shutdown(Duration::from_millis(20)).await)
+                } else {
+                    let mut drain = Box::pin(handler.drain_for_shutdown(Duration::from_secs(1)));
+                    std::future::poll_fn(|cx| {
+                        assert!(std::future::Future::poll(drain.as_mut(), cx).is_pending());
+                        std::task::Poll::Ready(())
+                    })
+                    .await;
+                    drop(drain);
+                    None
+                };
+                release_tx.send(()).unwrap();
+                blocker.await.unwrap();
+                report
+            } else {
+                Some(handler.drain_for_shutdown(Duration::ZERO).await)
+            }
+        });
+        drop(runtime);
+
+        assert_eq!(!backend.take_close_failure_for_tests(), closed);
+        assert_eq!(report.is_some(), waiting);
+        if let Some(report) = report {
+            assert_eq!(report.all_reaped, expected["reaped"].as_bool().unwrap());
+            assert_eq!(
+                report.output_drains_joined,
+                expected["outputJoined"].as_bool().unwrap()
+            );
+            let diagnostic = if closed {
+                "injected portable close failure"
+            } else {
+                "process resource close exceeded shutdown budget"
+            };
+            assert_eq!(report.secondary_errors.len(), 1);
+            assert!(report.secondary_errors[0].contains(diagnostic));
+        }
     }
 
     #[test]

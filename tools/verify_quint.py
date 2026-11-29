@@ -650,6 +650,14 @@ MODELS = (
         simulation_mutant_step="startsAfterCutoffStep",
     ),
     Model(
+        "process_close_cutoff.qnt",
+        "ProcessCloseCutoff",
+        "process_close_cutoff",
+        "ProcessCloseWithoutCutoff",
+        scenarios=("fundedStep", "expiredOnEntryStep", "expiredInQueueStep", "cancelledStep", "priorFailureStep"),
+        scenario_steps=4,
+    ),
+    Model(
         "execution_disk_sample.qnt",
         "ExecutionDiskSample",
         "execution_disk_sample",

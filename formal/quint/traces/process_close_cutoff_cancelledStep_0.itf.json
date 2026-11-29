@@ -1,0 +1,159 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessCloseCutoff::ProcessCloseCutoffSpec::s": {
+        "closed": false,
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "outputJoined": true,
+          "reaped": true,
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          },
+          "waiting": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": false,
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queued": false,
+        "reaped": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessCloseCutoff::ProcessCloseCutoffSpec::s": {
+        "closed": false,
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "outputJoined": true,
+          "reaped": true,
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          },
+          "waiting": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": true,
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queued": false,
+        "reaped": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessCloseCutoff::ProcessCloseCutoffSpec::s": {
+        "closed": false,
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "outputJoined": true,
+          "reaped": true,
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          },
+          "waiting": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": true,
+        "phase": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queued": true,
+        "reaped": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessCloseCutoff::ProcessCloseCutoffSpec::s": {
+        "closed": false,
+        "input": {
+          "cutoff": {
+            "#bigint": "3"
+          },
+          "outputJoined": true,
+          "reaped": true,
+          "start": {
+            "#bigint": "2"
+          },
+          "submit": {
+            "#bigint": "1"
+          },
+          "waiting": false
+        },
+        "outcome": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputJoined": true,
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "queued": true,
+        "reaped": true
+      }
+    }
+  ],
+  "vars": [
+    "ProcessCloseCutoff::ProcessCloseCutoffSpec::s"
+  ]
+}

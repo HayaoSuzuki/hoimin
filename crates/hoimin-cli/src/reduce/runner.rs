@@ -622,11 +622,7 @@ impl Runner {
             .expect("established shutdown deadline");
         let drained = self
             .process
-            .drain_for_shutdown(
-                deadline
-                    .saturating_duration_since(Instant::now())
-                    .min(SHUTDOWN_GRACE),
-            )
+            .drain_until(deadline.min(Instant::now() + SHUTDOWN_GRACE))
             .await;
         interrupted = interrupted.or(self.poll_interrupt().await);
         if !drained.all_reaped
