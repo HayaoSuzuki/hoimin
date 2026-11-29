@@ -1,5 +1,6 @@
 mod linux;
 mod portable;
+mod root_signal;
 #[cfg(windows)]
 mod suspended;
 #[cfg(windows)]
@@ -20,6 +21,9 @@ pub use linux::{LinuxBackend, PendingCgroupCleanup};
 pub use portable::PortableBackend;
 #[cfg(unix)]
 pub(crate) use portable::signal_portable_group;
+#[cfg(unix)]
+pub(crate) use root_signal::UnixRootSignal;
+pub(crate) use root_signal::{GroupSignalAuthority, root_is_unwaitable};
 #[cfg(windows)]
 pub use windows::WindowsBackend;
 
@@ -229,11 +233,24 @@ impl ProcessSupervisor {
         }
     }
 
-    pub(crate) fn terminate(&mut self, live_root_owned: bool) -> Result<bool, ResourceError> {
+    pub(crate) fn terminate(
+        &mut self,
+        authority: &GroupSignalAuthority,
+    ) -> Result<bool, ResourceError> {
+        #[cfg(not(unix))]
+        let _ = authority;
         match self {
-            Self::Portable(supervisor) => supervisor.terminate(live_root_owned),
+            #[cfg(unix)]
+            Self::Portable(supervisor) => {
+                let group = supervisor.attached_process_group();
+                authority
+                    .with_group(group, || supervisor.terminate(true))
+                    .unwrap_or_else(|| supervisor.terminate(false))
+            }
+            #[cfg(not(unix))]
+            Self::Portable(supervisor) => supervisor.terminate(false),
             #[cfg(target_os = "linux")]
-            Self::Linux(supervisor) => supervisor.terminate(live_root_owned).map(|()| true),
+            Self::Linux(supervisor) => supervisor.terminate(authority).map(|()| true),
             #[cfg(windows)]
             Self::Windows(supervisor) => supervisor.terminate(),
         }
@@ -244,7 +261,7 @@ impl ProcessSupervisor {
             #[cfg(unix)]
             Self::Portable(supervisor) => supervisor.terminate_after_failed_attachment(),
             #[cfg(any(target_os = "linux", not(unix)))]
-            _ => self.terminate(false),
+            _ => self.terminate(&GroupSignalAuthority::None),
         }
     }
 

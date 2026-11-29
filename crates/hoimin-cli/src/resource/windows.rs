@@ -1367,7 +1367,9 @@ diagnostic.write('release observed\n')";
                 "an active assigned descendant was reported as quiescent"
             );
 
-            supervisor.terminate(false).unwrap();
+            supervisor
+                .terminate(&crate::resource::GroupSignalAuthority::None)
+                .unwrap();
             assert!(
                 descendant.wait_until_exits(deadline).await,
                 "assigned descendant remained active after nested Job Object termination"

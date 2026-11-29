@@ -294,6 +294,8 @@ pub(crate) struct PortableSupervisor {
     #[cfg(all(test, unix))]
     quiescence_failures: std::collections::VecDeque<io::Error>,
     #[cfg(all(test, unix))]
+    group_signal_attempts: Option<Arc<std::sync::atomic::AtomicUsize>>,
+    #[cfg(all(test, unix))]
     attachment_failure: u8,
 }
 
@@ -322,6 +324,8 @@ impl PortableSupervisor {
             termination_failures,
             #[cfg(all(test, unix))]
             quiescence_failures: std::collections::VecDeque::new(),
+            #[cfg(all(test, unix))]
+            group_signal_attempts: None,
             #[cfg(all(test, unix))]
             attachment_failure: 0,
         })
@@ -432,7 +436,7 @@ impl PortableSupervisor {
         #[cfg(unix)]
         if live_root_owned
             && let ProcessGroup::Signalable(group) = self.process_group
-            && let Err(error) = signal_portable_group(group)
+            && let Err(error) = self.signal_attached_group(group)
             && error.raw_os_error() != Some(libc::ESRCH)
         {
             return Err(ResourceError::io("terminate process group", error));
@@ -449,6 +453,32 @@ impl PortableSupervisor {
             self.tree_quiescent = true;
         }
         Ok(self.tree_quiescent)
+    }
+
+    #[cfg(unix)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            clippy::unused_self,
+            reason = "the test fixture observes signals for this supervisor"
+        )
+    )]
+    fn signal_attached_group(&self, group: i32) -> io::Result<()> {
+        #[cfg(test)]
+        if let Some(attempts) = &self.group_signal_attempts {
+            attempts.fetch_add(1, Ordering::AcqRel);
+            return Ok(());
+        }
+        signal_portable_group(group)
+    }
+
+    #[cfg(all(test, unix))]
+    pub(crate) fn observe_group_signals_for_tests(
+        &mut self,
+    ) -> Arc<std::sync::atomic::AtomicUsize> {
+        let attempts = Arc::default();
+        self.group_signal_attempts = Some(Arc::clone(&attempts));
+        attempts
     }
 
     #[cfg(unix)]
@@ -565,7 +595,7 @@ mod unix_tests {
 
     use super::{PortableBackend, ProcessGroup};
     use crate::process::wait_after_termination;
-    use crate::resource::ProcessSupervisor;
+    use crate::resource::{GroupSignalAuthority, ProcessSupervisor, UnixRootSignal};
 
     const EXPECTED_CPU_SOFT: &str = "HOIMIN_TEST_EXPECTED_CPU_SOFT";
     const EXPECTED_CPU_HARD: &str = "HOIMIN_TEST_EXPECTED_CPU_HARD";
@@ -753,7 +783,10 @@ mod unix_tests {
     ) -> Vec<String> {
         let mut errors = Vec::new();
         if terminate_group {
-            if let Err(error) = supervisor.terminate(true) {
+            let authority = child.id().map_or(GroupSignalAuthority::None, |pid| {
+                GroupSignalAuthority::Root(UnixRootSignal::new(pid))
+            });
+            if let Err(error) = supervisor.terminate(&authority) {
                 errors.push(format!("terminate probe group: {error}"));
                 if let Err(error) = child.start_kill() {
                     errors.push(format!("kill probe root: {error}"));
@@ -766,7 +799,7 @@ mod unix_tests {
             errors.push(format!("reap probe root: {error:?}"));
         }
         if child.id().is_none()
-            && let Err(error) = supervisor.terminate(false)
+            && let Err(error) = supervisor.terminate(&GroupSignalAuthority::None)
         {
             errors.push(format!("disarm reaped probe supervisor: {error}"));
         }
@@ -850,7 +883,7 @@ mod unix_tests {
         let mut diagnostics = Vec::new();
         let outcome = match tokio::time::timeout(Duration::from_secs(10), child.wait()).await {
             Ok(Ok(status)) => supervisor
-                .terminate(false)
+                .terminate(&GroupSignalAuthority::None)
                 .map(|_| status)
                 .map_err(|error| format!("disarm RLIMIT_CPU supervisor: {error}")),
             Ok(Err(error)) => {
@@ -978,7 +1011,7 @@ mod unix_tests {
         child.wait().await.unwrap();
         assert_eq!(child.id(), None);
 
-        assert!(!supervisor.terminate(false).unwrap());
+        assert!(!supervisor.terminate(&GroupSignalAuthority::None).unwrap());
 
         tokio::time::timeout(Duration::from_secs(1), async {
             while !marker.exists() {

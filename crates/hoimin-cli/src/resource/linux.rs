@@ -528,7 +528,7 @@ mod platform {
         normalized_memory_limit, parse_member_pids, path_from_bytes, remove_cgroup_dir,
         resolve_unified_cgroup, signal_verified_member, wrap_launcher_argv,
     };
-    use crate::resource::{ProcessSupervisor, ResourceError};
+    use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
     const CONTROL_WAIT: Duration = Duration::from_secs(1);
     const CGROUP2_SUPER_MAGIC: libc::c_long = 0x6367_7270;
@@ -835,13 +835,16 @@ mod platform {
         fn terminate_root(
             &self,
             root: &RootCgroup,
-            live_root_pid: Option<i32>,
+            pid: Option<i32>,
+            authority: &GroupSignalAuthority,
         ) -> Result<(), ResourceError> {
-            self.terminate_root_with(root, live_root_pid, cleanup_cgroup)
+            self.terminate_root_with(root, pid, |path, pid| {
+                cleanup_cgroup(path, pid.map(|pid| (pid, authority)))
+            })
         }
 
         fn close(&self) -> Result<(), ResourceError> {
-            self.close_with(cleanup_cgroup)
+            self.close_with(|path, _| cleanup_cgroup(path, None))
         }
     }
 
@@ -873,12 +876,19 @@ mod platform {
             self.run.classify_root(&self.signal, termination)
         }
 
-        pub(crate) fn terminate(&mut self, live_root_owned: bool) -> Result<(), ResourceError> {
+        pub(crate) fn terminate(
+            &mut self,
+            authority: &GroupSignalAuthority,
+        ) -> Result<(), ResourceError> {
             if self.terminated {
                 return Ok(());
             }
-            let live_root_pid = live_root_owned.then_some(self.pid).flatten();
-            self.run.terminate_root(&self.root, live_root_pid)?;
+            let pid = if matches!(authority, GroupSignalAuthority::None) {
+                None
+            } else {
+                self.pid
+            };
+            self.run.terminate_root(&self.root, pid, authority)?;
             self.terminated = true;
             Ok(())
         }
@@ -890,7 +900,9 @@ mod platform {
 
     impl Drop for LinuxSupervisor {
         fn drop(&mut self) {
-            let _ = self.run.terminate_root(&self.root, None);
+            let _ = self
+                .run
+                .terminate_root(&self.root, None, &GroupSignalAuthority::None);
         }
     }
 
@@ -1335,16 +1347,23 @@ mod platform {
         }
     }
 
-    fn cleanup_cgroup(path: &Path, live_root_pid: Option<i32>) -> Result<(), ResourceError> {
+    fn cleanup_cgroup(
+        path: &Path,
+        group: Option<(i32, &GroupSignalAuthority)>,
+    ) -> Result<(), ResourceError> {
         match path.try_exists() {
             Ok(false) => return Ok(()),
             Ok(true) => {}
             Err(error) => return Err(cleanup_error(path, error)),
         }
         let strategy = begin_cgroup_member_cleanup(
-            live_root_pid,
+            group.map(|(pid, _)| pid),
             || fs::write(path.join("cgroup.kill"), b"1").is_ok(),
-            |pid| kill_verified_live_group(path, pid),
+            |pid| {
+                group.map_or(Ok(()), |(_, authority)| {
+                    kill_verified_live_group(path, pid, authority)
+                })
+            },
             || kill_all_listed_pids(path),
         )?;
         let deadline = Instant::now() + CONTROL_WAIT;
@@ -1438,7 +1457,11 @@ mod platform {
         }
     }
 
-    fn kill_verified_live_group(path: &Path, pid: i32) -> Result<(), ResourceError> {
+    fn kill_verified_live_group(
+        path: &Path,
+        pid: i32,
+        authority: &GroupSignalAuthority,
+    ) -> Result<(), ResourceError> {
         let procs =
             fs::read(path.join("cgroup.procs")).map_err(|error| cleanup_error(path, error))?;
         let pid_u32 = u32::try_from(pid)
@@ -1446,27 +1469,31 @@ mod platform {
         if !parse_member_pids(&procs)?.contains(&pid_u32) {
             return Ok(());
         }
-        // SAFETY: pid is still owned by the unwaited Child and was just verified in this cgroup.
-        let group = unsafe { libc::getpgid(pid) };
-        if group < 0 {
-            let error = io::Error::last_os_error();
-            return if error.raw_os_error() == Some(libc::ESRCH) {
+        authority
+            .with_group(Some(pid), || {
+                // SAFETY: pid is a checked child of this process and a member of this cgroup.
+                let group = unsafe { libc::getpgid(pid) };
+                if group < 0 {
+                    let error = io::Error::last_os_error();
+                    return if error.raw_os_error() == Some(libc::ESRCH) {
+                        Ok(())
+                    } else {
+                        Err(cleanup_error(path, error))
+                    };
+                }
+                if group != pid {
+                    return Ok(());
+                }
+                // SAFETY: the live owned root is its verified process-group leader.
+                if unsafe { libc::kill(-pid, libc::SIGKILL) } != 0 {
+                    let error = io::Error::last_os_error();
+                    if error.raw_os_error() != Some(libc::ESRCH) {
+                        return Err(cleanup_error(path, error));
+                    }
+                }
                 Ok(())
-            } else {
-                Err(cleanup_error(path, error))
-            };
-        }
-        if group != pid {
-            return Ok(());
-        }
-        // SAFETY: the live owned root is its verified process-group leader.
-        if unsafe { libc::kill(-pid, libc::SIGKILL) } != 0 {
-            let error = io::Error::last_os_error();
-            if error.raw_os_error() != Some(libc::ESRCH) {
-                return Err(cleanup_error(path, error));
-            }
-        }
-        Ok(())
+            })
+            .unwrap_or(Ok(()))
     }
 
     fn cgroup_tree_empty(path: &Path) -> Result<bool, ResourceError> {

@@ -53,10 +53,12 @@ use tokio::sync::Notify;
 use tracing::Instrument;
 use uuid::Uuid;
 
-use crate::resource::{ProcessSupervisor, ResourceBackend, ResourceError};
+use crate::resource::{
+    GroupSignalAuthority, ProcessSupervisor, ResourceBackend, ResourceError, root_is_unwaitable,
+};
 use crate::workspace::{CommandEnvironment, DiskWriteBudget, WorkspaceError};
 use blocking::BlockingOwner;
-use root::{OwnedRoot, root_is_unwaitable};
+use root::OwnedRoot;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
 const PROCESS_TREE_QUIESCENCE_GRACE: Duration = Duration::from_millis(250);
@@ -1106,7 +1108,7 @@ async fn abort_and_join<T>(task: &mut tokio::task::JoinHandle<T>) {
 // The reap policy owns deadlines and error precedence; this boundary owns only root I/O.
 trait TerminatingRoot: Send {
     fn wait_root(&mut self) -> impl Future<Output = std::io::Result<()>> + Send;
-    fn may_signal_group(&mut self) -> bool;
+    fn group_signal_authority(&self) -> GroupSignalAuthority;
     fn kill_root(&mut self) -> std::io::Result<()>;
 }
 
@@ -1116,8 +1118,8 @@ impl TerminatingRoot for Child {
         self.wait().await.map(|_| ())
     }
 
-    fn may_signal_group(&mut self) -> bool {
-        true
+    fn group_signal_authority(&self) -> GroupSignalAuthority {
+        GroupSignalAuthority::for_tests()
     }
 
     fn kill_root(&mut self) -> std::io::Result<()> {
@@ -1320,24 +1322,25 @@ async fn finish_reaped_tree(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
 ) -> (Result<(), EffectFailed>, bool) {
-    let termination_error = match terminate_supervised(id, supervisor, false).await {
-        Ok(true) => return (Ok(()), true),
-        Ok(false) => None,
-        Err(mut primary) => {
-            match terminate_supervised(id, supervisor, false).await {
-                Ok(true) => return (Err(primary), true),
-                Ok(false) => {}
-                Err(retry) => {
-                    append_cleanup_failure(
-                        &mut primary,
-                        "supervisor termination retry failed",
-                        &retry,
-                    );
+    let termination_error =
+        match terminate_supervised(id, supervisor, GroupSignalAuthority::None).await {
+            Ok(true) => return (Ok(()), true),
+            Ok(false) => None,
+            Err(mut primary) => {
+                match terminate_supervised(id, supervisor, GroupSignalAuthority::None).await {
+                    Ok(true) => return (Err(primary), true),
+                    Ok(false) => {}
+                    Err(retry) => {
+                        append_cleanup_failure(
+                            &mut primary,
+                            "supervisor termination retry failed",
+                            &retry,
+                        );
+                    }
                 }
+                Some(primary)
             }
-            Some(primary)
-        }
-    };
+        };
     let probe = await_tree_quiescence_after_root_reap(id, supervisor).await;
     let reaped = matches!(probe, Ok(true));
     let result = if let Some(mut primary) = termination_error {
@@ -1381,11 +1384,13 @@ async fn terminate_and_reap(
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
     child: &mut impl TerminatingRoot,
 ) -> (Result<(), EffectFailed>, bool) {
-    let fallback = match terminate_supervised(id, supervisor, child.may_signal_group()).await {
+    let fallback = match terminate_supervised(id, supervisor, child.group_signal_authority()).await
+    {
         Ok(_) => None,
         Err(primary) => {
             let root_kill = child.kill_root();
-            let tree_retry = terminate_supervised(id, supervisor, child.may_signal_group()).await;
+            let tree_retry =
+                terminate_supervised(id, supervisor, child.group_signal_authority()).await;
             Some((primary, root_kill, tree_retry))
         }
     };
@@ -1595,10 +1600,10 @@ async fn cleanup_after_failed_attachment(
 async fn terminate_supervised(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
-    live_root_owned: bool,
+    authority: GroupSignalAuthority,
 ) -> Result<bool, EffectFailed> {
     supervisor
-        .run(id, move |supervisor| supervisor.terminate(live_root_owned))
+        .run(id, move |supervisor| supervisor.terminate(&authority))
         .await?
         .map_err(|error| {
             resource_failure(

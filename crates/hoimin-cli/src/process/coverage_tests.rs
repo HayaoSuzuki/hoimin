@@ -413,8 +413,8 @@ impl TerminatingRoot for ScriptedRoot {
         std::mem::replace(&mut self.kill, Ok(()))
     }
 
-    fn may_signal_group(&mut self) -> bool {
-        true
+    fn group_signal_authority(&self) -> GroupSignalAuthority {
+        GroupSignalAuthority::for_tests()
     }
 }
 
@@ -679,6 +679,70 @@ async fn quiescence_probe_errors_are_reported_and_an_unknown_tree_remains_unprov
     assert!(probe_error_reported);
     assert!(tree_unproven);
     assert!(probe_grace_elapsed);
+}
+
+#[cfg(unix)]
+#[test]
+fn queued_group_cleanup_cannot_signal_a_root_reaped_while_waiting() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_group_dispatch_reapedWhileQueuedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let backend = ResourceBackend::Portable(PortableBackend::for_tests());
+        let mut command = Command::new("/bin/sh");
+        command.args(["-c", "read request"]).stdin(Stdio::piped());
+        let mut limits = request(Vec::new()).process.limits;
+        limits.max_memory_bytes = 64 * 1024 * 1024;
+        let mut supervisor = backend.prepare(&mut command, limits).unwrap();
+        let mut root = OwnedRoot::new(command.spawn().unwrap());
+        supervisor.attach(&root.child).unwrap();
+        let input = root.child.stdin.take().unwrap();
+        let pid = i32::try_from(root.child.id().unwrap()).unwrap();
+        let attempts = match &mut supervisor {
+            ProcessSupervisor::Portable(portable) => portable.observe_group_signals_for_tests(),
+            #[cfg(target_os = "linux")]
+            ProcessSupervisor::Linux(_) => unreachable!(),
+        };
+        let mut owner = BlockingOwner::for_tests(supervisor);
+        let (entered, ready) = tokio::sync::oneshot::channel();
+        let (release, held) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            held.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        ready.await.unwrap();
+
+        let (result, reaped) = {
+            let mut cleanup = Box::pin(terminate_and_reap(EffectId(104), &mut owner, &mut root));
+            std::future::poll_fn(|cx| {
+                assert!(std::future::Future::poll(cleanup.as_mut(), cx).is_pending());
+                std::task::Poll::Ready(())
+            })
+            .await;
+            drop(input);
+            let mut wait_status = 0;
+            // SAFETY: pid is the fixture waiting for its input to close, and the status is writable.
+            let externally_reaped = unsafe { libc::waitpid(pid, &raw mut wait_status, 0) };
+            release.send(()).unwrap();
+            assert_eq!(externally_reaped, pid);
+            cleanup.await
+        };
+        blocker.await.unwrap();
+        owner.finish(EffectId(104)).await.unwrap();
+
+        assert_eq!(result.unwrap_err().failure.code(), "process.wait");
+        assert!(!reaped);
+        assert_eq!(
+            attempts.load(Ordering::Acquire),
+            usize::from(expected["sent"] == true)
+        );
+    });
 }
 
 #[cfg(unix)]

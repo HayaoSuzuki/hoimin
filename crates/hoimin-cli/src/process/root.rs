@@ -3,8 +3,9 @@ use std::process::ExitStatus;
 
 use tokio::process::Child;
 
+use crate::resource::{GroupSignalAuthority, root_is_unwaitable};
 #[cfg(unix)]
-use crate::resource::signal_portable_group;
+use crate::resource::{UnixRootSignal, signal_portable_group};
 
 use super::TerminatingRoot;
 
@@ -19,12 +20,16 @@ pub(super) struct OwnedRoot {
     pub(super) child: Child,
     signal: RootSignal,
     #[cfg(unix)]
+    authority: Option<UnixRootSignal>,
+    #[cfg(unix)]
     fallback_group: Option<i32>,
 }
 
 impl OwnedRoot {
     pub(super) fn new(child: Child) -> Self {
         Self {
+            #[cfg(unix)]
+            authority: child.id().map(UnixRootSignal::new),
             child,
             signal: RootSignal::Armed,
             #[cfg(unix)]
@@ -35,7 +40,7 @@ impl OwnedRoot {
     pub(super) async fn wait(&mut self) -> io::Result<ExitStatus> {
         let result = self.child.wait().await;
         if result.is_ok() || result.as_ref().is_err_and(root_is_unwaitable) {
-            self.signal = RootSignal::Released;
+            self.release_signals();
         }
         result
     }
@@ -45,30 +50,62 @@ impl OwnedRoot {
         self.fallback_group = group;
     }
 
-    fn check_signal_authority(&mut self) -> io::Result<bool> {
-        if self.signal == RootSignal::Released {
-            return Ok(false);
-        }
+    fn release_signals(&mut self) {
+        self.signal = RootSignal::Released;
         #[cfg(unix)]
-        {
-            let Some(pid) = self.child.id() else {
-                self.signal = RootSignal::Released;
-                return Ok(false);
-            };
-            if let Err(error) = check_unix_root(pid) {
-                if root_is_unwaitable(&error) {
-                    self.signal = RootSignal::Released;
-                }
-                return Err(error);
-            }
+        if let Some(authority) = &self.authority {
+            authority.release();
         }
-        Ok(true)
     }
 
-    fn signal_root(&mut self) -> io::Result<()> {
-        self.child.start_kill()?;
-        self.signal = RootSignal::Sent;
-        Ok(())
+    fn signal(&mut self, group: bool, root: bool) -> io::Result<()> {
+        if self.signal == RootSignal::Released {
+            return Ok(());
+        }
+        #[cfg(unix)]
+        let outcome = if let Some(authority) = &self.authority {
+            authority.with_current(|| {
+                if group && let Some(group) = self.fallback_group {
+                    let _ = signal_portable_group(group);
+                }
+                if root {
+                    self.child.start_kill()
+                } else {
+                    Ok(())
+                }
+            })
+        } else {
+            Ok(None)
+        };
+        #[cfg(not(unix))]
+        let outcome = {
+            let _ = group;
+            Ok(Some(if root {
+                self.child.start_kill()
+            } else {
+                Ok(())
+            }))
+        };
+
+        match outcome {
+            Ok(Some(result)) => {
+                result?;
+                if root {
+                    self.signal = RootSignal::Sent;
+                }
+                Ok(())
+            }
+            Ok(None) => {
+                self.release_signals();
+                Ok(())
+            }
+            Err(error) => {
+                if root_is_unwaitable(&error) {
+                    self.release_signals();
+                }
+                Err(error)
+            }
+        }
     }
 }
 
@@ -77,15 +114,16 @@ impl TerminatingRoot for OwnedRoot {
         self.wait().await.map(|_| ())
     }
 
-    fn may_signal_group(&mut self) -> bool {
-        matches!(self.check_signal_authority(), Ok(true))
+    fn group_signal_authority(&self) -> GroupSignalAuthority {
+        #[cfg(unix)]
+        if let Some(authority) = &self.authority {
+            return GroupSignalAuthority::Root(authority.clone());
+        }
+        GroupSignalAuthority::None
     }
 
     fn kill_root(&mut self) -> io::Result<()> {
-        if self.check_signal_authority()? {
-            self.signal_root()?;
-        }
-        Ok(())
+        self.signal(false, true)
     }
 }
 
@@ -96,53 +134,11 @@ impl Drop for OwnedRoot {
         #[cfg(not(unix))]
         let group_armed = false;
         let root_armed = self.signal == RootSignal::Armed;
-        if (root_armed || group_armed) && matches!(self.check_signal_authority(), Ok(true)) {
-            #[cfg(unix)]
-            if let Some(group) = self.fallback_group {
-                let _ = signal_portable_group(group);
-            }
-            if root_armed {
-                let _ = self.signal_root();
-            }
+        if root_armed || group_armed {
+            let _ = self.signal(group_armed, root_armed);
         }
-    }
-}
-
-pub(super) fn root_is_unwaitable(error: &io::Error) -> bool {
-    #[cfg(unix)]
-    {
-        error.raw_os_error() == Some(libc::ECHILD)
-    }
-    #[cfg(not(unix))]
-    {
-        let _ = error;
-        false
-    }
-}
-
-#[cfg(unix)]
-fn check_unix_root(pid: u32) -> io::Result<()> {
-    let pid = libc::id_t::try_from(u64::from(pid))
-        .map_err(|error| io::Error::new(io::ErrorKind::InvalidInput, error))?;
-    loop {
-        let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
-        // SAFETY: pid is from our Child, info is writable, and WNOWAIT leaves any exit
-        // status for the owned handle. Status contents are not needed for this check.
-        let result = unsafe {
-            libc::waitid(
-                libc::P_PID,
-                pid,
-                info.as_mut_ptr(),
-                libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
-            )
-        };
-        if result == 0 {
-            return Ok(());
-        }
-        let error = io::Error::last_os_error();
-        if error.kind() != io::ErrorKind::Interrupted {
-            return Err(error);
-        }
+        // Tokio can reap the child as it destroys its handle.
+        self.release_signals();
     }
 }
 

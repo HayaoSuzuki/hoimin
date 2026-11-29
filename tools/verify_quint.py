@@ -753,6 +753,14 @@ MODELS = (
         scenario_steps=4,
     ),
     Model(
+        "process_group_dispatch.qnt",
+        "ProcessGroupDispatch",
+        "process_group_dispatch",
+        "ProcessGroupDispatchTrustsQueue",
+        scenarios=("ownedStep", "reapedWhileQueuedStep", "releasedWhileQueuedStep"),
+        scenario_steps=4,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

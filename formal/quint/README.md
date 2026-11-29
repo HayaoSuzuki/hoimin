@@ -1730,6 +1730,26 @@ cargo test --locked -p hoimin-cli --lib unix_process_group_histories_match_lean_
 (cd formal/HoiminOracle && lake exe generate_process_group --check corpus/process-group.jsonl)
 ```
 
+`process_group_dispatch.qnt` follows numeric group termination through the
+blocking queue. A worker needs a fresh child check and a live root owner at
+execution. Loss reported by the child check revokes shared authority, and
+owner destruction revokes it before releasing the child handle.
+`ProcessGroupDispatchTrustsQueue` sends using the earlier queue observation.
+
+An internal Rust fixture holds the only blocking worker and reaps a real
+child while termination waits in the queue. Its portable signal adapter
+records attempted group signals without sending them. A separate fixture
+checks revocation while the operating system still recognizes the child.
+The check and signal are serialized with owner release inside hoimin. The
+model treats them as one transition and excludes an external reaper racing
+that transition itself.
+
+```sh
+cargo test --locked -p hoimin-cli --lib queued_group_cleanup_cannot_signal
+cargo test --locked -p hoimin-cli --lib releasing_the_owner_revokes_all_queued_authority
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessGroupDispatchModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against
