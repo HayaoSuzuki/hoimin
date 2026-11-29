@@ -698,6 +698,17 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "process_unattached_reap.qnt",
+        "ProcessUnattachedReap",
+        "process_unattached_reap",
+        "ProcessUnattachedSkipsWait",
+        scenarios=(
+            "reapedStep", "failedSignalReapedStep", "failedSignalWaitErrorStep",
+            "failedSignalTimeoutStep", "disposalFailureStep",
+        ),
+        scenario_steps=5,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

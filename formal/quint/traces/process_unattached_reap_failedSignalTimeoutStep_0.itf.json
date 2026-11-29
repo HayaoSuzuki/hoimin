@@ -1,0 +1,204 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessUnattachedReap::ProcessUnattachedReapSpec::s": {
+        "allReaped": false,
+        "errors": [],
+        "input": {
+          "disposalFailed": false,
+          "signalFailed": false,
+          "wait": {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "rootReaped": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessUnattachedReap::ProcessUnattachedReapSpec::s": {
+        "allReaped": false,
+        "errors": [
+          {
+            "tag": "Attachment",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "disposalFailed": false,
+          "signalFailed": true,
+          "wait": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "rootReaped": false,
+        "stage": {
+          "tag": "Signalling",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessUnattachedReap::ProcessUnattachedReapSpec::s": {
+        "allReaped": false,
+        "errors": [
+          {
+            "tag": "Attachment",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SignalFailure",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "disposalFailed": false,
+          "signalFailed": true,
+          "wait": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "rootReaped": false,
+        "stage": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessUnattachedReap::ProcessUnattachedReapSpec::s": {
+        "allReaped": false,
+        "errors": [
+          {
+            "tag": "Attachment",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SignalFailure",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "WaitTimeout",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "disposalFailed": false,
+          "signalFailed": true,
+          "wait": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "rootReaped": false,
+        "stage": {
+          "tag": "Disposing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessUnattachedReap::ProcessUnattachedReapSpec::s": {
+        "allReaped": false,
+        "errors": [
+          {
+            "tag": "Attachment",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "SignalFailure",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "WaitTimeout",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "input": {
+          "disposalFailed": false,
+          "signalFailed": true,
+          "wait": {
+            "tag": "Expired",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "rootReaped": false,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waited": true
+      }
+    }
+  ],
+  "vars": [
+    "ProcessUnattachedReap::ProcessUnattachedReapSpec::s"
+  ]
+}

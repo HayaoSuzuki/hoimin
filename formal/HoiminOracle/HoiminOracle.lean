@@ -151,6 +151,7 @@ import HoiminOracle.ProcessCloseCutoffModel
 import HoiminOracle.ProcessProbeCutoffModel
 import HoiminOracle.ProcessTerminationRecoveryModel
 import HoiminOracle.ProcessRootWaitModel
+import HoiminOracle.ProcessUnattachedReapModel
 import HoiminOracle.DiskMonitorJoinModel
 import HoiminOracle.ProcessOwnedDrainModel
 import HoiminOracle.ProcessSpawnCutoffModel

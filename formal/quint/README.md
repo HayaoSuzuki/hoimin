@@ -1660,6 +1660,22 @@ cargo test --locked -p hoimin-cli --lib a_failed_root_kill_does_not_skip_probe_a
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessRootWaitModel:o')
 ```
 
+`process_unattached_reap.qnt` models the bounded root wait after attachment
+fails. A signal error leaves the wait available. Attachment remains the
+primary diagnostic and cleanup errors follow in operation order. The wait
+and supervisor destruction together determine the lifecycle's reap evidence.
+`ProcessUnattachedSkipsWait` gives up the wait after a signal error.
+
+An internal Rust fixture replays the signal and wait outcomes with paused
+time, including timeouts and simultaneous diagnostics. The native Unix
+attachment fixtures also exercise the process handler's drain report.
+
+```sh
+cargo test --locked -p hoimin-cli --lib unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping
+cargo test --locked -p hoimin-cli --lib failed_attachment_reaps_the_root
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessUnattachedReapModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

@@ -758,47 +758,96 @@ async fn expired_running_probe_blocks_shutdown_through_resource_destruction() {
 }
 
 #[rstest::rstest]
-#[case(
-            vec![],
-            Some(std::io::Error::other("kill failed")),
-            Some(std::io::ErrorKind::Other),
-            0,
-        )]
-#[case(vec![WaitStep::Ready(Ok(()))], None, None, 1)]
-#[case(
-            vec![WaitStep::Ready(Err(std::io::Error::other("wait failed")))],
-            None,
-            Some(std::io::ErrorKind::Other),
-            1,
-        )]
-#[case(
-            vec![WaitStep::Pending],
-            None,
-            Some(std::io::ErrorKind::TimedOut),
-            1,
-        )]
+#[case::reaped(include_str!("../../../../formal/quint/traces/process_unattached_reap_reapedStep_0.itf.json"))]
+#[case::signal_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalReapedStep_0.itf.json"))]
+#[case::signal_and_wait_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalWaitErrorStep_0.itf.json"))]
+#[case::signal_failed_and_wait_expired(include_str!("../../../../formal/quint/traces/process_unattached_reap_failedSignalTimeoutStep_0.itf.json"))]
+#[case::disposal_failed(include_str!("../../../../formal/quint/traces/process_unattached_reap_disposalFailureStep_0.itf.json"))]
 #[tokio::test(start_paused = true)]
-async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(
-    #[case] steps: Vec<WaitStep>,
-    #[case] terminate_error: Option<std::io::Error>,
-    #[case] expected: Option<std::io::ErrorKind>,
-    #[case] expected_waits: usize,
-) {
+async fn unattached_root_cleanup_keeps_termination_errors_and_bounds_reaping(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let input = &expected["input"];
+    let wait = match input["wait"]["tag"].as_str().unwrap() {
+        "Reaped" => WaitStep::Ready(Ok(())),
+        "WaitFailed" => WaitStep::Ready(Err(std::io::Error::other("wait failed"))),
+        "Expired" => WaitStep::Pending,
+        tag => panic!("unexpected wait outcome: {tag}"),
+    };
+    let signal = if input["signalFailed"] == true {
+        Err(std::io::Error::other("signal failed"))
+    } else {
+        Ok(())
+    };
     let mut root = ScriptedRoot {
-        waits: steps.into(),
+        waits: [wait].into(),
         kill: Ok(()),
         wait_count: 0,
         kill_count: 0,
     };
-    let result = reap_unattached_root(&mut root, terminate_error).await;
+    let id = EffectId(100);
+    let started = tokio::time::Instant::now();
 
-    let actual = result.as_ref().map(std::io::Error::kind);
-    let actual_2 = root.waits.is_empty();
+    let (result, root_reaped) = reap_unattached_root(id, &mut root, signal).await;
+    let elapsed = started.elapsed();
+    let attach = ResourceError::io(
+        "attach supervisor",
+        std::io::Error::other("attachment failed"),
+    );
+    let disposal = if input["disposalFailed"] == true {
+        Err(EffectFailed::other(
+            id,
+            "process.resource.join",
+            "disposal failed",
+        ))
+    } else {
+        Ok(())
+    };
+    let (failure, all_reaped) =
+        failed_attachment_outcome(id, &attach, result.as_ref().err(), root_reaped, disposal);
+    let message = failure_message(&failure);
+    let mut diagnostic_order: Vec<_> = [
+        ("Attachment", "attachment failed"),
+        ("SignalFailure", "signal failed"),
+        ("WaitFailure", "wait failed"),
+        (
+            "WaitTimeout",
+            "timed out waiting for unattached child termination",
+        ),
+        ("DisposalFailure", "disposal failed"),
+    ]
+    .into_iter()
+    .filter_map(|(tag, text)| message.find(text).map(|position| (position, tag)))
+    .collect();
+    diagnostic_order.sort_unstable();
+    let expected_tags: Vec<_> = expected["errors"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["tag"].as_str().unwrap())
+        .collect();
 
-    assert_eq!(actual, expected);
-    assert_eq!(root.wait_count, expected_waits);
+    assert_eq!(failure.failure.code(), "process.resource.attach");
+    assert_eq!(
+        diagnostic_order
+            .into_iter()
+            .map(|(_, tag)| tag)
+            .collect::<Vec<_>>(),
+        expected_tags
+    );
+    assert_eq!(root.wait_count, usize::from(expected["waited"] == true));
+    assert!(root.waits.is_empty());
     assert_eq!(root.kill_count, 0);
-    assert!(actual_2);
+    assert_eq!(root_reaped, expected["rootReaped"] == true);
+    assert_eq!(all_reaped, expected["allReaped"] == true);
+    if input["wait"]["tag"] == "Expired" {
+        assert!(
+            (POST_TERMINATION_GRACE..POST_TERMINATION_GRACE + Duration::from_millis(2))
+                .contains(&elapsed)
+        );
+    } else {
+        assert_eq!(elapsed, Duration::ZERO);
+    }
 }
 
 #[cfg(unix)]
@@ -1258,7 +1307,8 @@ fn attachment_failure_retains_each_cleanup_error_and_requires_both_completion_pr
         "attach supervisor",
         std::io::Error::other("attachment failure"),
     );
-    let root_cleanup = root_failed.then(|| std::io::Error::other("root cleanup failure"));
+    let root_cleanup = root_failed
+        .then(|| EffectFailed::other(EffectId(95), "process.wait", "root cleanup failure"));
     let supervisor = supervisor_failed
         .then(|| {
             EffectFailed::other(
@@ -1269,8 +1319,13 @@ fn attachment_failure_retains_each_cleanup_error_and_requires_both_completion_pr
         })
         .map_or(Ok(()), Err);
 
-    let (failure, reaped) =
-        failed_attachment_outcome(EffectId(95), &attachment, root_cleanup.as_ref(), supervisor);
+    let (failure, reaped) = failed_attachment_outcome(
+        EffectId(95),
+        &attachment,
+        root_cleanup.as_ref(),
+        !root_failed,
+        supervisor,
+    );
     let message = failure_message(&failure);
 
     let actual = (failure.failure.code()).to_owned();

@@ -792,17 +792,18 @@ impl ProcessHandler {
             }
         };
         if let Err(error) = supervisor.value_mut(id)?.attach(&child) {
-            let terminate_error = child.start_kill().err();
+            let signal = child.start_kill();
             drop(spawn_guard);
             drop(start_guard);
-            let cleanup_error = reap_unattached_root(&mut child, terminate_error).await;
-            if cleanup_error.is_none() {
+            let (root_result, root_reaped) = reap_unattached_root(id, &mut child, signal).await;
+            if root_reaped {
                 supervisor.value_mut(id)?.record_root_reaped();
             }
             let (primary, reaped) = failed_attachment_outcome(
                 id,
                 &error,
-                cleanup_error.as_ref(),
+                root_result.as_ref().err(),
+                root_reaped,
                 supervisor.finish(id).await,
             );
             if reaped {
@@ -1119,20 +1120,20 @@ impl TerminatingRoot for Child {
 }
 
 async fn reap_unattached_root(
+    id: EffectId,
     child: &mut impl TerminatingRoot,
-    terminate_error: Option<std::io::Error>,
-) -> Option<std::io::Error> {
-    match terminate_error {
-        Some(error) => Some(error),
-        None => match tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await {
-            Ok(Ok(())) => None,
-            Ok(Err(error)) => Some(error),
-            Err(_) => Some(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "timed out waiting for unattached child termination",
-            )),
-        },
-    }
+    signal: std::io::Result<()>,
+) -> (Result<(), EffectFailed>, bool) {
+    let signal_failure = signal
+        .err()
+        .map(|error| io_failure(id, "process.kill", "kill unattached root", None, &error));
+    let wait_failure = root_wait_failure(
+        id,
+        tokio::time::timeout(POST_TERMINATION_GRACE, child.wait_root()).await,
+        "wait for unattached child termination",
+        "timed out waiting for unattached child termination",
+    );
+    root_reap_outcome(signal_failure, wait_failure)
 }
 
 #[cfg(test)]
@@ -1181,22 +1182,36 @@ fn classify_final_root_wait(
             &error,
         )
     });
-    let wait_failure = match wait_result {
+    let wait_failure = root_wait_failure(
+        id,
+        wait_result,
+        "wait after root kill",
+        "timed out reaping root after kill",
+    );
+    root_reap_outcome(kill_failure, wait_failure)
+}
+
+fn root_wait_failure(
+    id: EffectId,
+    wait_result: RootWaitResult,
+    operation: &'static str,
+    timeout_message: &'static str,
+) -> Option<EffectFailed> {
+    match wait_result {
         Ok(Ok(())) => None,
-        Ok(Err(error)) => Some(io_failure(
-            id,
-            "process.wait",
-            "wait after root kill",
-            None,
-            &error,
-        )),
+        Ok(Err(error)) => Some(io_failure(id, "process.wait", operation, None, &error)),
         Err(_) => Some(EffectFailed::other(
             id,
             "process.wait.timeout",
-            "timed out reaping root after kill",
+            timeout_message,
         )),
-    };
+    }
+}
 
+fn root_reap_outcome(
+    kill_failure: Option<EffectFailed>,
+    wait_failure: Option<EffectFailed>,
+) -> (Result<(), EffectFailed>, bool) {
     let reaped = wait_failure.is_none();
     let result = match (kill_failure, wait_failure) {
         (None, None) => Ok(()),
@@ -1466,32 +1481,29 @@ fn combine_process_and_output(
 fn attach_failure(
     id: EffectId,
     attach: &ResourceError,
-    cleanup: Option<&std::io::Error>,
+    cleanup: Option<&EffectFailed>,
 ) -> EffectFailed {
-    let mut message = attach.to_string();
-    if let Some(cleanup) = cleanup {
-        message.push_str("; spawned-child cleanup failed: ");
-        message.push_str(&cleanup.to_string());
-    }
-    EffectFailed {
+    let mut failure = resource_failure(
         id,
-        failure: EffectFailure::Io {
-            code: "process.resource.attach".into(),
-            operation: "attach resource supervisor".into(),
-            path: None,
-            message,
-        },
+        "process.resource.attach",
+        "attach resource supervisor",
+        attach,
+    );
+    if let Some(cleanup) = cleanup {
+        append_cleanup_failure(&mut failure, "spawned-child cleanup failed", cleanup);
     }
+    failure
 }
 
 fn failed_attachment_outcome(
     id: EffectId,
     attach: &ResourceError,
-    root_cleanup: Option<&std::io::Error>,
+    root_error: Option<&EffectFailed>,
+    root_reaped: bool,
     supervisor_cleanup: Result<(), EffectFailed>,
 ) -> (EffectFailed, bool) {
-    let reaped = root_cleanup.is_none() && supervisor_cleanup.is_ok();
-    let mut primary = attach_failure(id, attach, root_cleanup);
+    let reaped = root_reaped && supervisor_cleanup.is_ok();
+    let mut primary = attach_failure(id, attach, root_error);
     if let Err(cleanup) = supervisor_cleanup {
         append_cleanup_failure(&mut primary, "supervisor destruction failed", &cleanup);
     }
@@ -2586,7 +2598,8 @@ mod tests {
 
     #[test]
     fn attach_failure_preserves_cleanup_failure_detail() {
-        let cleanup = std::io::Error::new(std::io::ErrorKind::TimedOut, "cleanup timed out");
+        let cleanup =
+            EffectFailed::other(EffectId(43), "process.wait.timeout", "cleanup timed out");
 
         let attach = ResourceError::MissingProcessId;
 
