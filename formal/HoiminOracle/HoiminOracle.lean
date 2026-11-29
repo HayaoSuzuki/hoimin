@@ -222,6 +222,7 @@ import HoiminOracle.ReduceFinalIntegrityModel
 import HoiminOracle.ReduceFinalArtifactStagingModel
 import HoiminOracle.ReduceDiskSampleDeadlineModel
 import HoiminOracle.ReduceWorkspacePreparationModel
+import HoiminOracle.ReduceInputStopModel
 import HoiminOracle.ReduceShutdownCleanupModel
 import HoiminOracle.ReduceFinalizationStopModel
 import HoiminOracle.PlanDiscoveryBudgetModel

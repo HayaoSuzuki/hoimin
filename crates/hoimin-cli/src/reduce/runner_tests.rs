@@ -86,15 +86,18 @@ pub(super) async fn runner_input_with_disk_limits(
     );
     let manifest: serde_json::Value =
         serde_json::from_slice(&std::fs::read(&plan).unwrap()).unwrap();
-    let input = Input::prepare(&ReduceArgs {
-        plan,
-        candidate: vec![manifest["candidates"][0]["id"].as_str().unwrap().to_owned()],
-        test: vec!["checks.py:test_value".into()],
-        keep: vec![],
-        total_timeout: "60s".into(),
-        min_reduction: "5".into(),
-        output: output.path().join("reduction"),
-    })
+    let input = Input::prepare(
+        Arc::new(ReduceArgs {
+            plan,
+            candidate: vec![manifest["candidates"][0]["id"].as_str().unwrap().to_owned()],
+            test: vec!["checks.py:test_value".into()],
+            keep: vec![],
+            total_timeout: "60s".into(),
+            min_reduction: "5".into(),
+            output: output.path().join("reduction"),
+        }),
+        None,
+    )
     .await
     .unwrap();
     (project, output, input)

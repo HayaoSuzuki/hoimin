@@ -1480,6 +1480,22 @@ MODELS = (
         simulation_mutant_step="replacesStopStep",
     ),
     Model(
+        "reduce_input_stop.qnt",
+        "ReduceInputStop",
+        "reduce_input_stop",
+        scenarios=(
+            "deadlineWhileReadingStep",
+            "interruptWhileReadingStep",
+            "acceptedStep",
+            "invalidStep",
+            "deadlineWinsStep",
+            "interruptWinsStep",
+        ),
+        scenario_steps=5,
+        simulation_only=True,
+        simulation_mutant_step="waitForReaderStep",
+    ),
+    Model(
         "reduce_setup_report.qnt",
         "ReduceSetupReport",
         "reduce_setup_report",

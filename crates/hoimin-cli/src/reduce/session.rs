@@ -23,12 +23,19 @@ use tokio::time::Instant;
 use super::input::Files;
 
 pub(super) async fn run(args: ReduceArgs) -> Result<i32, Stop> {
-    run_with_interrupts(args, InterruptMonitor::spawn()).await
+    run_with_interrupts(
+        args,
+        InterruptMonitor::spawn(),
+        #[cfg(test)]
+        None,
+    )
+    .await
 }
 
-async fn run_with_interrupts(
+pub(super) async fn run_with_interrupts(
     args: ReduceArgs,
     mut interrupts: InterruptMonitor,
+    #[cfg(test)] before_plan_read: Option<super::input::BeforePlanRead>,
 ) -> Result<i32, Stop> {
     let start = Instant::now();
     let budget = humantime::parse_duration(&args.total_timeout).map_err(|e| e.to_string())?;
@@ -38,13 +45,18 @@ async fn run_with_interrupts(
     let deadline = start
         .checked_add(budget)
         .ok_or_else(|| "total-timeout is too large".to_owned())?;
+    let args = Arc::new(args);
     let input = tokio::select! {
         biased;
         () = tokio::time::sleep_until(deadline) => return Ok(4),
         signal = interrupts.first() => {
             return Ok(if Instant::now() >= deadline { 4 } else { Stop::interrupt(signal).exit_code });
         }
-        result = Input::prepare(&args) => result,
+        result = Input::prepare(
+            Arc::clone(&args),
+            #[cfg(test)]
+            before_plan_read,
+        ) => result,
     };
     if Instant::now() >= deadline {
         return Ok(4);
@@ -1068,7 +1080,7 @@ mod tests {
         signals.send(Ok(())).unwrap();
         tokio::task::yield_now().await;
 
-        let exit = run_with_interrupts(args, interrupts).await.unwrap();
+        let exit = run_with_interrupts(args, interrupts, None).await.unwrap();
 
         assert_eq!(expected["cause"]["tag"], "Interrupted");
         assert_eq!(expected["root"]["tag"], "Absent");

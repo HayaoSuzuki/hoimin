@@ -7,6 +7,8 @@ use hoimin_core::{MutationCandidate, RunConfig};
 use hoimin_python::reduce::DefinitionSource;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
+use std::sync::Arc;
+use tokio::{runtime::Handle, sync::oneshot};
 
 pub(super) struct Source {
     pub path: Utf8PathBuf,
@@ -27,6 +29,9 @@ pub(super) struct Input {
     pub rate: (u128, u128),
     pub output: PathBuf,
 }
+
+#[cfg(test)]
+pub(super) type BeforePlanRead = Box<dyn FnOnce() + Send>;
 
 pub(super) fn rate(value: &str) -> Result<(u128, u128), String> {
     let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
@@ -54,13 +59,44 @@ pub(super) fn rate(value: &str) -> Result<(u128, u128), String> {
 }
 
 impl Input {
-    pub async fn prepare(args: &ReduceArgs) -> Result<Self, String> {
-        Self::prepare_inner(
-            args,
-            #[cfg(test)]
-            None,
-        )
-        .await
+    pub(super) async fn prepare(
+        args: Arc<ReduceArgs>,
+        #[cfg(test)] before_plan_read: Option<BeforePlanRead>,
+    ) -> Result<Self, String> {
+        let (send_result, receive_result) = oneshot::channel();
+        let (waiter, cancelled) = oneshot::channel::<()>();
+        let runtime = Handle::current();
+        let dispatch = tracing::dispatcher::get_default(Clone::clone);
+        let span = tracing::Span::current();
+        // Plan verification also waits for Tokio blocking jobs. Keep its driver
+        // off both executor workers and the blocking pool it uses.
+        std::thread::Builder::new()
+            .name("hoimin-reduce-input".into())
+            .spawn(move || {
+                tracing::dispatcher::with_default(&dispatch, || {
+                    span.in_scope(|| {
+                        runtime.block_on(async move {
+                            let result = tokio::select! {
+                                biased;
+                                _ = cancelled => return,
+                                result = Self::prepare_inner(
+                                    &args,
+                                    || !send_result.is_closed(),
+                                    #[cfg(test)]
+                                    None,
+                                    #[cfg(test)]
+                                    before_plan_read,
+                                ) => result,
+                            };
+                            let _ = send_result.send(result);
+                        });
+                    });
+                });
+            })
+            .map_err(|error| format!("start reduce input verification: {error}"))?;
+        let result = receive_result.await;
+        drop(waiter);
+        result.map_err(|error| format!("reduce input verification task: {error}"))?
     }
 
     #[allow(
@@ -69,9 +105,23 @@ impl Input {
     )]
     async fn prepare_inner(
         args: &ReduceArgs,
+        waiting: impl Fn() -> bool,
         #[cfg(test)] control: Option<crate::analyzer::DiscoveryControl>,
+        #[cfg(test)] before_plan_read: Option<BeforePlanRead>,
     ) -> Result<Self, String> {
         let rate = rate(&args.min_reduction)?;
+        #[cfg(test)]
+        if let Some(before_plan_read) = before_plan_read {
+            before_plan_read();
+        }
+        let check_waiter = || {
+            if waiting() {
+                Ok(())
+            } else {
+                Err("reduce input verification stopped".to_owned())
+            }
+        };
+        check_waiter()?;
         let (plan, config) = crate::plan::prepare_reduce_plan(
             &args.plan,
             &args.candidate,
@@ -80,6 +130,7 @@ impl Input {
         )
         .await
         .map_err(|e| e.to_string())?;
+        check_waiter()?;
         let ids: BTreeSet<_> = args.candidate.iter().collect();
         let candidates = plan
             .manifest
@@ -121,6 +172,7 @@ impl Input {
         let mut kept_spans = Vec::new();
         let mut offset = 0;
         for (path, (tests, keeps)) in patterns {
+            check_waiter()?;
             if plan.manifest.sources.iter().any(|s| s.path == path)
                 || config.fingerprint_inputs.iter().any(|s| s.path == path)
             {
@@ -142,6 +194,7 @@ impl Input {
                         .unwrap_or(usize::MAX),
                 )
                 .map_err(|e| e.to_string())?;
+            check_waiter()?;
             let definitions =
                 DefinitionSource::parse(&bytes).map_err(|e| format!("{path}: {e}"))?;
             let first_id = u64::try_from(original.len()).map_err(|e| e.to_string())?;
@@ -182,6 +235,7 @@ impl Input {
             });
             offset = next_offset;
         }
+        check_waiter()?;
         selected.retain(|id| !kept.contains(id));
         // Protect a kept descendant as well as direct keep/target overlap.
         selected.retain(|id| {
@@ -200,6 +254,7 @@ impl Input {
             };
             !kept_spans.iter().any(|k| span.overlaps(k))
         });
+        check_waiter()?;
         let parent = args
             .output
             .parent()
@@ -279,7 +334,7 @@ mod tests {
     use super::*;
     use crate::analyzer::DiscoveryControl;
     use crate::cli::{ParsedCommand, parse_from};
-    use std::{ffi::OsString, fs, sync::Arc};
+    use std::{ffi::OsString, fs, time::Duration};
 
     async fn create_plan(
         root: &std::path::Path,
@@ -309,6 +364,102 @@ mod tests {
             .await
             .unwrap()
             .manifest
+    }
+
+    async fn input_stop_fixture(
+        budget: &str,
+    ) -> (tempfile::TempDir, tempfile::TempDir, ReduceArgs) {
+        let project = tempfile::tempdir().unwrap();
+        let artifacts = tempfile::tempdir().unwrap();
+        let root = project.path().canonicalize().unwrap();
+        fs::write(root.join("original.py"), "value = 1\n").unwrap();
+        fs::write(root.join("checks.py"), "def test_value():\n    pass\n").unwrap();
+        let plan = create_plan(&root, "original.py", "pass").await;
+        let plan_path = artifacts.path().join("plan.json");
+        fs::write(&plan_path, serde_json::to_vec(&plan).unwrap()).unwrap();
+        let args = ReduceArgs {
+            plan: plan_path,
+            candidate: vec![plan.candidates[0].id.clone()],
+            test: vec!["checks.py:test_value".into()],
+            keep: vec![],
+            total_timeout: budget.into(),
+            min_reduction: "5".into(),
+            output: artifacts.path().join("reduced"),
+        };
+        (project, artifacts, args)
+    }
+
+    #[test]
+    fn reduce_input_can_prepare_with_one_blocking_thread() {
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .max_blocking_threads(1)
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let (_project, _artifacts, args) = input_stop_fixture("10s").await;
+            let output = args.output.clone();
+            let input =
+                tokio::time::timeout(Duration::from_secs(3), Input::prepare(Arc::new(args), None))
+                    .await
+                    .expect("input verification must leave the blocking pool free for source work")
+                    .unwrap();
+            assert_eq!(input.selected, vec![0]);
+            assert!(!output.exists());
+        });
+    }
+
+    #[rstest::rstest]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_input_stop_deadlineWhileReadingStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/reduce_input_stop_interruptWhileReadingStep_0.itf.json"))]
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn quint_reduce_input_stop_returns_while_plan_read_is_held(#[case] trace: &str) {
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let exit = match expected["session"]["tag"].as_str().unwrap() {
+            "Deadline" => 4,
+            "Interrupted" => 130,
+            session => panic!("unexpected session {session}"),
+        };
+        let budget = if exit == 4 { "800ms" } else { "10s" };
+        let (_project, _artifacts, args) = input_stop_fixture(budget).await;
+        let output = args.output.clone();
+        let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (released, resumed) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let held = Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5)).unwrap();
+            released.send(()).unwrap();
+        });
+        let mut task = tokio::spawn(super::super::session::run_with_interrupts(
+            args,
+            interrupts,
+            Some(held),
+        ));
+        tokio::time::timeout(Duration::from_secs(1), started)
+            .await
+            .unwrap()
+            .unwrap();
+        if exit == 130 {
+            signals.send(Ok(())).unwrap();
+        }
+        let timely = tokio::time::timeout(Duration::from_millis(1600), &mut task).await;
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), resumed)
+            .await
+            .unwrap()
+            .unwrap();
+        let Ok(outcome) = timely else {
+            let _ = task.await;
+            panic!("reduce waited for the held plan read after observing the stop");
+        };
+        assert_eq!(outcome.unwrap().unwrap(), exit);
+        assert_eq!(output.exists(), expected["output"].as_bool().unwrap());
     }
 
     #[rstest::rstest]
@@ -380,7 +531,9 @@ mod tests {
             min_reduction: "5".to_owned(),
             output: artifacts.path().join("reduced"),
         };
-        let input = Input::prepare_inner(&args, Some(control)).await.unwrap();
+        let input = Input::prepare_inner(&args, || true, Some(control), None)
+            .await
+            .unwrap();
 
         if removed {
             assert!(!args.plan.exists());

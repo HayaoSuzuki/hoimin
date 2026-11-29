@@ -1348,6 +1348,26 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_stop_outlives_held_pr
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPreparationModel:o')
 ```
 
+## Reduce input validation and stopping
+
+`reduce_input_stop.qnt` models a read-only worker and a session that accepts its
+result. The deadline takes priority at equality, followed by a ready interrupt
+and then the worker's result. Only an accepted result can authorize output
+directory creation. `waitForReaderStep` defers a stop while the worker is reading
+and violates the invariant at the deadline.
+
+The Rust replay holds the saved-plan read boundary and observes the session return
+with exit 4 for a deadline or 130 for an interrupt while the worker remains held.
+The input driver runs outside Tokio's executor and blocking pool. It can abandon
+its wait on cancellation, while an in-flight synchronous read may finish in the
+worker. `ReduceInputStopModel` proves stop precedence and the conditions for
+accepting input. The model ends at the handoff that authorizes output creation.
+
+```sh
+cargo test --locked -p hoimin-cli --lib reduce_input_
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceInputStopModel:o')
+```
+
 ## Reduce workspace preparation ownership
 
 `reduce_workspace_preparation.qnt` models one preparation from root creation
