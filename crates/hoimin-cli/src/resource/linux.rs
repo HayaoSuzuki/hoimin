@@ -608,6 +608,32 @@ fn check_launcher_stop_with(
     }
 }
 
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn observe_launcher_with_pidfd<Handle>(
+    descriptor: Option<&Handle>,
+    wait_descriptor: impl FnOnce(&Handle) -> Result<bool, ResourceError>,
+    mut check_descriptor: impl FnMut(&Handle) -> Result<(), ResourceError>,
+    wait_numeric: impl FnOnce() -> Result<bool, ResourceError>,
+) -> Result<bool, ResourceError> {
+    let Some(descriptor) = descriptor else {
+        return wait_numeric();
+    };
+    let stopped = match wait_descriptor(descriptor) {
+        Ok(stopped) => stopped,
+        Err(ResourceError::Io { source, .. })
+            if matches!(source.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS)) =>
+        {
+            // Linux 5.3 can open a pidfd but cannot wait on it. Check the captured
+            // child on each side of the numeric observation when using that ABI.
+            check_descriptor(descriptor)?;
+            wait_numeric()?
+        }
+        Err(error) => return Err(error),
+    };
+    check_descriptor(descriptor)?;
+    Ok(stopped)
+}
+
 #[cfg(any(target_os = "linux", test))]
 fn unescape_mount_field(input: &[u8]) -> Result<Vec<u8>, ResourceError> {
     let mut output = Vec::with_capacity(input.len());
@@ -688,10 +714,10 @@ mod platform {
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
         check_launcher_stop_with, classify_violations, cleanup_error, find_unified_mounts,
-        finish_cgroup_member_cleanup, normalized_memory_limit, parse_member_pids,
-        parse_named_counters, path_from_bytes, remove_cgroup_dir, resolve_unified_cgroup,
-        resume_launcher_with, select_cgroup_parent, signal_cgroup_group, signal_verified_member,
-        wrap_launcher_argv,
+        finish_cgroup_member_cleanup, normalized_memory_limit, observe_launcher_with_pidfd,
+        parse_member_pids, parse_named_counters, path_from_bytes, remove_cgroup_dir,
+        resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent, signal_cgroup_group,
+        signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{
         GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
@@ -1536,15 +1562,37 @@ mod platform {
     }
 
     fn launcher_stopped(pid: i32, descriptor: Option<&OwnedFd>) -> Result<bool, ResourceError> {
-        let launcher_id = libc::id_t::try_from(pid)
-            .map_err(|_| ResourceError::InvalidCgroupData("invalid cgroup launcher pid".into()))?;
+        use std::os::fd::AsRawFd;
+
+        observe_launcher_with_pidfd(
+            descriptor,
+            |handle| {
+                let id = libc::id_t::try_from(handle.as_raw_fd()).map_err(|_| {
+                    ResourceError::InvalidCgroupData("invalid cgroup launcher pidfd".into())
+                })?;
+                wait_launcher_observation(libc::P_PIDFD, id)
+            },
+            check_launcher_descriptor,
+            || {
+                let id = libc::id_t::try_from(pid).map_err(|_| {
+                    ResourceError::InvalidCgroupData("invalid cgroup launcher pid".into())
+                })?;
+                wait_launcher_observation(libc::P_PID, id)
+            },
+        )
+    }
+
+    fn wait_launcher_observation(
+        kind: libc::idtype_t,
+        id: libc::id_t,
+    ) -> Result<bool, ResourceError> {
         let mut info = std::mem::MaybeUninit::<libc::siginfo_t>::zeroed();
-        // SAFETY: launcher_id is the child number and info is writable. WNOWAIT
-        // leaves the child status for the owner even when the child has exited.
+        // SAFETY: the ID identifies the child by number or by a retained pidfd, and
+        // info is writable. WNOWAIT leaves the child status for the owner.
         let result = unsafe {
             libc::waitid(
-                libc::P_PID,
-                launcher_id,
+                kind,
+                id,
                 info.as_mut_ptr(),
                 libc::WSTOPPED | libc::WEXITED | libc::WNOHANG | libc::WNOWAIT,
             )
@@ -1567,9 +1615,6 @@ mod platform {
                     "cgroup launcher did not stop before target execution".into(),
                 ));
             }
-        }
-        if let Some(descriptor) = descriptor {
-            check_launcher_descriptor(descriptor)?;
         }
         Ok(observed_pid != 0)
     }
@@ -2661,6 +2706,32 @@ mod platform {
         }
 
         #[test]
+        fn supported_pidfd_wait_observes_the_descriptor_instead_of_the_number() {
+            use std::os::fd::AsRawFd;
+
+            let child = ReapingChild(
+                Command::new("sh")
+                    .args(["-c", "kill -STOP $$"])
+                    .spawn()
+                    .unwrap(),
+            );
+            let pid = i32::try_from(child.0.id()).unwrap();
+            let descriptor = super::pin_stopped_launcher(pid)
+                .unwrap()
+                .expect("pidfd support");
+            let id = libc::id_t::try_from(descriptor.as_raw_fd()).unwrap();
+            match super::wait_launcher_observation(libc::P_PIDFD, id) {
+                Err(ResourceError::Io { source, .. })
+                    if matches!(source.raw_os_error(), Some(libc::EINVAL | libc::ENOSYS)) =>
+                {
+                    return;
+                }
+                result => assert!(result.unwrap()),
+            }
+            assert!(super::launcher_stopped(i32::MAX, Some(&descriptor)).unwrap());
+        }
+
+        #[test]
         fn reaped_launcher_cannot_be_assigned_or_resumed_from_its_old_descriptor() {
             let mut child = ReapingChild(
                 Command::new("sh")
@@ -2827,6 +2898,86 @@ mod tests {
     use std::path::PathBuf;
 
     use hoimin_core::ProcessTermination;
+
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::pinned(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_pinnedStep_0.itf.json"))]
+    #[case::lost(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_lostStep_0.itf.json"))]
+    #[case::interrupted(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_interruptedStep_0.itf.json"))]
+    #[case::legacy(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_legacyStep_0.itf.json"))]
+    #[case::lost_before_legacy(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_lostBeforeLegacyStep_0.itf.json"))]
+    #[case::lost_after_legacy(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_lostAfterLegacyStep_0.itf.json"))]
+    #[case::without_descriptor(include_str!("../../../../formal/quint/traces/cgroup_launcher_pidfd_wait_noDescriptorStep_0.itf.json"))]
+    fn launcher_pidfd_wait_matches_quint(#[case] trace: &str) {
+        use std::cell::RefCell;
+        use std::io;
+
+        let history = crate::quint_itf::states(trace);
+        let expected = &history.last().unwrap()["s"];
+        let input = &expected["input"];
+        let reply = input["reply"]["tag"].as_str().unwrap();
+        let calls = RefCell::new(Vec::new());
+        let observed = super::observe_launcher_with_pidfd(
+            (input["captured"] == true).then_some(&()),
+            |()| {
+                calls.borrow_mut().push("WaitDescriptor");
+                let errno = match reply {
+                    "Observed" => return Ok(input["stopped"] == true),
+                    "Unsupported" => libc::EINVAL,
+                    "Gone" => libc::ECHILD,
+                    "Interrupted" => libc::EINTR,
+                    tag => panic!("unexpected descriptor result {tag}"),
+                };
+                Err(ResourceError::io(
+                    "wait fixture",
+                    io::Error::from_raw_os_error(errno),
+                ))
+            },
+            |()| {
+                let before_numeric =
+                    reply == "Unsupported" && calls.borrow().last() == Some(&"WaitDescriptor");
+                calls.borrow_mut().push("CheckDescriptor");
+                let field = if before_numeric {
+                    "liveBefore"
+                } else {
+                    "liveAfter"
+                };
+                if input[field] == true {
+                    Ok(())
+                } else {
+                    Err(ResourceError::InvalidCgroupData("launcher exited".into()))
+                }
+            },
+            || {
+                calls.borrow_mut().push("WaitNumber");
+                Ok(input["stopped"] == true)
+            },
+        );
+        let outcome = match observed {
+            Ok(true) => "Confirmed",
+            Ok(false) => "Unstopped",
+            Err(ResourceError::InvalidCgroupData(_)) => "MissingChild",
+            Err(ResourceError::Io { source, .. })
+                if source.raw_os_error() == Some(libc::ECHILD) =>
+            {
+                "MissingChild"
+            }
+            Err(ResourceError::Io { source, .. })
+                if source.kind() == io::ErrorKind::Interrupted =>
+            {
+                "ReadInterrupted"
+            }
+            other => panic!("unexpected wait result: {other:?}"),
+        };
+        let expected_calls: Vec<_> = expected["calls"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|call| call["tag"].as_str().unwrap())
+            .collect();
+        assert_eq!(calls.into_inner(), expected_calls);
+        assert_eq!(outcome, expected["outcome"]["tag"].as_str().unwrap());
+    }
 
     #[cfg(unix)]
     #[rstest::rstest]

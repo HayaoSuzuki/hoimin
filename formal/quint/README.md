@@ -1803,6 +1803,18 @@ cargo test --locked -p hoimin-cli --lib launcher_stop_check_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherStopCheckModel:o')
 ```
 
+`cgroup_launcher_pidfd_wait.qnt` follows the kernel's stop observation when a
+pidfd has been captured. A supported descriptor wait selects the child by
+descriptor. A kernel that cannot wait on a pidfd permits a numeric
+observation after checking the captured child before and after it. A lost
+child or interrupted descriptor wait returns its error to the caller.
+
+```sh
+cargo test --locked -p hoimin-cli --lib launcher_pidfd_wait_matches_quint
+cargo test --locked -p hoimin-cli --lib supported_pidfd_wait_observes_the_descriptor_instead_of_the_number
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupLauncherPidfdWaitModel:o')
+```
+
 `cgroup_probe_cleanup.qnt` models the migration probe's child ownership and
 cgroup cleanup across attempts. `ECHILD` releases the child without a signal.
 A live child is signaled through its captured pidfd when available. Cleanup

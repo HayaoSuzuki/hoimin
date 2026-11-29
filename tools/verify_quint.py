@@ -800,6 +800,15 @@ MODELS = (
         scenario_steps=5,
     ),
     Model(
+        "cgroup_launcher_pidfd_wait.qnt",
+        "CgroupLauncherPidfdWait",
+        "cgroup_launcher_pidfd_wait",
+        "CgroupLauncherPidfdWaitUsesNumber",
+        scenarios=("pinnedStep", "lostStep", "interruptedStep", "legacyStep", "lostBeforeLegacyStep",
+                   "lostAfterLegacyStep", "noDescriptorStep"),
+        scenario_steps=2,
+    ),
+    Model(
         "cgroup_probe_cleanup.qnt",
         "CgroupProbeCleanup",
         "cgroup_probe_cleanup",
