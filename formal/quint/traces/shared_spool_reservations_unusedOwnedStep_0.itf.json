@@ -1,0 +1,219 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "free": {
+          "#bigint": "0"
+        },
+        "input": {
+          "available": {
+            "#bigint": "200"
+          },
+          "first": {
+            "#bigint": "35"
+          },
+          "firstWrite": {
+            "tag": "Pending",
+            "value": {
+              "#tup": []
+            }
+          },
+          "limit": {
+            "#bigint": "100"
+          },
+          "otherAvailable": {
+            "#bigint": "200"
+          },
+          "owned": {
+            "#bigint": "40"
+          },
+          "reserve": {
+            "#bigint": "10"
+          },
+          "sameFilesystem": true,
+          "second": {
+            "#bigint": "35"
+          }
+        },
+        "owned": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "free": {
+          "#bigint": "200"
+        },
+        "input": {
+          "available": {
+            "#bigint": "200"
+          },
+          "first": {
+            "#bigint": "35"
+          },
+          "firstWrite": {
+            "tag": "Unused",
+            "value": {
+              "#tup": []
+            }
+          },
+          "limit": {
+            "#bigint": "100"
+          },
+          "otherAvailable": {
+            "#bigint": "200"
+          },
+          "owned": {
+            "#bigint": "40"
+          },
+          "reserve": {
+            "#bigint": "10"
+          },
+          "sameFilesystem": true,
+          "second": {
+            "#bigint": "35"
+          }
+        },
+        "owned": {
+          "#bigint": "40"
+        },
+        "pending": {
+          "#bigint": "35"
+        },
+        "stage": {
+          "tag": "FirstReserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "free": {
+          "#bigint": "200"
+        },
+        "input": {
+          "available": {
+            "#bigint": "200"
+          },
+          "first": {
+            "#bigint": "35"
+          },
+          "firstWrite": {
+            "tag": "Unused",
+            "value": {
+              "#tup": []
+            }
+          },
+          "limit": {
+            "#bigint": "100"
+          },
+          "otherAvailable": {
+            "#bigint": "200"
+          },
+          "owned": {
+            "#bigint": "40"
+          },
+          "reserve": {
+            "#bigint": "10"
+          },
+          "sameFilesystem": true,
+          "second": {
+            "#bigint": "35"
+          }
+        },
+        "owned": {
+          "#bigint": "40"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "SecondReady",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "free": {
+          "#bigint": "200"
+        },
+        "input": {
+          "available": {
+            "#bigint": "200"
+          },
+          "first": {
+            "#bigint": "35"
+          },
+          "firstWrite": {
+            "tag": "Unused",
+            "value": {
+              "#tup": []
+            }
+          },
+          "limit": {
+            "#bigint": "100"
+          },
+          "otherAvailable": {
+            "#bigint": "200"
+          },
+          "owned": {
+            "#bigint": "40"
+          },
+          "reserve": {
+            "#bigint": "10"
+          },
+          "sameFilesystem": true,
+          "second": {
+            "#bigint": "35"
+          }
+        },
+        "owned": {
+          "#bigint": "40"
+        },
+        "pending": {
+          "#bigint": "0"
+        },
+        "stage": {
+          "tag": "SecondReserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

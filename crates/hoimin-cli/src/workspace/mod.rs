@@ -39,8 +39,8 @@ use copy::{PreflightStorage, ValidatedPreflightError};
 #[cfg(test)]
 pub(crate) use disk::DiskMeasurement;
 pub(crate) use disk::{
-    DiskMeter, DiskMonitor, DiskWriteBudget, DiskWriteClaim, FilesystemKey, MeterReading,
-    OwnedWriteBudget, RootCapability, RunRootMarkerBudget, SystemAvailableSpace,
+    DiskMeter, DiskMonitor, DiskWriteBudget, DiskWriteClaim, DiskWriteReservation, FilesystemKey,
+    MeterReading, OwnedWriteBudget, RootCapability, RunRootMarkerBudget, SystemAvailableSpace,
     available_for_managed_roots, measure_managed_roots,
 };
 pub(crate) use manifest::selected_copy_membership;

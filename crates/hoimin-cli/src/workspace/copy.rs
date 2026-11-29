@@ -18,7 +18,8 @@ use camino::{Utf8Path, Utf8PathBuf};
 use hoimin_core::{CreateWorker, EffectId, PreflightCompleted, ReservationId};
 
 use super::disk::{
-    AvailableSpace, CopySpace, DiskWriteBudget, OwnedCopySpace, SystemAvailableSpace,
+    AvailableSpace, CopySpace, DiskWriteBudget, DiskWriteReservation, OwnedCopySpace,
+    SystemAvailableSpace,
 };
 use super::manifest::{build_manifest, build_manifest_with_contents, inventory_logical_bytes};
 use super::{
@@ -728,7 +729,8 @@ impl WorkspacePlan {
             .as_ref()
             .zip(self.managed_root.as_ref())
             .map(|(budget, root)| budget.reserve_copy(root, self.manifest.logical_bytes()))
-            .transpose()?;
+            .transpose()?
+            .map(DiskWriteReservation::begin_write);
         let result = self.materialize_worker_with_root_opener(worker, WorkerRoot::open);
         if let Some(claim) = claim {
             // Materialization writes synchronously. A fresh scan can now see any retained bytes.

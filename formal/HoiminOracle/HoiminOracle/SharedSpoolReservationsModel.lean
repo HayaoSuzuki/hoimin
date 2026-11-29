@@ -38,6 +38,42 @@ theorem transferring_flushed_bytes_to_sample_preserves_total
 theorem abandoning_write_keeps_pending (pending bytes : Nat) :
     release pending bytes .unconfirmed = pending := rfl
 
+inductive Abandonment where
+  | unused | writeMayBeInFlight
+
+structure Accounting where
+  upperOwned : Nat
+  pendingOwned : Nat
+  pendingOnDestination : Nat
+
+def reconcileAbandonment (state : Accounting) (owned filesystem : Nat)
+    (sameDestination : Bool) : Abandonment → Accounting
+  | .writeMayBeInFlight => state
+  | .unused =>
+      ⟨state.upperOwned - owned, state.pendingOwned - owned,
+        if sameDestination then state.pendingOnDestination - filesystem
+        else state.pendingOnDestination⟩
+
+theorem releasing_unused_charge_preserves_cached_committed_bytes (state : Accounting)
+    (owned filesystem : Nat) (sameDestination : Bool)
+    (tracked : owned ≤ state.pendingOwned) (upperBound : state.pendingOwned ≤ state.upperOwned) :
+    let reconciled := reconcileAbandonment state owned filesystem sameDestination .unused
+    reconciled.upperOwned - reconciled.pendingOwned = state.upperOwned - state.pendingOwned ∧
+      reconciled.pendingOwned + owned = state.pendingOwned := by
+  simp only [reconcileAbandonment]
+  omega
+
+theorem unused_filesystem_charge_is_released_only_on_its_destination (state : Accounting)
+    (owned filesystem : Nat) :
+    (reconcileAbandonment state owned filesystem true .unused).pendingOnDestination =
+        state.pendingOnDestination - filesystem ∧
+      (reconcileAbandonment state owned filesystem false .unused).pendingOnDestination =
+        state.pendingOnDestination := ⟨rfl, rfl⟩
+
+theorem in_flight_abandonment_cannot_credit_any_capacity (state : Accounting)
+    (owned filesystem : Nat) (sameDestination : Bool) :
+    reconcileAbandonment state owned filesystem sameDestination .writeMayBeInFlight = state := rfl
+
 example : reserveOwned 100 40 35 35 = false := by decide
 example : reserveOwned 100 40 0 35 = true := by decide
 example : reserveFilesystem 80 10 35 35 = false := by decide

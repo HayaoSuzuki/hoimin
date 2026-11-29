@@ -11,7 +11,7 @@ use hoimin_core::{
 use tempfile::NamedTempFile;
 use thiserror::Error;
 
-use crate::workspace::{DiskWriteBudget, DiskWriteClaim, WorkspaceError};
+use crate::workspace::{DiskWriteBudget, DiskWriteClaim, DiskWriteReservation, WorkspaceError};
 
 // Production expands each boundary directly, preserving evaluation order.
 #[cfg(not(test))]
@@ -446,7 +446,8 @@ impl CandidateStore {
                     self.count == 0,
                 )
             })
-            .transpose()?;
+            .transpose()?
+            .map(DiskWriteReservation::begin_write);
         let written = self.file.as_file_mut().write_all(record);
         let settled = claim.map_or(Ok(()), DiskWriteClaim::complete);
         written.map_err(|error| io_error(&error))?;

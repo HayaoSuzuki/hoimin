@@ -486,6 +486,8 @@ MODELS = (
             "abandonedStep",
             "flushedStep",
             "visibleWithoutAckStep",
+            "unusedOwnedStep",
+            "unusedFilesystemStep",
             "sameFilesystemStep",
             "differentFilesystemStep",
         ),

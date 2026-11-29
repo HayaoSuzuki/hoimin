@@ -81,7 +81,7 @@
             "#bigint": "200"
           },
           "otherAvailable": {
-            "#bigint": "50"
+            "#bigint": "200"
           },
           "owned": {
             "#bigint": "40"
@@ -89,7 +89,7 @@
           "reserve": {
             "#bigint": "10"
           },
-          "sameFilesystem": false,
+          "sameFilesystem": true,
           "second": {
             "#bigint": "35"
           }
@@ -114,7 +114,7 @@
       },
       "s": {
         "free": {
-          "#bigint": "50"
+          "#bigint": "80"
         },
         "input": {
           "available": {
@@ -133,7 +133,7 @@
             "#bigint": "200"
           },
           "otherAvailable": {
-            "#bigint": "50"
+            "#bigint": "200"
           },
           "owned": {
             "#bigint": "40"
@@ -141,7 +141,7 @@
           "reserve": {
             "#bigint": "10"
           },
-          "sameFilesystem": false,
+          "sameFilesystem": true,
           "second": {
             "#bigint": "35"
           }
@@ -166,7 +166,7 @@
       },
       "s": {
         "free": {
-          "#bigint": "50"
+          "#bigint": "80"
         },
         "input": {
           "available": {
@@ -185,7 +185,7 @@
             "#bigint": "200"
           },
           "otherAvailable": {
-            "#bigint": "50"
+            "#bigint": "200"
           },
           "owned": {
             "#bigint": "40"
@@ -193,7 +193,7 @@
           "reserve": {
             "#bigint": "10"
           },
-          "sameFilesystem": false,
+          "sameFilesystem": true,
           "second": {
             "#bigint": "35"
           }
@@ -205,7 +205,7 @@
           "#bigint": "35"
         },
         "stage": {
-          "tag": "SecondReserved",
+          "tag": "ReserveRefused",
           "value": {
             "#tup": []
           }

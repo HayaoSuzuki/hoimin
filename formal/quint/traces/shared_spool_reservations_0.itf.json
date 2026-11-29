@@ -62,23 +62,23 @@
       },
       "s": {
         "free": {
-          "#bigint": "200"
+          "#bigint": "80"
         },
         "input": {
           "available": {
-            "#bigint": "200"
+            "#bigint": "80"
           },
           "first": {
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "VisibleWithoutAck",
+            "tag": "Unused",
             "value": {
               "#tup": []
             }
           },
           "limit": {
-            "#bigint": "100"
+            "#bigint": "200"
           },
           "otherAvailable": {
             "#bigint": "200"
@@ -91,7 +91,7 @@
           },
           "sameFilesystem": true,
           "second": {
-            "#bigint": "20"
+            "#bigint": "35"
           }
         },
         "owned": {
@@ -114,23 +114,23 @@
       },
       "s": {
         "free": {
-          "#bigint": "165"
+          "#bigint": "80"
         },
         "input": {
           "available": {
-            "#bigint": "200"
+            "#bigint": "80"
           },
           "first": {
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "VisibleWithoutAck",
+            "tag": "Unused",
             "value": {
               "#tup": []
             }
           },
           "limit": {
-            "#bigint": "100"
+            "#bigint": "200"
           },
           "otherAvailable": {
             "#bigint": "200"
@@ -143,14 +143,14 @@
           },
           "sameFilesystem": true,
           "second": {
-            "#bigint": "20"
+            "#bigint": "35"
           }
         },
         "owned": {
-          "#bigint": "75"
+          "#bigint": "40"
         },
         "pending": {
-          "#bigint": "35"
+          "#bigint": "0"
         },
         "stage": {
           "tag": "SecondReady",
@@ -166,23 +166,23 @@
       },
       "s": {
         "free": {
-          "#bigint": "165"
+          "#bigint": "80"
         },
         "input": {
           "available": {
-            "#bigint": "200"
+            "#bigint": "80"
           },
           "first": {
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "VisibleWithoutAck",
+            "tag": "Unused",
             "value": {
               "#tup": []
             }
           },
           "limit": {
-            "#bigint": "100"
+            "#bigint": "200"
           },
           "otherAvailable": {
             "#bigint": "200"
@@ -195,17 +195,17 @@
           },
           "sameFilesystem": true,
           "second": {
-            "#bigint": "20"
+            "#bigint": "35"
           }
         },
         "owned": {
-          "#bigint": "75"
+          "#bigint": "40"
         },
         "pending": {
-          "#bigint": "35"
+          "#bigint": "0"
         },
         "stage": {
-          "tag": "OwnedRefused",
+          "tag": "SecondReserved",
           "value": {
             "#tup": []
           }

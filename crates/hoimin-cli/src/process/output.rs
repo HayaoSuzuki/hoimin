@@ -149,7 +149,7 @@ impl SpoolAdmission {
             }
             self.cancellation.cancel();
         }
-        let claim = decision?;
+        let claim = decision?.begin_write();
         let next_position = write_ring(file, capacity, position, chunk).await?;
         file.flush().await?;
         // Dropping a claim without this acknowledgement keeps its charge pending.
@@ -648,8 +648,8 @@ mod tests {
     async fn quint_spool_write_budget_charges_only_growth(#[case] trace: &str) {
         use crate::quint_itf::{number, states};
         use crate::workspace::{
-            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
-            WorkspaceError,
+            DiskMeter, DiskWriteBudget, DiskWriteReservation, FilesystemKey, RootCapability,
+            SystemAvailableSpace, WorkspaceError,
         };
 
         let history = states(trace);
@@ -703,6 +703,7 @@ mod tests {
         let phase = match decision {
             Ok(claim) => {
                 use tokio::io::{AsyncSeekExt, AsyncWriteExt};
+                let claim = claim.map(DiskWriteReservation::begin_write);
                 let position = retained % capacity;
                 spool
                     .seek(std::io::SeekFrom::Start(position))

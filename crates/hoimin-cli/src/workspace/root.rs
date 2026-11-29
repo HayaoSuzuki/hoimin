@@ -314,7 +314,9 @@ impl WorkerRoot {
         if let Some(budget) = &self.write_budget {
             budget.admit(path, owned_bytes)?;
         } else if let Some(budget) = &self.shared_write_budget {
-            let claim = budget.reserve_worker_payload(file, path, owned_bytes, bytes)?;
+            let claim = budget
+                .reserve_worker_payload(file, path, owned_bytes, bytes)?
+                .begin_write();
             let result = write(file);
             let settled = claim.complete();
             let value = result?;

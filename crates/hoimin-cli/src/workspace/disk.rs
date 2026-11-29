@@ -404,6 +404,7 @@ pub(crate) struct DiskWriteBudget {
     meter: WriteBudgetMeter,
     refresh_on_first_write: bool,
     state: Mutex<DiskWriteClaims>,
+    unused_reservations: Mutex<Vec<(FilesystemKey, WriteBytes)>>,
 }
 
 #[derive(Debug)]
@@ -428,6 +429,45 @@ struct DiskWriteClaims {
     pending_by_filesystem: BTreeMap<FilesystemKey, u64>,
 }
 
+impl DiskWriteClaims {
+    fn release_pending(&mut self, filesystem: FilesystemKey, bytes: WriteBytes) {
+        self.pending -= bytes.owned;
+        if bytes.filesystem != 0 {
+            let remaining = self
+                .pending_by_filesystem
+                .get_mut(&filesystem)
+                .expect("an admitted write has a pending filesystem charge");
+            *remaining -= bytes.filesystem;
+            if *remaining == 0 {
+                self.pending_by_filesystem.remove(&filesystem);
+            }
+        }
+    }
+}
+
+#[must_use]
+#[derive(Debug)]
+pub(crate) struct DiskWriteReservation(Option<DiskWriteClaim>);
+
+impl DiskWriteReservation {
+    /// Assume responsibility for the charge immediately before the first possible write.
+    pub(crate) fn begin_write(mut self) -> DiskWriteClaim {
+        self.0.take().expect("unused reservation owns its charge")
+    }
+}
+
+impl Drop for DiskWriteReservation {
+    fn drop(&mut self) {
+        if let Some(claim) = self.0.take()
+            && !claim.bytes.is_empty()
+            && let Ok(mut unused) = claim.budget.unused_reservations.lock()
+        {
+            // Dropping an async reservation must avoid the accounting lock held during disk I/O.
+            unused.push((claim.filesystem, claim.bytes));
+        }
+    }
+}
+
 #[derive(Debug)]
 pub(crate) struct DiskWriteClaim {
     budget: Arc<DiskWriteBudget>,
@@ -439,6 +479,12 @@ pub(crate) struct DiskWriteClaim {
 struct WriteBytes {
     owned: u64,
     filesystem: u64,
+}
+
+impl WriteBytes {
+    fn is_empty(self) -> bool {
+        self.owned == 0 && self.filesystem == 0
+    }
 }
 
 impl DiskWriteBudget {
@@ -463,6 +509,7 @@ impl DiskWriteBudget {
                 upper_owned: sampled_owned.unwrap_or(policy.max_owned_bytes.get()),
                 ..DiskWriteClaims::default()
             }),
+            unused_reservations: Mutex::default(),
         }
     }
 
@@ -477,14 +524,27 @@ impl DiskWriteBudget {
         self.policy
     }
 
+    fn reconcile_unused(&self, state: &mut DiskWriteClaims) -> Result<(), super::WorkspaceError> {
+        let mut unused = self
+            .unused_reservations
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        for (filesystem, bytes) in unused.drain(..) {
+            state.upper_owned -= bytes.owned;
+            state.release_pending(filesystem, bytes);
+        }
+        Ok(())
+    }
+
     pub(super) fn measure_owned_copy_space(
         &self,
         path: &Utf8Path,
     ) -> Result<OwnedCopySpace, super::WorkspaceError> {
-        let state = self
+        let mut state = self
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        self.reconcile_unused(&mut state)?;
         let measured = crate::io_faults::checked_io!("copy.owned.measure", self.meter.measure())
             .map_err(|error| super::WorkspaceError::io("measure owned copy space", path, error))?;
         Ok(OwnedCopySpace {
@@ -497,7 +557,7 @@ impl DiskWriteBudget {
         self: &Arc<Self>,
         root: &super::ManagedRunRoot,
         bytes: u64,
-    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteReservation, super::WorkspaceError> {
         let destination = root.disk_capability().map_err(|error| {
             super::WorkspaceError::io("open copy capacity root", root.path(), error)
         })?;
@@ -517,7 +577,7 @@ impl DiskWriteBudget {
         additional: u64,
         destination: &std::fs::File,
         first_write: bool,
-    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteReservation, super::WorkspaceError> {
         let filesystem = SystemAvailableSpace::filesystem_at(destination)
             .map_err(|error| super::WorkspaceError::io("identify write filesystem", path, error))?;
         self.reserve_with(
@@ -536,7 +596,7 @@ impl DiskWriteBudget {
         filesystem: FilesystemKey,
         refresh: bool,
         available: impl FnOnce() -> io::Result<u64>,
-    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteReservation, super::WorkspaceError> {
         self.reserve_write(
             path,
             WriteBytes {
@@ -555,7 +615,7 @@ impl DiskWriteBudget {
         path: &Utf8Path,
         owned: u64,
         payload: u64,
-    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteReservation, super::WorkspaceError> {
         let filesystem = SystemAvailableSpace::filesystem_at(file).map_err(|error| {
             super::WorkspaceError::io("identify worker filesystem", path, error)
         })?;
@@ -583,11 +643,12 @@ impl DiskWriteBudget {
         filesystem: FilesystemKey,
         refresh: bool,
         available: impl FnOnce() -> io::Result<u64>,
-    ) -> Result<DiskWriteClaim, super::WorkspaceError> {
+    ) -> Result<DiskWriteReservation, super::WorkspaceError> {
         let mut state = self
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        self.reconcile_unused(&mut state)?;
         let limit = self.policy.max_owned_bytes.get();
         let upper = if refresh { limit } else { state.upper_owned };
         let planned = admit_owned_write(limit, upper, bytes.owned, || {
@@ -616,18 +677,18 @@ impl DiskWriteBudget {
                 .pending_by_filesystem
                 .insert(filesystem, pending_on_filesystem + bytes.filesystem);
         }
-        Ok(DiskWriteClaim {
+        Ok(DiskWriteReservation(Some(DiskWriteClaim {
             budget: Arc::clone(self),
             filesystem,
             bytes,
-        })
+        })))
     }
 }
 
 impl DiskWriteClaim {
     /// Release the pending charge once written bytes are visible and no writes remain in flight.
     pub(crate) fn complete(self) -> Result<(), super::WorkspaceError> {
-        if self.bytes.owned == 0 && self.bytes.filesystem == 0 {
+        if self.bytes.is_empty() {
             return Ok(());
         }
         let mut state = self
@@ -635,17 +696,7 @@ impl DiskWriteClaim {
             .state
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
-        state.pending -= self.bytes.owned;
-        if self.bytes.filesystem != 0 {
-            let remaining = state
-                .pending_by_filesystem
-                .get_mut(&self.filesystem)
-                .expect("an admitted write has a pending filesystem charge");
-            *remaining -= self.bytes.filesystem;
-            if *remaining == 0 {
-                state.pending_by_filesystem.remove(&self.filesystem);
-            }
-        }
+        state.release_pending(self.filesystem, self.bytes);
         Ok(())
     }
 }
@@ -1669,10 +1720,116 @@ mod tests {
     }
 
     #[rstest::rstest]
+    #[case::owned_limit(100, 200)]
+    #[case::filesystem_reserve(200, 80)]
+    fn dropping_an_unused_reservation_releases_capacity(
+        #[case] limit: u64,
+        #[case] available: u64,
+    ) {
+        use super::{
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
+        };
+        use std::sync::Arc;
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap();
+        std::fs::write(path.join("occupied"), [0; 40]).unwrap();
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: limit.try_into().unwrap(),
+                min_free_bytes: 10.try_into().unwrap(),
+            },
+            Some(40),
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+        let first = budget
+            .reserve_with(path, 35, FilesystemKey(1), false, || Ok(available))
+            .unwrap();
+        drop(first);
+
+        let _next = budget
+            .reserve_with(path, 35, FilesystemKey(1), false, || Ok(available))
+            .expect("an unused reservation leaves room for the next write");
+    }
+
+    #[tokio::test]
+    async fn aborted_waiter_releases_the_reservation_produced_by_its_worker() {
+        use super::{
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
+        };
+        use std::sync::{Arc, mpsc};
+        use std::time::Duration;
+        use tokio::sync::oneshot;
+
+        struct Finished(Option<oneshot::Sender<()>>);
+        impl Drop for Finished {
+            fn drop(&mut self) {
+                let _ = self.0.take().unwrap().send(());
+            }
+        }
+
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap().to_owned();
+        std::fs::write(path.join("occupied"), [0; 40]).unwrap();
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: 100.try_into().unwrap(),
+                min_free_bytes: 10.try_into().unwrap(),
+            },
+            Some(40),
+            DiskMeter::new(
+                vec![RootCapability::open(&path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+        let (entered, ready) = oneshot::channel();
+        let (release, released) = mpsc::channel();
+        let (finished, dropped) = oneshot::channel();
+        let worker_budget = Arc::clone(&budget);
+        let worker_path = path.clone();
+        let waiter = tokio::spawn(async move {
+            tokio::task::spawn_blocking(move || {
+                let reservation = worker_budget
+                    .reserve_with(&worker_path, 35, FilesystemKey(1), false, || {
+                        entered.send(()).unwrap();
+                        released.recv_timeout(Duration::from_secs(3)).unwrap();
+                        Ok(80)
+                    })
+                    .unwrap();
+                // The tuple drops its unused reservation before notifying the test.
+                (reservation, Finished(Some(finished)))
+            })
+            .await
+            .unwrap()
+        });
+        tokio::time::timeout(Duration::from_secs(3), ready)
+            .await
+            .unwrap()
+            .unwrap();
+        waiter.abort();
+        assert!(matches!(waiter.await, Err(error) if error.is_cancelled()));
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(3), dropped)
+            .await
+            .unwrap()
+            .unwrap();
+
+        assert_eq!(budget.measure_owned_copy_space(&path).unwrap().owned, 40);
+        let _next = budget
+            .reserve_with(&path, 35, FilesystemKey(1), false, || Ok(80))
+            .expect("the result discarded by Tokio does not occupy the budget");
+    }
+
+    #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_pendingStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_abandonedStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_flushedStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_visibleWithoutAckStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_unusedOwnedStep_0.itf.json"))]
+    #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_unusedFilesystemStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_sameFilesystemStep_0.itf.json"))]
     #[case(include_str!("../../../../formal/quint/traces/shared_spool_reservations_differentFilesystemStep_0.itf.json"))]
     fn quint_shared_spools_preserve_unconfirmed_growth(#[case] trace: &str) {
@@ -1713,27 +1870,33 @@ mod tests {
             .unwrap();
         let pending = match input["firstWrite"]["tag"].as_str().unwrap() {
             "Flushed" => {
+                let claim = first.begin_write();
                 std::fs::write(
                     path.join("first"),
                     vec![0; usize::try_from(read("first")).unwrap()],
                 )
                 .unwrap();
-                first.complete().unwrap();
+                claim.complete().unwrap();
                 None
             }
             "VisibleWithoutAck" => {
+                let claim = first.begin_write();
                 std::fs::write(
                     path.join("first"),
                     vec![0; usize::try_from(read("first")).unwrap()],
                 )
                 .unwrap();
-                Some(first)
+                Some(claim)
             }
             "Abandoned" => {
+                drop(first.begin_write());
+                None
+            }
+            "Unused" => {
                 drop(first);
                 None
             }
-            "Pending" => Some(first),
+            "Pending" => Some(first.begin_write()),
             action => panic!("unknown first write action: {action}"),
         };
         let same_filesystem = input["sameFilesystem"].as_bool().unwrap();

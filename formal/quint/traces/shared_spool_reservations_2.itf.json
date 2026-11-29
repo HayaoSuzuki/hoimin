@@ -72,7 +72,7 @@
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "Pending",
+            "tag": "Abandoned",
             "value": {
               "#tup": []
             }
@@ -124,7 +124,7 @@
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "Pending",
+            "tag": "Abandoned",
             "value": {
               "#tup": []
             }
@@ -176,7 +176,7 @@
             "#bigint": "35"
           },
           "firstWrite": {
-            "tag": "Pending",
+            "tag": "Abandoned",
             "value": {
               "#tup": []
             }

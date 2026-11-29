@@ -1090,20 +1090,26 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_plan_snapshot_survives_path
 Admission adds unacknowledged growth to a fresh owned-byte reading. It also
 subtracts the charges on the destination filesystem from the space available
 for another write. Acknowledging a successful flush releases the pending
-charge. An abandoned write keeps its charge because bytes can still become
-visible after cancellation. `forgetPendingStep` reproduces the competing
-admissions that violate the owned-byte limit.
+charge. A reservation dropped before any write can be submitted is
+reconciled before the next capacity decision. An abandoned write keeps
+its charge because bytes can still become visible after cancellation.
+`forgetPendingStep` reproduces competing admissions that violate the
+owned-byte limit, and `leakUnusedStep` leaves a discarded reservation charged.
 
 Rust replays the histories against the shared budget, including an abandoned
 write, a visible write with no acknowledgement, and collectors writing to
-different filesystems. A shell integration test starts two real collectors
+different filesystems. The Tokio fixture aborts a waiter before its blocking
+worker returns a reservation. The worker's discarded result is reconciled
+before another capacity check. A shell integration test starts two real collectors
 whose combined output would exceed the run's limit. Lean's
 `SharedSpoolReservationsModel` proves the
-projections for bytes still pending and the conservation of the charge when
-a successful flush becomes part of the visible file length.
+projections for bytes still pending, the conservation of the charge when
+a successful flush becomes part of the visible file length, and that
+reconciling an unused reservation credits only its own pending charge.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_shared_spools_preserve_unconfirmed_growth
+cargo test --locked -p hoimin-cli --lib aborted_waiter_releases_the_reservation_produced_by_its_worker
 cargo test --locked -p hoimin-cli --lib shell_collectors_share_one_output_budget
 (cd formal/HoiminOracle && lake build '+HoiminOracle.SharedSpoolReservationsModel:o')
 ```
