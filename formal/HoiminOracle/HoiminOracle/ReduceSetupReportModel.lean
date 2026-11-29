@@ -57,6 +57,42 @@ theorem publication_requires_both_checks (roots : RootEvidence) (exitCode : Nat)
       roots ≠ .unknown ∧ existing = false ∧ before = true ∧ after = true := by
   cases roots <;> cases existing <;> cases before <;> cases after <;> simp [publish] <;> decide
 
+def remainingCutoff (cleanupCutoff : Nat) (stopCutoff : Option Nat) : Nat :=
+  stopCutoff.elim cleanupCutoff (min cleanupCutoff)
+
+theorem reuses_cleanup_cutoff (cleanupCutoff : Nat) :
+    remainingCutoff cleanupCutoff none = cleanupCutoff := rfl
+
+theorem observed_stop_can_only_shorten_cleanup (cleanupCutoff stopCutoff : Nat) :
+    remainingCutoff cleanupCutoff (some stopCutoff) ≤ cleanupCutoff ∧
+    remainingCutoff cleanupCutoff (some stopCutoff) ≤ stopCutoff :=
+  ⟨Nat.min_le_left _ _, Nat.min_le_right _ _⟩
+
+def publishBeforeStop (roots : RootEvidence) (exitCode cutoff acceptedAt : Nat)
+    (interrupted existing before after : Bool) : Outcome :=
+  if acceptedAt < cutoff ∧ interrupted = false then publish roots exitCode existing before after
+  else ⟨exitCode, false, existing⟩
+
+theorem stopped_delivery_preserves_primary_and_existing (roots : RootEvidence)
+    (exitCode cutoff acceptedAt : Nat) (interrupted existing before after : Bool)
+    (stopped : cutoff ≤ acceptedAt ∨ interrupted = true) :
+    publishBeforeStop roots exitCode cutoff acceptedAt interrupted existing before after =
+      ⟨exitCode, false, existing⟩ := by
+  rcases stopped with expired | cancelled
+  · simp [publishBeforeStop, Nat.not_lt.mpr expired]
+  · simp [publishBeforeStop, cancelled]
+
+theorem publication_requires_time_and_ownership (roots : RootEvidence)
+    (exitCode cutoff acceptedAt : Nat) (interrupted existing before after : Bool)
+    (created : (publishBeforeStop roots exitCode cutoff acceptedAt interrupted
+      existing before after).created = true) :
+    acceptedAt < cutoff ∧ interrupted = false ∧ roots ≠ .unknown := by
+  by_cases ready : acceptedAt < cutoff ∧ interrupted = false
+  · simp only [publishBeforeStop, if_pos ready] at created
+    exact ⟨ready.1, ready.2,
+      (publication_requires_both_checks roots exitCode existing before after created).1⟩
+  · simp [publishBeforeStop, ready] at created
+
 theorem fits_iff (limit reserve owned additional : Nat) (spaces : List Nat) :
     fits limit reserve owned additional spaces = true ↔
       owned + additional < limit ∧ spaces ≠ [] ∧

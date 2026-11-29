@@ -10,6 +10,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "0"
@@ -39,6 +45,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "3"
@@ -68,6 +80,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "3"
@@ -96,7 +114,48 @@
         "index": 3
       },
       "s": {
-        "created": true,
+        "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "fitsAfter": false,
+        "fitsBefore": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "primary": {
+          "#bigint": "3"
+        },
+        "roots": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "3"
@@ -122,10 +181,16 @@
     },
     {
       "#meta": {
-        "index": 4
+        "index": 5
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "3"

@@ -108,7 +108,7 @@ impl StagedArtifact {
         self.remove_staging_name()
     }
 
-    fn reject(self, operation: io::Error) -> io::Error {
+    pub(super) fn reject(self, operation: io::Error) -> io::Error {
         match self.discard() {
             Ok(()) => operation,
             Err(discard) => io::Error::other(StageDiscardError { operation, discard }),
@@ -182,9 +182,6 @@ impl Artifacts {
         }
         Ok(staged)
     }
-    pub(super) fn stage_write(&self, name: &str, bytes: &[u8]) -> io::Result<StagedArtifact> {
-        self.stage_write_checked(name, bytes, || Ok(()))
-    }
     pub(super) fn stage_write_checked(
         &self,
         name: &str,
@@ -208,7 +205,8 @@ impl Artifacts {
     }
     #[cfg(test)]
     pub fn write(&self, name: &str, bytes: &[u8]) -> std::io::Result<()> {
-        self.stage_write(name, bytes)?.publish(name)
+        self.stage_write_checked(name, bytes, || Ok(()))?
+            .publish(name)
     }
     pub(super) fn stage_copy(
         &self,

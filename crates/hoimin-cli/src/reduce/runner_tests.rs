@@ -34,7 +34,7 @@ async fn runner_with_command(
     let (project, output, input) = runner_input(command).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let runner = Runner::new_under(
+    let runner = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -168,7 +168,7 @@ async fn preparation_admits_copies_against_all_owned_bytes(
     let during = (occupied == "between").then(|| artifacts.clone());
     let start = Instant::now();
 
-    let result = Runner::new_under(
+    let result = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -222,7 +222,7 @@ async fn trial_remeasures_owned_bytes_after_reclaim_before_writing(#[case] recla
             .await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let mut runner = Runner::new_under(
+    let mut runner = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -300,7 +300,7 @@ async fn quint_reduce_worker_write_reserve_guards_each_operation(#[case] trace: 
     let (_project, output, input) = runner_input(vec![python, "-c".into(), "pass".into()]).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let mut runner = Runner::new_under(
+    let mut runner = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -387,7 +387,7 @@ async fn output_growth_stops_before_exceeding_workspace_capacity() {
     let (_project, output, input) = runner_input_with_disk_limits(command, 1, Some(limit)).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let mut runner = Runner::new_under(
+    let mut runner = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -431,7 +431,7 @@ async fn preparation_checks_reserve_before_writing_the_snapshot() {
     let (observed, observation) = std::sync::mpsc::channel();
     let start = Instant::now();
 
-    let failure = match Runner::new_under(
+    let failure = match Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -508,7 +508,7 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
     };
     let parent = output.path().to_path_buf();
     let mut prepare = tokio::spawn(async move {
-        Runner::new_under(
+        Runner::new_for_test(
             &input,
             artifacts,
             start,
@@ -605,7 +605,7 @@ async fn disk_monitor_start_failure_releases_the_prepared_root() {
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
     let (entered, root) = tokio::sync::oneshot::channel();
-    let result = Runner::new_under(
+    let result = Runner::new_for_test(
         &input,
         artifacts,
         start,
@@ -859,7 +859,7 @@ async fn final_integrity_fixture() -> (tempfile::TempDir, tempfile::TempDir, Arc
     let (project, parent, input) = runner_input(vec!["unused-test-command".into()]).await;
     let artifacts = Artifacts::create(&input.output).unwrap();
     let start = Instant::now();
-    let runner = Runner::new_under(
+    let runner = Runner::new_for_test(
         &input,
         artifacts,
         start,

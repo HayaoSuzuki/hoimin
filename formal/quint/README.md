@@ -2788,22 +2788,25 @@ cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_
 ## Reduce setup failure reports
 
 `reduce_setup_report.qnt` follows the original stop through disk admission,
-exclusive creation, and post-write measurement. The stop code survives any
-report outcome. Admission accounts for the output directory and any settled
-retained workspace. Unresolved workspace ownership suppresses the report.
-`unsafeReportStep` bypasses that check and violates the publication invariant.
+staging, post-write measurement, and exclusive publication. Admission accounts
+for the output directory and any settled retained workspace. Unresolved
+workspace ownership suppresses the report. The stop code survives any report
+outcome. `unsafeReportStep` bypasses the ownership check and `ignoreCutoffStep`
+keeps staging after a deadline. Both violate the invariant.
 
-The Rust replay exercises the saved free-space floor, the combined owned-byte
-limit, destination collisions, and rollback after a measurement error. The
-public CLI test forces preparation to exceed the workspace limit and checks
-that the saved free-space floor controls whether the stop goes to `report.json`
-or standard error. Lean's `ReduceSetupReportModel` proves preservation of the
-original exit code and existing destination. It also proves the conditions
-for publishing a report. Both models assume that a rejected report can be
-unlinked. Rust surfaces a failed unlink in the stop diagnostic.
+The Rust replays exercise the saved free-space floor, the combined owned-byte
+limit, destination collisions, and rollback after a measurement error. Report
+staging uses the cutoff established during preparation rollback. Replays also
+cover expiry before admission and deadline or interrupt during a held write.
+The caller returns the primary stop and delegates disposal of any staged copy.
+The public CLI test forces preparation to exceed the workspace limit and checks
+whether the saved free-space floor lets it write `report.json`. Lean's
+`ReduceSetupReportModel` proves that an observed stop can only shorten the
+cutoff, and that stopped delivery preserves the primary exit code and any
+existing report. The models treat final publication as an atomic step.
 
 ```sh
-cargo test --locked -p hoimin-cli --lib quint_reduce_setup_report_preserves_the_stop
+cargo test --locked -p hoimin-cli --lib setup_report_
 cargo test --locked -p hoimin-cli --test reduce setup_failure_report_respects_saved_disk_reserve
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceSetupReportModel:o')
 ```

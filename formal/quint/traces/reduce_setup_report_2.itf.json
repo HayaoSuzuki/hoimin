@@ -10,6 +10,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "0"
@@ -39,9 +45,15 @@
       },
       "s": {
         "created": false,
-        "existing": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "fitsAfter": false,
         "fitsBefore": false,
@@ -52,7 +64,7 @@
           }
         },
         "primary": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "roots": {
           "tag": "Retained",
@@ -68,9 +80,15 @@
       },
       "s": {
         "created": false,
-        "existing": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "fitsAfter": false,
         "fitsBefore": true,
@@ -81,7 +99,7 @@
           }
         },
         "primary": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "roots": {
           "tag": "Retained",
@@ -96,39 +114,16 @@
         "index": 3
       },
       "s": {
-        "created": true,
-        "existing": false,
-        "exit": {
-          "#bigint": "3"
-        },
-        "fitsAfter": false,
-        "fitsBefore": true,
-        "phase": {
-          "tag": "Written",
-          "value": {
-            "#tup": []
-          }
-        },
-        "primary": {
-          "#bigint": "3"
-        },
-        "roots": {
-          "tag": "Retained",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
         "created": false,
-        "existing": false,
+        "deliveryStop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "fitsAfter": false,
         "fitsBefore": true,
@@ -139,7 +134,7 @@
           }
         },
         "primary": {
-          "#bigint": "3"
+          "#bigint": "4"
         },
         "roots": {
           "tag": "Retained",

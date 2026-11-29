@@ -42,13 +42,17 @@ pub(in crate::reduce) enum SetupReportRoots {
 pub(in crate::reduce) struct SetupFailure {
     pub(in crate::reduce) stop: Stop,
     pub(in crate::reduce) roots: SetupReportRoots,
+    pub(in crate::reduce) cutoff: Instant,
+    pub(in crate::reduce) interrupt_seen: bool,
 }
 
 impl SetupFailure {
-    pub(super) fn without_root(stop: Stop) -> Self {
+    pub(super) fn without_root(stop: Stop, deadline: Instant) -> Self {
         Self {
             stop,
             roots: SetupReportRoots::Absent,
+            cutoff: finalization_deadline(deadline, true, Instant::now()),
+            interrupt_seen: false,
         }
     }
 }
@@ -143,6 +147,7 @@ struct PreparationTiming {
     deadline: Instant,
     stopped: OnceLock<ObservedStop>,
     report_roots: OnceLock<SetupReportRoots>,
+    cleanup_cutoff: OnceLock<Instant>,
 }
 
 impl PreparationTiming {
@@ -171,7 +176,9 @@ impl PreparationTiming {
     }
 
     fn rollback_cutoff(&self) -> Instant {
-        let cutoff = finalization_deadline(self.deadline, true, Instant::now());
+        let cutoff = *self
+            .cleanup_cutoff
+            .get_or_init(|| finalization_deadline(self.deadline, true, Instant::now()));
         self.stopped
             .get()
             .map_or(cutoff, |stopped| cutoff.min(stopped.cutoff))
@@ -183,8 +190,34 @@ impl PreparationTiming {
             .get()
             .cloned()
             .unwrap_or(SetupReportRoots::Unknown);
-        SetupFailure { stop, roots }
+        SetupFailure {
+            stop,
+            roots,
+            cutoff: self.rollback_cutoff(),
+            interrupt_seen: false,
+        }
     }
+}
+
+#[cfg(test)]
+#[tokio::test(start_paused = true)]
+async fn setup_report_reuses_the_preparation_rollback_cutoff() {
+    let start = Instant::now();
+    let timing = PreparationTiming {
+        deadline: start + 2 * SHUTDOWN_GRACE,
+        stopped: OnceLock::new(),
+        report_roots: OnceLock::new(),
+        cleanup_cutoff: OnceLock::new(),
+    };
+    let cutoff = timing.rollback_cutoff();
+    tokio::time::advance(SHUTDOWN_GRACE / 2).await;
+    assert_eq!(
+        timing.failure(Stop::infrastructure("rollback")).cutoff,
+        cutoff
+    );
+    let stopped = timing.stop_at(Instant::now(), Stop::interrupt(Ok(())));
+    assert!(stopped.cutoff > cutoff);
+    assert_eq!(timing.failure(stopped.stop.clone()).cutoff, cutoff);
 }
 
 pub(super) async fn prepare(
@@ -200,8 +233,11 @@ pub(super) async fn prepare(
         deadline,
         stopped: OnceLock::new(),
         report_roots: OnceLock::new(),
+        cleanup_cutoff: OnceLock::new(),
     });
-    timing.check().map_err(SetupFailure::without_root)?;
+    timing
+        .check()
+        .map_err(|stop| SetupFailure::without_root(stop, deadline))?;
     let worker_timing = Arc::clone(&timing);
     let mut task = tokio::task::spawn_blocking(move || {
         prepare_blocking(
@@ -214,10 +250,12 @@ pub(super) async fn prepare(
             hook,
         )
     });
+    let mut interrupt_seen = false;
     let ready = tokio::select! {
         biased;
         () = tokio::time::sleep_until(deadline) => None,
         signal = interrupts.first() => {
+            interrupt_seen = true;
             timing.stop_at(Instant::now(), Stop::interrupt(signal));
             None
         }
@@ -233,7 +271,7 @@ pub(super) async fn prepare(
         late => late,
     };
     let stopped = timing.stop_at(deadline, Stop::budget());
-    let cutoff = stopped.cutoff;
+    let cutoff = timing.rollback_cutoff();
     let late = match ready {
         Some(result) => Some(result),
         None => tokio::time::timeout_at(cutoff, &mut task).await.ok(),
@@ -247,7 +285,10 @@ pub(super) async fn prepare(
         None => task.abort(),
         _ => {}
     }
-    Err(timing.failure(stopped.stop.clone()))
+    Err(SetupFailure {
+        interrupt_seen,
+        ..timing.failure(stopped.stop.clone())
+    })
 }
 
 fn prepare_blocking(
@@ -485,6 +526,7 @@ async fn insufficient_root_marker_capacity_stops_before_creating_the_lease(
         deadline: Instant::now() + std::time::Duration::from_secs(30),
         stopped: OnceLock::new(),
         report_roots: OnceLock::new(),
+        cleanup_cutoff: OnceLock::new(),
     });
     let fault = crate::io_faults::arm("lease.create");
 

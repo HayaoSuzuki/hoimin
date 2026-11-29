@@ -35,6 +35,7 @@ mod output_copy;
 mod preparation;
 #[path = "runner_trial.rs"]
 mod trial;
+pub(super) use output_copy::{StageFailure, StageTask, discard};
 pub(super) use preparation::{SetupFailure, SetupReportRoots};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
@@ -200,7 +201,7 @@ impl Runner {
         start: Instant,
         deadline: Instant,
         interrupts: InterruptMonitor,
-    ) -> Result<Self, SetupFailure> {
+    ) -> Result<Self, (SetupFailure, InterruptMonitor)> {
         Self::new_under(
             input,
             artifacts,
@@ -222,12 +223,16 @@ impl Runner {
         temporary_parent: std::path::PathBuf,
         mut interrupts: InterruptMonitor,
         #[cfg(test)] hook: Option<PreparationHook>,
-    ) -> Result<Self, SetupFailure> {
+    ) -> Result<Self, (SetupFailure, InterruptMonitor)> {
         let config = input.config.clone();
-        let output = Utf8PathBuf::from_path_buf(input.output.clone())
-            .map_err(|_| SetupFailure::without_root(Stop::infrastructure("output is not UTF-8")))?;
+        let Ok(output) = Utf8PathBuf::from_path_buf(input.output.clone()) else {
+            return Err((
+                SetupFailure::without_root(Stop::infrastructure("output is not UTF-8"), deadline),
+                interrupts,
+            ));
+        };
         let inherited = std::env::vars_os().collect();
-        let prepared = preparation::prepare(
+        let prepared = match preparation::prepare(
             config,
             temporary_parent,
             artifacts.clone(),
@@ -237,7 +242,11 @@ impl Runner {
             #[cfg(test)]
             hook,
         )
-        .await?;
+        .await
+        {
+            Ok(prepared) => prepared,
+            Err(failure) => return Err((failure, interrupts)),
+        };
         let runner = Self {
             workspace: prepared.workspace,
             trial_preparation: None,
@@ -270,6 +279,29 @@ impl Runner {
             integrity_pause: None,
         };
         Ok(runner)
+    }
+
+    #[cfg(test)]
+    async fn new_for_test(
+        input: &Input,
+        artifacts: Artifacts,
+        start: Instant,
+        deadline: Instant,
+        temporary_parent: std::path::PathBuf,
+        interrupts: InterruptMonitor,
+        hook: Option<PreparationHook>,
+    ) -> Result<Self, SetupFailure> {
+        Self::new_under(
+            input,
+            artifacts,
+            start,
+            deadline,
+            temporary_parent,
+            interrupts,
+            hook,
+        )
+        .await
+        .map_err(|(failure, _)| failure)
     }
     pub fn normal_timeout(&self) -> Duration {
         self.config.limits.baseline_timeout.get()
@@ -760,7 +792,7 @@ impl Drop for Runner {
     }
 }
 
-fn open_disk_meter(
+pub(super) fn open_disk_meter(
     artifacts: &Artifacts,
     output: Utf8PathBuf,
     root: Option<&ManagedRunRoot>,

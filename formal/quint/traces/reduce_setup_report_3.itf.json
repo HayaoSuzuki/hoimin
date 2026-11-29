@@ -10,6 +10,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "0"
@@ -39,9 +45,15 @@
       },
       "s": {
         "created": false,
-        "existing": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "fitsAfter": false,
         "fitsBefore": false,
@@ -52,10 +64,10 @@
           }
         },
         "primary": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -68,9 +80,15 @@
       },
       "s": {
         "created": false,
-        "existing": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "fitsAfter": false,
         "fitsBefore": true,
@@ -81,10 +99,10 @@
           }
         },
         "primary": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -96,53 +114,30 @@
         "index": 3
       },
       "s": {
-        "created": true,
-        "existing": false,
+        "created": false,
+        "deliveryStop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "existing": true,
         "exit": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "fitsAfter": false,
         "fitsBefore": true,
         "phase": {
-          "tag": "Written",
+          "tag": "Suppressed",
           "value": {
             "#tup": []
           }
         },
         "primary": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "created": true,
-        "existing": false,
-        "exit": {
-          "#bigint": "4"
-        },
-        "fitsAfter": true,
-        "fitsBefore": true,
-        "phase": {
-          "tag": "Published",
-          "value": {
-            "#tup": []
-          }
-        },
-        "primary": {
-          "#bigint": "4"
-        },
-        "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }

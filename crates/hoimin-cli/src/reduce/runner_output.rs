@@ -19,17 +19,13 @@ use crate::workspace::{DiskMeter, SystemAvailableSpace};
 use hoimin_core::DiskPolicy;
 
 pub(super) enum ArtifactWork {
-    Staging {
-        task: JoinHandle<Result<StagedArtifact, StageFailure>>,
-        cancelled: Arc<AtomicBool>,
-        runtime: Handle,
-    },
+    Staging(StageTask),
     Discarding(JoinHandle<Result<(), Stop>>),
     DiscardFailed(Stop),
 }
 
-pub(super) struct StageFailure {
-    stop: Stop,
+pub(in crate::reduce) struct StageFailure {
+    pub(in crate::reduce) stop: Stop,
     unresolved: bool,
 }
 
@@ -48,6 +44,53 @@ impl From<Stop> for StageFailure {
             stop,
             unresolved: false,
         }
+    }
+}
+
+pub(in crate::reduce) struct StageTask {
+    pub(in crate::reduce) completion: JoinHandle<Result<StagedArtifact, StageFailure>>,
+    cancelled: Arc<AtomicBool>,
+    runtime: Handle,
+}
+
+impl StageTask {
+    pub(in crate::reduce) fn spawn(
+        deadline: Instant,
+        prepare: impl FnOnce(&dyn Fn() -> io::Result<()>) -> Result<StagedArtifact, StageFailure>
+        + Send
+        + 'static,
+    ) -> Self {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let completion = tokio::task::spawn_blocking(move || {
+            prepare(&|| {
+                if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
+                    Err(io::Error::other("artifact preparation stopped"))
+                } else {
+                    Ok(())
+                }
+            })
+        });
+        Self {
+            completion,
+            cancelled,
+            runtime: Handle::current(),
+        }
+    }
+
+    pub(in crate::reduce) fn discard(self) -> JoinHandle<Result<(), Stop>> {
+        self.cancelled.store(true, Ordering::Release);
+        self.completion.abort();
+        // The cleanup supervisor owns the returned file even if completion raced the stop.
+        self.runtime.spawn(async move {
+            match self.completion.await {
+                Ok(Ok(staged)) => discard(staged).await.map_err(Stop::infrastructure)?,
+                Ok(Err(failure)) if failure.unresolved => Err(failure.stop),
+                Ok(Err(_)) => Ok(()),
+                Err(error) if error.is_cancelled() => Ok(()),
+                Err(error) => Err(Stop::infrastructure(error)),
+            }
+        })
     }
 }
 
@@ -152,26 +195,14 @@ impl Runner {
         + 'static,
         #[cfg(test)] fault: Option<super::TrialIoFault>,
     ) -> Result<StagedArtifact, Stop> {
-        let cancelled = Arc::new(AtomicBool::new(false));
-        let worker_cancelled = Arc::clone(&cancelled);
-        let task = tokio::task::spawn_blocking(move || {
+        let task = StageTask::spawn(deadline, move |check| {
             #[cfg(test)]
             let _fault =
                 fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
-            prepare(&|| {
-                if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
-                    Err(io::Error::other("artifact preparation stopped"))
-                } else {
-                    Ok(())
-                }
-            })
+            prepare(check)
         });
-        self.artifact_work = Some(ArtifactWork::Staging {
-            task,
-            cancelled,
-            runtime: Handle::current(),
-        });
-        let Some(ArtifactWork::Staging { task, .. }) = &mut self.artifact_work else {
+        self.artifact_work = Some(ArtifactWork::Staging(task));
+        let Some(ArtifactWork::Staging(task)) = &mut self.artifact_work else {
             unreachable!("artifact work just started")
         };
         let mut published_stop = self.monitor.stop_receiver();
@@ -180,7 +211,7 @@ impl Runner {
             () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
             signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
             failure = wait_for_disk_stop(&mut published_stop), if watch_disk => Err(failure),
-            result = task => Ok(result),
+            result = &mut task.completion => Ok(result),
         };
         match result {
             Err(stop) => {
@@ -214,28 +245,13 @@ impl Runner {
     }
 
     pub(super) fn cancel_artifact_work(&mut self) {
-        let Some(ArtifactWork::Staging {
-            task,
-            cancelled,
-            runtime,
-        }) = self
+        let Some(ArtifactWork::Staging(task)) = self
             .artifact_work
-            .take_if(|work| matches!(work, ArtifactWork::Staging { .. }))
+            .take_if(|work| matches!(work, ArtifactWork::Staging(_)))
         else {
             return;
         };
-        cancelled.store(true, Ordering::Release);
-        task.abort();
-        // The cleanup supervisor owns the returned file even if completion raced the stop.
-        self.artifact_work = Some(ArtifactWork::Discarding(runtime.spawn(async move {
-            match task.await {
-                Ok(Ok(staged)) => discard(staged).await.map_err(Stop::infrastructure)?,
-                Ok(Err(failure)) if failure.unresolved => Err(failure.stop),
-                Ok(Err(_)) => Ok(()),
-                Err(error) if error.is_cancelled() => Ok(()),
-                Err(error) => Err(Stop::infrastructure(error)),
-            }
-        })));
+        self.artifact_work = Some(ArtifactWork::Discarding(task.discard()));
     }
 
     pub(super) async fn join_artifact_work(&mut self, deadline: Instant) -> Result<(), Stop> {
@@ -246,7 +262,7 @@ impl Runner {
         let task = match work {
             ArtifactWork::Discarding(task) => task,
             ArtifactWork::DiscardFailed(error) => return Err(error.clone()),
-            ArtifactWork::Staging { .. } => unreachable!("artifact work was cancelled"),
+            ArtifactWork::Staging(_) => unreachable!("artifact work was cancelled"),
         };
         let result = tokio::time::timeout_at(deadline, task)
             .await
@@ -280,6 +296,6 @@ fn check_capacity(
     }
 }
 
-fn discard(staged: StagedArtifact) -> JoinHandle<Result<(), Stop>> {
+pub(in crate::reduce) fn discard(staged: StagedArtifact) -> JoinHandle<Result<(), Stop>> {
     tokio::task::spawn_blocking(move || staged.discard().map_err(Stop::infrastructure))
 }

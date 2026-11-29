@@ -10,6 +10,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "0"
@@ -39,6 +45,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "130"
@@ -55,7 +67,7 @@
           "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -68,6 +80,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "130"
@@ -84,7 +102,7 @@
           "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -96,7 +114,13 @@
         "index": 3
       },
       "s": {
-        "created": true,
+        "created": false,
+        "deliveryStop": {
+          "tag": "None",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "130"
@@ -104,7 +128,7 @@
         "fitsAfter": false,
         "fitsBefore": true,
         "phase": {
-          "tag": "Written",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
@@ -113,7 +137,7 @@
           "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -126,6 +150,12 @@
       },
       "s": {
         "created": false,
+        "deliveryStop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
         "existing": false,
         "exit": {
           "#bigint": "130"
@@ -142,7 +172,7 @@
           "#bigint": "130"
         },
         "roots": {
-          "tag": "Retained",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
