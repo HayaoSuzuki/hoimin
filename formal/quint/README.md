@@ -28,9 +28,11 @@ The reader removes fully qualified variable namespaces, rejects name collisions,
 and interprets ITF integer/set encoding. It does not calculate expected policies.
 
 `tools/verify_quint.py` owns the model registry, tool invocation and freshness
-checks. Each model generates four random histories (seed 1172, 24 transitions,
-20 samples). Named scenario actions normally generate 12-transition histories (24 for active
-worker schedules):
+checks. CI partitions the registry into three jobs. To rerun a CI partition
+locally, pass `--shard INDEX 3` with the job's one-based index. Quint Connect
+and the Rust replays run once in the first job. Each model generates four random
+histories (seed 1172, 24 transitions, 20 samples). Named scenario actions
+normally generate 12-transition histories (24 for active worker schedules):
 `Report.interleavedStep` starts two mutants, rejects premature finish, and finishes them in reverse order;
 `Completion.gapStep` completes four requests in reverse order;
 `Completion.wrongKindStep` attempts a wrong kind before a generic failure;

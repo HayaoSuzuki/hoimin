@@ -195,6 +195,27 @@ def test_rejects_stale_oracle_in_later_model(
         verify_quint.verify(update=False)
 
 
+@pytest.mark.parametrize(("index", "prefix"), [(1, "first"), (2, "second")])
+def test_shard_verifies_only_its_models(
+    model_tools: tuple[Path, dict[str, int]], index: int, prefix: str
+) -> None:
+    formal, _ = model_tools
+
+    verify_quint.verify(update=True, shard=(index, 2))
+
+    traces = list((formal / "traces").glob("*.itf.json"))
+    assert traces
+    assert all(path.name.startswith(prefix + "_") for path in traces)
+    verify_quint.verify(update=False, shard=(index, 2))
+
+
+@pytest.mark.usefixtures("model_tools")
+@pytest.mark.parametrize("shard", [(0, 2), (3, 2), (1, 0), (1, 3)])
+def test_invalid_shard_cannot_select_an_empty_registry(shard: tuple[int, int]) -> None:
+    with pytest.raises(ValueError, match="shard"):
+        verify_quint.verify(update=False, shard=shard)
+
+
 @pytest.mark.parametrize("exit_code", [0, 2, 124, 125, 126])
 def test_negative_tool_failure_stops_model_pipeline(
     model_tools: tuple[Path, dict[str, int]], exit_code: int

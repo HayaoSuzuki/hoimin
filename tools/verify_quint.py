@@ -2284,7 +2284,16 @@ def simulate_model(
                 raise RuntimeError(msg)
 
 
-def verify(*, update: bool, simulate_only: bool = False) -> None:
+def verify(
+    *, update: bool, simulate_only: bool = False, shard: tuple[int, int] = (1, 1)
+) -> None:
+    index, count = shard
+    if not 1 <= index <= count <= len(MODELS):
+        msg = (
+            f"Invalid shard {index}/{count}: "
+            f"expected 1 <= index <= count <= {len(MODELS)}"
+        )
+        raise ValueError(msg)
     if not QUINT.is_file():
         msg = (
             "Install the pinned tool first: "
@@ -2293,7 +2302,8 @@ def verify(*, update: bool, simulate_only: bool = False) -> None:
         raise RuntimeError(msg)
     build = FORMAL / "_build"
     build.mkdir(exist_ok=True)
-    for specification in MODELS:
+    for specification in MODELS[index - 1 :: count]:
+        print(f"Verifying {specification.main}", flush=True)  # noqa: T201
         verify_model(specification, build, update=update, simulate_only=simulate_only)
 
 
@@ -2307,8 +2317,21 @@ def main() -> None:
         action="store_true",
         help="skip TLC for local oracle development",
     )
+    parser.add_argument(
+        "--shard",
+        nargs=2,
+        type=int,
+        default=(1, 1),
+        metavar=("INDEX", "COUNT"),
+        help="verify the one-based INDEX among COUNT disjoint registry shards",
+    )
     arguments = parser.parse_args()
-    verify(update=arguments.update, simulate_only=arguments.simulate_only)
+    index, count = arguments.shard
+    verify(
+        update=arguments.update,
+        simulate_only=arguments.simulate_only,
+        shard=(index, count),
+    )
 
 
 if __name__ == "__main__":

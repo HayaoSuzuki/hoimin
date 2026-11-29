@@ -297,12 +297,15 @@ jobs:
           retention-days: 7
 
   quint:
-    name: Quint and TLC
+    name: Quint and TLC (${{ matrix.shard }}/3)
     needs: changes
     if: needs.changes.outputs.formal == 'true'
     runs-on: ubuntu-latest
-    # The finite registry takes about 10 minutes before Connect and Rust replay.
     timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     env:
       QUINT_HOME: ${{ github.workspace }}/formal/quint/_build/toolchain
     steps:
@@ -319,7 +322,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - run: rustup toolchain install
+      - if: matrix.shard == 1
+        run: rustup toolchain install
       - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
       - name: Cache pinned TLA toolchain
         id: tla-cache
@@ -340,18 +344,24 @@ jobs:
           mkdir -p "$QUINT_HOME/apalache-dist-0.62.4"
           tar -xzf "$archive" -C "$QUINT_HOME/apalache-dist-0.62.4"
       - name: Check finite model, negative control, and oracle freshness
-        run: python -u tools/verify_quint.py
+        run: python -u tools/verify_quint.py --shard ${{ matrix.shard }} 3
       - name: Check live Quint Connect correspondence and generated seeds
+        if: matrix.shard == 1
         run: python tools/verify_quint_connect.py
       - name: Replay SQLite lifecycle and resume selection histories
+        if: matrix.shard == 1
         run: cargo test --locked -p hoimin-cli --test quint_session
       - name: Replay model traces and check generated histories
+        if: matrix.shard == 1
         run: cargo test --locked -p hoimin-core --test quint_budget --test budget_model --test quint_itf --test quint_report --test report_model --test quint_disk --test quint_disk_observation --test disk_model --test quint_stop --test stop_model --test quint_workers --test workers_model
       - name: Check internal completion-ledger correspondence
+        if: matrix.shard == 1
         run: cargo test --locked -p hoimin-core --lib machine::quint_completion
       - name: Replay public candidate-loading protocols
+        if: matrix.shard == 1
         run: cargo test --locked -p hoimin-core --test machine quint_
       - name: Check cleanup admission and actual OS ownership
+        if: matrix.shard == 1
         run: |
           cargo test --locked -p hoimin-cli --lib shell::finalization::quint
           cargo test --locked -p hoimin-cli --lib session::ownership::quint
@@ -360,7 +370,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
-          name: quint-verification
+          name: quint-verification-${{ matrix.shard }}-${{ github.run_attempt }}
           path: |
             formal/quint/_build/*.log
             formal/quint/_build/*.stats.json

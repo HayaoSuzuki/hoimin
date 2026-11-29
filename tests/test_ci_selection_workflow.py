@@ -81,6 +81,37 @@ def test_aggregate_waits_for_every_planned_job_even_when_upstream_fails() -> Non
     assert "toJSON(needs)" in str(gate["steps"])
 
 
+def test_quint_shards_each_verify_models_and_replay_once() -> None:
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["quint"]
+    strategy = job["strategy"]
+    shards = strategy["matrix"]["shard"]
+    steps = job["steps"]
+    verify = next(
+        step for step in steps if "tools/verify_quint.py" in step.get("run", "")
+    )
+    replays = [
+        step
+        for step in steps
+        if "cargo test " in step.get("run", "")
+        or "tools/verify_quint_connect.py" in step.get("run", "")
+    ]
+    artifact = next(
+        step for step in steps if "upload-artifact@" in step.get("uses", "")
+    )
+
+    assert strategy["fail-fast"] is False
+    assert len(shards) > 1
+    assert shards == list(range(1, len(shards) + 1))
+    assert "if" not in verify
+    assert f"--shard ${{{{ matrix.shard }}}} {len(shards)}" in verify["run"]
+    assert replays
+    assert all(step.get("if") == "matrix.shard == 1" for step in replays)
+    assert "${{ matrix.shard }}" in artifact["with"]["name"]
+
+
 def test_creusot_job_has_bounded_native_setup_and_failure_diagnostics() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
