@@ -1,0 +1,577 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [],
+        "started": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "0"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "1"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Plus",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "2"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": false,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "4"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "3"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": true,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "4"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": true,
+          "token": {
+            "tag": "Empty",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "5"
+        },
+        "decision": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": true,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "42"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "cursor": {
+          "#bigint": "5"
+        },
+        "decision": {
+          "tag": "Present",
+          "value": {
+            "#tup": []
+          }
+        },
+        "parser": {
+          "found": true,
+          "token": {
+            "tag": "Decimal",
+            "value": {
+              "#bigint": "42"
+            }
+          }
+        },
+        "script": [
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "43"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "48"
+              },
+              {
+                "#bigint": "52"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "49"
+              },
+              {
+                "#bigint": "13"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "10"
+              }
+            ]
+          },
+          {
+            "tag": "Chunk",
+            "value": [
+              {
+                "#bigint": "52"
+              },
+              {
+                "#bigint": "50"
+              }
+            ]
+          }
+        ],
+        "started": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

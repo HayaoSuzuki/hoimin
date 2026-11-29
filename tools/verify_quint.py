@@ -918,6 +918,23 @@ MODELS = (
         simulation_mutant_step="legacyStep",
     ),
     Model(
+        "cgroup_membership_stream.qnt",
+        "CgroupMembershipStream",
+        "cgroup_membership_stream",
+        scenarios=(
+            "splitStep",
+            "badSuffixStep",
+            "overflowStep",
+            "readFailureStep",
+            "eofStep",
+            "absentStep",
+            "signOnlyStep",
+        ),
+        scenario_steps=9,
+        simulation_only=True,
+        simulation_mutant_step="earlyStep",
+    ),
+    Model(
         "cgroup_member_traversal.qnt",
         "CgroupMemberTraversal",
         "cgroup_member_traversal",

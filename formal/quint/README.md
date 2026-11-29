@@ -2000,6 +2000,21 @@ cargo test --locked -p hoimin-cli --lib cgroup_member_substeps_follow_deadline
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
 ```
 
+`cgroup_membership_stream.qnt` follows a fixed-buffer scan of `cgroup.procs`.
+The scan carries a partial decimal token across reads, validates the entire
+file, and remembers whether the requested PID was present. A malformed suffix
+prevents authorization even after a match. A later I/O error takes precedence
+over malformed data, and an interrupted read is retried. The early-return
+variant authorizes as soon as it sees the target. Lean proves that chunk
+boundaries do not change the result and that the match flag agrees with
+collecting the completed tokens. Rust replays the chunks and read errors from
+the traces and exercises a million-digit token with a 4 KiB buffer.
+
+```sh
+cargo test --locked -p hoimin-cli --lib resource::linux::membership::tests
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupMemberModel:o')
+```
+
 `cgroup_member_sweep.qnt` follows one verified member sweep. A failed
 membership read skips that group's members. A failed member signal leaves
 other candidates eligible. The sweep retains the first error and admits

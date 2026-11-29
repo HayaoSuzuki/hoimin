@@ -5,9 +5,7 @@ use std::path::Path;
 
 use serde::Deserialize;
 
-use super::{
-    CgroupSignalError, ResourceError, cleanup_error, parse_member_pids, signal_verified_member,
-};
+use super::{CgroupSignalError, ResourceError, cleanup_error, membership, signal_verified_member};
 
 const CORPUS: &str = include_str!("../../../../../formal/HoiminOracle/corpus/cgroup-member.jsonl");
 const CGROUP: &str = "/fixture/owned-cgroup";
@@ -106,11 +104,7 @@ impl Drop for HeldHandle<'_> {
     }
 }
 
-fn read_membership(
-    path: &Path,
-    pid: u32,
-    membership: Membership,
-) -> Result<Vec<u32>, ResourceError> {
+fn read_membership(path: &Path, pid: u32, membership: Membership) -> Result<bool, ResourceError> {
     let unrelated = pid ^ 1;
     let bytes = match membership {
         Membership::Present => format!("  {unrelated}\t{pid}\r\n{pid}\n").into_bytes(),
@@ -124,7 +118,7 @@ fn read_membership(
         }
         Membership::DecimalOverflow => format!("{pid}\n4294967296\n").into_bytes(),
     };
-    parse_member_pids(&bytes)
+    membership::contains(bytes.as_slice(), pid, |error| cleanup_error(path, error))
 }
 
 fn failure(result: Result<(), ResourceError>, expected_path: &Path) -> Option<Failure> {
@@ -167,10 +161,11 @@ fn replay(case: &Case) {
                 |error| Err(error.error()),
             )
         },
-        |observed_path| {
+        |observed_path, candidate| {
             trace.borrow_mut().push(Event::ReadMembership);
             assert_eq!(observed_path, path, "{}", case.id);
-            read_membership(observed_path, case.pid, case.membership)
+            assert_eq!(candidate, case.pid, "{}", case.id);
+            read_membership(observed_path, candidate, case.membership)
         },
         |handle| {
             trace.borrow_mut().push(Event::Signal(handle.id));

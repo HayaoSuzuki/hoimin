@@ -682,7 +682,7 @@ fn signal_verified_member<Handle, OpenPidfd, ReadMembership, SendSignal>(
 ) -> Result<(), CgroupSignalError>
 where
     OpenPidfd: FnOnce(i32) -> io::Result<Handle>,
-    ReadMembership: FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
+    ReadMembership: FnOnce(&Path, u32) -> Result<bool, ResourceError>,
     SendSignal: FnOnce(&Handle) -> io::Result<()>,
 {
     let numeric_pid = i32::try_from(pid)
@@ -693,7 +693,7 @@ where
         Err(error) => return Err(cleanup_error(cgroup, error).into()),
     };
     check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
-    if !read_membership(cgroup)?.contains(&pid) {
+    if !read_membership(cgroup, pid)? {
         return Ok(());
     }
     check_budget(cgroup).map_err(CgroupSignalError::Deadline)?;
@@ -705,18 +705,7 @@ where
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
-fn parse_member_pids(procs: &[u8]) -> Result<Vec<u32>, ResourceError> {
-    procs
-        .split(u8::is_ascii_whitespace)
-        .filter(|raw| !raw.is_empty())
-        .map(|raw| {
-            std::str::from_utf8(raw)
-                .ok()
-                .and_then(|raw| raw.parse::<u32>().ok())
-                .ok_or_else(|| ResourceError::InvalidCgroupData("invalid cgroup.procs pid".into()))
-        })
-        .collect()
-}
+mod membership;
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
 fn cleanup_error(path: &Path, source: io::Error) -> ResourceError {
@@ -782,14 +771,14 @@ fn signal_cgroup_group<Handle>(
     path: &Path,
     pid: i32,
     descriptor: &Handle,
-    read_membership: impl FnOnce(&Path) -> Result<Vec<u32>, ResourceError>,
+    read_membership: impl FnOnce(&Path, u32) -> Result<bool, ResourceError>,
     check_budget: &impl Fn(&Path) -> Result<(), ResourceError>,
     try_signal: impl FnOnce(&Handle) -> Result<(), CgroupSignalError>,
 ) -> Result<(), CgroupSignalError> {
     check_budget(path).map_err(CgroupSignalError::Deadline)?;
     let pid = u32::try_from(pid)
         .map_err(|_| cleanup_error(path, io::Error::other("invalid live root pid")))?;
-    if !read_membership(path)?.contains(&pid) {
+    if !read_membership(path, pid)? {
         return Ok(());
     }
     check_budget(path).map_err(CgroupSignalError::Deadline)?;
@@ -1021,11 +1010,11 @@ mod platform {
         LauncherStopCheck, begin_cgroup_member_cleanup, bounded_probe_reap_with,
         cgroup_group_signal_result, check_launcher_stop_with, classify_violations, cleanup_error,
         confirm_cgroup_member_sweep, enable_required_controllers_with, find_unified_mounts,
-        finish_cgroup_member_cleanup, migration_probe_reap_result, normalized_memory_limit,
-        observe_launcher_with_pidfd, parse_member_pids, parse_named_counters, path_from_bytes,
-        probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir, resolve_unified_cgroup,
-        resume_launcher_with, scan_cgroup_members, select_cgroup_parent, signal_cgroup_group,
-        signal_verified_member, wrap_launcher_argv,
+        finish_cgroup_member_cleanup, membership, migration_probe_reap_result,
+        normalized_memory_limit, observe_launcher_with_pidfd, parse_named_counters,
+        path_from_bytes, probe_exit_observed, probe_migrated_cgroup_with, remove_cgroup_dir,
+        resolve_unified_cgroup, resume_launcher_with, scan_cgroup_members, select_cgroup_parent,
+        signal_cgroup_group, signal_verified_member, wrap_launcher_argv,
     };
     use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
@@ -1492,9 +1481,9 @@ mod platform {
     }
 
     fn verify_member(path: &Path, pid: u32) -> Result<(), ResourceError> {
-        let procs = fs::read(path.join("cgroup.procs"))
-            .map_err(|error| ResourceError::io("read cgroup membership", error))?;
-        if parse_member_pids(&procs)?.contains(&pid) {
+        let read_error = |error| ResourceError::io("read cgroup membership", error);
+        let procs = fs::File::open(path.join("cgroup.procs")).map_err(read_error)?;
+        if membership::contains(procs, pid, read_error)? {
             Ok(())
         } else {
             Err(ResourceError::InvalidCgroupData(format!(
@@ -2085,7 +2074,7 @@ mod platform {
                     cgroup,
                     pid,
                     &mut open_pidfd,
-                    read_cgroup_members,
+                    cgroup_contains_pid,
                     &mut send_signal,
                     check_budget,
                 )
@@ -2118,25 +2107,62 @@ mod platform {
     }
 
     fn read_cgroup_members(path: &Path) -> Result<Vec<u32>, ResourceError> {
-        read_cgroup_file(path, "cgroup.procs")?
-            .as_deref()
-            .map_or_else(|| Ok(Vec::new()), parse_member_pids)
+        read_cleanup_membership(path, |file| {
+            let mut members = Vec::new();
+            membership::scan(
+                file,
+                |error| cleanup_error(path, error),
+                |pid| members.push(pid),
+            )?;
+            Ok(members)
+        })
+        .map(Option::unwrap_or_default)
+    }
+
+    fn cgroup_contains_pid(path: &Path, pid: u32) -> Result<bool, ResourceError> {
+        read_cleanup_membership(path, |file| {
+            membership::contains(file, pid, |error| cleanup_error(path, error))
+        })
+        .map(Option::unwrap_or_default)
+    }
+
+    fn read_cleanup_membership<T>(
+        path: &Path,
+        read: impl FnOnce(fs::File) -> Result<T, ResourceError>,
+    ) -> Result<Option<T>, ResourceError> {
+        let result = fs::File::open(path.join("cgroup.procs"))
+            .map_err(|error| cleanup_error(path, error))
+            .and_then(read);
+        optional_cgroup_file(path, result)
     }
 
     fn read_cgroup_file(path: &Path, name: &str) -> Result<Option<Vec<u8>>, ResourceError> {
-        match fs::read(path.join(name)) {
+        optional_cgroup_file(
+            path,
+            fs::read(path.join(name)).map_err(|error| cleanup_error(path, error)),
+        )
+    }
+
+    fn optional_cgroup_file<T>(
+        path: &Path,
+        result: Result<T, ResourceError>,
+    ) -> Result<Option<T>, ResourceError> {
+        match result {
             Ok(contents) => Ok(Some(contents)),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => {
+            Err(error)
+                if matches!(&error, ResourceError::CgroupCleanup { source, .. }
+                    if source.kind() == io::ErrorKind::NotFound) =>
+            {
                 if path
                     .try_exists()
                     .map_err(|error| cleanup_error(path, error))?
                 {
-                    Err(cleanup_error(path, error))
+                    Err(error)
                 } else {
                     Ok(None)
                 }
             }
-            Err(error) => Err(cleanup_error(path, error)),
+            Err(error) => Err(error),
         }
     }
 
@@ -2191,7 +2217,7 @@ mod platform {
             path,
             root.pid,
             root.descriptor,
-            read_cgroup_members,
+            cgroup_contains_pid,
             check_budget,
             |descriptor| {
                 // A failed root check leaves verified pidfd member cleanup available.
@@ -3365,9 +3391,10 @@ mod platform {
                     assert_eq!(pid, 41);
                     Ok("original process")
                 },
-                |_| {
+                |_, pid| {
                     events.borrow_mut().push("membership");
-                    Ok(Vec::new())
+                    assert_eq!(pid, 41);
+                    Ok(false)
                 },
                 |_| {
                     events.borrow_mut().push("signal");
@@ -3388,7 +3415,7 @@ mod platform {
                 Path::new("/owned"),
                 41,
                 |_| Ok("original process"),
-                |_| Ok(vec![41]),
+                |_, pid| Ok(pid == 41),
                 |handle| {
                     assert_eq!(*handle, "original process");
                     Ok(())
@@ -3407,9 +3434,9 @@ mod platform {
                 Path::new("/owned"),
                 41,
                 |_| Err::<(), _>(std::io::Error::from_raw_os_error(libc::ESRCH)),
-                |_| {
+                |_, pid| {
                     membership_read.set(true);
-                    Ok(vec![41])
+                    Ok(pid == 41)
                 },
                 |()| {
                     signaled.set(true);
@@ -3429,7 +3456,7 @@ mod platform {
                 Path::new("/owned"),
                 41,
                 |_| Ok("original process"),
-                |_| Ok(vec![41]),
+                |_, pid| Ok(pid == 41),
                 |_| Err(std::io::Error::from_raw_os_error(libc::ESRCH)),
                 |_| Ok(()),
             )
@@ -3454,9 +3481,9 @@ mod platform {
                 Path::new("/owned"),
                 41,
                 |_| Err::<(), _>(io::Error::from_raw_os_error(error_code)),
-                |_| {
+                |_, pid| {
                     membership_read.set(true);
-                    Ok(vec![41])
+                    Ok(pid == 41)
                 },
                 |()| {
                     signaled.set(true);
@@ -3494,7 +3521,7 @@ mod platform {
                 Path::new("/owned"),
                 41,
                 |_| Ok(DropRecorder(&drops)),
-                |_| Ok(vec![41]),
+                |_, pid| Ok(pid == 41),
                 |_| Err(io::Error::from_raw_os_error(error_code)),
                 |_| Ok(()),
             )
@@ -4606,13 +4633,7 @@ mod tests {
                     cgroup,
                     pid,
                     &"Original",
-                    |_| {
-                        Ok(if input["member"] == true {
-                            vec![41]
-                        } else {
-                            Vec::new()
-                        })
-                    },
+                    |_, candidate| Ok(input["member"] == true && candidate == 41),
                     &|_| Ok(()),
                     |descriptor| {
                         if input["authorized"] != true {
