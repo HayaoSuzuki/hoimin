@@ -1860,6 +1860,22 @@ cargo test --locked -p hoimin-cli --lib migration_probe
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeCleanupModel:o')
 ```
 
+`cgroup_probe_reap_wait.qnt` follows the bounded wait after signaling the
+migration probe. A captured pidfd can report exit readiness, and the child
+handle still confirms reaping or `ECHILD`. Interruptions retry the descriptor
+with the remaining budget. If the descriptor wait is unavailable, the
+compatibility pause uses at most five milliseconds and at most the time left.
+A settled child clears earlier signal errors. When reaping fails, `ESRCH`
+leaves the wait error visible, and a substantive signal error takes precedence.
+The legacy variant uses the fixed pause and ignores the descriptor.
+[Linux pidfd documentation](https://man7.org/linux/man-pages/man2/pidfd_open.2.html)
+
+```sh
+cargo test --locked -p hoimin-cli --lib cgroup_probe_reap_wait_matches_quint
+cargo test --locked -p hoimin-cli --lib migration_probe_pidfd_wakes_on_exit
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CgroupProbeReapWaitModel:o')
+```
+
 `cgroup_delegated_parent.qnt` models selection of the setup cgroup after
 verifying Hoimin's own membership. Without an explicit path it selects the
 current group. An explicit path must resolve to the direct parent within

@@ -833,6 +833,16 @@ MODELS = (
         scenario_steps=3,
     ),
     Model(
+        "cgroup_probe_reap_wait.qnt",
+        "CgroupProbeReapWait",
+        "cgroup_probe_reap_wait",
+        scenarios=("readyStep", "descriptorTimeoutStep", "fallbackStep", "shortPauseStep",
+                   "signalFailureStep", "waitFailureStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="legacyStep",
+    ),
+    Model(
         "cgroup_delegated_parent.qnt",
         "CgroupDelegatedParent",
         "cgroup_delegated_parent",

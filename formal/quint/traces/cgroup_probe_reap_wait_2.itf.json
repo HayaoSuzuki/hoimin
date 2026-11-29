@@ -1,0 +1,344 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "descriptor": true,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Observe",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [],
+        "remaining": {
+          "#bigint": "3"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "descriptor": true,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Wait",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "3"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "descriptor": true,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Wait",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "2"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Wait",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "1"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "1"
+          }
+        ],
+        "phase": {
+          "tag": "Observe",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "1"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Reaped",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Denied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Interrupted",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

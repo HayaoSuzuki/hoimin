@@ -1,10 +1,8 @@
 use std::ffi::OsString;
-#[cfg(any(target_os = "linux", all(test, unix)))]
-use std::io;
-#[cfg(any(target_os = "linux", all(test, unix)))]
-use std::path::Path;
 #[cfg(any(target_os = "linux", test))]
 use std::path::PathBuf;
+#[cfg(any(target_os = "linux", all(test, unix)))]
+use std::{io, path::Path, time::Duration};
 
 #[cfg(any(target_os = "linux", test))]
 use hoimin_core::ProcessTermination;
@@ -609,6 +607,70 @@ fn check_launcher_stop_with(
 }
 
 #[cfg(any(target_os = "linux", all(test, unix)))]
+fn probe_exit_observed<T>(observation: io::Result<Option<T>>) -> io::Result<bool> {
+    match observation {
+        Ok(status) => Ok(status.is_some()),
+        Err(error) if super::root_is_unwaitable(&error) => Ok(true),
+        Err(error) => Err(error),
+    }
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn bounded_probe_reap_with(
+    mut observe: impl FnMut() -> io::Result<bool>,
+    mut descriptor_wait: Option<impl FnMut(Duration) -> io::Result<bool>>,
+    remaining: impl Fn() -> Duration,
+    mut pause: impl FnMut(Duration),
+) -> io::Result<()> {
+    let timed_out = || io::Error::new(io::ErrorKind::TimedOut, "migration probe reap timed out");
+    if observe()? {
+        return Ok(());
+    }
+    loop {
+        let left = remaining();
+        if left.is_zero() {
+            return Err(timed_out());
+        }
+        let expired = if let Some(wait) = &mut descriptor_wait {
+            match wait(left) {
+                Ok(ready) => {
+                    descriptor_wait = None;
+                    !ready
+                }
+                Err(error) if error.kind() == io::ErrorKind::Interrupted => continue,
+                Err(_) => {
+                    descriptor_wait = None;
+                    continue;
+                }
+            }
+        } else {
+            pause(left.min(Duration::from_millis(5)));
+            false
+        };
+        // The descriptor reports exit readiness. The child handle still owns reaping.
+        if observe()? {
+            return Ok(());
+        }
+        if expired {
+            return Err(timed_out());
+        }
+    }
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
+fn migration_probe_reap_result(
+    signal: io::Result<()>,
+    reap: io::Result<()>,
+) -> Result<(), ResourceError> {
+    reap.map_err(|reap_error| match signal {
+        Err(error) if error.raw_os_error() != Some(libc::ESRCH) => {
+            ResourceError::io("kill cgroup migration probe", error)
+        }
+        _ => ResourceError::io("reap cgroup migration probe", reap_error),
+    })
+}
+
+#[cfg(any(target_os = "linux", all(test, unix)))]
 fn observe_launcher_with_pidfd<Handle>(
     descriptor: Option<&Handle>,
     wait_descriptor: impl FnOnce(&Handle) -> Result<bool, ResourceError>,
@@ -713,15 +775,14 @@ mod platform {
     use super::lifecycle::{LinuxRunCgroup, RootCgroup, RootSignal, RunState, read_events};
     use super::{
         CgroupCapabilities, INTERNAL_LAUNCHER_ARG, LauncherStopCheck, begin_cgroup_member_cleanup,
-        check_launcher_stop_with, classify_violations, cleanup_error, find_unified_mounts,
-        finish_cgroup_member_cleanup, normalized_memory_limit, observe_launcher_with_pidfd,
-        parse_member_pids, parse_named_counters, path_from_bytes, remove_cgroup_dir,
+        bounded_probe_reap_with, check_launcher_stop_with, classify_violations, cleanup_error,
+        find_unified_mounts, finish_cgroup_member_cleanup, migration_probe_reap_result,
+        normalized_memory_limit, observe_launcher_with_pidfd, parse_member_pids,
+        parse_named_counters, path_from_bytes, probe_exit_observed, remove_cgroup_dir,
         resolve_unified_cgroup, resume_launcher_with, select_cgroup_parent, signal_cgroup_group,
         signal_verified_member, wrap_launcher_argv,
     };
-    use crate::resource::{
-        GroupSignalAuthority, ProcessSupervisor, ResourceError, root_is_unwaitable,
-    };
+    use crate::resource::{GroupSignalAuthority, ProcessSupervisor, ResourceError};
 
     const CONTROL_WAIT: Duration = Duration::from_secs(1);
     const CGROUP2_SUPER_MAGIC: libc::c_long = 0x6367_7270;
@@ -1472,7 +1533,7 @@ mod platform {
 
     impl MigrationProbeChild {
         fn terminate(&mut self) -> Result<(), ResourceError> {
-            if migration_probe_exited(&mut self.process)
+            if probe_exit_observed(self.process.try_wait())
                 .map_err(|error| ResourceError::io("poll cgroup migration probe", error))?
             {
                 return Ok(());
@@ -1481,38 +1542,50 @@ mod platform {
                 .descriptor
                 .as_ref()
                 .map_or_else(|| self.process.kill(), send_sigkill);
-            bounded_reap(&mut self.process).map_err(|reap_error| match signal {
-                Err(error) if error.raw_os_error() != Some(libc::ESRCH) => {
-                    ResourceError::io("kill cgroup migration probe", error)
-                }
-                _ => reap_error,
-            })
+            migration_probe_reap_result(
+                signal,
+                bounded_reap(&mut self.process, self.descriptor.as_ref()),
+            )
         }
     }
 
-    fn migration_probe_exited(child: &mut std::process::Child) -> io::Result<bool> {
-        match child.try_wait() {
-            Ok(status) => Ok(status.is_some()),
-            Err(error) if root_is_unwaitable(&error) => Ok(true),
-            Err(error) => Err(error),
-        }
-    }
-
-    fn bounded_reap(child: &mut std::process::Child) -> Result<(), ResourceError> {
+    fn bounded_reap(
+        child: &mut std::process::Child,
+        descriptor: Option<&OwnedFd>,
+    ) -> io::Result<()> {
         let deadline = Instant::now() + CONTROL_WAIT;
-        loop {
-            match migration_probe_exited(child)
-                .map_err(|error| ResourceError::io("reap cgroup migration probe", error))?
-            {
-                true => return Ok(()),
-                false if Instant::now() >= deadline => {
-                    return Err(ResourceError::io(
-                        "reap cgroup migration probe",
-                        io::Error::new(io::ErrorKind::TimedOut, "migration probe reap timed out"),
-                    ));
-                }
-                false => std::thread::sleep(Duration::from_millis(5)),
-            }
+        bounded_probe_reap_with(
+            || probe_exit_observed(child.try_wait()),
+            descriptor
+                .map(|descriptor| move |remaining| wait_for_probe_exit(descriptor, remaining)),
+            || deadline.saturating_duration_since(Instant::now()),
+            std::thread::sleep,
+        )
+    }
+
+    fn wait_for_probe_exit(descriptor: &OwnedFd, remaining: Duration) -> io::Result<bool> {
+        use std::os::fd::AsRawFd;
+
+        let mut query = libc::pollfd {
+            fd: descriptor.as_raw_fd(),
+            events: libc::POLLIN,
+            revents: 0,
+        };
+        let timeout = libc::timespec {
+            tv_sec: libc::time_t::try_from(remaining.as_secs()).expect("probe wait fits time_t"),
+            tv_nsec: u128::from(remaining.subsec_nanos())
+                .try_into()
+                .expect("subsecond nanoseconds fit timespec"),
+        };
+        // SAFETY: query and timeout are valid for one descriptor, which stays open.
+        let ready = unsafe { libc::ppoll(&raw mut query, 1, &raw const timeout, std::ptr::null()) };
+        match ready {
+            0 => Ok(false),
+            ready if ready < 0 => Err(io::Error::last_os_error()),
+            _ if query.revents & (libc::POLLIN | libc::POLLHUP) != 0 => Ok(true),
+            _ => Err(io::Error::other(
+                "unexpected migration probe descriptor event",
+            )),
         }
     }
 
@@ -3043,6 +3116,21 @@ mod platform {
                 Some(libc::ECHILD)
             );
         }
+
+        #[test]
+        fn migration_probe_pidfd_wakes_on_exit_and_leaves_status_for_the_child() {
+            let mut process = ReapingChild(Command::new("sleep").arg("20").spawn().unwrap());
+            let descriptor = open_pidfd(i32::try_from(process.0.id()).unwrap()).unwrap();
+            assert!(!super::wait_for_probe_exit(&descriptor, Duration::ZERO).unwrap());
+
+            process.0.kill().unwrap();
+
+            assert!(super::wait_for_probe_exit(&descriptor, Duration::from_secs(1)).unwrap());
+            assert_eq!(
+                process.0.try_wait().unwrap().unwrap().signal(),
+                Some(libc::SIGKILL)
+            );
+        }
     }
 }
 
@@ -3067,6 +3155,93 @@ mod member_oracle_tests;
 
 #[cfg(test)]
 mod tests {
+    #[cfg(unix)]
+    #[rstest::rstest]
+    #[case::ready(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_readyStep_0.itf.json"))]
+    #[case::timed_out(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_descriptorTimeoutStep_0.itf.json"))]
+    #[case::fallback(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_fallbackStep_0.itf.json"))]
+    #[case::short_pause(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_shortPauseStep_0.itf.json"))]
+    #[case::signal_failure(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_signalFailureStep_0.itf.json"))]
+    #[case::wait_failure(include_str!("../../../../formal/quint/traces/cgroup_probe_reap_wait_waitFailureStep_0.itf.json"))]
+    fn cgroup_probe_reap_wait_matches_quint(#[case] trace: &str) {
+        use std::{cell::Cell, io, time::Duration};
+
+        use crate::quint_itf::{number, states};
+
+        let history = states(trace);
+        let input = &history[1]["s"];
+        let expected = &history.last().unwrap()["s"];
+        let left = Cell::new(Duration::from_millis(number(&input["remaining"])));
+        let mut polls = expected["polls"].as_array().unwrap().iter();
+        let mut wakes = expected["wakes"].as_array().unwrap().iter();
+        let mut pauses = Vec::new();
+        let descriptor_wait = (input["descriptor"] == true).then_some(|limit: Duration| {
+            assert_eq!(limit, left.get());
+            let wake = wakes.next().expect("unexpected descriptor wait");
+            if wake["tag"] == "NoEvent" {
+                left.set(Duration::ZERO);
+                return Ok(false);
+            }
+            left.set(left.get().saturating_sub(Duration::from_millis(1)));
+            match wake["tag"].as_str().unwrap() {
+                "Readable" => Ok(true),
+                "Interrupted" => Err(io::Error::from(io::ErrorKind::Interrupted)),
+                "Unavailable" => Err(io::Error::from_raw_os_error(libc::ENOSYS)),
+                other => panic!("unexpected descriptor reply: {other}"),
+            }
+        });
+        let reap = super::bounded_probe_reap_with(
+            || {
+                let poll = polls.next().expect("unexpected child observation");
+                super::probe_exit_observed(match poll["tag"].as_str().unwrap() {
+                    "Running" => Ok(None),
+                    "Reaped" => Ok(Some(())),
+                    "Unwaitable" => Err(io::Error::from_raw_os_error(libc::ECHILD)),
+                    "PollError" => Err(io::Error::from_raw_os_error(libc::EIO)),
+                    other => panic!("unexpected child observation: {other}"),
+                })
+            },
+            descriptor_wait,
+            || left.get(),
+            |delay| {
+                pauses.push(u64::try_from(delay.as_millis()).unwrap());
+                left.set(left.get().saturating_sub(delay));
+            },
+        );
+        let signal = match input["signal"]["tag"].as_str().unwrap() {
+            "Sent" => Ok(()),
+            "Gone" => Err(io::Error::from_raw_os_error(libc::ESRCH)),
+            "Denied" => Err(io::Error::from_raw_os_error(libc::EPERM)),
+            other => panic!("unexpected signal outcome: {other}"),
+        };
+        let outcome = match super::migration_probe_reap_result(signal, reap) {
+            Ok(()) => "Settled",
+            Err(ResourceError::Io {
+                operation: "kill cgroup migration probe",
+                source,
+            }) if source.raw_os_error() == Some(libc::EPERM) => "SignalFailed",
+            Err(ResourceError::Io {
+                operation: "reap cgroup migration probe",
+                source,
+            }) if source.raw_os_error() == Some(libc::EIO) => "WaitFailed",
+            Err(ResourceError::Io {
+                operation: "reap cgroup migration probe",
+                source,
+            }) if source.kind() == io::ErrorKind::TimedOut => "TimedOut",
+            other => panic!("unexpected probe reap result: {other:?}"),
+        };
+        assert_eq!(outcome, expected["outcome"]["tag"]);
+        assert!(polls.next().is_none(), "child observation skipped");
+        assert!(wakes.next().is_none(), "descriptor wait skipped");
+        let expected_pauses: Vec<_> = expected["pauses"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(number)
+            .collect();
+        assert_eq!(pauses, expected_pauses);
+    }
+
     use std::cell::Cell;
     use std::ffi::OsString;
     use std::path::PathBuf;

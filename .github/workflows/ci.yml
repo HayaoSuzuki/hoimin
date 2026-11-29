@@ -699,6 +699,7 @@ jobs:
             HoiminOracle.CgroupLauncherStopCheckModel
             HoiminOracle.CgroupLauncherPidfdWaitModel
             HoiminOracle.CgroupProbeCleanupModel
+            HoiminOracle.CgroupProbeReapWaitModel
             HoiminOracle.CgroupDelegatedParentModel
             HoiminOracle.CgroupThreadedCleanupModel
             HoiminOracle.CgroupCloseAccountingModel

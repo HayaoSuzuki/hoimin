@@ -1,0 +1,394 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "New",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "descriptor": true,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Observe",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [],
+        "remaining": {
+          "#bigint": "3"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "descriptor": true,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Wait",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "3"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [],
+        "phase": {
+          "tag": "Wait",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "2"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "2"
+          }
+        ],
+        "phase": {
+          "tag": "Observe",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "2"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unwaitable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "2"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unwaitable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "descriptor": false,
+        "exceededBudget": false,
+        "ignoredDescriptor": false,
+        "outcome": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pauses": [
+          {
+            "#bigint": "2"
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "polls": [
+          {
+            "tag": "Running",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Unwaitable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "remaining": {
+          "#bigint": "0"
+        },
+        "signal": {
+          "tag": "Sent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "wakes": [
+          {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
