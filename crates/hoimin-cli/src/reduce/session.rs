@@ -231,9 +231,7 @@ pub(super) async fn publish_final_artifacts(
         let mut diagnostic = format!("report.json unavailable ({})", error.reason);
         if let Some(diff) = diff {
             let name = diff.name();
-            if let Err(rollback) =
-                crate::io_faults::checked_io!("reduce.report.rollback_diff", diff.rollback())
-            {
+            if let Err(rollback) = runner.rollback_final_diff(diff).await {
                 diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
             }
         }

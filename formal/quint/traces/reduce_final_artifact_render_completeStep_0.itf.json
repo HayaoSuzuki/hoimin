@@ -29,6 +29,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -57,6 +58,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -85,6 +87,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -113,6 +116,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     },
@@ -141,6 +145,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     },
@@ -169,6 +174,7 @@
           "#bigint": "0"
         },
         "report": true,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     },
@@ -197,6 +203,7 @@
           "#bigint": "0"
         },
         "report": true,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     },
@@ -225,6 +232,7 @@
           "#bigint": "0"
         },
         "report": true,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     }

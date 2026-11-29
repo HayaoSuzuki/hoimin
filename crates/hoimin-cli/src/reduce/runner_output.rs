@@ -15,6 +15,9 @@ use super::{
     wait_for_disk_stop,
 };
 use crate::reduce::ArtifactCheckpoint;
+use crate::reduce::artifact_rollback::{
+    PublishedArtifact, RollbackTiming, rollback_deadline_before_claim,
+};
 use crate::reduce::artifacts::stage_discard_failed;
 use crate::workspace::{DiskMeter, SystemAvailableSpace};
 use hoimin_core::DiskPolicy;
@@ -96,6 +99,55 @@ impl StageTask {
 }
 
 impl Runner {
+    pub(in crate::reduce) async fn rollback_final_diff(
+        &mut self,
+        diff: PublishedArtifact,
+    ) -> io::Result<()> {
+        let mut cutoff = self.begin_finalization(false);
+        if Instant::now() >= cutoff {
+            return Err(rollback_deadline_before_claim());
+        }
+        let timing = Arc::new(RollbackTiming::new(cutoff));
+        let worker_timing = Arc::clone(&timing);
+        let unconfirmed = diff.unconfirmed_diagnostic();
+        #[cfg(test)]
+        let fault = self.diff_rollback_fault.take();
+        let mut task = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            let _fault =
+                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
+            crate::io_faults::checked_io!(
+                "reduce.report.rollback_diff",
+                diff.rollback(&worker_timing)
+            )
+        });
+        loop {
+            tokio::select! {
+                biased;
+                () = tokio::time::sleep_until(cutoff) => break,
+                signal = self.interrupts.first(), if !self.interrupt_seen => {
+                    self.observe_interrupt(signal);
+                    cutoff = self.begin_finalization(false);
+                    timing.shorten_to(cutoff);
+                }
+                result = &mut task => {
+                    if Instant::now() >= cutoff {
+                        break;
+                    }
+                    return result.map_err(io::Error::other)?;
+                }
+            }
+        }
+        let admitted = timing.close_admission();
+        // Queued work can be aborted. An admitted worker still owns recovery of its claim.
+        task.abort();
+        Err(if admitted {
+            io::Error::new(io::ErrorKind::TimedOut, unconfirmed)
+        } else {
+            rollback_deadline_before_claim()
+        })
+    }
+
     pub(in crate::reduce) async fn render_final_artifact(
         &mut self,
         render: impl FnOnce(&ArtifactCheckpoint<'_>) -> Result<Vec<u8>, Stop> + Send + 'static,

@@ -1,12 +1,12 @@
 module ReduceFinalArtifactRender {
   type Phase = Idle | RenderingDiff | DiffReady | RenderingReport | ReportReady | Done
   type State = { phase: Phase, prior: int, diffError: int, interrupted: int, exit: int,
-    existingDiff: bool, sessionDiff: bool, report: bool }
+    existingDiff: bool, sessionDiff: bool, report: bool, rollbackSkipped: bool }
 
   var s: State
 
   action init = s' = { phase: Idle, prior: 0, diffError: 0, interrupted: 0, exit: 0,
-    existingDiff: false, sessionDiff: false, report: false }
+    existingDiff: false, sessionDiff: false, report: false, rollbackSkipped: false }
 
   pure def primary(prior: int, diffError: int, reportError: int): int =
     if (prior != 0) prior else if (diffError != 0) diffError else reportError
@@ -50,7 +50,8 @@ module ReduceFinalArtifactRender {
 
   action stopReport(reason: int): bool = all {
     s.phase == RenderingReport,
-    s' = { ...s, phase: Done, interrupted: reason, sessionDiff: false,
+    s' = { ...s, phase: Done, interrupted: reason, sessionDiff: reason == 4 and s.sessionDiff,
+      rollbackSkipped: reason == 4 and s.sessionDiff,
       exit: primary(s.prior, s.diffError, reason) },
   }
 
@@ -82,6 +83,7 @@ module ReduceFinalArtifactRender {
     s.existingDiff implies not(s.sessionDiff),
     s.diffError != 0 implies (s.phase != RenderingDiff and not(s.sessionDiff)),
     s.interrupted == 4 implies (s.phase == Done and not(s.report)),
-    (s.phase == Done and not(s.report)) implies not(s.sessionDiff),
+    (s.phase == Done and not(s.report) and s.sessionDiff) implies s.rollbackSkipped,
+    s.rollbackSkipped implies (s.interrupted == 4 and not(s.report)),
   }
 }

@@ -10,8 +10,9 @@ def primary (earlier diff report : Option Nat) : Option Nat :=
 def acceptBytes (cutoff observedAt : Nat) (interrupted ready : Bool) : Bool :=
   decide (observedAt < cutoff) && !interrupted && ready
 
-def afterReport (diff : Diff) (reportPublished : Bool) : Diff :=
-  if !reportPublished && decide (diff = .publishedBySession) then .absent else diff
+def afterReport (diff : Diff) (reportPublished rollbackCompleted : Bool) : Diff :=
+  if !reportPublished && rollbackCompleted && decide (diff = .publishedBySession) then .absent
+  else diff
 
 theorem preserves_first_stop (earlier : Nat) (diff report : Option Nat) :
     primary (some earlier) diff report = some earlier := rfl
@@ -34,12 +35,15 @@ theorem stopped_render_is_never_accepted (cutoff observedAt : Nat) (ready : Bool
   simp [acceptBytes]
 
 theorem report_failure_removes_only_session_diff (diff : Diff) :
-    afterReport diff false = .absent ↔ diff = .absent ∨ diff = .publishedBySession := by
+    afterReport diff false true = .absent ↔ diff = .absent ∨ diff = .publishedBySession := by
   cases diff <;> decide
 
-theorem preexisting_diff_survives (reportPublished : Bool) :
-    afterReport .existing reportPublished = .existing := by
-  cases reportPublished <;> rfl
+theorem preexisting_diff_survives (reportPublished rollbackCompleted : Bool) :
+    afterReport .existing reportPublished rollbackCompleted = .existing := by
+  cases reportPublished <;> cases rollbackCompleted <;> rfl
+
+theorem skipped_rollback_keeps_session_diff :
+    afterReport .publishedBySession false false = .publishedBySession := rfl
 
 private def waitForCompletion (ready : Bool) : Bool := ready
 

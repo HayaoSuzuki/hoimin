@@ -1,0 +1,315 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": true,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": true,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": false,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": false,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

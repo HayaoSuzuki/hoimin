@@ -14,7 +14,7 @@ mod reset;
 mod root;
 #[cfg(windows)]
 pub(crate) use root::windows::{
-    file_identity_io, remove_entry_io_checked, rename_regular_file_noreplace,
+    file_identity_io, remove_entry_io_checked_with_guard, rename_regular_file_noreplace,
 };
 mod stream;
 #[cfg(all(test, unix))]

@@ -2836,10 +2836,10 @@ cargo test --locked -p hoimin-cli --test reduce report_failure_preserves_a_diff_
 before disk admission and staging. The session can stop while a generator is
 held. A diff abandoned after an interrupt leaves room for a report within the
 shared cutoff. A report abandoned after this session published its diff triggers
-rollback of that diff. An earlier stop retains its exit code. The model assumes
-successful rollback of the session's published file. The separate diff rollback
-model covers concurrent replacements. `waitForRendererStep` delays a deadline
-while rendering and violates the invariant.
+rollback while time remains. At the cutoff the published diff can remain, and
+an earlier stop retains its exit code. The separate rollback models cover
+concurrent replacements and unfinished I/O. `waitForRendererStep` delays a
+deadline while rendering and violates the invariant.
 
 The Rust replays hold the generators across the deadline or first interrupt.
 They check the exit code, a report that records a stopped diff, and preservation
@@ -2873,6 +2873,26 @@ preservation of both files and the original stop.
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_diff_rollback
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiffRollbackModel:o')
+```
+
+## Reduce diff rollback deadline
+
+`reduce_diff_rollback_deadline.qnt` follows a waiter across the original shutdown
+cutoff, a first interrupt that shortens it, and a rollback worker that can outlive
+the waiter. Expiry before admission leaves the public name alone. A claim
+admitted earlier can finish after the waiter returns. The waiter describes that
+outcome as unconfirmed and, on Unix, identifies the reserved recovery name.
+`waitsPastCutoffStep` leaves the waiter blocked after the cutoff.
+
+The Rust replays hold the worker before and after it moves the file. They check
+the primary exit, the possible recovery path, and eventual disposal when the
+worker resumes. A blocked filesystem operation can outlive the CLI process.
+`ReduceDiffRollbackDeadlineModel` proves the cutoff bound, interrupt shortening,
+and recovery of a captured replacement.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_diff_rollback_deadline
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceDiffRollbackDeadlineModel:o')
 ```
 
 ## Reduce setup failure reports

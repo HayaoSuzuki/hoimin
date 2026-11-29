@@ -1478,6 +1478,16 @@ MODELS = (
         simulation_mutant_step="latePublicationStep",
     ),
     Model(
+        "reduce_diff_rollback_deadline.qnt",
+        "ReduceDiffRollbackDeadline",
+        "reduce_diff_rollback_deadline",
+        scenarios=("beforeClaimStep", "afterClaimStep", "interruptStep", "alreadyExpiredStep",
+                   "completesStep", "finishesAfterReturnStep"),
+        scenario_steps=7,
+        simulation_only=True,
+        simulation_mutant_step="waitsPastCutoffStep",
+    ),
+    Model(
         "reduce_diff_rollback.qnt",
         "ReduceDiffRollback",
         "reduce_diff_rollback",

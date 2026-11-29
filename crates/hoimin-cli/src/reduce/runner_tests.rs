@@ -1232,6 +1232,13 @@ async fn quint_reduce_final_render_obeys_stop(#[case] trace: &str) {
         let error = outcome.unwrap().unwrap_err();
         assert_eq!(error.exit_code, code("exit"));
         assert_eq!(error.reason.starts_with("earlier stop"), code("prior") != 0);
+        if expected["rollbackSkipped"] == true {
+            assert!(
+                error
+                    .reason
+                    .contains("shutdown deadline elapsed before rollback")
+            );
+        }
         assert!(!report_path.exists());
     }
     let diff = output.join("proposal.diff");
@@ -1356,11 +1363,12 @@ async fn quint_diff_rollback_preserves_a_replacement(#[case] trace: &str) {
     let output = runner.output.clone();
     let before_rollback = output.clone();
     let after_inspect = output.clone();
-    let fault = (!before_inspection).then(|| {
-        crate::io_faults::arm_action("reduce.artifact.rollback.after_inspect", 0, move || {
-            replace_proposal(&after_inspect)
-        })
-    });
+    if !before_inspection {
+        runner.diff_rollback_fault = Some((
+            "reduce.artifact.rollback.after_inspect",
+            Box::new(move || replace_proposal(&after_inspect)),
+        ));
+    }
 
     let error = publish_final_artifacts(
         &mut runner,
@@ -1376,9 +1384,6 @@ async fn quint_diff_rollback_preserves_a_replacement(#[case] trace: &str) {
     .await
     .unwrap_err();
 
-    if let Some(fault) = fault {
-        assert!(fault.triggered());
-    }
     let expected_exit = i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap();
     assert_eq!(error.exit_code, expected_exit);
     assert!(error.reason.starts_with("earlier timeout"));
@@ -1398,6 +1403,131 @@ async fn quint_diff_rollback_preserves_a_replacement(#[case] trace: &str) {
 fn replace_proposal(output: &camino::Utf8Path) -> std::io::Result<()> {
     std::fs::rename(output.join("proposal.diff"), output.join("moved.diff"))?;
     std::fs::write(output.join("proposal.diff"), b"replacement")
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_deadline_beforeClaimStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_deadline_afterClaimStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_deadline_interruptStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_diff_rollback_deadline_returns_while_io_is_held(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let interrupted = expected["interrupted"] == true;
+    let isolated = expected["isolated"] == true;
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    let prior = Stop::infrastructure("earlier stop");
+    runner.finish_execution(Some(&prior)).await.unwrap();
+    runner.close().await.unwrap();
+    let original_cutoff = Instant::now()
+        + if interrupted {
+            Duration::from_secs(15)
+        } else {
+            Duration::from_millis(900)
+        };
+    runner.shutdown_deadline = Some(original_cutoff);
+    let output = runner.output.clone();
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let point = if isolated {
+        "reduce.artifact.rollback.after_claim"
+    } else {
+        "reduce.artifact.rollback.after_inspect"
+    };
+    runner.diff_rollback_fault = Some((
+        point,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(7)).unwrap();
+            Ok(())
+        }),
+    ));
+    let mut session = tokio::spawn(async move {
+        let outcome = publish_final_artifacts(
+            &mut runner,
+            Some(fixed_diff(b"session diff")),
+            Some(prior),
+            |_, _| Err(Stop::infrastructure("report failed")),
+        )
+        .await;
+        (outcome, runner.shutdown_deadline)
+    });
+    tokio::time::timeout(Duration::from_secs(2), started)
+        .await
+        .unwrap()
+        .unwrap();
+    if interrupted {
+        signals.send(Ok(())).unwrap();
+    }
+    let wait = if interrupted {
+        Duration::from_millis(3400)
+    } else {
+        Duration::from_millis(1700)
+    };
+    let Ok(result) = tokio::time::timeout(wait, &mut session).await else {
+        release.send(()).unwrap();
+        let _ = session.await;
+        panic!("reduce waited beyond the shutdown deadline for rollback I/O");
+    };
+    let (outcome, cutoff) = result.unwrap();
+    let error = outcome.unwrap_err();
+    let expected_exit = i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap();
+    assert_eq!(error.exit_code, expected_exit);
+    assert!(error.reason.starts_with("earlier stop"));
+    assert!(error.reason.contains("report failed"));
+    if interrupted {
+        assert!(cutoff.unwrap() < original_cutoff);
+    }
+    let diff = output.join("proposal.diff");
+    assert_eq!(diff.exists(), expected["publicDiff"] == true);
+    assert!(!output.join("report.json").exists());
+    let isolation = assert_rollback_isolation(&output, isolated, &error.reason);
+    release.send(()).unwrap();
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while isolation.exists() {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(diff.exists(), !isolated);
+}
+
+#[cfg(unix)]
+fn assert_rollback_isolation(
+    output: &camino::Utf8Path,
+    isolated: bool,
+    reason: &str,
+) -> std::path::PathBuf {
+    let isolation = std::fs::read_dir(output)
+        .unwrap()
+        .map(|entry| entry.unwrap())
+        .find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(".hoimin-rollback-")
+        })
+        .unwrap();
+    if isolated {
+        let recovery = format!("{}/proposal.diff", isolation.file_name().to_string_lossy());
+        assert!(reason.contains(&recovery), "{reason}");
+        assert_eq!(
+            std::fs::read(isolation.path().join("proposal.diff")).unwrap(),
+            b"session diff"
+        );
+    } else {
+        assert!(
+            reason.contains("shutdown deadline elapsed before rollback"),
+            "{reason}"
+        );
+        assert!(!reason.contains(".hoimin-rollback-"));
+    }
+    isolation.path()
 }
 
 #[rstest::rstest]
@@ -1430,17 +1560,17 @@ async fn quint_reduce_final_artifacts_preserve_the_stop(#[case] trace: &str) {
             .unwrap();
     }
     let rollback_failed = expected["rollbackFailed"].as_bool().unwrap();
-    let fault = if rollback_failed {
-        Some(crate::io_faults::arm("reduce.report.rollback_diff"))
+    if rollback_failed {
+        runner.diff_rollback_fault = Some((
+            "reduce.report.rollback_diff",
+            Box::new(|| Err(std::io::Error::other("injected rollback failure"))),
+        ));
     } else if code("reportError") != 0 && !had_report {
         runner.final_artifact_fault = Some((
             "reduce.output.measure",
             Box::new(|| Err(std::io::Error::other("injected report measurement failure"))),
         ));
-        None
-    } else {
-        None
-    };
+    }
     let stop = (code("stop") != 0).then(|| Stop {
         reason: "original stop".into(),
         exit_code: code("stop"),
@@ -1451,9 +1581,6 @@ async fn quint_reduce_final_artifacts_preserve_the_stop(#[case] trace: &str) {
         encode_report(&serde_json::json!({"diff": report.diff, "stop": report.stop, "diff_error": report.diff_error}), check)
     }).await;
 
-    if let Some(fault) = fault {
-        assert!(fault.triggered());
-    }
     if code("reportError") == 0 {
         assert_eq!(outcome.unwrap(), code("exit"));
     } else {

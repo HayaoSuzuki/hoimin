@@ -29,6 +29,7 @@
           "#bigint": "0"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -57,6 +58,7 @@
           "#bigint": "3"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -85,6 +87,7 @@
           "#bigint": "3"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": false
       }
     },
@@ -113,6 +116,7 @@
           "#bigint": "3"
         },
         "report": false,
+        "rollbackSkipped": false,
         "sessionDiff": true
       }
     },
@@ -141,7 +145,8 @@
           "#bigint": "3"
         },
         "report": false,
-        "sessionDiff": false
+        "rollbackSkipped": true,
+        "sessionDiff": true
       }
     },
     {
@@ -169,7 +174,8 @@
           "#bigint": "3"
         },
         "report": false,
-        "sessionDiff": false
+        "rollbackSkipped": true,
+        "sessionDiff": true
       }
     },
     {
@@ -197,7 +203,8 @@
           "#bigint": "3"
         },
         "report": false,
-        "sessionDiff": false
+        "rollbackSkipped": true,
+        "sessionDiff": true
       }
     },
     {
@@ -225,7 +232,8 @@
           "#bigint": "3"
         },
         "report": false,
-        "sessionDiff": false
+        "rollbackSkipped": true,
+        "sessionDiff": true
       }
     }
   ],

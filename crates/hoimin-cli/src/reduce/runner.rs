@@ -193,6 +193,8 @@ pub(super) struct Runner {
     #[cfg(test)]
     final_artifact_fault: Option<TrialIoFault>,
     #[cfg(test)]
+    diff_rollback_fault: Option<TrialIoFault>,
+    #[cfg(test)]
     integrity_pause: Option<Box<dyn FnOnce() + Send>>,
 }
 impl Runner {
@@ -276,6 +278,8 @@ impl Runner {
             output_copy_fault: None,
             #[cfg(test)]
             final_artifact_fault: None,
+            #[cfg(test)]
+            diff_rollback_fault: None,
             #[cfg(test)]
             integrity_pause: None,
         };
