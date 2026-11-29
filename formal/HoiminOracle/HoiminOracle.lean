@@ -228,6 +228,7 @@ import HoiminOracle.ReduceWorkspacePreparationModel
 import HoiminOracle.ReduceInputStopModel
 import HoiminOracle.ReduceOutputDirectoryModel
 import HoiminOracle.ReduceShutdownCleanupModel
+import HoiminOracle.ReduceRootCleanupIoModel
 import HoiminOracle.ReduceFinalizationStopModel
 import HoiminOracle.PlanDiscoveryBudgetModel
 import HoiminOracle.VerifySelectionFlowModel

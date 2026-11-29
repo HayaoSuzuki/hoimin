@@ -11,8 +11,7 @@ use std::{
 use tokio::{runtime::Handle, task::JoinHandle, time::Instant};
 
 use super::{
-    ExecutionRootState, Runner, StagedArtifact, Stop, disk_policy, fits_on_disk, open_disk_meter,
-    wait_for_disk_stop,
+    Runner, StagedArtifact, Stop, disk_policy, fits_on_disk, open_disk_meter, wait_for_disk_stop,
 };
 use crate::reduce::ArtifactCheckpoint;
 use crate::reduce::artifact_rollback::{
@@ -228,8 +227,7 @@ impl Runner {
         }
         let artifacts = self.artifacts.clone();
         let output = self.output.clone();
-        let root = (!matches!(self.execution_root, ExecutionRootState::Removed))
-            .then(|| Arc::clone(&self.root));
+        let root = self.root_for_measurement()?.cloned();
         let name = name.to_owned();
         let policy = disk_policy(&self.config.limits);
         #[cfg(test)]

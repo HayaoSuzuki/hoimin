@@ -1559,6 +1559,15 @@ MODELS = (
         simulation_mutant_step="unsafeReportStep",
     ),
     Model(
+        "reduce_root_cleanup_io.qnt",
+        "ReduceRootCleanupIo",
+        "reduce_root_cleanup_io",
+        scenarios=("heldMarkerStep", "heldRemovalStep", "interruptedRemovalStep", "lateMarkerStep", "settledStep"),
+        scenario_steps=8,
+        simulation_only=True,
+        simulation_mutant_step="waitsForIoStep",
+    ),
+    Model(
         "reduce_shutdown_cleanup.qnt",
         "ReduceShutdownCleanup",
         "reduce_shutdown_cleanup",

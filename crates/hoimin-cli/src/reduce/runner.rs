@@ -30,6 +30,8 @@ use std::{
 };
 use tokio::time::Instant;
 
+#[path = "runner_cleanup.rs"]
+mod cleanup;
 #[path = "runner_output.rs"]
 mod output_copy;
 #[path = "runner_preparation.rs"]
@@ -150,6 +152,7 @@ impl From<String> for Stop {
 enum ExecutionRootState {
     DrainUnproven,
     Quiescent,
+    CleanupPending,
     Removed,
 }
 
@@ -194,6 +197,8 @@ pub(super) struct Runner {
     final_artifact_fault: Option<TrialIoFault>,
     #[cfg(test)]
     diff_rollback_fault: Option<TrialIoFault>,
+    #[cfg(test)]
+    root_cleanup_fault: Option<TrialIoFault>,
     #[cfg(test)]
     integrity_pause: Option<Box<dyn FnOnce() + Send>>,
 }
@@ -280,6 +285,8 @@ impl Runner {
             final_artifact_fault: None,
             #[cfg(test)]
             diff_rollback_fault: None,
+            #[cfg(test)]
+            root_cleanup_fault: None,
             #[cfg(test)]
             integrity_pause: None,
         };
@@ -571,9 +578,18 @@ impl Runner {
         Ok(completed)
     }
     fn disk_meter(&self) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
-        let root = (!matches!(self.execution_root, ExecutionRootState::Removed))
-            .then_some(self.root.as_ref());
+        let root = self.root_for_measurement()?.map(Arc::as_ref);
         open_disk_meter(&self.artifacts, self.output.clone(), root)
+    }
+
+    fn root_for_measurement(&self) -> Result<Option<&Arc<ManagedRunRoot>>, Stop> {
+        match self.execution_root {
+            ExecutionRootState::Removed => Ok(None),
+            ExecutionRootState::CleanupPending => Err(cleanup::unconfirmed_cleanup()),
+            ExecutionRootState::DrainUnproven | ExecutionRootState::Quiescent => {
+                Ok(Some(&self.root))
+            }
+        }
     }
     fn measure(&self) -> Result<crate::workspace::MeterReading, Stop> {
         let meter = self.disk_meter()?;
@@ -735,7 +751,9 @@ impl Runner {
                 .abandon_for_janitor("reduce shutdown did not establish quiescence".into());
             return Err(Stop::infrastructure(format!("shutdown: {drained:?}")));
         }
-        self.execution_root = ExecutionRootState::Quiescent;
+        if matches!(self.execution_root, ExecutionRootState::DrainUnproven) {
+            self.execution_root = ExecutionRootState::Quiescent;
+        }
         interrupted.map_or(Ok(()), Err)
     }
 
@@ -745,10 +763,11 @@ impl Runner {
             .get_or_insert_with(|| finalization_deadline(self.deadline, stopped, Instant::now()))
     }
     pub async fn close(&mut self) -> Result<(), Stop> {
+        if matches!(self.execution_root, ExecutionRootState::CleanupPending) {
+            return Err(cleanup::unconfirmed_cleanup());
+        }
         let mut interrupted = self.poll_interrupt().await;
-        let deadline = self
-            .shutdown_deadline
-            .unwrap_or_else(|| finalization_deadline(self.deadline, true, Instant::now()));
+        let deadline = self.begin_finalization(true);
         let joined = self
             .monitor
             .stop_and_join(
@@ -770,56 +789,7 @@ impl Runner {
             .await?;
         self.join_artifact_work(self.shutdown_deadline.unwrap_or(deadline))
             .await?;
-        self.workspace.release_managed_workers();
-        drop(self.spool.take());
-        self.root
-            .mark_cleanup_ready()
-            .map_err(Stop::infrastructure)?;
-        let mut progress = (0, 0);
-        let record = loop {
-            interrupted = interrupted.or(self.poll_interrupt().await);
-            let deadline = self.shutdown_deadline.unwrap_or(deadline);
-            let started = std::time::Instant::now();
-            let remaining = deadline
-                .saturating_duration_since(Instant::now())
-                .min(SHUTDOWN_GRACE);
-            let record = self.root.cleanup_before(started + remaining);
-            // Partial slices keep their cursor in the root. Continue only after
-            // actual progress or typed coordinator contention, within one budget.
-            let observed = (
-                record.evidence.examined_entries,
-                record.evidence.removed_entries,
-            );
-            let progressed = matches!(
-                record.disposition,
-                crate::workspace::CleanupDisposition::Deferred(None)
-            ) && (observed.0 > progress.0 || observed.1 > progress.1);
-            progress = observed;
-            tokio::task::yield_now().await;
-            interrupted = interrupted.or(self.poll_interrupt().await);
-            let deadline = self.shutdown_deadline.unwrap_or(deadline);
-            if (!record.retryable_contention() && !progressed) || Instant::now() >= deadline {
-                break record;
-            }
-            tokio::time::sleep(
-                Duration::from_millis(10).min(deadline.saturating_duration_since(Instant::now())),
-            )
-            .await;
-        };
-        if !matches!(
-            record.disposition,
-            crate::workspace::CleanupDisposition::Clean
-        ) {
-            return Err(interrupted.map_or_else(
-                || Stop::infrastructure(format!("cleanup: {record:?}")),
-                |mut stop| {
-                    stop.reason = format!("{}; cleanup: {record:?}", stop.reason);
-                    stop
-                },
-            ));
-        }
-        self.execution_root = ExecutionRootState::Removed;
-        interrupted.map_or(Ok(()), Err)
+        self.reclaim_execution_root(interrupted).await
     }
 }
 

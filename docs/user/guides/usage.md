@@ -1395,6 +1395,9 @@ preserves the replacement in the isolation directory and reports its location.
 A report published after incomplete cleanup records the failure. Inspect
 `exit_code` and `stop` as well as `best` before treating the whole command
 as successful.
+If the session reaches the cutoff while workspace cleanup is still in progress,
+it reports that cleanup is unconfirmed and skips artifact measurement. A cleanup
+marker written by the settled worker can authorize later janitor recovery.
 Cleanup checks for the first Ctrl+C between bounded waits and removal slices;
 an observed interrupt shortens the existing deadline and is reported as cancellation.
 

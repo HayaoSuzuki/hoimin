@@ -3011,6 +3011,28 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_shutdown_requires_quiescenc
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceShutdownCleanupModel:o')
 ```
 
+## Reduce workspace cleanup I/O
+
+`reduce_root_cleanup_io.qnt` separates the recovery marker and deletion worker
+from the waiter that observes shutdown. Children are released only after a
+quiescent drain, monitor join, and pending operation joins. At the shared cutoff,
+an in-flight cleanup is unconfirmed and refuses disk measurement. A late marker
+can authorize a janitor and the expired session does not begin another removal.
+The first interrupt can shorten the cutoff. `waitsForIoStep` and
+`readsWhilePendingStep` violate the waiter and measurement invariants.
+
+Rust replays hold the marker or deletion slice across the cutoff, and send a
+first interrupt while a slice is held. They check preservation of the first
+stop, suppression of measurement, and refusal to start duplicate cleanup.
+Lean's `ReduceRootCleanupIoModel` proves that output-only measurement requires
+an accepted clean result and that a late marker does not authorize deletion
+under an expired cutoff. Filesystem operations already admitted may take longer.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_root_cleanup_io
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceRootCleanupIoModel:o')
+```
+
 ## Reduce finalization stop evidence
 
 `reduce_finalization_stop.qnt` records an existing stop, process drain

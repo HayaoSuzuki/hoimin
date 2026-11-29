@@ -5905,9 +5905,20 @@ impl ManagedRunRoot {
     }
 
     pub(crate) fn cleanup_before(&self, deadline: std::time::Instant) -> CleanupRecord {
+        self.cleanup_controlled(
+            deadline.saturating_duration_since(std::time::Instant::now()),
+            &|| std::time::Instant::now() >= deadline,
+        )
+    }
+
+    pub(crate) fn cleanup_controlled(
+        &self,
+        budget: Duration,
+        stopped: &impl Fn() -> bool,
+    ) -> CleanupRecord {
         self.cleanup_with_budget(CleanupBudget {
-            duration: deadline.saturating_duration_since(std::time::Instant::now()),
-            stopped: Some(&|| std::time::Instant::now() >= deadline),
+            duration: budget,
+            stopped: Some(stopped),
         })
     }
 

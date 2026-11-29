@@ -2109,7 +2109,10 @@ async fn reduce_shutdown_retains_the_stop_when_process_reaping_is_unproven() {
 #[tokio::test]
 async fn reduce_shutdown_retains_cancelled_status_when_cleanup_marker_fails() {
     let (_project, _output, mut runner) = runner_fixture().await;
-    let fault = crate::io_faults::arm("ready.reserved.activate");
+    runner.root_cleanup_fault = Some((
+        "ready.reserved.activate",
+        Box::new(|| Err(std::io::Error::other("injected cleanup marker failure"))),
+    ));
 
     let stops = finish_runner(
         &mut runner,
@@ -2117,8 +2120,6 @@ async fn reduce_shutdown_retains_cancelled_status_when_cleanup_marker_fails() {
     )
     .await;
 
-    assert!(fault.triggered());
-    drop(fault);
     assert!(runner.root.path().exists());
     runner.root.cleanup(Duration::from_secs(2));
     let primary = stops.primary.unwrap();
@@ -2130,6 +2131,114 @@ async fn reduce_shutdown_retains_cancelled_status_when_cleanup_marker_fails() {
             .reason
             .contains("activate reserved cleanup marker")
     );
+}
+
+#[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_heldMarkerStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_heldRemovalStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_interruptedRemovalStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_root_cleanup_io_returns_without_certifying_held_cleanup(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let interrupted = expected["interrupted"] == true;
+    let marking = expected["work"]["tag"] == "Marking";
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    let original_cutoff = Instant::now()
+        + if interrupted {
+            Duration::from_secs(15)
+        } else {
+            Duration::from_millis(900)
+        };
+    runner.shutdown_deadline = Some(original_cutoff);
+    let root = Arc::clone(&runner.root);
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let point = if marking {
+        "ready.reserved.activate"
+    } else {
+        "owner.root_identity"
+    };
+    runner.root_cleanup_fault = Some((
+        point,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(7)).unwrap();
+            Ok(())
+        }),
+    ));
+    let mut session = tokio::spawn(async move {
+        let stops = finish_runner(&mut runner, FinalizationStops::new(Some(Stop::budget()))).await;
+        (runner, stops)
+    });
+    tokio::time::timeout(Duration::from_secs(2), started)
+        .await
+        .unwrap()
+        .unwrap();
+    if interrupted {
+        signals.send(Ok(())).unwrap();
+    }
+    let wait = if interrupted {
+        Duration::from_millis(3400)
+    } else {
+        Duration::from_millis(1750)
+    };
+    let Ok(result) = tokio::time::timeout(wait, &mut session).await else {
+        release.send(()).unwrap();
+        let _ = session.await;
+        panic!("reduce waited past the deadline for held workspace cleanup I/O");
+    };
+    let (mut runner, stops) = result.unwrap();
+    let expected_exit = i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap();
+    assert_eq!(stops.primary.unwrap().exit_code, expected_exit);
+    assert!(
+        stops
+            .secondary
+            .iter()
+            .any(|error| error.reason.contains("workspace cleanup did not settle"))
+    );
+    if interrupted {
+        assert!(runner.shutdown_deadline.unwrap() < original_cutoff);
+    }
+    assert_eq!(expected["reading"]["tag"], "Refused");
+    assert!(
+        runner
+            .disk_meter()
+            .err()
+            .unwrap()
+            .reason
+            .contains("workspace cleanup is unconfirmed")
+    );
+    assert!(
+        runner
+            .close()
+            .await
+            .unwrap_err()
+            .reason
+            .contains("workspace cleanup is unconfirmed")
+    );
+    assert!(root.path().exists());
+    assert_eq!(
+        crate::workspace::cleanup_marker_authorized(root.path()),
+        expected["marker"] == true
+    );
+    release.send(()).unwrap();
+    assert_late_workspace_marker(&root).await;
+    root.cleanup(Duration::from_secs(2));
+}
+
+async fn assert_late_workspace_marker(root: &ManagedRunRoot) {
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !crate::workspace::cleanup_marker_authorized(root.path()) {
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(root.path().exists());
 }
 
 #[rstest::rstest]
@@ -2209,6 +2318,7 @@ async fn stopped_search_keeps_only_its_shutdown_grace() {
         (worker.exists(), spool.exists()),
         (expected_present, expected_present)
     );
+    assert_late_workspace_marker(&runner.root).await;
     assert_eq!(
         crate::workspace::cleanup_marker_authorized(runner.root.path()),
         expected["readyMarker"].as_bool().unwrap()

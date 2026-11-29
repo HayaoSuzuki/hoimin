@@ -1537,11 +1537,10 @@ impl WorkspaceHandler {
         }
     }
 
-    pub(crate) fn release_managed_workers(&mut self) {
+    pub(crate) fn take_managed_workers_for_cleanup(&mut self) -> impl Send + 'static + use<> {
         debug_assert!(self.managed_root.is_some());
         self.retain_workers_for_janitor();
-        self.workers.clear();
-        self.plan = None;
+        (std::mem::take(&mut self.workers), self.plan.take())
     }
 
     // Admission must not remove a pending slot: its cleanup and copy charge are still owned here.
