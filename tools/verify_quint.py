@@ -1539,6 +1539,23 @@ MODELS = (
         simulation_mutant_step="waitForReaderStep",
     ),
     Model(
+        "reduce_variant_preparation.qnt",
+        "ReduceVariantPreparation",
+        "reduce_variant_preparation",
+        scenarios=(
+            "heldRenderingStep",
+            "heldHashingStep",
+            "heldDiskStep",
+            "acceptedStep",
+            "rejectedStep",
+            "deadlineWinsStep",
+            "interruptWinsStep",
+        ),
+        scenario_steps=6,
+        simulation_only=True,
+        simulation_mutant_step="waitsForWorkerStep",
+    ),
+    Model(
         "reduce_setup_report.qnt",
         "ReduceSetupReport",
         "reduce_setup_report",

@@ -1368,6 +1368,27 @@ cargo test --locked -p hoimin-cli --lib reduce_input_
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceInputStopModel:o')
 ```
 
+## Reduce candidate preparation
+
+`reduce_variant_preparation.qnt` follows one candidate from generation through
+hashing and handoff to trial execution. The session observes the deadline,
+interrupt, and published disk stop in that order before accepting a worker
+result. A rejected or late candidate cannot reach trial execution.
+`waitsForWorkerStep` delays a stop until the worker replies, and
+`acceptsUnhashedStep` submits incomplete evidence. Both violate the invariant.
+
+The Rust tests hold the preparation callback across a deadline, interrupt, or
+disk stop and check that the session returns while the worker is still held.
+The worker owns only immutable inputs and private output bytes. It checks for
+cancellation between source operations and hash chunks. A parser call already
+in progress may finish in the worker. `ReduceVariantPreparationModel` proves
+the conditions for accepting a result and the precedence of the stop decisions.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_variant_preparation
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceVariantPreparationModel:o')
+```
+
 ## Reduce output directory setup
 
 `reduce_output_directory.qnt` follows output preparation after the input has

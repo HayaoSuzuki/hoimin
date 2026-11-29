@@ -171,12 +171,16 @@ async fn redundant_definition_produces_verified_unapplied_diff() {
     let report: serde_json::Value =
         serde_json::from_slice(&std::fs::read(output.join("report.json")).unwrap()).unwrap();
     let best = &report["best"];
-    let trial = report["trials"]
-        .as_array()
-        .unwrap()
+    let trials = report["trials"].as_array().unwrap();
+    let trial = trials
         .iter()
         .find(|trial| trial["proposal"] == *best)
         .expect("report must include the trial for its best proposal");
+    let evaluated = trials
+        .iter()
+        .find(|trial| trial["id"] == best["id"] && trial["status"] == "evaluating")
+        .expect("report must include the candidate submitted for evaluation");
+    assert_eq!(evaluated["variant_hashes"], trial["variant_hashes"]);
     assert_eq!(trial["checks"]["certified"], true);
     assert_eq!(best["pairCount"], 3);
     assert_eq!(report["diff"], "proposal.diff");

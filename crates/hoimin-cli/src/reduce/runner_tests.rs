@@ -1802,6 +1802,100 @@ async fn quint_reduce_held_initial_sample_stops_without_reply(#[case] trace: &st
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_variant_preparation_heldRenderingStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_variant_preparation_heldHashingStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_variant_preparation_heldDiskStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_variant_preparation_observes_stop_while_work_is_held(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let decision = expected["decision"]["tag"].as_str().unwrap();
+    let (code, reason) = match decision {
+        "Deadline" => (4, "total_timeout"),
+        "Interrupted" => (130, "cancelled"),
+        "DiskStopped" => (4, "FilesystemReserveReached"),
+        other => panic!("unexpected decision {other}"),
+    };
+    assert_eq!(expected["submitted"], false);
+
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let (signals, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected repeated interrupt"));
+    let release_disk = if decision == "DiskStopped" {
+        assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+        let entered = Arc::new(tokio::sync::Notify::new());
+        let (release, hold) = std::sync::mpsc::channel();
+        runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+            HeldDispatchSample {
+                entered: Arc::clone(&entered),
+                release: hold,
+                samples_before_hold: 0.into(),
+                available_bytes: 0,
+            },
+            disk_policy(&runner.config.limits),
+            vec![Arc::clone(&runner.root)],
+            Duration::from_secs(120),
+        )
+        .unwrap();
+        let mut sample = Box::pin(runner.monitor.sample_now());
+        tokio::select! {
+            () = entered.notified() => {},
+            result = &mut sample => panic!("disk sample finished before the hold: {result:?}"),
+            () = tokio::time::sleep(Duration::from_secs(2)) => panic!("disk sample did not start"),
+        }
+        Some(release)
+    } else {
+        None
+    };
+
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (released, finished) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    if decision == "Deadline" {
+        runner.deadline = Instant::now() + Duration::from_millis(400);
+    }
+    let mut task = tokio::spawn(async move {
+        let result = runner
+            .prepare_variant(move |check| {
+                entered.send(()).unwrap();
+                hold.recv_timeout(Duration::from_secs(5)).unwrap();
+                released.send(check().is_err()).unwrap();
+            })
+            .await;
+        (runner, result)
+    });
+    tokio::time::timeout(Duration::from_secs(2), started)
+        .await
+        .unwrap()
+        .unwrap();
+    if decision == "Interrupted" {
+        signals.send(Ok(())).unwrap();
+    }
+    if let Some(release_disk) = &release_disk {
+        release_disk.send(()).unwrap();
+    }
+    let timely = tokio::time::timeout(Duration::from_secs(2), &mut task).await;
+    release.send(()).unwrap();
+    let worker_cancelled = tokio::time::timeout(Duration::from_secs(2), finished)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(release_disk);
+
+    let (mut runner, result) = timely
+        .expect("candidate preparation held the session after a stop")
+        .unwrap();
+    assert!(worker_cancelled);
+    let stop = result.unwrap_err();
+    assert_eq!(stop.exit_code, code);
+    assert!(stop.reason.contains(reason), "{stop:?}");
+    assert!(runner.observations.is_empty());
+    runner.finish_execution(Some(&stop)).await.unwrap();
+    runner.close().await.unwrap();
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedStopStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedInterruptStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedDeadlineStep_0.itf.json"))]

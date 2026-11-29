@@ -5,7 +5,7 @@ use std::sync::{
 
 use camino::Utf8PathBuf;
 use hoimin_core::{EffectId, MutationCandidate, ResetWorker, RunEvent};
-use tokio::{task::JoinHandle, time::Instant};
+use tokio::{sync::oneshot, task::JoinHandle, time::Instant};
 
 use super::{Files, Runner, Stop};
 use crate::workspace::{OwnedWriteBudget, WorkerWorkspace, WorkspaceTask, WorkspaceTaskCompletion};
@@ -32,6 +32,41 @@ impl Drop for TrialPreparation {
 }
 
 impl Runner {
+    pub(in crate::reduce) async fn prepare_variant<T: Send + 'static>(
+        &mut self,
+        prepare: impl FnOnce(&dyn Fn() -> Result<(), Stop>) -> T + Send + 'static,
+    ) -> Result<T, Stop> {
+        self.check_deadline()?;
+        let deadline = self.deadline;
+        let (send, receive) = oneshot::channel();
+        let task = tokio::task::spawn_blocking(move || {
+            let check = || {
+                if send.is_closed() || Instant::now() >= deadline {
+                    Err(Stop::budget())
+                } else {
+                    Ok(())
+                }
+            };
+            let result = check().map(|()| prepare(&check));
+            let _ = send.send(result);
+        });
+        let mut published_stop = self.monitor.stop_receiver();
+        let result = tokio::select! {
+            biased;
+            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+            signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
+            failure = super::wait_for_disk_stop(&mut published_stop) => Err(failure),
+            result = receive => Ok(result),
+        };
+        // Only the waiter can hand off candidate bytes. The worker has no
+        // workspace or publication authority and may finish its current operation.
+        if result.is_err() {
+            task.abort();
+        }
+        self.check_deadline()?;
+        result?.map_err(|error| Stop::infrastructure(format!("prepare reduce variant: {error}")))?
+    }
+
     pub(super) async fn prepare_trial(
         &mut self,
         owned_bytes: u64,

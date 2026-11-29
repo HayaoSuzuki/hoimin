@@ -1361,9 +1361,11 @@ an otherwise removable function. A parametrized function is one removal unit.
 Mutation scope and execution settings come from the saved plan; reduction files
 must not overlap its mutation sources or explicit fingerprint inputs.
 
-The time budget includes original-suite evaluation, grouped/split search,
-repeated measurements, and final confirmation. Candidate ranking uses the median
-of three ordinary executions. Confirmation alternates original and reduced suites
+The time budget includes original-suite evaluation, candidate generation,
+grouped/split search, repeated measurements, and final confirmation. The search
+abandons an in-progress candidate at the deadline, on Ctrl+C, or on a disk stop.
+Candidate ranking uses the median of three ordinary executions.
+Confirmation alternates original and reduced suites
 for three pairs; every pair must meet the threshold. The default reduction is
 5%; a decimal percentage with up to six fractional digits must be strictly
 between 0 and 100. An automatic mutant timeout is fixed from the first original

@@ -2,7 +2,7 @@ use super::{
     ArtifactCheckpoint, ReduceArgs,
     artifacts::{Artifacts, StagedArtifact, disk_policy, fits_on_disk},
     final_report::{FinalReportContext, SessionReport, render_bytes},
-    input::Input,
+    input::{Input, Variant, VariantFailure, VariantHash},
     runner::{
         IntegrityFailure, Runner, SetupFailure, SetupReportRoots, StageFailure, StageTask, Stop,
         discard, open_disk_meter,
@@ -411,7 +411,7 @@ fn confirmation_reserve_nanos(original: [u128; 3], reduced: [u128; 3]) -> u128 {
     reason = "keeps search, candidate rejection, and certification ordering explicit"
 )]
 async fn search(
-    input: &Input,
+    input: &Arc<Input>,
     runner: &mut Runner,
     state: &mut State,
     trials: &mut Vec<serde_json::Value>,
@@ -483,16 +483,30 @@ async fn search(
         attempt.extend(&group);
         attempt.sort_unstable();
         attempt.dedup();
-        let (files, spans) = match input.variant(&attempt) {
+        let variant_input = Arc::clone(input);
+        let (attempt, variant) = runner
+            .prepare_variant(move |check| {
+                let variant = variant_input.variant(&attempt, check);
+                (attempt, variant)
+            })
+            .await?;
+        let Variant {
+            files,
+            spans,
+            hashes,
+        } = match variant {
             Ok(v) => v,
-            Err(e) => {
+            Err(VariantFailure::Rejected(e)) => {
                 trials.push(json!({"id":id,"removed":attempt,"rejected":e}));
                 split(&mut groups, &group);
                 continue;
             }
+            Err(VariantFailure::Stopped(stop)) => return Err(stop),
         };
         let files = Arc::new(files);
-        trials.push(json!({"id":id,"removed":attempt,"status":"evaluating","variant_hashes":files.iter().map(|(path,bytes)|json!({"path":path,"blake3":blake3::hash(bytes).to_hex().to_string()})).collect::<Vec<_>>()}));
+        trials.push(json!({
+            "id": id, "removed": attempt, "status": "evaluating", "variant_hashes": hashes,
+        }));
         let Some(exploration) = three(runner, id, &files).await? else {
             trials.push(json!({"id":id,"removed":attempt,"rejected":"normal_test_failed"}));
             split(&mut groups, &group);
@@ -562,7 +576,7 @@ async fn search(
             pair_count,
             completed_at: runner.tick(),
         };
-        let certified = record_trial(&context, state, trials, proposal, files.as_slice());
+        let certified = record_trial(&context, state, trials, proposal, &hashes);
         if state.stopped {
             return Err(Stop::budget());
         }
@@ -587,15 +601,12 @@ fn record_trial(
     state: &mut State,
     trials: &mut Vec<serde_json::Value>,
     proposal: Proposal,
-    files: &[(Utf8PathBuf, Vec<u8>)],
+    variant_hashes: &[VariantHash],
 ) -> bool {
     let completed_before_deadline = proposal.completed_at < state.deadline;
     let mut checks = context.check(&proposal);
     checks.certified &= completed_before_deadline;
     let certified = checks.certified;
-    let variant_hashes: Vec<_> = files.iter()
-        .map(|(path, bytes)| json!({"path": path, "blake3": blake3::hash(bytes).to_hex().to_string()}))
-        .collect();
     trials.push(json!({
         "proposal": proposal, "checks": checks, "variant_hashes": variant_hashes,
         "completed_before_deadline": completed_before_deadline,

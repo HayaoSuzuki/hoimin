@@ -226,6 +226,7 @@ import HoiminOracle.ReduceFinalArtifactRenderModel
 import HoiminOracle.ReduceDiskSampleDeadlineModel
 import HoiminOracle.ReduceWorkspacePreparationModel
 import HoiminOracle.ReduceInputStopModel
+import HoiminOracle.ReduceVariantPreparationModel
 import HoiminOracle.ReduceOutputDirectoryModel
 import HoiminOracle.ReduceShutdownCleanupModel
 import HoiminOracle.ReduceRootCleanupIoModel

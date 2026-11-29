@@ -1,14 +1,31 @@
-use super::ReduceArgs;
+use super::{ReduceArgs, runner::Stop};
 pub(super) type Files = Vec<(Utf8PathBuf, Vec<u8>)>;
-type Variant = (Files, Vec<Span>);
 use camino::Utf8PathBuf;
 use hoimin_core::reduce::Span;
 use hoimin_core::{MutationCandidate, RunConfig};
 use hoimin_python::reduce::DefinitionSource;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::{runtime::Handle, sync::oneshot};
+
+pub(super) struct Variant {
+    pub files: Files,
+    pub spans: Vec<Span>,
+    pub hashes: Vec<VariantHash>,
+}
+
+#[derive(Serialize)]
+pub(super) struct VariantHash {
+    path: Utf8PathBuf,
+    blake3: String,
+}
+
+pub(super) enum VariantFailure {
+    Rejected(String),
+    Stopped(Stop),
+}
 
 pub(super) struct Source {
     pub path: Utf8PathBuf,
@@ -312,13 +329,24 @@ impl Input {
         Ok(())
     }
 
-    pub fn variant(&self, removed: &[u64]) -> Result<Variant, String> {
+    pub fn variant(
+        &self,
+        removed: &[u64],
+        check: &dyn Fn() -> Result<(), Stop>,
+    ) -> Result<Variant, VariantFailure> {
+        let check = || check().map_err(VariantFailure::Stopped);
         let mut files = Vec::new();
         let mut spans = Vec::new();
+        let mut hashes = Vec::new();
         for source in &self.sources {
+            check()?;
             let ids = source.local_ids(removed);
             let kept = source.local_ids(&self.kept);
-            for i in source.definitions.covered_ids(&ids)? {
+            let covered = source
+                .definitions
+                .covered_ids(&ids)
+                .map_err(VariantFailure::Rejected)?;
+            for i in covered {
                 let r = &source.definitions.definitions()[i].range;
                 spans.push(Span {
                     id: source.first_id + i as u64,
@@ -326,9 +354,28 @@ impl Input {
                     hi: source.offset + r.end as u64,
                 });
             }
-            files.push((source.path.clone(), source.definitions.remove(&ids, &kept)?));
+            check()?;
+            let bytes = source
+                .definitions
+                .remove(&ids, &kept)
+                .map_err(VariantFailure::Rejected)?;
+            let mut hash = blake3::Hasher::new();
+            for chunk in bytes.chunks(1024 * 1024) {
+                check()?;
+                hash.update(chunk);
+            }
+            hashes.push(VariantHash {
+                path: source.path.clone(),
+                blake3: hash.finalize().to_hex().to_string(),
+            });
+            files.push((source.path.clone(), bytes));
         }
-        Ok((files, spans))
+        check()?;
+        Ok(Variant {
+            files,
+            spans,
+            hashes,
+        })
     }
 }
 

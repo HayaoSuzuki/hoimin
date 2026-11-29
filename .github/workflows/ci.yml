@@ -474,6 +474,7 @@ jobs:
             HoiminOracle.ReduceDiskSampleDeadlineModel
             HoiminOracle.ReduceWorkspacePreparationModel
             HoiminOracle.ReduceInputStopModel
+            HoiminOracle.ReduceVariantPreparationModel
             HoiminOracle.ReduceOutputDirectoryModel
             HoiminOracle.FactIndexModel
             HoiminOracle.Model
