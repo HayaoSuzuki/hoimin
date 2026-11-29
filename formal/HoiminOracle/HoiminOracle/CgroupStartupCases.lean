@@ -4,21 +4,23 @@ import Lean.Data.Json
 namespace HoiminOracle.CgroupStartup
 
 private inductive Case where
-  | prepare (closed : Bool) (fault : PrepareFault)
+  | prepare (closed : Bool) (fault : PrepareFault) (rollbackFails : Bool)
   | attach (pid : Pid) (registered : Bool) (timing : Timing) (fault : AttachFault)
 
 private def cases : List Case :=
   ([false, true].flatMap fun closed =>
     ([.none, .validate, .accounting, .create, .memory, .pids, .oom, .initialCounters] : List PrepareFault).map
-      (Case.prepare closed)) ++
+      (fun fault => Case.prepare closed fault false)) ++
   (([.missing, .overflow, .valid] : List Pid).flatMap fun pid =>
     [false, true].flatMap fun registered =>
       ([.openRun, .alreadyClosed, .closeDuringWait] : List Timing).flatMap fun timing =>
         ([.none, .wait, .accounting, .writeMembership, .resume] : List AttachFault).map
-          (Case.attach pid registered timing))
+          (Case.attach pid registered timing)) ++
+  ([.memory, .pids, .oom, .initialCounters] : List PrepareFault).map fun fault =>
+    Case.prepare false fault true
 
 private def observe : Case → Observation
-  | .prepare closed fault => prepare closed fault
+  | .prepare closed fault rollbackFails => prepare closed fault rollbackFails
   | .attach pid registered timing fault => attach pid registered timing fault
 
 private def fileName : FileStage → String
@@ -39,6 +41,7 @@ private def callName : Call → String
   | .memory => "memory"
   | .pids => "pids"
   | .oom => "oom"
+  | .rollback => "rollback"
   | .wait => "wait"
   | .writeMembership => "write_membership"
   | .resume => "resume"
@@ -87,8 +90,9 @@ private def pidValue : Pid → Option Nat
   | .valid => some 41
 
 private def actionJson : Case → Lean.Json
-  | .prepare closed fault => .mkObj [("kind", .str "prepare"), ("closed", .bool closed),
-    ("fault", .str (prepareFaultName fault))]
+  | .prepare closed fault rollbackFails =>
+    .mkObj ([("kind", .str "prepare"), ("closed", .bool closed), ("fault", .str (prepareFaultName fault))] ++
+      if rollbackFails then [("fail_rollback", .bool true)] else [])
   | .attach pid registered timing fault => .mkObj [("kind", .str "attach"),
     ("pid", Lean.toJson (pidValue pid)), ("registered", .bool registered),
     ("timing", .str (timingName timing)), ("fault", .str (attachFaultName fault))]
@@ -99,16 +103,21 @@ private def stateJson (state : State) : Lean.Json :=
 
 def corpus : String := String.join (cases.zipIdx.map fun (item, index) =>
   let outcome := observe item
-  (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+  (Lean.Json.mkObj ([("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
     ("id", .str s!"startup-{index}"), ("action", actionJson item),
     ("after", stateJson outcome.after), ("calls", Lean.toJson (outcome.calls.map callName)),
     ("failure", outcome.failure.elim .null (.str ∘ failureName)),
-    ("cleanup_calls", Lean.toJson (cleanupCalls outcome.after))]).compress ++ "\n")
+    ("cleanup_calls", Lean.toJson (cleanupCalls outcome.after))] ++
+    if outcome.rollbackFailed then [("rollback_failed", .bool true)] else [])).compress ++ "\n")
 
 def sensitivity : IO UInt32 := do
   let variants : List (String × (Case → Observation)) :=
     [ ("prepare_after_close", fun item =>
-        match item with | .prepare _ fault => prepare false fault | _ => observe item)
+        match item with | .prepare _ fault rollbackFails => prepare false fault rollbackFails | _ => observe item)
+    , ("leave_partial_cgroup_until_close", fun item =>
+        let result := observe item
+        { result with calls := result.calls.filter (· != .rollback) })
+    , ("hide_rollback_failure", fun item => { observe item with rollbackFailed := false })
     , ("publish_before_reading_initial_counters", fun item =>
         let result := observe item
         if result.failure == some .initialCounters then

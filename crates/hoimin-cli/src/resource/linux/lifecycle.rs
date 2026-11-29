@@ -55,6 +55,7 @@ impl LinuxRunCgroup {
         create_root: impl FnOnce(&Path) -> Result<PathBuf, ResourceError>,
         write_memory: impl FnOnce(&Path) -> Result<(), ResourceError>,
         mut write_limit: impl FnMut(&Path, &[u8]) -> Result<(), ResourceError>,
+        remove_partial: impl FnOnce(&Path) -> Result<(), ResourceError>,
     ) -> Result<(Arc<RootCgroup>, Arc<RootSignal>), ResourceError> {
         let mut state = self
             .state
@@ -67,10 +68,24 @@ impl LinuxRunCgroup {
         validate_limit()?;
         Self::refresh_events(&mut state)?;
         let path = create_root(&self.path)?;
-        write_memory(&path.join("memory.max"))?;
-        write_limit(&path.join("pids.max"), max_processes.to_string().as_bytes())?;
-        write_limit(&path.join("memory.oom.group"), b"1")?;
-        let counters = read_events(&path)?;
+        let setup = (|| {
+            write_memory(&path.join("memory.max"))?;
+            write_limit(&path.join("pids.max"), max_processes.to_string().as_bytes())?;
+            write_limit(&path.join("memory.oom.group"), b"1")?;
+            read_events(&path)
+        })();
+        let counters = match setup {
+            Ok(counters) => counters,
+            Err(operation) => {
+                return Err(match remove_partial(&path) {
+                    Ok(()) => operation,
+                    Err(cleanup) => ResourceError::CgroupOperationAndCleanup {
+                        operation: Box::new(operation),
+                        cleanup: Box::new(cleanup),
+                    },
+                });
+            }
+        };
         let root = Arc::new(RootCgroup {
             id: Uuid::new_v4(),
             path,

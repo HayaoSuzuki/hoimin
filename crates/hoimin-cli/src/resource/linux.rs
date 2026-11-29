@@ -805,6 +805,7 @@ mod platform {
                 |parent| create_unique_child(parent, "root"),
                 |path| write_memory_limit(path, limits.max_memory_bytes, &mut diagnostics),
                 write_exact_limit,
+                remove_cgroup_dir,
             )?;
             Ok(ProcessSupervisor::Linux(LinuxSupervisor {
                 run: Arc::clone(self),
