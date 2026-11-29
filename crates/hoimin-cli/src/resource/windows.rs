@@ -591,7 +591,7 @@ fn set_extended_limits(
     }
 }
 
-fn active_process_count(job: HANDLE) -> Result<u32, ResourceError> {
+pub(super) fn active_process_count(job: HANDLE) -> Result<u32, ResourceError> {
     let buffer_size = u32::try_from(size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>())
         .expect("Windows Job Object structure size fits u32");
     let field_end = u32::try_from(
@@ -653,7 +653,7 @@ fn associate_completion_port(job: HANDLE, port: HANDLE) -> Result<(), ResourceEr
     }
 }
 
-fn terminate_job(job: HANDLE, operation: &'static str) -> Result<(), ResourceError> {
+pub(super) fn terminate_job(job: HANDLE, operation: &'static str) -> Result<(), ResourceError> {
     // SAFETY: job is a live handle owned by a backend or supervisor.
     if unsafe { TerminateJobObject(job, 1) } == 0 {
         Err(ResourceError::io(operation, io::Error::last_os_error()))

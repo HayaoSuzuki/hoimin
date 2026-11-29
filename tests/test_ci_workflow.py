@@ -2302,6 +2302,13 @@ def test_windows_resource_scope_runs_native_acceptance_independently() -> None:
             },
             {
                 "run": (
+                    "cargo test -p hoimin-cli --all-features --lib "
+                    "portable_job_requires_fresh_accounting_after_termination_request "
+                    "-- --nocapture"
+                )
+            },
+            {
+                "run": (
                     "cargo test -p hoimin-cli --all-features "
                     "--test process_handler job_object -- --nocapture"
                 )

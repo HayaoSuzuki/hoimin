@@ -230,5 +230,8 @@ jobs:
       - run: uv sync --frozen
       - run: cargo clippy -p hoimin-cli --lib --test process_handler --test windows_resource_scope --all-features -- -D warnings
       - run: cargo test -p hoimin-cli --all-features --lib resource::windows::tests -- --nocapture
+      - run: >-
+          cargo test -p hoimin-cli --all-features --lib
+          portable_job_requires_fresh_accounting_after_termination_request -- --nocapture
       - run: cargo test -p hoimin-cli --all-features --test process_handler job_object -- --nocapture
       - run: cargo test -p hoimin-cli --all-features --test windows_resource_scope -- --nocapture

@@ -1748,22 +1748,25 @@ cargo test --locked -p hoimin-cli --lib windows_run_close_matches_quint
 ```
 
 `windows_root_job_termination.qnt` models termination and accounting for
-an individual Windows root job. A failed termination request returns its
-error without reading the active-process count and permits a later
+an individual Windows job in either resource backend. A failed termination
+request returns its error without reading the active-process count and permits a later
 request. Once a request is accepted, subsequent calls read the count
 again without resending the request, even if the previous read failed.
 The refresh after root reap also reads the count without sending a
 request. Only a fresh, valid zero confirms quiescence. Lean proves these
 conditions for arbitrary counts and composes them with accounting reply
-validation. Rust replays the directed and fixed-seed
-traces with injected request and accounting replies. The model takes
-decoded counts from the accounting model and treats timing and final
-handle closure as outside this transition.
+validation. Rust replays the directed and fixed-seed traces with injected
+replies, and a Windows fixture supplies accounting replies through the
+portable supervisor. The model takes decoded counts from the accounting
+model and treats timing and final handle closure as outside this transition.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib windows_root_job_termination_matches_quint
 (cd formal/HoiminOracle && lake build '+HoiminOracle.WindowsJobNotificationsModel:o')
 ```
+
+On Windows, run the portable supervisor fixture with
+`cargo test --locked -p hoimin-cli --lib portable_job_requires_fresh_accounting_after_termination_request`.
 
 `windows_job_notification_drain.qnt` bounds each completion-port drain to
 4,096 nonblocking reads, including the read that observes an empty queue.
