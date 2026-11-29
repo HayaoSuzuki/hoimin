@@ -2760,7 +2760,7 @@ fn worker_process_request<C: WorkspaceProcessContext>(
     id: EffectId,
     mut request: RunProcess<C>,
     cancellation: ProcessCancellation,
-    start_gate: Option<ProcessStartGate>,
+    admission: Option<(ProcessStartGate, tokio::time::Instant)>,
 ) -> Result<PreparedWorkerProcess, EffectFailed>
 where
     ProcessRequest: From<RunProcess<C>>,
@@ -2780,8 +2780,11 @@ where
         .request
         .with_environment(environment)
         .with_cancellation(cancellation);
-    if let Some(start_gate) = start_gate {
-        prepared.request = prepared.request.with_start_gate(start_gate);
+    if let Some((start_gate, deadline)) = admission {
+        prepared.request = prepared
+            .request
+            .with_start_gate(start_gate)
+            .with_run_deadline(deadline);
     }
     Ok(prepared)
 }
@@ -3672,7 +3675,7 @@ async fn run_loop_context(
                             id,
                             request,
                             cancellation.clone(),
-                            Some(control.start_gate()),
+                            Some((control.start_gate(), deadline)),
                         ) {
                             Ok(request) => {
                                 let Some(dispatch) = control.begin_dispatch() else {
@@ -3720,7 +3723,7 @@ async fn run_loop_context(
                             id,
                             request,
                             cancellation.clone(),
-                            Some(control.start_gate()),
+                            Some((control.start_gate(), deadline)),
                         ) {
                             Ok(request) => {
                                 let Some(dispatch) = accept_process_dispatch(

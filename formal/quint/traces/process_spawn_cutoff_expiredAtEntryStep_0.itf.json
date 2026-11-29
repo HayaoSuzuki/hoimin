@@ -1,0 +1,107 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessSpawnCutoff::ProcessSpawnCutoffSpec::s": {
+        "input": {
+          "admission": {
+            "#bigint": "1"
+          },
+          "cancelled": false,
+          "cutoff": {
+            "#bigint": "2"
+          },
+          "entry": {
+            "#bigint": "0"
+          }
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessSpawnCutoff::ProcessSpawnCutoffSpec::s": {
+        "input": {
+          "admission": {
+            "#bigint": "2"
+          },
+          "cancelled": false,
+          "cutoff": {
+            "#bigint": "2"
+          },
+          "entry": {
+            "#bigint": "2"
+          }
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": false,
+        "stage": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessSpawnCutoff::ProcessSpawnCutoffSpec::s": {
+        "input": {
+          "admission": {
+            "#bigint": "2"
+          },
+          "cancelled": false,
+          "cutoff": {
+            "#bigint": "2"
+          },
+          "entry": {
+            "#bigint": "2"
+          }
+        },
+        "outcome": {
+          "tag": "Expired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prepared": false,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ProcessSpawnCutoff::ProcessSpawnCutoffSpec::s"
+  ]
+}

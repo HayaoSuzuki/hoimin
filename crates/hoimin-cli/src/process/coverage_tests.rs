@@ -780,6 +780,61 @@ async fn process_drain_accounts_for_owned_requests_before_spawn(#[case] trace: &
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_fundedStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_expiredAtEntryStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_expiresInSetupStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/process_spawn_cutoff_cancelledAtCutoffStep_0.itf.json"))]
+#[tokio::test(start_paused = true)]
+async fn process_spawn_uses_the_original_run_cutoff(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let input = &expected["input"];
+    let at = |key: &str| crate::quint_itf::number(&input[key]);
+    let prepared = expected["prepared"].as_bool().unwrap();
+    let code = match expected["outcome"]["tag"].as_str().unwrap() {
+        "Attempted" => "process.spawn",
+        "Expired" => PROCESS_RUN_DEADLINE_BEFORE_SPAWN,
+        "Cancelled" => "process.cancelled.before_spawn",
+        other => panic!("unexpected spawn outcome {other}"),
+    };
+    let directory = tempfile::tempdir().unwrap();
+    let output = directory.path().join("spool");
+    let mut handler = handler(&output);
+    let mut pause = None;
+    if prepared {
+        let gate = Arc::new(ProcessPause::default());
+        handler.setup_pause = Some(Arc::clone(&gate));
+        pause = Some(gate);
+    }
+    let cancellation = ProcessCancellation::new();
+    let cutoff = tokio::time::Instant::now()
+        + Duration::from_secs(at("cutoff").checked_sub(at("entry")).unwrap());
+    let program = directory.path().join("missing-fixture-executable");
+    let request = request(vec![super::tests::native_test_arg(program.as_os_str())])
+        .with_cancellation(cancellation.clone())
+        .with_run_deadline(cutoff);
+    let mut execution = Box::pin(handler.run(request));
+    if let Some(pause) = pause {
+        tokio::select! {
+            () = pause.entered.notified() => {},
+            result = &mut execution => panic!("request finished early: {result:?}"),
+        }
+        tokio::time::advance(Duration::from_secs(
+            at("admission").checked_sub(at("entry")).unwrap(),
+        ))
+        .await;
+        if input["cancelled"] == true {
+            cancellation.cancel();
+        }
+        pause.release.notify_one();
+    }
+
+    let error = execution.await.unwrap_err();
+    assert_eq!(error.failure.code(), code);
+    assert_eq!(output.exists(), prepared);
+}
+
+#[rstest::rstest]
 #[case::both_succeed(Ok(ProcessTermination::Exit(0)), Ok(()), Ok(ProcessTermination::Exit(0)), false)]
 #[case::process_failed(Err(EffectFailed::other(EffectId(92), "process.wait", "primary")), Ok(()), Err(EffectFailed::other(EffectId(92), "process.wait", "primary")), false)]
 #[case::cleanup_failed(

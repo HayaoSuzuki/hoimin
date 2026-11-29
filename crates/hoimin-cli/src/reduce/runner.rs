@@ -4,7 +4,9 @@ use super::{
     input::Input,
 };
 use crate::interrupt::InterruptMonitor;
-use crate::process::{ProcessCancellation, ProcessHandler, ProcessRequest};
+use crate::process::{
+    PROCESS_RUN_DEADLINE_BEFORE_SPAWN, ProcessCancellation, ProcessHandler, ProcessRequest,
+};
 use crate::workspace::{
     DiskMeter, DiskMonitor, DiskWriteBudget, ManagedChild, ManagedRunRoot, OwnedWriteBudget,
     SystemAvailableSpace, WorkspaceError, WorkspaceHandler,
@@ -93,6 +95,7 @@ impl Stop {
     fn workspace_effect(error: &EffectFailed) -> Self {
         let failure = &error.failure;
         match failure.code() {
+            PROCESS_RUN_DEADLINE_BEFORE_SPAWN => Self::budget(),
             WORKSPACE_SIZE_EXCEEDED | FILESYSTEM_RESERVE_REACHED | "workspace.copy.limit" => Self {
                 reason: format!("{} ({})", failure.code(), failure.message()),
                 exit_code: 4,
@@ -449,6 +452,7 @@ impl Runner {
         })
         .with_environment(environment)
         .with_cancellation(cancellation)
+        .with_run_deadline(self.deadline)
     }
     /// Rechecks the complete copied manifest before discarding its authority.
     pub fn verify_originals(&self) -> Result<(), Stop> {

@@ -1604,6 +1604,24 @@ cargo test --locked -p hoimin-cli --lib process_drain_accounts_for_owned_request
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessOwnedDrainModel:o')
 ```
 
+## Process spawn cutoff
+
+`process_spawn_cutoff.qnt` keeps the total deadline through process setup.
+The handler rejects an expired request before setup and checks again inside
+the spawn gates. The running child's wait also uses the earlier of the
+process-specific timeout and the total deadline. `ProcessSpawnIgnoresDeadline`
+permits an expired attempt.
+
+The Rust replay holds the real handler in setup using the paused Tokio clock.
+A missing executable distinguishes an attempted spawn from a refused request.
+The replay also covers entry expiry and cancellation at the cutoff. Lean proves
+that spawn requires an open deadline and a live request.
+
+```sh
+cargo test --locked -p hoimin-cli --lib process_spawn_uses_the_original_run_cutoff
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessSpawnCutoffModel:o')
+```
+
 ## Execution disk sample interruption
 
 `execution_disk_sample.qnt` checks policy samples before guarded dispatch

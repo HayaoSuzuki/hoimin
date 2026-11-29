@@ -56,6 +56,22 @@ use blocking::BlockingOwner;
 
 const POST_TERMINATION_GRACE: Duration = Duration::from_secs(1);
 const PROCESS_TREE_QUIESCENCE_GRACE: Duration = Duration::from_millis(250);
+pub(crate) const PROCESS_RUN_DEADLINE_BEFORE_SPAWN: &str = "process.deadline.before_spawn";
+
+fn check_run_deadline(
+    id: EffectId,
+    deadline: Option<tokio::time::Instant>,
+) -> Result<(), EffectFailed> {
+    if deadline.is_some_and(|cutoff| tokio::time::Instant::now() >= cutoff) {
+        Err(EffectFailed::other(
+            id,
+            PROCESS_RUN_DEADLINE_BEFORE_SPAWN,
+            "run deadline expired before process spawn",
+        ))
+    } else {
+        Ok(())
+    }
+}
 
 #[derive(Debug, Eq, PartialEq)]
 enum ProcessSelection<T> {
@@ -203,6 +219,7 @@ pub struct ProcessRequest {
     process: RunProcess<ExecutionContext>,
     cancellation: ProcessCancellation,
     start_gate: Option<ProcessStartGate>,
+    run_deadline: Option<tokio::time::Instant>,
     environment: Option<CommandEnvironment>,
     output_budget: Option<Arc<DiskWriteBudget>>,
 }
@@ -217,6 +234,12 @@ impl ProcessRequest {
 
     pub(crate) fn with_start_gate(mut self, start_gate: ProcessStartGate) -> Self {
         self.start_gate = Some(start_gate);
+        self
+    }
+
+    /// Caps spawn admission and the running child's wait by the original run deadline.
+    pub(crate) fn with_run_deadline(mut self, deadline: tokio::time::Instant) -> Self {
+        self.run_deadline = Some(deadline);
         self
     }
 
@@ -271,6 +294,7 @@ macro_rules! process_request_context {
                     },
                     cancellation: ProcessCancellation::new(),
                     start_gate: None,
+                    run_deadline: None,
                     environment: None,
                     output_budget: None,
                 }
@@ -592,6 +616,7 @@ impl ProcessHandler {
             process,
             cancellation,
             start_gate,
+            run_deadline,
             environment,
             output_budget,
         } = request;
@@ -603,6 +628,7 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        check_run_deadline(id, run_deadline)?;
         let argv = native_argv(&process.argv)
             .map_err(|message| EffectFailed::other(id, "process.argv.invalid", message))?;
         if argv.is_empty() {
@@ -682,7 +708,8 @@ impl ProcessHandler {
         )?;
         let mut supervisor = BlockingOwner::new(supervisor);
         let started = Instant::now();
-        let deadline = tokio::time::Instant::now() + process.limits.timeout;
+        let local_deadline = tokio::time::Instant::now() + process.limits.timeout;
+        let deadline = run_deadline.map_or(local_deadline, |cutoff| cutoff.min(local_deadline));
         let start_guard = start_gate.as_ref().map(ProcessStartGate::begin_spawn);
         if start_gate
             .as_ref()
@@ -702,6 +729,7 @@ impl ProcessHandler {
                 "process was cancelled before spawn",
             ));
         }
+        check_run_deadline(id, run_deadline)?;
         let mut active_process =
             CompletionGuard::enter(&self.active_processes, &self.process_reap_failed);
         let mut child = match command.spawn() {
@@ -1918,14 +1946,14 @@ mod tests {
     }
 
     #[cfg(unix)]
-    fn native_test_arg(value: &OsStr) -> CommandArg {
+    pub(super) fn native_test_arg(value: &OsStr) -> CommandArg {
         use std::os::unix::ffi::OsStrExt;
 
         CommandArg::Unix(value.as_bytes().to_vec())
     }
 
     #[cfg(windows)]
-    fn native_test_arg(value: &OsStr) -> CommandArg {
+    pub(super) fn native_test_arg(value: &OsStr) -> CommandArg {
         use std::os::windows::ffi::OsStrExt;
 
         CommandArg::Windows(value.encode_wide().collect())

@@ -666,6 +666,14 @@ MODELS = (
         scenario_steps=7,
     ),
     Model(
+        "process_spawn_cutoff.qnt",
+        "ProcessSpawnCutoff",
+        "process_spawn_cutoff",
+        "ProcessSpawnIgnoresDeadline",
+        scenarios=("fundedStep", "expiredAtEntryStep", "expiresInSetupStep", "cancelledAtCutoffStep"),
+        scenario_steps=4,
+    ),
+    Model(
         "execution_disk_sample.qnt",
         "ExecutionDiskSample",
         "execution_disk_sample",
