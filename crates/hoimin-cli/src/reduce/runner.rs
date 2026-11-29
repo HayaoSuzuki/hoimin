@@ -165,7 +165,7 @@ type TrialIoFault = (
 pub(super) struct Runner {
     workspace: WorkspaceHandler,
     trial_preparation: Option<trial::TrialPreparation>,
-    output_copy: Option<output_copy::OutputCopy>,
+    artifact_work: Option<output_copy::ArtifactWork>,
     spool: Option<Arc<ManagedChild>>,
     process: ProcessHandler,
     root: Arc<ManagedRunRoot>,
@@ -188,6 +188,8 @@ pub(super) struct Runner {
     trial_io_fault: Option<TrialIoFault>,
     #[cfg(test)]
     output_copy_fault: Option<TrialIoFault>,
+    #[cfg(test)]
+    final_artifact_fault: Option<TrialIoFault>,
     #[cfg(test)]
     integrity_pause: Option<Box<dyn FnOnce() + Send>>,
 }
@@ -239,7 +241,7 @@ impl Runner {
         let runner = Self {
             workspace: prepared.workspace,
             trial_preparation: None,
-            output_copy: None,
+            artifact_work: None,
             root: prepared.rollback.transfer(),
             process: prepared.process,
             spool: Some(Arc::new(prepared.spool)),
@@ -262,6 +264,8 @@ impl Runner {
             trial_io_fault: None,
             #[cfg(test)]
             output_copy_fault: None,
+            #[cfg(test)]
+            final_artifact_fault: None,
             #[cfg(test)]
             integrity_pause: None,
         };
@@ -295,8 +299,10 @@ impl Runner {
         mutant: Option<&MutationCandidate>,
         timeout: Duration,
     ) -> Result<Observation, Stop> {
-        if self.output_copy.is_some() {
-            return Err(Stop::infrastructure("previous output copy has not joined"));
+        if self.artifact_work.is_some() {
+            return Err(Stop::infrastructure(
+                "previous artifact work has not joined",
+            ));
         }
         let owned_bytes = self.check_execution_disk().await?;
         self.prepare_trial(owned_bytes, files, mutant.cloned())
@@ -514,15 +520,9 @@ impl Runner {
         result.map_err(IntegrityFailure::Check)
     }
     fn disk_meter(&self) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
-        let mut roots = vec![
-            self.artifacts
-                .capability(self.output.clone())
-                .map_err(Stop::infrastructure)?,
-        ];
-        if !matches!(self.execution_root, ExecutionRootState::Removed) {
-            roots.push(self.root.disk_capability().map_err(Stop::infrastructure)?);
-        }
-        Ok(DiskMeter::new(roots, SystemAvailableSpace))
+        let root = (!matches!(self.execution_root, ExecutionRootState::Removed))
+            .then_some(self.root.as_ref());
+        open_disk_meter(&self.artifacts, self.output.clone(), root)
     }
     fn measure(&self) -> Result<crate::workspace::MeterReading, Stop> {
         let meter = self.disk_meter()?;
@@ -548,12 +548,6 @@ impl Runner {
         self.check_deadline()?;
         result
     }
-    async fn sample(&self) -> Result<(), Stop> {
-        if !self.monitor_stopped {
-            Self::check_live_disk(&self.monitor).await?;
-        }
-        self.check_artifact_capacity(0, "disk policy exceeded")
-    }
     fn check_artifact_capacity(&self, additional: u64, reason: &str) -> Result<(), Stop> {
         let observed = self.measure()?;
         if !fits_on_disk(&observed, disk_policy(&self.config.limits), additional) {
@@ -563,13 +557,6 @@ impl Runner {
             });
         }
         Ok(())
-    }
-    async fn admit(&self, additional: u64) -> Result<(), Stop> {
-        self.sample().await?;
-        self.check_artifact_capacity(
-            additional,
-            "disk: artifact admission exceeds resource policy",
-        )
     }
     async fn check_trial_stop(&mut self) -> Result<(), Stop> {
         self.check_deadline()?;
@@ -610,10 +597,10 @@ impl Runner {
         staged.publish(name).map_err(Stop::infrastructure)
     }
     /// Publication remains capability-relative and disk-admitted through its final write.
-    pub async fn publish(&self, name: &str, bytes: &[u8]) -> Result<(), Stop> {
-        if self.output_copy.is_some() {
+    pub async fn publish(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Stop> {
+        if self.artifact_work.is_some() {
             return Err(Stop::infrastructure(
-                "artifact admission requires joined output copy",
+                "artifact admission requires joined artifact work",
             ));
         }
         if self.trial_preparation.is_some() {
@@ -621,12 +608,8 @@ impl Runner {
                 "artifact admission requires joined trial preparation",
             ));
         }
-        self.admit(bytes.len() as u64).await?;
-        let staged = self
-            .artifacts
-            .stage_write(name, bytes)
-            .map_err(Stop::infrastructure)?;
-        Self::finish_artifact(name, staged, self.sample().await)
+        let staged = self.prepare_final_artifact(name, bytes).await?;
+        staged.publish(name).map_err(Stop::infrastructure)
     }
     pub fn environment_hash(&self) -> String {
         let mut hash = blake3::Hasher::new();
@@ -684,7 +667,7 @@ impl Runner {
         interrupted.map_or(Ok(()), Err)
     }
 
-    fn begin_finalization(&mut self, stopped: bool) -> Instant {
+    pub(super) fn begin_finalization(&mut self, stopped: bool) -> Instant {
         *self
             .shutdown_deadline
             .get_or_insert_with(|| finalization_deadline(self.deadline, stopped, Instant::now()))
@@ -713,7 +696,7 @@ impl Runner {
         }
         self.join_trial_preparation(self.shutdown_deadline.unwrap_or(deadline))
             .await?;
-        self.join_output_copy(self.shutdown_deadline.unwrap_or(deadline))
+        self.join_artifact_work(self.shutdown_deadline.unwrap_or(deadline))
             .await?;
         self.workspace.release_managed_workers();
         drop(self.spool.take());
@@ -770,11 +753,23 @@ impl Runner {
 
 impl Drop for Runner {
     fn drop(&mut self) {
-        self.cancel_output_copy();
+        self.cancel_artifact_work();
         // Only the root's bounded cleanup can delete these children once the
         // runner owns them. Drop can run with process or monitor work still live.
         self.workspace.retain_workers_for_janitor();
     }
+}
+
+fn open_disk_meter(
+    artifacts: &Artifacts,
+    output: Utf8PathBuf,
+    root: Option<&ManagedRunRoot>,
+) -> Result<DiskMeter<SystemAvailableSpace>, Stop> {
+    let mut capabilities = vec![artifacts.capability(output).map_err(Stop::infrastructure)?];
+    if let Some(root) = root {
+        capabilities.push(root.disk_capability().map_err(Stop::infrastructure)?);
+    }
+    Ok(DiskMeter::new(capabilities, SystemAvailableSpace))
 }
 
 fn originals_check_error(error: WorkspaceError) -> Stop {

@@ -1,0 +1,136 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "observedStop": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "0"
+        },
+        "published": false,
+        "staged": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "observedStop": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "published": false,
+        "staged": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "observedStop": {
+          "#bigint": "130"
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "published": false,
+        "staged": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "observedStop": {
+          "#bigint": "130"
+        },
+        "phase": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "published": false,
+        "staged": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "2"
+        },
+        "observedStop": {
+          "#bigint": "130"
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "2"
+        },
+        "published": false,
+        "staged": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

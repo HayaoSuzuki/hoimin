@@ -2734,6 +2734,29 @@ cargo test --locked -p hoimin-cli --test reduce changed_original_snapshot_suppre
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalIntegrityModel:o')
 ```
 
+## Reduce final artifact staging
+
+`reduce_final_artifact_staging.qnt` follows one final artifact as its
+worker stages bytes and the caller accepts or abandons the result. The
+deadline and first interrupt can stop the waiter during a write. A result
+received after the cutoff cannot authorize publication. An earlier
+session stop retains precedence over a staging stop. `latePublicationStep`
+publishes a late result and violates safety.
+
+The Rust replay holds a real final report write after the temporary
+file is created, observes a deadline or interrupt, and checks the exit
+status and final name before releasing the writer and confirming discard.
+Capacity checks and staging share the existing finalization cutoff across
+the diff and report. The accepted result proceeds to the native publication
+operation. The model treats that operation as atomic.
+Lean's `ReduceFinalArtifactStagingModel` proves the cutoff, publication
+conditions, and stop precedence.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_obeys_stop
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactStagingModel:o')
+```
+
 ## Reduce final artifacts
 
 `reduce_final_artifacts.qnt` starts after execution and cleanup establish the

@@ -93,7 +93,7 @@ async fn run_with_interrupts(
     } else {
         None
     };
-    publish_final_artifacts(&runner, diff.as_deref(), stop, |diff, stop, diff_error| {
+    publish_final_artifacts(&mut runner, diff, stop, |runner, diff, stop, diff_error| {
         let code = stop.map_or(0, |s| s.exit_code);
         let mut report = json!({"schema_version":1,"kind":"reduce","plan_hash":input.plan_hash,
             "snapshot_hash":runner.snapshot_hash,"run_id":runner.run_id,"source_hashes":source_hashes,"environment_hash":runner.environment_hash(),"normalized_config":input.config,"selected_mutants":selected_ids,
@@ -183,11 +183,17 @@ pub(super) async fn finish_runner(
 }
 
 pub(super) async fn publish_final_artifacts(
-    runner: &Runner,
-    diff_bytes: Option<&[u8]>,
+    runner: &mut Runner,
+    diff_bytes: Option<Vec<u8>>,
     stop: Option<Stop>,
-    report: impl FnOnce(Option<&'static str>, Option<&Stop>, Option<&Stop>) -> serde_json::Value,
+    report: impl FnOnce(
+        &Runner,
+        Option<&'static str>,
+        Option<&Stop>,
+        Option<&Stop>,
+    ) -> serde_json::Value,
 ) -> Result<i32, Stop> {
+    runner.begin_finalization(stop.is_some());
     let (diff, diff_error) = match diff_bytes {
         Some(bytes) => match runner.publish("proposal.diff", bytes).await {
             Ok(()) => (Some("proposal.diff"), None),
@@ -196,12 +202,13 @@ pub(super) async fn publish_final_artifacts(
         None => (None, None),
     };
     let report = report(
+        runner,
         diff,
         stop.as_ref().or(diff_error.as_ref()),
         diff_error.as_ref(),
     );
     let published = match serde_json::to_vec_pretty(&report) {
-        Ok(bytes) => runner.publish("report.json", &bytes).await,
+        Ok(bytes) => runner.publish("report.json", bytes).await,
         Err(error) => Err(Stop::infrastructure(error)),
     };
     let stop = stop.or(diff_error);

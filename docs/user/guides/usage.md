@@ -1384,11 +1384,12 @@ absolute deadline.
 After a completed search, cleanup uses the remaining total budget and the
 two-second shutdown grace. A stopped search gets only the shutdown grace,
 capped by the original deadline plus two seconds; changing cleanup stages
-does not restart it. Final source verification uses the same cutoff. A
-previously confirmed proposal is eligible for publication after that
-verification succeeds. A report published after incomplete cleanup records
-the failure. Inspect `exit_code` and `stop` as well as `best` before treating
-the whole command as successful.
+does not restart it. Final source verification and staging of the diff and
+report use the same cutoff. Publication requires accepting the staged file
+before that cutoff. An unavailable report is diagnosed on standard error.
+A report published after incomplete cleanup records the failure. Inspect
+`exit_code` and `stop` as well as `best` before treating the whole command
+as successful.
 Cleanup checks for the first Ctrl+C between bounded waits and removal slices;
 an observed interrupt shortens the existing deadline and is reported as cancellation.
 

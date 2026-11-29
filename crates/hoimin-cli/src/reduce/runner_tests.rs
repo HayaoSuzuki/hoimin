@@ -689,7 +689,7 @@ async fn quint_reduce_trial_stop_outlives_held_preparation(#[case] trace: &str) 
     };
     assert_eq!((stop.exit_code, stop.reason.as_str()), expected_stop);
     assert!(!crate::workspace::cleanup_marker_authorized(&root));
-    let finalization = if beyond_grace {
+    let mut finalization = if beyond_grace {
         Some(
             tokio::time::timeout_at(
                 stopped_at + SHUTDOWN_GRACE + Duration::from_secs(1),
@@ -704,7 +704,7 @@ async fn quint_reduce_trial_stop_outlives_held_preparation(#[case] trace: &str) 
     };
     assert!(root.exists());
     assert!(!crate::workspace::cleanup_marker_authorized(&root));
-    if let Some((runner, _)) = &finalization {
+    if let Some((runner, _)) = &mut finalization {
         assert_trial_report_blocked(runner).await;
     }
     release.send(()).unwrap();
@@ -758,8 +758,11 @@ async fn execute_and_finalize_held_trial(
     (runner, close)
 }
 
-async fn assert_trial_report_blocked(runner: &Runner) {
-    let failure = runner.publish("report.json", b"{}").await.unwrap_err();
+async fn assert_trial_report_blocked(runner: &mut Runner) {
+    let failure = runner
+        .publish("report.json", b"{}".to_vec())
+        .await
+        .unwrap_err();
     assert_eq!(
         failure.reason,
         "artifact admission requires joined trial preparation"
@@ -842,7 +845,14 @@ async fn quint_reduce_final_integrity_gates_the_diff(#[case] trace: &str, #[case
     if held {
         release.send(()).unwrap();
     }
-    assert_final_integrity_artifacts(&runner, stops, verified, expected_exit).await;
+    assert_final_integrity_artifacts(
+        &mut runner,
+        stops,
+        verified,
+        expected_exit,
+        cutoff.is_some(),
+    )
+    .await;
 }
 
 async fn final_integrity_fixture() -> (tempfile::TempDir, tempfile::TempDir, Arc<Input>, Runner) {
@@ -864,22 +874,28 @@ async fn final_integrity_fixture() -> (tempfile::TempDir, tempfile::TempDir, Arc
 }
 
 async fn assert_final_integrity_artifacts(
-    runner: &Runner,
+    runner: &mut Runner,
     stops: FinalizationStops,
     verified: bool,
     expected_exit: i32,
+    expired: bool,
 ) {
-    let code = publish_final_artifacts(
+    let outcome = publish_final_artifacts(
         runner,
-        verified.then_some(b"confirmed diff"),
+        verified.then(|| b"confirmed diff".to_vec()),
         stops.primary,
-        |diff, stop, _| serde_json::json!({"diff": diff, "stop": stop}),
+        |_, diff, stop, _| serde_json::json!({"diff": diff, "stop": stop}),
     )
-    .await
-    .unwrap();
-    assert_eq!(code, expected_exit);
+    .await;
+    if expired {
+        let stop = outcome.unwrap_err();
+        assert_eq!(stop.exit_code, expected_exit);
+        assert!(stop.reason.contains("report.json unavailable"));
+    } else {
+        assert_eq!(outcome.unwrap(), expected_exit);
+    }
     assert_eq!(runner.output.join("proposal.diff").is_file(), verified);
-    assert!(runner.output.join("report.json").is_file());
+    assert_eq!(runner.output.join("report.json").is_file(), !expired);
 }
 
 #[rstest::rstest]
@@ -938,7 +954,7 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
         panic!("the output copy held up the stopped trial");
     };
     assert_eq!(stop.exit_code, if interrupted { 130 } else { 4 });
-    let finalization = if beyond_grace {
+    let mut finalization = if beyond_grace {
         Some(
             tokio::time::timeout_at(
                 stopped_at + SHUTDOWN_GRACE + Duration::from_secs(1),
@@ -953,7 +969,7 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
     };
     assert!(spool.exists());
     assert!(!crate::workspace::cleanup_marker_authorized(&root));
-    if let Some((runner, _)) = &finalization {
+    if let Some((runner, _)) = &mut finalization {
         assert_report_blocked_by_output_copy(runner).await;
     }
     release.send(()).unwrap();
@@ -970,12 +986,12 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
     assert_eq!(root.exists(), beyond_grace);
     if beyond_grace {
         runner
-            .join_output_copy(Instant::now() + Duration::from_secs(2))
+            .join_artifact_work(Instant::now() + Duration::from_secs(2))
             .await
             .unwrap();
         assert!(!crate::workspace::cleanup_marker_authorized(&root));
     } else {
-        runner.publish("report.json", b"{}").await.unwrap();
+        runner.publish("report.json", b"{}".to_vec()).await.unwrap();
     }
     assert_eq!(
         output.join("report.json").is_file(),
@@ -984,11 +1000,14 @@ async fn quint_reduce_output_copy_obeys_stop_while_held(#[case] trace: &str) {
     assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
 }
 
-async fn assert_report_blocked_by_output_copy(runner: &Runner) {
-    let error = runner.publish("report.json", b"{}").await.unwrap_err();
+async fn assert_report_blocked_by_output_copy(runner: &mut Runner) {
+    let error = runner
+        .publish("report.json", b"{}".to_vec())
+        .await
+        .unwrap_err();
     assert_eq!(
         error.reason,
-        "artifact admission requires joined output copy"
+        "artifact admission requires joined artifact work"
     );
     assert!(!runner.output.join("report.json").exists());
 }
@@ -1117,6 +1136,101 @@ async fn quint_reduce_output_publication_tracks_only_verified_copies(#[case] tra
 }
 
 #[rstest::rstest]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_deadlineStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_interruptStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_keepsPriorStep_0.itf.json"))]
+#[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_completedStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_artifact_staging_obeys_stop(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let number = |key: &str| i32::try_from(crate::quint_itf::number(&expected[key])).unwrap();
+    let observed = number("observedStop");
+    let prior = (number("prior") != 0).then(|| Stop {
+        reason: "earlier stop".into(),
+        exit_code: number("prior"),
+    });
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.finish_execution(prior.as_ref()).await.unwrap();
+    runner.close().await.unwrap();
+    let output = runner.output.clone();
+    let (signal, received) = tokio::sync::mpsc::unbounded_channel();
+    runner.interrupts =
+        crate::interrupt::spawn_test_monitor(received, |_| panic!("unexpected second interrupt"));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    if observed != 0 {
+        runner.final_artifact_fault = Some((
+            "reduce.artifact.final_write_started",
+            Box::new(move || {
+                entered.send(()).unwrap();
+                gate.recv_timeout(Duration::from_secs(5)).unwrap();
+                Ok(())
+            }),
+        ));
+    }
+    if observed == 4 {
+        runner.shutdown_deadline = Some(Instant::now() + Duration::from_millis(600));
+    }
+    let mut writing = tokio::spawn(async move {
+        let result = publish_final_artifacts(
+            &mut runner,
+            None,
+            prior,
+            |_, _, stop, _| serde_json::json!({"stop": stop}),
+        )
+        .await;
+        (runner, result)
+    });
+    if observed != 0 {
+        tokio::time::timeout(Duration::from_secs(2), started)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+        if observed == 130 {
+            signal.send(Ok(())).unwrap();
+        }
+    }
+    let Ok(done) = tokio::time::timeout(Duration::from_millis(1200), &mut writing).await else {
+        release.send(()).unwrap();
+        let _ = writing.await;
+        panic!("the final report writer held up the stopped run");
+    };
+    let (mut runner, result) = done.unwrap();
+    if observed != 0 {
+        assert!(!output.join("report.json").exists());
+        release.send(()).unwrap();
+        runner
+            .join_artifact_work(Instant::now() + Duration::from_secs(2))
+            .await
+            .unwrap();
+    }
+    let actual_exit = result
+        .map_err(|stop| {
+            if number("prior") != 0 {
+                assert!(stop.reason.starts_with("earlier stop"));
+            }
+            stop.exit_code
+        })
+        .unwrap_or_else(std::convert::identity);
+    assert_eq!(actual_exit, number("exit"));
+    assert_eq!(
+        output.join("report.json").is_file(),
+        expected["published"] == true
+    );
+    assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+    if observed == 4 {
+        let error = runner
+            .publish("proposal.diff", b"later".to_vec())
+            .await
+            .unwrap_err();
+        assert_eq!(error.reason, "total_timeout");
+        assert!(!output.join("proposal.diff").exists());
+    }
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_completeStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_baselineCollisionStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifacts_interruptedDiffCollisionStep_0.itf.json"))]
@@ -1149,7 +1263,11 @@ async fn quint_reduce_final_artifacts_preserve_the_stop(#[case] trace: &str) {
     let fault = if rollback_failed {
         Some(crate::io_faults::arm("reduce.report.rollback_diff"))
     } else if code("reportError") != 0 && !had_report {
-        Some(crate::io_faults::arm("reduce.output.measure"))
+        runner.final_artifact_fault = Some((
+            "reduce.output.measure",
+            Box::new(|| Err(std::io::Error::other("injected report measurement failure"))),
+        ));
+        None
     } else {
         None
     };
@@ -1157,9 +1275,9 @@ async fn quint_reduce_final_artifacts_preserve_the_stop(#[case] trace: &str) {
         reason: "original stop".into(),
         exit_code: code("stop"),
     });
-    let diff = (expected["certified"] == true).then_some(b"new diff".as_slice());
+    let diff = (expected["certified"] == true).then(|| b"new diff".to_vec());
 
-    let outcome = publish_final_artifacts(&runner, diff, stop, |diff, stop, diff_error| {
+    let outcome = publish_final_artifacts(&mut runner, diff, stop, |_, diff, stop, diff_error| {
         serde_json::json!({"diff": diff, "stop": stop, "diff_error": diff_error})
     }).await;
 

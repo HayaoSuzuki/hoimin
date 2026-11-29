@@ -183,7 +183,28 @@ impl Artifacts {
         Ok(staged)
     }
     pub(super) fn stage_write(&self, name: &str, bytes: &[u8]) -> io::Result<StagedArtifact> {
-        self.stage_file(name, |file| file.write_all(bytes))
+        self.stage_write_checked(name, bytes, || Ok(()))
+    }
+    pub(super) fn stage_write_checked(
+        &self,
+        name: &str,
+        bytes: &[u8],
+        check: impl Fn() -> io::Result<()>,
+    ) -> io::Result<StagedArtifact> {
+        check()?;
+        let staged = self.stage_file(name, |file| {
+            #[cfg(test)]
+            crate::io_faults::check("reduce.artifact.final_write_started")?;
+            for chunk in bytes.chunks(64 * 1024) {
+                check()?;
+                file.write_all(chunk)?;
+            }
+            check()
+        })?;
+        if let Err(error) = check() {
+            return Err(staged.reject(error));
+        }
+        Ok(staged)
     }
     #[cfg(test)]
     pub fn write(&self, name: &str, bytes: &[u8]) -> std::io::Result<()> {

@@ -1,4 +1,5 @@
 use std::{
+    fmt::Write as _,
     io,
     path::Path,
     sync::{
@@ -9,17 +10,45 @@ use std::{
 
 use tokio::{runtime::Handle, task::JoinHandle, time::Instant};
 
-use super::{Runner, StagedArtifact, Stop, wait_for_disk_stop};
+use super::{
+    ExecutionRootState, Runner, StagedArtifact, Stop, disk_policy, fits_on_disk, open_disk_meter,
+    wait_for_disk_stop,
+};
 use crate::reduce::artifacts::stage_discard_failed;
+use crate::workspace::{DiskMeter, SystemAvailableSpace};
+use hoimin_core::DiskPolicy;
 
-pub(super) enum OutputCopy {
-    Copying {
-        task: JoinHandle<io::Result<StagedArtifact>>,
+pub(super) enum ArtifactWork {
+    Staging {
+        task: JoinHandle<Result<StagedArtifact, StageFailure>>,
         cancelled: Arc<AtomicBool>,
         runtime: Handle,
     },
     Discarding(JoinHandle<Result<(), Stop>>),
     DiscardFailed(Stop),
+}
+
+pub(super) struct StageFailure {
+    stop: Stop,
+    unresolved: bool,
+}
+
+impl From<io::Error> for StageFailure {
+    fn from(error: io::Error) -> Self {
+        Self {
+            unresolved: stage_discard_failed(&error),
+            stop: Stop::infrastructure(error),
+        }
+    }
+}
+
+impl From<Stop> for StageFailure {
+    fn from(stop: Stop) -> Self {
+        Self {
+            stop,
+            unresolved: false,
+        }
+    }
 }
 
 impl Runner {
@@ -36,89 +65,172 @@ impl Runner {
         let artifacts = self.artifacts.clone();
         let name = name.to_owned();
         let source = source.to_owned();
-        let deadline = self.deadline;
-        let cancelled = Arc::new(AtomicBool::new(false));
-        let worker_cancelled = Arc::clone(&cancelled);
         #[cfg(test)]
         let fault = self.output_copy_fault.take();
+        self.await_stage(
+            self.deadline,
+            true,
+            move |check| {
+                // The source lease stays live through the last possible read.
+                let _spool = spool;
+                artifacts
+                    .stage_copy(&name, &source, bytes, check)
+                    .map_err(StageFailure::from)
+            },
+            #[cfg(test)]
+            fault,
+        )
+        .await
+    }
+
+    pub(super) async fn prepare_final_artifact(
+        &mut self,
+        name: &str,
+        bytes: Vec<u8>,
+    ) -> Result<StagedArtifact, Stop> {
+        let cutoff = self.begin_finalization(false);
+        if Instant::now() >= cutoff {
+            return Err(Stop::budget());
+        }
+        if let Some(stop) = self.poll_interrupt().await {
+            return Err(stop);
+        }
+        if !self.monitor_stopped {
+            tokio::select! {
+                biased;
+                () = tokio::time::sleep_until(cutoff) => return Err(Stop::budget()),
+                signal = self.interrupts.first(), if !self.interrupt_seen => return Err(self.observe_interrupt(signal)),
+                result = Self::check_live_disk(&self.monitor) => { result?; }
+            }
+        }
+        let artifacts = self.artifacts.clone();
+        let output = self.output.clone();
+        let root = (!matches!(self.execution_root, ExecutionRootState::Removed))
+            .then(|| Arc::clone(&self.root));
+        let name = name.to_owned();
+        let policy = disk_policy(&self.config.limits);
+        #[cfg(test)]
+        let fault = self.final_artifact_fault.take();
+        self.await_stage(
+            cutoff,
+            false,
+            move |check| {
+                check()?;
+                let meter = open_disk_meter(&artifacts, output, root.as_deref())?;
+                let capacity = |additional, reason| -> Result<(), StageFailure> {
+                    check()?;
+                    check_capacity(&meter, policy, additional, reason)?;
+                    Ok(())
+                };
+                capacity(0, "disk policy exceeded")?;
+                capacity(
+                    bytes.len() as u64,
+                    "disk: artifact admission exceeds resource policy",
+                )?;
+                let staged = artifacts.stage_write_checked(&name, &bytes, check)?;
+                if let Err(mut failure) = capacity(0, "disk policy exceeded") {
+                    if let Err(error) = staged.discard() {
+                        let _ = write!(failure.stop.reason, " (discard staged {name}: {error})");
+                        failure.unresolved = true;
+                    }
+                    return Err(failure);
+                }
+                Ok(staged)
+            },
+            #[cfg(test)]
+            fault,
+        )
+        .await
+    }
+
+    async fn await_stage(
+        &mut self,
+        deadline: Instant,
+        watch_disk: bool,
+        prepare: impl FnOnce(&dyn Fn() -> io::Result<()>) -> Result<StagedArtifact, StageFailure>
+        + Send
+        + 'static,
+        #[cfg(test)] fault: Option<super::TrialIoFault>,
+    ) -> Result<StagedArtifact, Stop> {
+        let cancelled = Arc::new(AtomicBool::new(false));
+        let worker_cancelled = Arc::clone(&cancelled);
         let task = tokio::task::spawn_blocking(move || {
-            // Keep the managed spool and its lease alive while the source may still be read.
-            let _spool = spool;
             #[cfg(test)]
             let _fault =
                 fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
-            artifacts.stage_copy(&name, &source, bytes, || {
+            prepare(&|| {
                 if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
-                    Err(io::Error::other("output copy stopped"))
+                    Err(io::Error::other("artifact preparation stopped"))
                 } else {
                     Ok(())
                 }
             })
         });
-        self.output_copy = Some(OutputCopy::Copying {
+        self.artifact_work = Some(ArtifactWork::Staging {
             task,
             cancelled,
             runtime: Handle::current(),
         });
-        let Some(OutputCopy::Copying { task, .. }) = &mut self.output_copy else {
-            unreachable!("an output copy just started")
+        let Some(ArtifactWork::Staging { task, .. }) = &mut self.artifact_work else {
+            unreachable!("artifact work just started")
         };
         let mut published_stop = self.monitor.stop_receiver();
         let result = tokio::select! {
             biased;
             () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
             signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
-            failure = wait_for_disk_stop(&mut published_stop) => Err(failure),
+            failure = wait_for_disk_stop(&mut published_stop), if watch_disk => Err(failure),
             result = task => Ok(result),
         };
         match result {
             Err(stop) => {
                 self.begin_finalization(true);
-                self.cancel_output_copy();
+                self.cancel_artifact_work();
                 Err(stop)
             }
             Ok(result) => {
-                self.output_copy = None;
+                self.artifact_work = None;
                 let staged = match result {
-                    Ok(Err(error)) if stage_discard_failed(&error) => {
-                        let stop = Stop::infrastructure(error);
-                        self.output_copy = Some(OutputCopy::DiscardFailed(stop.clone()));
-                        Err(stop)
+                    Ok(Err(failure)) => {
+                        if failure.unresolved {
+                            self.artifact_work =
+                                Some(ArtifactWork::DiscardFailed(failure.stop.clone()));
+                        }
+                        Err(failure.stop)
                     }
-                    other => other
-                        .map_err(Stop::infrastructure)
-                        .and_then(|result| result.map_err(Stop::infrastructure)),
+                    Ok(Ok(staged)) => Ok(staged),
+                    Err(error) => Err(Stop::infrastructure(error)),
                 };
-                if let Err(stop) = self.check_deadline() {
+                if Instant::now() >= deadline {
                     self.begin_finalization(true);
                     if let Ok(staged) = staged {
-                        self.output_copy = Some(OutputCopy::Discarding(discard(staged)));
+                        self.artifact_work = Some(ArtifactWork::Discarding(discard(staged)));
                     }
-                    return Err(stop);
+                    return Err(Stop::budget());
                 }
                 staged
             }
         }
     }
 
-    pub(super) fn cancel_output_copy(&mut self) {
-        let Some(OutputCopy::Copying {
+    pub(super) fn cancel_artifact_work(&mut self) {
+        let Some(ArtifactWork::Staging {
             task,
             cancelled,
             runtime,
         }) = self
-            .output_copy
-            .take_if(|copy| matches!(copy, OutputCopy::Copying { .. }))
+            .artifact_work
+            .take_if(|work| matches!(work, ArtifactWork::Staging { .. }))
         else {
             return;
         };
         cancelled.store(true, Ordering::Release);
         task.abort();
         // The cleanup supervisor owns the returned file even if completion raced the stop.
-        self.output_copy = Some(OutputCopy::Discarding(runtime.spawn(async move {
+        self.artifact_work = Some(ArtifactWork::Discarding(runtime.spawn(async move {
             match task.await {
                 Ok(Ok(staged)) => discard(staged).await.map_err(Stop::infrastructure)?,
-                Ok(Err(error)) if stage_discard_failed(&error) => Err(Stop::infrastructure(error)),
+                Ok(Err(failure)) if failure.unresolved => Err(failure.stop),
                 Ok(Err(_)) => Ok(()),
                 Err(error) if error.is_cancelled() => Ok(()),
                 Err(error) => Err(Stop::infrastructure(error)),
@@ -126,27 +238,45 @@ impl Runner {
         })));
     }
 
-    pub(super) async fn join_output_copy(&mut self, deadline: Instant) -> Result<(), Stop> {
-        self.cancel_output_copy();
-        let Some(copy) = self.output_copy.as_mut() else {
+    pub(super) async fn join_artifact_work(&mut self, deadline: Instant) -> Result<(), Stop> {
+        self.cancel_artifact_work();
+        let Some(work) = self.artifact_work.as_mut() else {
             return Ok(());
         };
-        let task = match copy {
-            OutputCopy::Discarding(task) => task,
-            OutputCopy::DiscardFailed(error) => return Err(error.clone()),
-            OutputCopy::Copying { .. } => unreachable!("the output copy was cancelled"),
+        let task = match work {
+            ArtifactWork::Discarding(task) => task,
+            ArtifactWork::DiscardFailed(error) => return Err(error.clone()),
+            ArtifactWork::Staging { .. } => unreachable!("artifact work was cancelled"),
         };
         let result = tokio::time::timeout_at(deadline, task)
             .await
-            .map_err(|_| Stop::infrastructure("output copy did not stop"))?
+            .map_err(|_| Stop::infrastructure("artifact work did not stop"))?
             .map_err(Stop::infrastructure)
             .and_then(std::convert::identity);
-        self.output_copy = result
+        self.artifact_work = result
             .as_ref()
             .err()
             .cloned()
-            .map(OutputCopy::DiscardFailed);
+            .map(ArtifactWork::DiscardFailed);
         result
+    }
+}
+
+fn check_capacity(
+    meter: &DiskMeter<SystemAvailableSpace>,
+    policy: DiskPolicy,
+    additional: u64,
+    reason: &str,
+) -> Result<(), Stop> {
+    let reading = crate::io_faults::checked_io!("reduce.output.measure", meter.measure())
+        .map_err(Stop::infrastructure)?;
+    if fits_on_disk(&reading, policy, additional) {
+        Ok(())
+    } else {
+        Err(Stop {
+            reason: reason.into(),
+            exit_code: 4,
+        })
     }
 }
 
