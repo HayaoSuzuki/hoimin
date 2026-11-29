@@ -2916,6 +2916,7 @@ the session reaches its cutoff or observes the first interrupt. If the session
 loses the report receipt, it keeps the diff that report may reference. If it
 loses the diff receipt, it withholds the report. A definite report failure
 allows rollback within the shared cutoff. The prior exit code takes precedence.
+CI checks the model's reachable states with TLC.
 `blocksOnPublicationStep` violates the stop bound and
 `rollsBackUnconfirmedStep` violates the reference invariant.
 
