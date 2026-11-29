@@ -882,6 +882,10 @@ mod platform {
             self.terminated = true;
             Ok(())
         }
+
+        pub(crate) fn tree_cleanup_completed(&self) -> bool {
+            self.terminated
+        }
     }
 
     impl Drop for LinuxSupervisor {

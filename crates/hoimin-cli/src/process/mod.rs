@@ -373,7 +373,7 @@ impl BackendClosePause {
 /// Recorded loss of reap/drain evidence persists across handler clones and calls.
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ProcessDrainReport {
-    /// Tracked process work settled without failed or unproven reap/cleanup.
+    /// Tracked process work settled with confirmed reap and supervisor cleanup.
     /// This does not certify future dispatch or descendants outside backend guarantees.
     pub all_reaped: bool,
     /// Output work settled without losing quiescence evidence.
@@ -879,13 +879,13 @@ impl ProcessHandler {
                     classify_and_terminate(id, &mut supervisor, exit_termination(status)).await
                 }
                 Err(error) => {
-                    let cleanup = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                    let reaped = cleanup.as_ref().is_ok_and(|quiescent| *quiescent);
+                    let (cleanup, reaped) =
+                        terminate_and_reap(id, &mut supervisor, &mut child).await;
                     (
                         Err(preserve_primary_after_cleanup(
                             io_failure(id, "process.wait", "wait for process", None, &error),
                             "supervised cleanup after wait error failed",
-                            async { cleanup.map(|_| ()) },
+                            async { cleanup },
                         )
                         .await),
                         reaped,
@@ -893,14 +893,12 @@ impl ProcessHandler {
                 }
             },
             ProcessSelection::Cancelled => {
-                let result = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                let reaped = result.as_ref().is_ok_and(|quiescent| *quiescent);
-                (result.map(|_| ProcessTermination::Cancelled), reaped)
+                let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
+                (result.map(|()| ProcessTermination::Cancelled), reaped)
             }
             ProcessSelection::Timeout => {
-                let result = terminate_and_reap(id, &mut supervisor, &mut child).await;
-                let reaped = result.as_ref().is_ok_and(|quiescent| *quiescent);
-                (result.map(|_| ProcessTermination::Timeout), reaped)
+                let (result, reaped) = terminate_and_reap(id, &mut supervisor, &mut child).await;
+                (result.map(|()| ProcessTermination::Timeout), reaped)
             }
         };
 
@@ -1322,27 +1320,34 @@ async fn terminate_and_reap(
     id: EffectId,
     supervisor: &mut BlockingOwner<ProcessSupervisor>,
     child: &mut impl TerminatingRoot,
-) -> Result<bool, EffectFailed> {
-    match terminate_supervised(id, supervisor, true).await {
-        Ok(_) => {
-            wait_after_termination_for(id, child).await?;
-            supervisor.value_mut(id)?.record_root_reaped();
-            await_tree_quiescence_after_root_reap(id, supervisor).await
-        }
+) -> (Result<(), EffectFailed>, bool) {
+    let fallback = match terminate_supervised(id, supervisor, true).await {
+        Ok(_) => None,
         Err(primary) => {
             let root_kill = child.kill_root();
             let tree_retry = terminate_supervised(id, supervisor, true).await;
-            let root_wait = wait_after_termination_for(id, child).await;
-            if root_wait.is_ok()
-                && let Ok(supervisor) = supervisor.value_mut(id)
-            {
-                supervisor.record_root_reaped();
-            }
-            Err(combine_termination_cleanup_failures(
-                id, primary, root_kill, tree_retry, root_wait,
-            ))
+            Some((primary, root_kill, tree_retry))
         }
-    }
+    };
+    let root_wait = wait_after_termination_for(id, child).await;
+    // A failed signal still needs evidence from the reaped root and the tree.
+    let tree_probe = if root_wait.is_ok() {
+        async {
+            supervisor.value_mut(id)?.record_root_reaped();
+            await_tree_quiescence_after_root_reap(id, supervisor).await
+        }
+        .await
+    } else {
+        Ok(false)
+    };
+    let reaped = matches!(tree_probe, Ok(true));
+    let result = match fallback {
+        Some((primary, root_kill, tree_retry)) => Err(combine_termination_cleanup_failures(
+            id, primary, root_kill, tree_retry, root_wait, tree_probe,
+        )),
+        None => root_wait.and(tree_probe.map(|_| ())),
+    };
+    (result, reaped)
 }
 
 fn combine_termination_cleanup_failures(
@@ -1351,6 +1356,7 @@ fn combine_termination_cleanup_failures(
     root_kill: std::io::Result<()>,
     tree_retry: Result<bool, EffectFailed>,
     root_wait: Result<(), EffectFailed>,
+    tree_probe: Result<bool, EffectFailed>,
 ) -> EffectFailed {
     let root_kill = root_kill.err().map(|error| {
         io_failure(
@@ -1365,6 +1371,7 @@ fn combine_termination_cleanup_failures(
         ("direct root kill failed", root_kill),
         ("supervisor termination retry failed", tree_retry.err()),
         ("root reap failed", root_wait.err()),
+        ("tree quiescence probe failed", tree_probe.err()),
     ] {
         if let Some(cleanup) = cleanup {
             append_cleanup_failure(&mut primary, label, &cleanup);

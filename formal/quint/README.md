@@ -1630,6 +1630,24 @@ cargo test --locked -p hoimin-cli --lib expired_running_probe_blocks_shutdown_th
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessProbeCutoffModel:o')
 ```
 
+## Process recovery after a failed termination signal
+
+`process_termination_recovery.qnt` follows a failed process-tree signal through
+root recovery, tree observation, and supervisor destruction. The effect retains
+the original signal error. Shutdown can confirm reaping after it obtains all
+three observations. `ProcessTerminationDiscardsRecoveryProof` loses that proof.
+
+The Rust replay injects two termination errors for a real child and checks the
+error and shutdown report after recovery. Scripted replays cover a reaped root
+with missing or failed tree evidence. Lean proves that shutdown confirmation
+requires the root reap, tree absence, and successful supervisor destruction.
+
+```sh
+cargo test --locked -p hoimin-cli --lib failed_group_signals_keep_the_error_but_allow_verified_reap
+cargo test --locked -p hoimin-cli --lib reaped_root_cannot_prove_tree_absence_after_failed_group_signals
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ProcessTerminationRecoveryModel:o')
+```
+
 ## Disk monitor join across retries
 
 `disk_monitor_join.qnt` models a timed-out waiter followed by a retry against

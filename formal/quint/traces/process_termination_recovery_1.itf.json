@@ -1,0 +1,173 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": true,
+          "probe": {
+            "tag": "Gone",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": false,
+        "probed": false,
+        "stage": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": false,
+          "probe": {
+            "tag": "Unknown",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": true,
+        "probed": false,
+        "stage": {
+          "tag": "FailedSignal",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": false,
+          "probe": {
+            "tag": "Unknown",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": true,
+        "probed": false,
+        "stage": {
+          "tag": "Reaping",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": false,
+          "probe": {
+            "tag": "Unknown",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": true,
+        "probed": false,
+        "stage": {
+          "tag": "Probing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": false,
+          "probe": {
+            "tag": "Unknown",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": true,
+        "probed": true,
+        "stage": {
+          "tag": "Disposing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s": {
+        "absenceObserved": false,
+        "allReaped": false,
+        "input": {
+          "disposed": false,
+          "probe": {
+            "tag": "Unknown",
+            "value": {
+              "#tup": []
+            }
+          },
+          "rootReaped": true
+        },
+        "primaryFailure": true,
+        "probed": true,
+        "stage": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ProcessTerminationRecovery::ProcessTerminationRecoverySpec::s"
+  ]
+}

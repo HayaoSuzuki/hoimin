@@ -357,9 +357,8 @@ async fn missing_supervisor_still_kills_and_reaps_the_owned_root() {
     let mut owner = BlockingOwner::for_tests(supervisor);
     owner.finish(EffectId(88)).await.unwrap();
     let mut child = command.spawn().unwrap();
-    let error = terminate_and_reap(EffectId(88), &mut owner, &mut child)
-        .await
-        .unwrap_err();
+    let (result, reaped) = terminate_and_reap(EffectId(88), &mut owner, &mut child).await;
+    let error = result.unwrap_err();
 
     let actual = (error.failure.code()).to_owned();
     let actual_2 = failure_message(&error).contains("supervisor termination retry failed");
@@ -368,6 +367,7 @@ async fn missing_supervisor_still_kills_and_reaps_the_owned_root() {
     assert_eq!(actual, "process.resource.owner");
     assert!(actual_2);
     assert!(actual_3);
+    assert!(!reaped);
 }
 
 #[test]
@@ -1065,9 +1065,8 @@ async fn supervised_cleanup_keeps_all_failed_attempts_in_execution_order() {
         wait_count: 0,
         kill_count: 0,
     };
-    let failure = terminate_and_reap(EffectId(93), &mut owner, &mut root)
-        .await
-        .unwrap_err();
+    let (result, reaped) = terminate_and_reap(EffectId(93), &mut owner, &mut root).await;
+    let failure = result.unwrap_err();
     let primary_failure_code = (failure.failure.code()).to_owned();
     let message = failure_message(&failure);
     let direct_kill = message
@@ -1084,8 +1083,96 @@ async fn supervised_cleanup_keeps_all_failed_attempts_in_execution_order() {
 
     assert_eq!(primary_failure_code, "process.resource.terminate");
     assert!(errors_in_order);
+    assert!(!reaped);
     assert_eq!(kill_count, 1);
     assert_eq!(wait_count, 1);
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn failed_group_signals_keep_the_error_but_allow_verified_reap() {
+    use std::os::unix::ffi::OsStrExt;
+
+    let states = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/process_termination_recovery_verifiedStep_0.itf.json"
+    ));
+    let expected = &states.last().unwrap()["s"];
+    let directory = tempfile::tempdir().unwrap();
+    let pid_file = directory.path().join("root.pid");
+    let handler = ProcessHandler::new(
+        ResourceBackend::Portable(
+            PortableBackend::for_tests_with_classification_and_termination_failure(),
+        ),
+        Utf8PathBuf::from_path_buf(directory.path().to_owned()).unwrap(),
+    );
+    let mut process = typed_request(vec![
+        CommandArg::Unix(b"/bin/sh".to_vec()),
+        CommandArg::Unix(b"-c".to_vec()),
+        CommandArg::Unix(b"printf '%s\\n' \"$$\" > \"$1\"; exec sleep 20".to_vec()),
+        CommandArg::Unix(b"fixture".to_vec()),
+        CommandArg::Unix(pid_file.as_os_str().as_bytes().to_vec()),
+    ]);
+    process.limits.timeout = Duration::from_secs(8);
+    process.limits.max_memory_bytes = 64 * 1024 * 1024;
+    let cancellation = ProcessCancellation::new();
+    let (result, ()) = tokio::join!(
+        handler.run(ProcessRequest::from(process).with_cancellation(cancellation.clone())),
+        async {
+            wait_for_fixture_pid(&pid_file).await;
+            cancellation.cancel();
+        },
+    );
+    let error = result.unwrap_err();
+    let drain = handler.drain_for_shutdown(Duration::from_secs(1)).await;
+
+    assert_eq!(
+        error.failure.code() == "process.resource.terminate",
+        expected["primaryFailure"] == true,
+    );
+    assert!(failure_message(&error).contains("supervisor termination retry failed"));
+    assert_eq!(drain.all_reaped, expected["allReaped"] == true, "{drain:?}");
+    assert!(drain.output_drains_joined);
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::unknown(false, include_str!("../../../../formal/quint/traces/process_termination_recovery_groupPresentStep_0.itf.json"))]
+#[case::probe_failure(true, include_str!("../../../../formal/quint/traces/process_termination_recovery_probeFailedStep_0.itf.json"))]
+#[tokio::test(start_paused = true)]
+async fn reaped_root_cannot_prove_tree_absence_after_failed_group_signals(
+    #[case] fail_probe: bool,
+    #[case] trace: &str,
+) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let mut command = Command::new("unused");
+    let mut supervisor = ResourceBackend::Portable(
+        PortableBackend::for_tests_with_classification_and_termination_failure(),
+    )
+    .prepare(&mut command, request(Vec::new()).process.limits)
+    .unwrap();
+    if fail_probe {
+        inject_quiescence_failure(&mut supervisor);
+    }
+    let mut owner = BlockingOwner::for_tests(supervisor);
+    let mut root = ScriptedRoot {
+        waits: [WaitStep::Ready(Ok(()))].into(),
+        kill: Ok(()),
+        wait_count: 0,
+        kill_count: 0,
+    };
+
+    let (result, reaped) = terminate_and_reap(EffectId(97), &mut owner, &mut root).await;
+    let error = result.unwrap_err();
+    owner.finish(EffectId(97)).await.unwrap();
+
+    assert_eq!(reaped, expected["allReaped"] == true);
+    assert_eq!(error.failure.code(), "process.resource.terminate");
+    assert_eq!(
+        failure_message(&error).contains("tree quiescence probe failed"),
+        fail_probe
+    );
+    assert_eq!(root.wait_count, 1);
 }
 
 #[tokio::test(start_paused = true)]
@@ -1101,9 +1188,8 @@ async fn a_root_reap_without_process_group_evidence_remains_unproven() {
         wait_count: 0,
         kill_count: 0,
     };
-    let reaped = terminate_and_reap(EffectId(94), &mut owner, &mut root)
-        .await
-        .unwrap();
+    let (result, reaped) = terminate_and_reap(EffectId(94), &mut owner, &mut root).await;
+    result.unwrap();
     #[cfg(unix)]
     assert!(!reaped);
     #[cfg(not(unix))]

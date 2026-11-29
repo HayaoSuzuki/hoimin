@@ -676,6 +676,17 @@ MODELS = (
         simulation_mutant_step="forgetRunningOwnerStep",
     ),
     Model(
+        "process_termination_recovery.qnt",
+        "ProcessTerminationRecovery",
+        "process_termination_recovery",
+        "ProcessTerminationDiscardsRecoveryProof",
+        scenarios=(
+            "verifiedStep", "rootFailedStep", "groupPresentStep", "probeFailedStep",
+            "disposalFailedStep",
+        ),
+        scenario_steps=6,
+    ),
+    Model(
         "disk_monitor_join.qnt",
         "DiskMonitorJoin",
         "disk_monitor_join",

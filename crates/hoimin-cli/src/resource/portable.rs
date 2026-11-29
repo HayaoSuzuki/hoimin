@@ -474,7 +474,7 @@ impl PortableSupervisor {
         }
         #[cfg(not(unix))]
         {
-            self.tree_quiescent = true;
+            self.tree_quiescent = self.terminated;
         }
         Ok(self.tree_quiescent)
     }

@@ -234,7 +234,7 @@ impl ProcessSupervisor {
         match self {
             Self::Portable(supervisor) => supervisor.refresh_tree_quiescence_after_root_reap(),
             #[cfg(target_os = "linux")]
-            Self::Linux(_) => Ok(true),
+            Self::Linux(supervisor) => Ok(supervisor.tree_cleanup_completed()),
             #[cfg(windows)]
             Self::Windows(supervisor) => supervisor.refresh_tree_quiescence_after_root_reap(),
         }
