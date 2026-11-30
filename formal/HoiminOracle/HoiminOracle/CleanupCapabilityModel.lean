@@ -101,7 +101,7 @@ end HoiminOracle.CleanupCapability
 namespace HoiminOracle.JanitorInspectionLease
 
 inductive Owner where
-  | none | inspection | removal
+  | none | inspection | removal | pendingRemoval
   deriving DecidableEq
 
 structure Lease where
@@ -146,5 +146,31 @@ theorem inspection_scope_cannot_release_the_removal_lock (lease : Lease)
     (removing : lease.owner = .removal) :
     closeInspection lease true = lease := by
   simp [closeInspection, removing]
+
+def queueRemoval (lease : Lease) : Lease :=
+  if lease.owner = .removal then { lease with owner := .pendingRemoval } else lease
+
+def closeRemoval (lease : Lease) (explicitUnlock : Bool) : Lease :=
+  if lease.owner = .removal ∨ lease.owner = .pendingRemoval then
+    { lease with owner := .none, locked := lease.locked && lease.inherited && !explicitUnlock }
+  else lease
+
+theorem pending_removal_retains_the_same_lock (lease : Lease)
+    (removing : lease.owner = .removal) :
+    (queueRemoval lease).owner = .pendingRemoval ∧
+      (queueRemoval lease).locked = lease.locked ∧
+      (queueRemoval lease).inherited = lease.inherited := by
+  simp [queueRemoval, removing]
+
+theorem abandoned_removal_admits_a_new_scan (lease : Lease)
+    (removing : lease.owner = .removal ∨ lease.owner = .pendingRemoval) :
+    canInspect (closeRemoval lease true) = true := by
+  simp [closeRemoval, removing, canInspect]
+
+theorem closing_abandoned_removal_alone_can_leave_a_lock (lease : Lease)
+    (removing : lease.owner = .removal ∨ lease.owner = .pendingRemoval)
+    (locked : lease.locked = true) (inherited : lease.inherited = true) :
+    canInspect (closeRemoval lease false) = false := by
+  simp [closeRemoval, removing, locked, inherited, canInspect]
 
 end HoiminOracle.JanitorInspectionLease

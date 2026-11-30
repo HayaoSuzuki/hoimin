@@ -8,9 +8,15 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": false,
+        "name": {
+          "tag": "Active",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Available",
           "value": {
@@ -24,11 +30,17 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
-        "locked": false,
+        "locked": true,
+        "name": {
+          "tag": "Active",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Available",
+          "tag": "Inspecting",
           "value": {
             "#tup": []
           }
@@ -40,41 +52,15 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Inspecting",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "inherited": true,
-        "locked": true,
-        "phase": {
-          "tag": "Inspecting",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retry": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "inherited": true,
-        "locked": true,
         "phase": {
           "tag": "Removing",
           "value": {
@@ -86,11 +72,61 @@
     },
     {
       "#meta": {
+        "index": 3
+      },
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": true,
+        "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": true,
+        "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
         "index": 5
       },
-      "s": {
-        "inherited": false,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": true,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Removing",
           "value": {
@@ -104,9 +140,15 @@
       "#meta": {
         "index": 6
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Removing",
           "value": {
@@ -120,11 +162,17 @@
       "#meta": {
         "index": 7
       },
-      "s": {
-        "inherited": true,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -136,11 +184,17 @@
       "#meta": {
         "index": 8
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -152,11 +206,17 @@
       "#meta": {
         "index": 9
       },
-      "s": {
-        "inherited": false,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": true,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -168,11 +228,17 @@
       "#meta": {
         "index": 10
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -184,11 +250,17 @@
       "#meta": {
         "index": 11
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
-        "locked": true,
+        "locked": false,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -200,11 +272,17 @@
       "#meta": {
         "index": 12
       },
-      "s": {
-        "inherited": true,
-        "locked": true,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": false,
+        "locked": false,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Removing",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -216,196 +294,268 @@
       "#meta": {
         "index": 13
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 14
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Removing",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 15
       },
-      "s": {
-        "inherited": true,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Removing",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 16
       },
-      "s": {
-        "inherited": true,
-        "locked": true,
-        "phase": {
-          "tag": "Removing",
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": false,
+        "locked": false,
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 17
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 18
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 19
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 20
       },
-      "s": {
-        "inherited": true,
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
+        "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 21
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
+        "name": {
+          "tag": "Deleting",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Removing",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 22
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 23
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
-        "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "locked": false,
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     },
     {
       "#meta": {
         "index": 24
       },
-      "s": {
+      "JanitorInspectionLease::JanitorLeaseModel::s": {
         "inherited": false,
         "locked": true,
-        "phase": {
-          "tag": "Removing",
+        "name": {
+          "tag": "Deleting",
           "value": {
             "#tup": []
           }
         },
-        "retry": false
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
       }
     }
   ],
   "vars": [
-    "s"
+    "JanitorInspectionLease::JanitorLeaseModel::s"
   ]
 }

@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: janitor-removal-lease
+  resource: ../../../../crates/hoimin-cli/src/workspace/owned.rs
+  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  working_tree: clean
+- id: janitor-removal-lease-replay
+  resource: ../../../../crates/hoimin-cli/src/workspace/owned_fault_tests.rs
+  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  working_tree: clean
+- id: janitor-removal-lease-model
+  resource: ../../../../formal/quint/README.md#startup-janitor-inspection-lease
+  revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
+  working_tree: clean
 - id: reduce-trial-preparation-wait
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
   revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
@@ -1245,6 +1257,24 @@ The implementation evidence does not establish native Linux/Windows behavior.
 [^issue-1015-ledger]: [Bounded janitor evidence ledger](../../../../crates/hoimin-cli/src/workspace/owned/janitor.rs).
 [^issue-1015-report]: [Shared report delivery](../../../../crates/hoimin-cli/src/report/mod.rs).
 
+## Unix janitor lease ownership
+
+Claiming a root transfers the locked lease from inspection to removal. Pending
+slices within the scan retain the lock while the lease marker exists. When the
+scan gives up and leaves that marker, it explicitly unlocks the lease. A later
+scan can acquire the lease even if a child process still has a copy of the
+original file description.[^janitor-removal-lease]
+
+The Quint and Lean models assume the kernel unlock succeeds. Native replays
+fork at an inspection error, a removal error, and the removal deadline. They
+check that the next scan reclaims the preserved root before the child exits.
+The deadline replay also checks that the in-process queue holds the lock.
+Namespace recovery covers a deleting root whose lease marker has already been
+removed.[^janitor-removal-lease-replay][^janitor-removal-lease-model]
+
+[^janitor-removal-lease]: [Inspection and removal lease ownership](../../../../crates/hoimin-cli/src/workspace/owned.rs).
+[^janitor-removal-lease-replay]: [Native inherited lease replays](../../../../crates/hoimin-cli/src/workspace/owned_fault_tests.rs).
+[^janitor-removal-lease-model]: [Lease model and native replay scope](../../../../formal/quint/README.md#startup-janitor-inspection-lease).
 
 # Immutable manifest handles (Issue #1007)
 
