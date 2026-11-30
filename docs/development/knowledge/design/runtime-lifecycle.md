@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-final-staging-receipt
+  resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
+  revision: ca00fdf93d9709eb2555a8352c68ea56864b223e
+  working_tree: clean
+- id: reduce-final-staging-wait
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
+  revision: ca00fdf93d9709eb2555a8352c68ea56864b223e
+  working_tree: clean
+- id: reduce-final-staging-model
+  resource: ../../../../formal/quint/README.md#reduce-final-artifact-staging
+  revision: ca00fdf93d9709eb2555a8352c68ea56864b223e
+  working_tree: clean
 - id: reduce-final-read-wait
   resource: ../../../../crates/hoimin-cli/src/reduce/runner.rs
   revision: 23addd09b9821c6bc02dd3f71edf0fc132317ad2
@@ -1551,6 +1563,24 @@ a renderer.[^reduce-final-read-model]
 
 [^reduce-final-read-wait]: [Shared wait for final read-only work](../../../../crates/hoimin-cli/src/reduce/runner.rs).
 [^reduce-final-read-model]: [Quint final read-only worker model](../../../../formal/quint/reduce_final_read_wait.qnt).
+
+## Reduce final staging after runtime shutdown
+
+A ready staging receipt holds a temporary file until the waiter claims it within
+the finalization cutoff. Dropping an unread receipt sends it to the artifact
+directory's blocking cleanup worker. The worker can remove the file after Tokio
+shuts down. A retained waiter joins the cleanup and observes its result before
+the runner can admit another final artifact.[^reduce-final-staging-receipt][^reduce-final-staging-wait]
+
+Quint checks that shutdown leaves cleanup with the worker, and Lean proves the
+same ownership rule in its receipt model. Rust replays check that an unread
+receipt leaves no staging file or final name and that cleanup runs off the
+waiter thread, with Tokio active and during shutdown. The replays end within a
+live process and use a working filesystem.[^reduce-final-staging-model][^reduce-final-staging-wait]
+
+[^reduce-final-staging-receipt]: [Staging receipt and cleanup worker](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
+[^reduce-final-staging-wait]: [Final staging wait and native replays](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
+[^reduce-final-staging-model]: [Quint and Lean staging model scope](../../../../formal/quint/README.md#reduce-final-artifact-staging).
 
 ## Reduce final publication after a stop
 
