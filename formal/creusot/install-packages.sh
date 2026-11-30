@@ -43,9 +43,16 @@ xargs -r -P 2 -n 4 /bin/sh -ec '
     mv -- "$partial.archive" "$1/$5"
   else
     rm -f -- "$partial.archive"
-    /usr/lib/apt/apt-helper -o Acquire::Retries=1 -o Acquire::http::Timeout=30 \
-      -o Acquire::https::Timeout=30 download-file "$3" "$partial.snapshot" "$digest"
-    mv -- "$partial.snapshot" "$1/$5"
+    snapshot_uri="https://${3#*://}"
+    for delay in 0 2 4; do
+      sleep "$delay"
+      if /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=30 \
+          download-file "$snapshot_uri" "$partial.snapshot" "$digest"; then
+        mv -- "$partial.snapshot" "$1/$5"
+        exit 0
+      fi
+    done
+    exit 1
   fi
 ' apt-download "$archives" "$archive_pool" < "$downloads"
 
