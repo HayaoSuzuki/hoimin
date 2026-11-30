@@ -2970,6 +2970,23 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_final_render_obeys_stop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactRenderModel:o')
 ```
 
+`reduce_final_read_wait.qnt` models dropping the wait shared by final integrity
+checks and artifact generation. The session cancels queued work and closes the
+checkpoints in a running worker. A native read or computation past its last
+checkpoint can finish, and its result has no waiter to accept it. TLC explores
+all reachable states of this model. `keepsWorkingStep` lets the worker pass the
+checkpoint after the wait is dropped and violates `Safety`.
+
+The Rust replays hold either the blocking queue or a real renderer at its next
+checkpoint, drop the wait, and compare the result with the Quint traces.
+The model also covers completion past the last checkpoint.
+`ReduceFinalReadWaitModel` proves the checkpoint and late-result rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_dropped_final_read
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalReadWaitModel:o')
+```
+
 ## Reduce diff rollback after a concurrent replacement
 
 `reduce_diff_rollback.qnt` distinguishes an earlier inspection of the public

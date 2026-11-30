@@ -1666,6 +1666,84 @@ async fn quint_reduce_final_render_obeys_stop(#[case] trace: &str) {
     }
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_dropped_final_read_stops_at_the_next_checkpoint() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_final_read_wait_heldStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(expected["waiter"]["tag"], "Dropped");
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let (checked, checkpoint) = tokio::sync::oneshot::channel();
+    let mut render = Box::pin(runner.render_final_artifact(move |check| {
+        entered.send(()).unwrap();
+        gate.recv_timeout(Duration::from_secs(5)).unwrap();
+        let result = check();
+        checked.send(result.is_ok()).unwrap();
+        result.map_err(Stop::infrastructure)?;
+        Ok(b"abandoned bytes".to_vec())
+    }));
+    tokio::select! {
+        result = &mut render => panic!("render finished before it reached the held checkpoint: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(2), started) => reached.unwrap().unwrap(),
+    }
+    drop(render);
+    release.send(()).unwrap();
+    let advanced = tokio::time::timeout(Duration::from_secs(2), checkpoint)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(advanced, expected["advancedAfterDrop"]);
+    assert_eq!(!advanced, expected["worker"]["tag"] == "Stopped");
+}
+
+#[test]
+fn quint_reduce_dropped_final_read_cancels_queued_work() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_final_read_wait_queuedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (_project, _parent, mut runner) = runner_fixture().await;
+        runner.finish_execution(None).await.unwrap();
+        runner.close().await.unwrap();
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        started.await.unwrap();
+
+        let (ran, result) = tokio::sync::oneshot::channel();
+        let cutoff = Instant::now() + Duration::from_secs(15);
+        let mut read = Box::pin(runner.await_final_read_only(cutoff, move |_| ran.send(())));
+        std::future::poll_fn(|context| {
+            assert!(std::future::Future::poll(read.as_mut(), context).is_pending());
+            std::task::Poll::Ready(())
+        })
+        .await;
+        drop(read);
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+        let ran = tokio::time::timeout(Duration::from_secs(2), result)
+            .await
+            .unwrap()
+            .is_ok();
+        assert_eq!(!ran, expected["worker"]["tag"] == "Stopped");
+    });
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_deadlineStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_interruptStep_0.itf.json"))]
