@@ -97,3 +97,54 @@ def brokenRun (strategy : Strategy) (events : List Event) : State :=
   runWith brokenStep (State.initial strategy) events
 
 end HoiminOracle.CleanupCapability
+
+namespace HoiminOracle.JanitorInspectionLease
+
+inductive Owner where
+  | none | inspection | removal
+  deriving DecidableEq
+
+structure Lease where
+  owner : Owner
+  locked : Bool
+  inherited : Bool
+
+def canInspect (lease : Lease) : Bool := !lease.locked
+
+def closeInspection (lease : Lease) (explicitUnlock : Bool) : Lease :=
+  if lease.owner = .inspection then
+    { lease with owner := .none, locked := lease.locked && lease.inherited && !explicitUnlock }
+  else lease
+
+def handOff (lease : Lease) : Option Lease :=
+  if lease.owner = .inspection ∧ lease.locked = true then
+    some { lease with owner := .removal }
+  else none
+
+theorem a_preserved_root_can_be_inspected_again (lease : Lease)
+    (inspecting : lease.owner = .inspection) :
+    canInspect (closeInspection lease true) = true := by
+  simp [canInspect, closeInspection, inspecting]
+
+theorem closing_alone_can_preserve_an_inherited_lock (lease : Lease)
+    (inspecting : lease.owner = .inspection) (locked : lease.locked = true)
+    (inherited : lease.inherited = true) :
+    canInspect (closeInspection lease false) = false := by
+  simp [canInspect, closeInspection, inspecting, locked, inherited]
+
+theorem handoff_retains_the_locked_file_description (lease : Lease) (transferred : Lease)
+    (accepted : handOff lease = some transferred) :
+    transferred.owner = .removal ∧ transferred.locked = true ∧
+      transferred.inherited = lease.inherited := by
+  by_cases held : lease.owner = .inspection ∧ lease.locked = true
+  · simp [handOff, held] at accepted
+    rw [← accepted]
+    exact ⟨rfl, rfl, rfl⟩
+  · simp [handOff, held] at accepted
+
+theorem inspection_scope_cannot_release_the_removal_lock (lease : Lease)
+    (removing : lease.owner = .removal) :
+    closeInspection lease true = lease := by
+  simp [closeInspection, removing]
+
+end HoiminOracle.JanitorInspectionLease

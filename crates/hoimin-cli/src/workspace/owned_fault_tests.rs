@@ -691,30 +691,120 @@ fn invalid_ready_io_evidence_falls_back_to_young_heartbeat_without_deleting_the_
 }
 
 #[cfg(unix)]
+const JANITOR_LEASE_FORK_FIXTURE: &str = "HOIMIN_ISOLATED_JANITOR_LEASE_FORK";
+
+#[cfg(unix)]
+#[tokio::test]
+async fn heartbeat_metadata_error_cannot_establish_staleness_and_retry_reclaims_an_old_root() {
+    // Fork only in a dedicated test process so the child cannot inherit
+    // leases from concurrently running workspace tests.
+    let output = tokio::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "workspace::owned::fault_tests::heartbeat_metadata_retry_child",
+            "--ignored",
+            "--test-threads=1",
+            "--nocapture",
+        ])
+        .env(JANITOR_LEASE_FORK_FIXTURE, "1")
+        .kill_on_drop(true)
+        .output();
+    let output = tokio::time::timeout(Duration::from_secs(30), output)
+        .await
+        .expect("isolated heartbeat probe timed out")
+        .expect("could not start isolated heartbeat probe");
+    assert!(
+        output.status.success()
+            && String::from_utf8_lossy(&output.stdout).contains("heartbeat retry checked"),
+        "{output:?}"
+    );
+}
+
+#[cfg(unix)]
 #[test]
-fn heartbeat_metadata_error_cannot_establish_staleness_and_retry_reclaims_an_old_root() {
+#[ignore = "isolated process for the forked janitor lease fixture"]
+fn heartbeat_metadata_retry_child() {
+    use std::{cell::Cell, rc::Rc};
+
+    if std::env::var(JANITOR_LEASE_FORK_FIXTURE).as_deref() != Ok("1") {
+        return;
+    }
     let parent = tempfile::tempdir().unwrap();
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
     root.unlock_fixture_lease();
     let future = SystemTime::now() + Duration::from_hours(25);
 
-    let fault = io_faults::arm("janitor.heartbeat_metadata");
+    let child = Rc::new(Cell::new(None));
+    let fault = {
+        let child = Rc::clone(&child);
+        io_faults::arm_action("janitor.heartbeat_metadata", 0, move || {
+            child.set(Some(ForkedLease::start()?));
+            Err(std::io::Error::other("injected heartbeat metadata error"))
+        })
+    };
 
     let report = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
-    let fault_was_triggered = fault.triggered();
-
-    let path_existed_before_retry = root.path.exists();
+    assert!(fault.triggered());
     drop(fault);
-    let retry_outcome = ManagedRunRoot::reclaim_abandoned(&coordinator, future).reclaimed_roots;
-
-    assert_eq!(retry_outcome, 1);
-    assert!(fault_was_triggered);
     assert_eq!(
         report.unresolved_by_reason[&JanitorReason::AgeUnverifiable],
         1
     );
-    assert!(path_existed_before_retry);
+    assert!(root.path.exists());
+    let child = child
+        .take()
+        .expect("janitor lease was inherited by the child");
+    let retry = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
+    drop(child);
+    assert_eq!(retry.reclaimed_roots, 1, "{retry:?}");
+    println!("heartbeat retry checked");
+}
+
+#[cfg(unix)]
+struct ForkedLease {
+    pid: libc::pid_t,
+    release: Option<std::os::unix::net::UnixStream>,
+}
+
+#[cfg(unix)]
+impl ForkedLease {
+    fn start() -> std::io::Result<Self> {
+        use std::{os::fd::AsRawFd, os::unix::net::UnixStream};
+
+        let (release, wait) = UnixStream::pair()?;
+        let release_fd = release.as_raw_fd();
+        let wait_fd = wait.as_raw_fd();
+        // SAFETY: The child only calls async-signal-safe libc functions.
+        // It inherits the lease, then waits for the parent to close its socket.
+        let pid = unsafe { libc::fork() };
+        match pid {
+            -1 => Err(std::io::Error::last_os_error()),
+            // SAFETY: Both sockets were open at fork. The read buffer is valid
+            // for one byte. Exit immediately after the parent closes its socket.
+            0 => unsafe {
+                libc::close(release_fd);
+                let mut byte = 0_u8;
+                while libc::read(wait_fd, std::ptr::from_mut(&mut byte).cast(), 1) < 0 {}
+                libc::_exit(0);
+            },
+            _ => Ok(Self {
+                pid,
+                release: Some(release),
+            }),
+        }
+    }
+}
+
+#[cfg(unix)]
+impl Drop for ForkedLease {
+    fn drop(&mut self) {
+        drop(self.release.take());
+        // SAFETY: The positive PID comes from our own fork; the status is unused.
+        while unsafe { libc::waitpid(self.pid, std::ptr::null_mut(), 0) } == -1
+            && std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted
+        {}
+    }
 }
 
 #[cfg(unix)]

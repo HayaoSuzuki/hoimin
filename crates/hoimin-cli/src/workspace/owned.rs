@@ -3570,6 +3570,19 @@ impl Drop for CoordinatorLockGuard<'_> {
     }
 }
 
+struct JanitorInspectionLease(Option<File>);
+
+impl Drop for JanitorInspectionLease {
+    fn drop(&mut self) {
+        #[cfg(unix)]
+        if let Some(lease) = &self.0 {
+            // A fork can leave a copy of this open file description in another
+            // process. Explicitly release the inspection lock before closing.
+            let _ = File::unlock(lease);
+        }
+    }
+}
+
 impl ManagedRootCoordinator {
     pub(crate) fn open(parent: &Utf8Path) -> Result<Self, WorkspaceError> {
         let bootstrap_deadline = std::time::Instant::now() + JANITOR_SELECTION_BUDGET;
@@ -6592,9 +6605,14 @@ impl ManagedRunRoot {
                 report.hold(index, reason, format!("lease lock for {path}: {error}"));
                 continue;
             }
+            let mut inspection_lease = JanitorInspectionLease(Some(lease));
+            let lease = inspection_lease
+                .0
+                .as_ref()
+                .expect("acquired inspection lease");
             let marker = match owned_io!(
                 "janitor.lease_read",
-                read_json_file_checked::<LeaseMarker>(&lease)
+                read_json_file_checked::<LeaseMarker>(lease)
             ) {
                 Ok(marker) => marker,
                 Err(error) => {
@@ -6652,7 +6670,7 @@ impl ManagedRunRoot {
             {
                 None
             } else {
-                candidate_is_reclaimable(&candidate, &marker, &lease, now, &mut report, &path).err()
+                candidate_is_reclaimable(&candidate, &marker, lease, now, &mut report, &path).err()
             };
             if let Some(failure) = hold {
                 report.hold(
@@ -6690,7 +6708,6 @@ impl ManagedRunRoot {
                 .take()
                 .expect("coordinator acquired before opening marker");
             let deleting_name = format!("{DELETING_PREFIX}{run_id}");
-            let mut lease = Some(lease);
             let claim = claim_managed_child(
                 &coordinator.dir,
                 name,
@@ -6700,7 +6717,7 @@ impl ManagedRunRoot {
                 &candidate,
                 #[cfg(windows)]
                 &candidate,
-                &mut lease,
+                &mut inspection_lease.0,
                 &|| {},
                 &|| {
                     if elapsed(cleanup_started) < JANITOR_CLEANUP_BUDGET {
@@ -6742,7 +6759,10 @@ impl ManagedRunRoot {
                 }
             }
             // Claimed preserves Some on Unix and reopens Some on Windows; errors and absence continued above.
-            let lease = lease.expect("a successful claim retains its lease capability");
+            let lease = inspection_lease
+                .0
+                .take()
+                .expect("a successful claim retains its lease capability");
             #[cfg(windows)]
             let capabilities = CleanupCapabilities::claimed(candidate, lease);
             #[cfg(unix)]
