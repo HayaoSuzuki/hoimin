@@ -33,12 +33,20 @@ EVIDENCE = ROOT / "tests/fixtures/creusot" / "x86_64-unknown-linux-gnu/first"
 @pytest.mark.skipif(
     os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
 )
-@pytest.mark.parametrize("digest", ["MD5Sum:" + "a" * 32, "SHA256:" + "a" * 63])
-def test_prerequisites_reject_unusable_archive_hash(
-    tmp_path: Path, digest: str
+@pytest.mark.parametrize(
+    ("location", "digest"),
+    [
+        ("pool/main/d/demo/demo_1_amd64.deb", "MD5Sum:" + "a" * 32),
+        ("pool/main/d/demo/demo_1_amd64.deb", "SHA256:" + "a" * 63),
+        ("dists/demo.deb", "SHA256:" + "a" * 64),
+        ("pool/../demo.deb", "SHA256:" + "a" * 64),
+    ],
+)
+def test_prerequisites_reject_unusable_archive_record(
+    tmp_path: Path, location: str, digest: str
 ) -> None:
     apt = tmp_path / "apt-get"
-    archive = "'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/pool/demo.deb'"
+    archive = f"'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/{location}'"
     record = shlex.quote(f"{archive} demo.deb 123 {digest}")
     apt.write_text(
         "#!/bin/sh\n"
