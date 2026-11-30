@@ -7,6 +7,7 @@ import contextlib
 import json
 import os
 import runpy
+import shlex
 import shutil
 import signal
 import subprocess
@@ -27,6 +28,41 @@ from tools import verify_creusot
 
 ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "tests/fixtures/creusot" / "x86_64-unknown-linux-gnu/first"
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
+)
+@pytest.mark.parametrize("digest", ["MD5Sum:" + "a" * 32, "SHA256:" + "a" * 63])
+def test_prerequisites_reject_unusable_archive_hash(
+    tmp_path: Path, digest: str
+) -> None:
+    apt = tmp_path / "apt-get"
+    archive = "'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/pool/demo.deb'"
+    record = shlex.quote(f"{archive} demo.deb 123 {digest}")
+    apt.write_text(
+        "#!/bin/sh\n"
+        'case " $* " in\n'
+        f"  *' --print-uris '*) printf '%s\\n' {record} ;;\n"
+        "  *) echo 'unexpected install' >&2; exit 8 ;;\n"
+        "esac\n",
+        encoding="utf-8",
+    )
+    apt.chmod(0o700)
+    bash = shutil.which("bash")
+    assert bash is not None
+    completed = subprocess.run(  # noqa: S603 -- repository script with a local APT fixture
+        [bash, ROOT / "formal/creusot/install-packages.sh", "demo"],
+        env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+
+    assert completed.returncode == 1
+    assert "Unexpected APT archive record" in completed.stderr
+    assert "unexpected install" not in completed.stderr
 
 
 def wait_for_process_exit(state_file: Path, *, attempts: int = 500) -> str | None:

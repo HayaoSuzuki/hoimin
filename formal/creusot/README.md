@@ -117,7 +117,9 @@ are build provenance, not signatures that make an untrusted image trustworthy.
 The image must be built from the reviewed recipe and manifest. Registry crates
 use the upstream Cargo.lock checksums; opam uses a fixed repository snapshot and
 its package source checksums. Ubuntu packages use a dated snapshot whose signed
-indexes authenticate package hashes. A dated, SHA-256-verified Mozilla CA bundle
+indexes authenticate package hashes. The prerequisite installer downloads at
+most two archives concurrently and verifies their SHA-256 digests before APT
+installs from its local archive cache. A dated, SHA-256-verified Mozilla CA bundle
 bootstraps TLS before the distro certificate package is available.
 
 Build from the repository root with a small context (do not include Rust targets
