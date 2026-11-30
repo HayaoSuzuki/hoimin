@@ -98,7 +98,7 @@
           "#bigint": "2"
         },
         "outcome": {
-          "tag": "Waiting",
+          "tag": "AbandonedAfterUnlink",
           "value": {
             "#tup": []
           }
@@ -107,9 +107,9 @@
         "recorded": true,
         "report": false,
         "signal": false,
-        "spool": false,
+        "spool": true,
         "worker": {
-          "tag": "Removed",
+          "tag": "Unlinking",
           "value": {
             "#tup": []
           }
@@ -121,12 +121,12 @@
         "index": 4
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "AbandonedAfterUnlink",
           "value": {
             "#tup": []
           }
@@ -134,10 +134,10 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": true,
-        "spool": false,
+        "signal": false,
+        "spool": true,
         "worker": {
-          "tag": "Removed",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -149,12 +149,12 @@
         "index": 5
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "AbandonedAfterUnlink",
           "value": {
             "#tup": []
           }
@@ -162,8 +162,8 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": true,
-        "spool": false,
+        "signal": false,
+        "spool": true,
         "worker": {
           "tag": "Joined",
           "value": {
@@ -177,12 +177,12 @@
         "index": 6
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "AbandonedAfterUnlink",
           "value": {
             "#tup": []
           }
@@ -190,7 +190,7 @@
         "reclaimed": true,
         "recorded": true,
         "report": true,
-        "signal": true,
+        "signal": false,
         "spool": false,
         "worker": {
           "tag": "Joined",

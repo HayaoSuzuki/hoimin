@@ -80,7 +80,7 @@
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
         "outcome": {
           "tag": "Waiting",
@@ -93,7 +93,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Queued",
+          "tag": "Preparing",
           "value": {
             "#tup": []
           }
@@ -147,7 +147,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -155,7 +155,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Publishing",
           "value": {
@@ -179,7 +179,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -187,7 +187,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Publishing",
           "value": {
@@ -211,7 +211,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -219,7 +219,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Rejected",
           "value": {
@@ -243,7 +243,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -251,7 +251,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Joined",
           "value": {
@@ -275,7 +275,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -283,7 +283,7 @@
         "recorded": false,
         "report": true,
         "rootReclaimed": true,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Joined",
           "value": {

@@ -74,13 +74,13 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "outcome": {
           "tag": "Waiting",
@@ -93,7 +93,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Queued",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -106,7 +106,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -125,7 +125,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Queued",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -138,7 +138,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -170,7 +170,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -179,7 +179,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -187,7 +187,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Publishing",
           "value": {
@@ -211,7 +211,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -219,9 +219,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
-          "tag": "Rejected",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -243,7 +243,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -251,9 +251,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
-          "tag": "Joined",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -275,7 +275,39 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -283,7 +315,7 @@
         "recorded": false,
         "report": true,
         "rootReclaimed": true,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Joined",
           "value": {

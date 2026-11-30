@@ -25,6 +25,7 @@ See the [dependency policy](../dependencies/policy.md) for its scope and build-s
 | `docs/user/reference/cli.md` | Rust validation, CLI reference synchronization, quality and workflow checks |
 | `crates/`, `vendor/` | Also run Rust, formal, and distribution checks |
 | `formal/` | Also run Rust and formal checks |
+| `tools/verify_quint.py`, `tools/verify_quint_connect.py` | Also run Python, Rust, formal, and distribution checks |
 | `tests/**/*.py` | Also run Python, Rust, and formal checks |
 | `tools/release.py`, `tools/sbom.py`, `tools/capture_sbom.py` | Also run Python and distribution checks |
 | `README.md`, `LICENSE` | Also run distribution checks (these are wheel inputs) |

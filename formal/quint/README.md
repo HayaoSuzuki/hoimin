@@ -1265,20 +1265,23 @@ filesystem operation is active. A successful publication that settles during
 shutdown still contributes its observation. A collision preserves the existing
 file and contributes no observation. While publication remains unconfirmed, the
 run has no authority to reclaim the root or publish its report.
+Dropping the wait closes admission and leaves an already admitted receipt
+available to join. `installsAfterDropStep` violates this admission rule.
 CI checks all reachable states with TLC. `publishesAfterPreparationStep`
 violates the admission rule. `waitsForIoStep`, `forgetsObservationStep`, and
 `finalizesWhileHeldStep` violate the stop and receipt rules.
 
 Rust replays hold the worker before or after the native publication check
-through the deadline or interrupt. After admission they allow a successful
-commit or a racing file collision. The recording path accepts a successful
-commit once. A staging alias that remains after a hard-link publication blocks
+through the deadline, interrupt, or a dropped wait. After admission they allow
+a successful commit or a racing file collision. The recording path accepts a
+successful commit once. A staging alias that remains after a hard-link publication blocks
 finalization.
 `ReduceTrialPublicationModel` proves the admission and receipt conditions with
 that cleanup distinction.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_joins_trial_publication_before_final_reporting
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_publication_drop_closes_new_admission
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPublicationModel:o')
 ```
 
@@ -1287,18 +1290,25 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_joins_trial_publication_bef
 `reduce_trial_spool_removal.qnt` starts with a published execution output and
 its recorded observation. A stop can end the session's wait while the unlink
 is active. The worker retains the spool capability until its last possible
-operation. Completion after a stop does not revise the observation or the
-primary stop. Final artifact admission and root cleanup require a joined
+operation. Dropping the wait closes admission to a new unlink. A worker that
+has already started can finish, and the runner still joins its result.
+Completion after a stop does not revise the observation or the primary stop.
+Final artifact admission and root cleanup require a joined
 worker. The waiter and recovery conditions are also checked in
 `ReduceTrialSpoolRemovalModel`. Quint detects the variants that wait for the
 unlink past the deadline, drop the observation, or reclaim before joining.
+`unlinksAfterDropStep` violates the pre-admission cancellation rule.
+CI checks all reachable states with TLC.
 
 The Rust replay blocks the unlink after a real execution commits its output.
 It checks the deadline and interrupt paths, the surviving observation, the
 report gate while the worker is pending, and successful cleanup after a join.
+The dropped-wait replays check the spool before and after native admission
+and confirm that root cleanup can reclaim it after joining.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_stops_while_releasing_a_published_trial_spool
+cargo test --locked -p hoimin-cli --lib quint_reduce_dropped_spool_wait_closes_new_unlinks
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialSpoolRemovalModel:o')
 ```
 
@@ -2868,19 +2878,32 @@ worker stages bytes and the caller accepts or abandons the result. The
 deadline and first interrupt can stop the waiter during a write. A result
 received after the cutoff cannot authorize publication. An earlier
 session stop retains precedence over a staging stop. `latePublicationStep`
-publishes a late result and violates safety.
+publishes a late result and violates safety. Dropping the wait signals
+cancellation at the next write checkpoint. A post-write capacity measurement
+already past its checkpoint can still return a staging receipt. The runner keeps
+that receipt for cleanup and blocks final artifact admission until the join.
+`measuresAfterDropStep` violates safety by starting a measurement after the wait
+has been dropped before its checkpoint.
+CI checks all reachable states with TLC.
 
 The Rust replay holds a real final report write after the temporary
 file is created, observes a deadline or interrupt, and checks the exit
 status and final name before releasing the writer and confirming discard.
+The cancellation replays drop the wait during the write and after admission to
+the final capacity measurement. They observe the staging file before joining and
+verify cleanup after the join. A separate replay holds a thread-local probe
+through the disposal of an unread receipt to check that cleanup runs off the
+waiter thread.
 Capacity checks and staging share the existing finalization cutoff across
 the diff and report. The accepted result proceeds to the native publication
 operation. The model treats that operation as atomic.
 Lean's `ReduceFinalArtifactStagingModel` proves the cutoff, publication
-conditions, and stop precedence.
+conditions, stop precedence, closure of the next write checkpoint, and disposal
+of a receipt returned after the wait is dropped.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_obeys_stop
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_drop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactStagingModel:o')
 ```
 

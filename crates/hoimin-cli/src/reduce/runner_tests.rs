@@ -1259,6 +1259,80 @@ async fn quint_reduce_stops_while_releasing_a_published_trial_spool(#[case] trac
 }
 
 #[rstest::rstest]
+#[case::queued(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_droppedQueuedStep_0.itf.json"))]
+#[case::unlinking(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_droppedUnlinkingStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_dropped_spool_wait_closes_new_unlinks(#[case] trace: &str) {
+    use super::output_copy::ArtifactWork;
+
+    let states = crate::quint_itf::states(trace);
+    let joined = states
+        .iter()
+        .find(|entry| entry["s"]["worker"]["tag"] == "Joined")
+        .unwrap();
+    let joined = &joined["s"];
+    let after_admission = joined["outcome"]["tag"] == "AbandonedAfterUnlink";
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('committed')".into()]).await;
+    runner.deadline = Instant::now() + Duration::from_secs(15);
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    let published = runner.output.join("execution-0.bin");
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    let fault = if after_admission {
+        "reduce.output.remove_spool"
+    } else {
+        "reduce.output.before_remove_spool_admission"
+    };
+    runner.spool_removal_fault = Some((
+        fault,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut execution =
+        Box::pin(runner.execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("execution returned before the spool unlink was held: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(4), started) => reached.unwrap().unwrap(),
+    }
+    drop(execution);
+    assert_eq!(runner.observations.len() == 1, joined["recorded"]);
+    assert!(published.exists());
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    release.send(()).unwrap();
+
+    // Joining also cancels queued work. Observe native settlement before joining.
+    let Some(ArtifactWork::RemovingSpool(work)) = &runner.artifact_work else {
+        panic!("the runner must retain the spool removal receipt");
+    };
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !work.is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        std::fs::read_dir(&spool).unwrap().next().is_some(),
+        joined["spool"]
+    );
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!spool.exists(), states.last().unwrap()["s"]["reclaimed"]);
+    assert!(published.exists());
+}
+
+#[rstest::rstest]
 #[case::deadline(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldDeadlineStep_0.itf.json"))]
 #[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldInterruptStep_0.itf.json"))]
 #[case::collision(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldCollisionStep_0.itf.json"))]
@@ -1354,6 +1428,68 @@ async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] tra
         runner.publish("report.json", b"{}".to_vec()).await.is_ok(),
         expected["report"]
     );
+}
+
+#[rstest::rstest]
+#[case::preparing(include_str!("../../../../formal/quint/traces/reduce_trial_publication_droppedPreparingStep_0.itf.json"))]
+#[case::publishing(include_str!("../../../../formal/quint/traces/reduce_trial_publication_droppedPublishingStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_trial_publication_drop_closes_new_admission(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let abandoned = &history[3]["s"];
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(abandoned["outcome"]["tag"], "Abandoned");
+    let fault = match abandoned["worker"]["tag"].as_str().unwrap() {
+        "Preparing" => "reduce.trial_output.before_admission",
+        "Publishing" => "reduce.trial_output.publish",
+        other => panic!("unexpected publication phase {other}"),
+    };
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('published trial')".into()]).await;
+    runner.deadline = Instant::now() + Duration::from_secs(15);
+    let output = runner.output.clone();
+    let published = output.join("execution-0.bin");
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.trial_publication_fault = Some((
+        fault,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut execution =
+        Box::pin(runner.execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("execution returned before publication was held: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(4), started) => reached.unwrap().unwrap(),
+    }
+    drop(execution);
+    assert!(!published.exists());
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    release.send(()).unwrap();
+
+    // Observe settlement before an explicit join can close admission itself.
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        published.exists(),
+        expected["destination"]["tag"] == "Owned"
+    );
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    assert_eq!(runner.observations.len() == 1, expected["recorded"]);
 }
 
 fn fixed_diff(bytes: &'static [u8]) -> DiffRenderer {
@@ -1834,6 +1970,76 @@ async fn quint_reduce_final_artifact_staging_obeys_stop(#[case] trace: &str) {
         assert_eq!(error.reason, "total_timeout");
         assert!(!output.join("proposal.diff").exists());
     }
+}
+
+#[rstest::rstest]
+#[case::writing(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedWritingStep_0.itf.json"))]
+#[case::measuring(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedMeasuringStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_artifact_staging_drop_retains_worker_receipt(#[case] trace: &str) {
+    use super::output_copy::ArtifactWork;
+
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let returned = history
+        .iter()
+        .find(|state| state["s"]["phase"]["tag"] == "Returned");
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
+    let output = runner.output.clone();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let pause = if returned.is_some() {
+        "reduce.output.before_final_capacity_measurement"
+    } else {
+        "reduce.artifact.final_write_started"
+    };
+    runner.final_artifact_fault = Some((
+        pause,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut publication = Box::pin(publish_final_artifacts(&mut runner, None, None, |_, _| {
+        Ok(b"{}".to_vec())
+    }));
+    tokio::select! {
+        result = &mut publication => panic!("publication finished before the writer checkpoint: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(2), started) => reached.unwrap().unwrap(),
+    }
+    assert!(has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+    drop(publication);
+    release.send(()).unwrap();
+
+    // Observe the worker settling before a later join can cancel it independently.
+    let Some(ArtifactWork::Staging(work)) = &runner.artifact_work else {
+        panic!("the runner must retain its staging receipt");
+    };
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !work.is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    let settled = returned.map_or(expected, |state| &state["s"]);
+    assert_eq!(
+        has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX),
+        settled["staged"]
+    );
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    assert_eq!(
+        has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX),
+        expected["staged"]
+    );
+    assert_eq!(output.join("report.json").exists(), expected["published"]);
 }
 
 #[rstest::rstest]
