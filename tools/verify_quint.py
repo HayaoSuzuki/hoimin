@@ -588,13 +588,15 @@ MODELS = (
         "reduce_trial_preparation.qnt",
         "ReduceTrialPreparation",
         "reduce_trial_preparation",
+        "ReduceTrialPreparationLateAdmission",
         scenarios=(
             "deadlineRetainedStep",
             "interruptWithinGraceStep",
             "interruptRetainedStep",
+            "droppedQueuedStep",
+            "droppedEditStep",
         ),
-        scenario_steps=7,
-        simulation_only=True,
+        scenario_steps=10,
         simulation_mutant_step="prematureCleanupStep",
     ),
     Model(

@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-trial-preparation-wait
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
+  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  working_tree: clean
+- id: reduce-trial-preparation-replay
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_tests.rs
+  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  working_tree: clean
+- id: reduce-trial-preparation-model
+  resource: ../../../../formal/quint/README.md#reduce-trial-preparation-ownership
+  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  working_tree: clean
 - id: reduce-output-directory-admission
   resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
   revision: f42487cc1a26c03ec621e7be4b60fd6522ffc7ee
@@ -1527,6 +1539,24 @@ control of the staging name between its identity check and exclusive rename.[^re
 [^reduce-output-directory-admission]: [Output preparation, cancellation, and publication](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
 [^reduce-output-directory-worker]: [Prepared directory worker and native cleanup](../../../../crates/hoimin-cli/src/reduce/output_directory.rs).
 [^reduce-output-directory-model]: [Output directory model and replay scope](../../../../formal/quint/README.md#reduce-output-directory-setup).
+
+## Reduce trial preparation ownership
+
+Trial preparation temporarily takes exclusive ownership of the managed worker.
+Dropping the wait aborts the queued reset or signals an active worker at its
+next checkpoint. An already admitted edit may finish. The runner retains the
+task's join handle. Final artifact admission and root cleanup require the join
+to complete.[^reduce-trial-preparation-wait][^reduce-trial-preparation-replay]
+
+Quint checks the reset and edit checkpoints for a two-edit workload. Lean
+proves that dropping the wait preserves the modeled owner and closes new
+admission. Native replays hold the blocking queue or the first edit and observe
+settlement before joining. The replay scope ends at finalization of the
+abandoned trial.[^reduce-trial-preparation-model][^reduce-trial-preparation-replay]
+
+[^reduce-trial-preparation-wait]: [Trial preparation wait and owned join](../../../../crates/hoimin-cli/src/reduce/runner_trial.rs).
+[^reduce-trial-preparation-replay]: [Native trial preparation replays](../../../../crates/hoimin-cli/src/reduce/runner_tests.rs).
+[^reduce-trial-preparation-model]: [Trial preparation model and replay scope](../../../../formal/quint/README.md#reduce-trial-preparation-ownership).
 
 ## Reduce trial output capacity scans
 

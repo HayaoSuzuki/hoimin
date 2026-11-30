@@ -5,7 +5,11 @@ use std::sync::{
 
 use camino::Utf8PathBuf;
 use hoimin_core::{EffectId, MutationCandidate, ResetWorker, RunEvent};
-use tokio::{sync::oneshot, task::JoinHandle, time::Instant};
+use tokio::{
+    sync::oneshot,
+    task::{AbortHandle, JoinHandle},
+    time::Instant,
+};
 
 use super::{Files, Runner, Stop};
 use crate::workspace::{OwnedWriteBudget, WorkerWorkspace, WorkspaceTask, WorkspaceTaskCompletion};
@@ -13,11 +17,24 @@ use crate::workspace::{OwnedWriteBudget, WorkerWorkspace, WorkspaceTask, Workspa
 type TrialCompletion = (WorkspaceTaskCompletion, Result<(), Stop>);
 
 pub(super) struct TrialPreparation {
+    cancellation: TrialCancellation,
     task: JoinHandle<Option<TrialCompletion>>,
+}
+
+#[derive(Clone)]
+struct TrialCancellation {
     cancelled: Arc<AtomicBool>,
+    task: AbortHandle,
 }
 
 impl TrialPreparation {
+    #[cfg(test)]
+    pub(super) fn is_finished(&self) -> bool {
+        self.task.is_finished()
+    }
+}
+
+impl TrialCancellation {
     fn cancel(&self) {
         self.cancelled.store(true, Ordering::Release);
         // A queued task can be aborted. A running task retains its worker through completion.
@@ -25,7 +42,7 @@ impl TrialPreparation {
     }
 }
 
-impl Drop for TrialPreparation {
+impl Drop for TrialCancellation {
     fn drop(&mut self) {
         self.cancel();
     }
@@ -114,7 +131,15 @@ impl Runner {
                 &worker_cancelled,
             )
         });
-        self.trial_preparation = Some(TrialPreparation { task, cancelled });
+        // The wait can stop without giving up the runner's right to join the task.
+        let cancellation = TrialCancellation {
+            cancelled,
+            task: task.abort_handle(),
+        };
+        self.trial_preparation = Some(TrialPreparation {
+            cancellation: cancellation.clone(),
+            task,
+        });
         let preparation = self
             .trial_preparation
             .as_mut()
@@ -132,6 +157,7 @@ impl Runner {
                 self.trial_preparation
                     .as_ref()
                     .expect("active preparation")
+                    .cancellation
                     .cancel();
                 self.shutdown_deadline.get_or_insert_with(|| {
                     super::finalization_deadline(deadline, true, Instant::now())
@@ -161,7 +187,7 @@ impl Runner {
         let Some(preparation) = self.trial_preparation.as_mut() else {
             return Ok(());
         };
-        preparation.cancel();
+        preparation.cancellation.cancel();
         let result = tokio::time::timeout_at(deadline, &mut preparation.task)
             .await
             .map_err(|_| Stop::infrastructure("trial preparation did not stop"))?;
