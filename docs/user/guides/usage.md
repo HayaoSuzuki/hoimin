@@ -1405,6 +1405,9 @@ session while the same cutoff still permits it. A diff may remain when
 rollback cannot begin or finish by the cutoff. If the rollback may have moved
 the file, the diagnostic lists where to check for it. A restore collision
 preserves the replacement in the isolation directory and reports its location.
+If removing the staging name fails after publication, the file at the final name
+is still available. The report records a diff staging cleanup error. Standard
+error reports a cleanup error that occurs after publishing the report itself.
 A report published after incomplete cleanup records the failure. Inspect
 `exit_code` and `stop` as well as `best` before treating the whole command
 as successful.

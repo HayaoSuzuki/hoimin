@@ -2,7 +2,7 @@ module ReduceFinalPublicationSpec {
   const REJECT_UNOBSERVED_COMPLETION: bool
 
   type Kind = Diff | Report | SetupReport
-  type Work = Idle | Queued | Installing | Installed | Failed | Skipped
+  type Work = Idle | Queued | Installing | Installed | AliasCleanupFailed | Failed | Skipped
   type Outcome = Waiting | Confirmed | Rejected | Unconfirmed
   type State = {
     kind: Kind, work: Work, outcome: Outcome, now: int, signal: bool,
@@ -32,18 +32,19 @@ module ReduceFinalPublicationSpec {
     s' = { ...s, now: 2, work: Installing },
   }
 
-  action finish(installed: bool): bool = all {
+  action finish(installed: bool, aliasCleanupFailed: bool): bool = all {
     s.work == Installing,
-    s' = { ...s, work: if (installed) Installed else Failed,
+    s' = { ...s, work: if (not(installed)) Failed
+        else if (aliasCleanupFailed) AliasCleanupFailed else Installed,
       diff: s.diff or (installed and s.kind == Diff),
       report: installed and s.kind != Diff },
   }
 
   action stop(at: int, signal: bool, blocks: bool): bool = all {
     s.outcome == Waiting,
-    s.work.in(Set(Queued, Installing, Installed, Failed)),
+    s.work.in(Set(Queued, Installing, Installed, AliasCleanupFailed, Failed)),
     s.now <= at,
-    val completed = s.work.in(Set(Installed, Failed))
+    val completed = s.work.in(Set(Installed, AliasCleanupFailed, Failed))
     val outcome = if (blocks and s.work == Installing) Waiting
       else if (s.work == Queued or (REJECT_UNOBSERVED_COMPLETION and completed)) Rejected
       else Unconfirmed
@@ -57,12 +58,15 @@ module ReduceFinalPublicationSpec {
     s' = { ...s, work: Skipped },
   }
 
-  action receive = all {
+  action receiveWithPolicy(rejectAliasCleanup: bool): bool = all {
     s.outcome == Waiting,
-    s.work.in(Set(Installed, Failed)),
-    s' = { ...s, outcome: if (s.work == Installed) Confirmed else Rejected,
+    s.work.in(Set(Installed, AliasCleanupFailed, Failed)),
+    val rejected = s.work == Failed or (s.work == AliasCleanupFailed and rejectAliasCleanup)
+    s' = { ...s, outcome: if (rejected) Rejected else Confirmed,
       exit: if (s.prior != 0) s.prior else if (s.work == Installed) 0 else 3 },
   }
+
+  action receive = receiveWithPolicy(false)
 
   action rollback(allowUnknown: bool): bool = all {
     s.kind == Report,
@@ -73,7 +77,7 @@ module ReduceFinalPublicationSpec {
 
   action step = any {
     queue(Report, true, 3), queue(Diff, false, 0), queue(SetupReport, false, 2),
-    admit, finish(true), finish(false), skip, receive, rollback(false),
+    admit, finish(true, false), finish(true, true), finish(false, false), skip, receive, rollback(false),
     stop(3, true, false), stop(10, false, false),
   }
 
@@ -83,7 +87,7 @@ module ReduceFinalPublicationSpec {
     else if (s.work == Queued) admit
     else if (s.outcome == Waiting) stop(at, signal, blocks)
     else if (allowUnknown and s.diff) rollback(true)
-    else if (s.work == Installing) finish(true)
+    else if (s.work == Installing) finish(true, false)
     else s' = s
 
   action heldReportStep = held(Report, 10, false, 3, false, false)
@@ -96,12 +100,25 @@ module ReduceFinalPublicationSpec {
   action completedReportAtStop(installed: bool, at: int, signal: bool): bool =
     if (s.work == Idle) queue(Report, true, 0)
     else if (s.work == Queued) admit
-    else if (s.work == Installing) finish(installed)
+    else if (s.work == Installing) finish(installed, false)
     else if (s.outcome == Waiting) stop(at, signal, false)
     else s' = s
 
   action installedReportInterruptStep = completedReportAtStop(true, 3, true)
   action failedReportDeadlineStep = completedReportAtStop(false, 10, false)
+
+  action aliasFailure(kind: Kind, prior: int, rejectAliasCleanup: bool): bool =
+    if (s.work == Idle) queue(kind, kind == Report, prior)
+    else if (s.work == Queued) admit
+    else if (s.work == Installing) finish(true, true)
+    else if (s.outcome == Waiting) receiveWithPolicy(rejectAliasCleanup)
+    else if (rejectAliasCleanup and s.diff) rollback(false)
+    else s' = s
+
+  action reportAliasFailureStep = aliasFailure(Report, 0, false)
+  action diffAliasFailureStep = aliasFailure(Diff, 0, false)
+  action setupAliasFailureStep = aliasFailure(SetupReport, 2, false)
+  action treatsAliasFailureAsRejectionStep = aliasFailure(Report, 0, true)
 
   action queuedReportStep =
     if (s.work == Idle) queue(Report, true, 0)
@@ -113,7 +130,7 @@ module ReduceFinalPublicationSpec {
   action rejectedReportStep =
     if (s.work == Idle) queue(Report, true, 3)
     else if (s.work == Queued) admit
-    else if (s.work == Installing) finish(false)
+    else if (s.work == Installing) finish(false, false)
     else if (s.outcome == Waiting) receive
     else if (s.diff) rollback(false)
     else s' = s

@@ -207,7 +207,13 @@ pub(super) async fn publish_final_artifacts(
                 Err(error) => Err(error.into()),
             };
             match result {
-                Ok(published) => (Some(published), None),
+                Ok(published) => (
+                    Some(published.artifact),
+                    published
+                        .cleanup
+                        .err()
+                        .map(|error| final_cleanup_stop("proposal.diff", &error)),
+                ),
                 Err(error) if error.unconfirmed => {
                     return Err(final_delivery_failure(
                         stop,
@@ -235,27 +241,42 @@ pub(super) async fn publish_final_artifacts(
         Err(error) => Err(error.into()),
     };
     let stop = stop.or(diff_error);
-    if let Err(error) = published {
-        let mut diagnostic = if error.unconfirmed {
-            error.stop.reason
-        } else {
-            format!("report.json unavailable ({})", error.stop.reason)
-        };
-        if let Some(diff) = diff {
-            let name = diff.name();
-            if error.unconfirmed {
-                diagnostic = format!("{diagnostic} ({name} retained for the unconfirmed report)");
-            } else if let Err(rollback) = runner.rollback_final_diff(diff).await {
-                diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
-            }
+    let error = match published {
+        Ok(installation) => {
+            return match installation.cleanup {
+                Ok(()) => Ok(stop.map_or(0, |stop| stop.exit_code)),
+                Err(error) => {
+                    let error = final_cleanup_stop("report.json", &error);
+                    Err(final_delivery_failure(stop, error.exit_code, error.reason))
+                }
+            };
         }
-        return Err(final_delivery_failure(
-            stop,
-            error.stop.exit_code,
-            diagnostic,
-        ));
+        Err(error) => error,
+    };
+    let mut diagnostic = if error.unconfirmed {
+        error.stop.reason
+    } else {
+        format!("report.json unavailable ({})", error.stop.reason)
+    };
+    if let Some(diff) = diff {
+        let name = diff.name();
+        if error.unconfirmed {
+            diagnostic = format!("{diagnostic} ({name} retained for the unconfirmed report)");
+        } else if let Err(rollback) = runner.rollback_final_diff(diff).await {
+            diagnostic = format!("{diagnostic} ({name} rollback failed, {rollback})");
+        }
     }
-    Ok(stop.map_or(0, |stop| stop.exit_code))
+    Err(final_delivery_failure(
+        stop,
+        error.stop.exit_code,
+        diagnostic,
+    ))
+}
+
+fn final_cleanup_stop(name: &str, error: &io::Error) -> Stop {
+    Stop::infrastructure(format!(
+        "remove staging name after publishing {name}: {error}"
+    ))
 }
 
 fn final_delivery_failure(prior: Option<Stop>, exit_code: i32, diagnostic: String) -> Stop {
@@ -307,7 +328,7 @@ async fn write_setup_failure(
         #[cfg(test)]
         let (publication_fault, fault) = if fault
             .as_ref()
-            .is_some_and(|(point, _, _)| *point == "reduce.final_output.publish")
+            .is_some_and(|(point, _, _)| point.starts_with("reduce.final_output."))
         {
             (fault, None)
         } else {
@@ -354,13 +375,26 @@ async fn write_setup_failure(
         .map_err(|failure| failure.stop)
     }
     .await;
-    published.map(|()| stop.exit_code).map_err(|error| Stop {
-        reason: format!(
-            "{} (setup report unavailable, {})",
-            stop.reason, error.reason
-        ),
-        exit_code: stop.exit_code,
-    })
+    match published {
+        Ok(installation) => match installation.cleanup {
+            Ok(()) => Ok(stop.exit_code),
+            Err(error) => {
+                let error = final_cleanup_stop("report.json", &error);
+                Err(final_delivery_failure(
+                    Some(stop),
+                    error.exit_code,
+                    error.reason,
+                ))
+            }
+        },
+        Err(error) => Err(Stop {
+            reason: format!(
+                "{} (setup report unavailable, {})",
+                stop.reason, error.reason
+            ),
+            exit_code: stop.exit_code,
+        }),
+    }
 }
 
 fn stage_setup_report(
@@ -1168,6 +1202,52 @@ mod tests {
         let actual: serde_json::Value =
             serde_json::from_slice(&std::fs::read(report).unwrap()).unwrap();
         assert_eq!(actual["stop"]["reason"], "primary setup failure");
+    }
+
+    #[tokio::test]
+    async fn quint_reduce_final_alias_failure_preserves_setup_stop() {
+        let history = states(include_str!(
+            "../../../../formal/quint/traces/reduce_final_publication_setupAliasFailureStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let directory = tempfile::tempdir().unwrap();
+        let output = directory.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {});
+        let failure = SetupFailure {
+            stop: Stop {
+                reason: "primary setup failure".into(),
+                exit_code: i32::try_from(number(&expected["prior"])).unwrap(),
+            },
+            roots: SetupReportRoots::Absent,
+            cutoff: Instant::now() + Duration::from_secs(5),
+            interrupt_seen: false,
+        };
+        let result = write_setup_failure(
+            &artifacts,
+            &output,
+            permissive_setup_policy(),
+            failure,
+            &mut interrupts,
+            Some((
+                "reduce.final_output.cleanup",
+                0,
+                Box::new(|| Err(std::io::Error::other("staging alias failure"))),
+            )),
+        )
+        .await;
+        assert_eq!(output.join("report.json").exists(), expected["report"]);
+        let stop = result.expect_err("setup report cleanup failure needs a diagnostic");
+        assert_eq!(
+            stop.exit_code,
+            i32::try_from(number(&expected["exit"])).unwrap()
+        );
+        assert!(stop.reason.starts_with("primary setup failure"));
+        assert!(
+            stop.reason
+                .contains("remove staging name after publishing report.json")
+        );
     }
 
     fn setup_failure_at(expected: &serde_json::Value, cutoff: Instant) -> SetupFailure {

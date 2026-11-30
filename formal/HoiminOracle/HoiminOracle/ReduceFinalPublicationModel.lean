@@ -1,16 +1,17 @@
 namespace HoiminOracle.ReduceFinalPublication
 
 inductive Receipt
-  | missing | installed | failed
+  | missing | installed | installedAliasFailed | failed
   deriving DecidableEq
 
 inductive Worker
-  | queued | installing | installed | failed
+  | queued | installing | installed | installedAliasFailed | failed
   deriving DecidableEq
 
 def Worker.receipt : Worker → Receipt
   | .queued | .installing => .missing
   | .installed => .installed
+  | .installedAliasFailed => .installedAliasFailed
   | .failed => .failed
 
 inductive Outcome
@@ -19,7 +20,7 @@ inductive Outcome
 
 def classify (admitted : Bool) (receipt : Receipt) : Outcome :=
   match receipt with
-  | .installed => .confirmed
+  | .installed | .installedAliasFailed => .confirmed
   | .failed => .rejected
   | .missing => if admitted then .unconfirmed else .rejected
 
@@ -62,6 +63,13 @@ theorem completed_installation_keeps_its_diff (acceptsReceipt : Bool) :
 theorem completed_failure_permits_rollback_iff_observed (acceptsReceipt : Bool) :
     mayRollback true (observe .failed acceptsReceipt) = acceptsReceipt := by
   cases acceptsReceipt <;> rfl
+
+theorem installed_with_failed_alias_cleanup_keeps_its_diff (acceptsReceipt : Bool) :
+    retainsDiff true (observe .installedAliasFailed acceptsReceipt) = true := by
+  cases acceptsReceipt <;> rfl
+
+theorem receiving_failed_alias_cleanup_confirms_installation :
+    observe .installedAliasFailed true = .confirmed := rfl
 
 theorem unconfirmed_diff_blocks_a_new_report :
     mayPublishReportFor .unconfirmed = false := rfl

@@ -41,6 +41,11 @@ theorem shorter_cutoff_never_renews_grace (cutoff observedAt grace : Nat) :
 theorem no_new_claim_at_cutoff (cutoff tick : Nat) (expired : cutoff ≤ tick) :
     canClaim cutoff tick = false := by simp [canClaim, Nat.not_lt.mpr expired]
 
+theorem dropping_the_waiter_closes_the_claim_window
+    (cutoff droppedAt tick : Nat) (afterDrop : droppedAt ≤ tick) :
+    canClaim (min cutoff droppedAt) tick = false :=
+  no_new_claim_at_cutoff _ _ (Nat.le_trans (Nat.min_le_right cutoff droppedAt) afterDrop)
+
 theorem admitted_replacement_remains_recoverable_after_waiter_returns (cutoff : Nat)
     (publicEntry : ReduceDiffRollback.Entry) :
     (wait cutoff none true).recoveryName = true ∧

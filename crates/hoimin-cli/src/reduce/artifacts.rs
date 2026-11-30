@@ -58,6 +58,13 @@ pub(super) struct Artifacts {
     directory: Arc<Dir>,
 }
 
+/// The final name is installed even when removal of its staging alias fails.
+#[derive(Debug)]
+pub(super) struct FinalInstallation<T> {
+    pub(super) artifact: T,
+    pub(super) cleanup: io::Result<()>,
+}
+
 pub(super) struct StagedArtifact {
     directory: Arc<Dir>,
     name: Option<String>,
@@ -84,17 +91,20 @@ pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
 impl StagedArtifact {
     #[cfg(test)]
     pub(super) fn publish(self, destination: &str) -> io::Result<()> {
-        self.publish_final(destination, &|| Ok(()))
+        self.publish_final(destination, &|| Ok(()))?.cleanup
     }
 
     pub(super) fn publish_final(
         mut self,
         destination: &str,
         admit: &super::ArtifactCheckpoint<'_>,
-    ) -> io::Result<()> {
+    ) -> io::Result<FinalInstallation<()>> {
         drop(self.file.take());
         match self.publish_name(destination, &|| admit_final_name(admit)) {
-            Ok(()) => Ok(()),
+            Ok(()) => Ok(FinalInstallation {
+                artifact: (),
+                cleanup: self.cleanup_final(),
+            }),
             Err(error) => Err(self.reject(error)),
         }
     }
@@ -103,17 +113,25 @@ impl StagedArtifact {
         mut self,
         destination: &'static str,
         admit: &super::ArtifactCheckpoint<'_>,
-    ) -> io::Result<PublishedArtifact> {
+    ) -> io::Result<FinalInstallation<PublishedArtifact>> {
         if let Err(error) = self.publish_name(destination, &|| admit_final_name(admit)) {
             return Err(self.reject(error));
         }
-        Ok(PublishedArtifact::new(
+        let published = PublishedArtifact::new(
             Arc::clone(&self.directory),
             destination,
             self.file
                 .take()
                 .expect("finished artifact retains its file handle"),
-        ))
+        );
+        Ok(FinalInstallation {
+            artifact: published,
+            cleanup: self.cleanup_final(),
+        })
+    }
+
+    fn cleanup_final(self) -> io::Result<()> {
+        crate::io_faults::checked_io!("reduce.final_output.cleanup", self.discard())
     }
 
     /// The cleanup result is separate evidence from a successful publication.
@@ -768,6 +786,33 @@ mod tests {
                 .contains("copy failed (discard staged artifact:")
         );
         assert!(!path.join("execution.bin").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn failed_final_alias_cleanup_preserves_the_published_hard_link() {
+        let parent = tempfile::tempdir().unwrap();
+        let path = parent.path().join("output");
+        let artifacts = Artifacts::create(&path).unwrap();
+        let staged = artifacts
+            .stage_write_checked("report.json", b"evidence", || Ok(()))
+            .unwrap();
+        artifacts
+            .directory
+            .hard_link(
+                staged.name.as_deref().unwrap(),
+                &artifacts.directory,
+                "report.json",
+            )
+            .unwrap();
+        let fault = crate::io_faults::arm("reduce.artifact.discard");
+
+        assert!(staged.cleanup_final().is_err());
+        assert!(fault.triggered());
+        assert_eq!(
+            std::fs::read(path.join("report.json")).unwrap(),
+            b"evidence"
+        );
     }
 
     #[test]

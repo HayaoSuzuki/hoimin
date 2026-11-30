@@ -48,17 +48,17 @@
         "index": 1
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
           "#bigint": "0"
         },
         "kind": {
-          "tag": "Report",
+          "tag": "SetupReport",
           "value": {
             "#tup": []
           }
         },
-        "mentionsDiff": true,
+        "mentionsDiff": false,
         "now": {
           "#bigint": "0"
         },
@@ -69,7 +69,7 @@
           }
         },
         "prior": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "report": false,
         "rolledBack": false,
@@ -87,17 +87,17 @@
         "index": 2
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
           "#bigint": "0"
         },
         "kind": {
-          "tag": "Report",
+          "tag": "SetupReport",
           "value": {
             "#tup": []
           }
         },
-        "mentionsDiff": true,
+        "mentionsDiff": false,
         "now": {
           "#bigint": "2"
         },
@@ -108,7 +108,7 @@
           }
         },
         "prior": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "report": false,
         "rolledBack": false,
@@ -126,17 +126,17 @@
         "index": 3
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
           "#bigint": "0"
         },
         "kind": {
-          "tag": "Report",
+          "tag": "SetupReport",
           "value": {
             "#tup": []
           }
         },
-        "mentionsDiff": true,
+        "mentionsDiff": false,
         "now": {
           "#bigint": "2"
         },
@@ -147,13 +147,13 @@
           }
         },
         "prior": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "report": true,
         "rolledBack": false,
         "signal": false,
         "work": {
-          "tag": "Installed",
+          "tag": "AliasCleanupFailed",
           "value": {
             "#tup": []
           }
@@ -165,19 +165,19 @@
         "index": 4
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "kind": {
-          "tag": "Report",
+          "tag": "SetupReport",
           "value": {
             "#tup": []
           }
         },
-        "mentionsDiff": true,
+        "mentionsDiff": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "outcome": {
           "tag": "Unconfirmed",
@@ -186,13 +186,13 @@
           }
         },
         "prior": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "report": true,
         "rolledBack": false,
-        "signal": false,
+        "signal": true,
         "work": {
-          "tag": "Installed",
+          "tag": "AliasCleanupFailed",
           "value": {
             "#tup": []
           }
