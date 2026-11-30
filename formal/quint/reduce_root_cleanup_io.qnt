@@ -1,6 +1,7 @@
 module ReduceRootCleanupIo {
   type Work = Unstarted | Marking | Ready | Claiming | Claimed | Removing | Retained | Removed
-  type Waiter = Waiting | Unconfirmed | Settled | DroppedBeforeClaim | DroppedAfterClaim
+  type Waiter = Waiting | Unconfirmed | Settled | DroppedBeforeClaim |
+    DroppedAfterClaim | DroppedWhileRemoving
   type Reading = NoReading | Refused | IncludesRoot | OutputOnly
   type State = { work: Work, waiter: Waiter, prior: int, exit: int, now: int, cutoff: int,
     quiescent: bool, monitorJoined: bool, childrenReleased: bool, marker: bool,
@@ -36,8 +37,9 @@ module ReduceRootCleanupIo {
     s' = { ...s, work: Claimed },
   }
 
-  action beginRemoval = all {
-    s.work == Claimed and s.waiter == Waiting and s.now < s.cutoff,
+  action beginRemoval(ignoresDrop: bool): bool = all {
+    s.work == Claimed and s.now < s.cutoff,
+    s.waiter == Waiting or (ignoresDrop and s.waiter == DroppedAfterClaim),
     s' = { ...s, work: Removing },
   }
 
@@ -59,7 +61,8 @@ module ReduceRootCleanupIo {
 
   action dropWait = all {
     s.work != Unstarted and s.waiter == Waiting,
-    s' = { ...s, waiter: if (s.claimedAt < 0) DroppedBeforeClaim else DroppedAfterClaim },
+    s' = { ...s, waiter: if (s.work == Removing) DroppedWhileRemoving
+      else if (s.claimedAt < 0) DroppedBeforeClaim else DroppedAfterClaim },
   }
 
   action measure(blind: bool): bool = all {
@@ -69,7 +72,7 @@ module ReduceRootCleanupIo {
   }
 
   action step = any { release(true, true), release(true, false), release(false, true),
-    readiness, beginClaim(false), finishClaim, beginRemoval,
+    readiness, beginClaim(false), finishClaim, beginRemoval(false),
     finishRemoval(true), finishRemoval(false), shorten, expire(false), dropWait, measure(false) }
 
   action held(removing: bool, interrupt: bool, wait: bool, blind: bool): bool =
@@ -108,7 +111,7 @@ module ReduceRootCleanupIo {
     | Marking => readiness
     | Ready => beginClaim(false)
     | Claiming => finishClaim
-    | Claimed => beginRemoval
+    | Claimed => beginRemoval(false)
     | Removing => finishRemoval(true)
     | _ => if (s.reading == NoReading) measure(false) else s' = s
   }
@@ -120,8 +123,16 @@ module ReduceRootCleanupIo {
     s.marker implies s.childrenReleased,
     s.claimedAt >= 0 implies (s.marker and s.claimedAt < s.cutoff),
     s.waiter == DroppedBeforeClaim implies s.claimedAt == -1,
-    s.waiter.in(Set(Unconfirmed, DroppedBeforeClaim, DroppedAfterClaim))
+    s.waiter == DroppedAfterClaim implies not(s.work.in(Set(Removing, Removed))),
+    s.waiter.in(Set(Unconfirmed, DroppedBeforeClaim, DroppedAfterClaim, DroppedWhileRemoving))
       implies s.reading.in(Set(NoReading, Refused)),
     s.reading == OutputOnly implies (s.work == Removed and s.waiter == Settled),
   }
+}
+
+module ReduceRootCleanupIoRemovesAfterDrop {
+  import ReduceRootCleanupIo as Original
+  action init = Original::init
+  action step = any { Original::step, Original::beginRemoval(true) }
+  val Safety = Original::Safety
 }

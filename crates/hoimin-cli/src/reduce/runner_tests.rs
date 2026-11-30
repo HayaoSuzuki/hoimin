@@ -3177,14 +3177,28 @@ async fn quint_root_cleanup_io_returns_without_certifying_held_cleanup(#[case] t
 }
 
 #[rstest::rstest]
-#[case::marker(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedMarkerStep_0.itf.json"))]
-#[case::claimed(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedClaimedStep_0.itf.json"))]
+#[case::marker(false, include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedMarkerStep_0.itf.json"))]
+#[case::claimed(true, include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedClaimedStep_0.itf.json"))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &str) {
+async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(
+    #[case] claimed: bool,
+    #[case] trace: &str,
+) {
     let states = crate::quint_itf::states(trace);
     let expected = &states.last().unwrap()["s"];
-    let claimed = expected["work"]["tag"] == "Claimed";
-    let (_project, _parent, mut runner) = runner_fixture().await;
+    assert_eq!(
+        expected["work"]["tag"],
+        if claimed { "Claimed" } else { "Ready" }
+    );
+    assert_eq!(
+        expected["waiter"]["tag"],
+        if claimed {
+            "DroppedAfterClaim"
+        } else {
+            "DroppedBeforeClaim"
+        }
+    );
+    let (_project, parent, mut runner) = runner_fixture().await;
     runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
     runner
         .finish_execution(Some(&Stop::budget()))
@@ -3193,7 +3207,10 @@ async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &s
     let active = runner.root.path().to_owned();
     let run_id = active.file_name().unwrap().strip_prefix("run-").unwrap();
     let deleting = active.with_file_name(format!(".deleting-{run_id}"));
-    let root_owner = Arc::downgrade(&runner.root);
+    let remaining = if claimed { &deleting } else { &active };
+    let payload = "cleanup-waiter-payload";
+    std::fs::write(active.join(payload), b"preserved").unwrap();
+    let root_owner = Arc::clone(&runner.root);
     let (entered, started) = tokio::sync::oneshot::channel();
     let (release, gate) = std::sync::mpsc::channel();
     let fault = if claimed {
@@ -3218,6 +3235,10 @@ async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &s
     drop(cleanup);
     assert_eq!(active.exists(), !claimed);
     assert_eq!(deleting.exists(), claimed);
+    assert_eq!(
+        crate::workspace::cleanup_marker_authorized(remaining),
+        claimed
+    );
     assert_eq!(expected["reading"]["tag"], "Refused");
     assert_eq!(
         runner.disk_meter().err().unwrap().reason,
@@ -3230,9 +3251,9 @@ async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &s
     drop(runner);
     release.send(()).unwrap();
 
-    // Wait for the detached worker to release the root before inspecting its paths.
+    // Keep the lease until the detached worker has finished with the root.
     tokio::time::timeout(Duration::from_secs(2), async {
-        while root_owner.strong_count() != 0 {
+        while Arc::strong_count(&root_owner) != 1 {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
@@ -3240,11 +3261,25 @@ async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &s
     .unwrap();
     assert_eq!(active.exists(), !claimed);
     assert_eq!(deleting.exists(), claimed);
-    let remaining = if claimed { &deleting } else { &active };
+    assert_eq!(
+        std::fs::read(remaining.join(payload)).unwrap(),
+        b"preserved"
+    );
     assert_eq!(
         crate::workspace::cleanup_marker_authorized(remaining),
         expected["marker"]
     );
+    // Parallel Unix tests can fork while the runner owns its lease.
+    #[cfg(unix)]
+    root_owner.unlock_fixture_lease();
+    drop(root_owner);
+    let coordinator = crate::workspace::ManagedRootCoordinator::open(
+        camino::Utf8Path::from_path(parent.path()).unwrap(),
+    )
+    .unwrap();
+    let recovered = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
+    assert_eq!(recovered.reclaimed_roots, 1, "{recovered:?}");
+    assert!(!remaining.exists());
 }
 
 async fn assert_late_workspace_marker(root: &ManagedRunRoot) {

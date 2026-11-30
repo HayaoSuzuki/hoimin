@@ -1912,6 +1912,7 @@ MODELS = (
         "reduce_root_cleanup_io.qnt",
         "ReduceRootCleanupIo",
         "reduce_root_cleanup_io",
+        mutant="ReduceRootCleanupIoRemovesAfterDrop",
         scenarios=(
             "heldMarkerStep",
             "heldRemovalStep",
