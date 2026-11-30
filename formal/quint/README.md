@@ -3003,11 +3003,12 @@ checkpoint after the wait is dropped and violates `Safety`.
 The Rust replays hold either the blocking queue or a real renderer at its next
 checkpoint, drop the wait, and compare the result with the Quint traces.
 The model also covers completion past the last checkpoint.
-`ReduceFinalReadWaitModel` proves the checkpoint and late-result rules.
+The `ReadWait` section of `ReduceFinalIntegrityModel` proves the checkpoint
+and late-result rules.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_dropped_final_read
-(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalReadWaitModel:o')
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalIntegrityModel:o')
 ```
 
 ## Reduce diff rollback after a concurrent replacement
