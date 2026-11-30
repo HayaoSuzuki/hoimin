@@ -1758,19 +1758,30 @@ async fn quint_reduce_final_artifact_staging_obeys_stop(#[case] trace: &str) {
     }
 }
 
+#[rstest::rstest]
+#[case::writing(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedWritingStep_0.itf.json"))]
+#[case::measuring(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedMeasuringStep_0.itf.json"))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn quint_reduce_final_artifact_staging_drop_stops_the_writer() {
-    let history = crate::quint_itf::states(include_str!(
-        "../../../../formal/quint/traces/reduce_final_artifact_staging_droppedWritingStep_0.itf.json"
-    ));
+async fn quint_reduce_final_artifact_staging_drop_retains_worker_receipt(#[case] trace: &str) {
+    use super::output_copy::ArtifactWork;
+
+    let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
+    let returned = history
+        .iter()
+        .find(|state| state["s"]["phase"]["tag"] == "Returned");
     let (_project, _parent, mut runner) = runner_fixture().await;
     runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
     let output = runner.output.clone();
     let (entered, started) = tokio::sync::oneshot::channel();
     let (release, gate) = std::sync::mpsc::channel();
+    let pause = if returned.is_some() {
+        "reduce.output.before_final_capacity_measurement"
+    } else {
+        "reduce.artifact.final_write_started"
+    };
     runner.final_artifact_fault = Some((
-        "reduce.artifact.final_write_started",
+        pause,
         Box::new(move || {
             entered.send(()).unwrap();
             gate.recv_timeout(Duration::from_secs(5))
@@ -1789,19 +1800,32 @@ async fn quint_reduce_final_artifact_staging_drop_stops_the_writer() {
     drop(publication);
     release.send(()).unwrap();
 
-    // The writer must see cancellation before a later explicit cleanup join.
+    // Observe the worker settling before a later join can cancel it independently.
+    let Some(ArtifactWork::Staging(work)) = &runner.artifact_work else {
+        panic!("the runner must retain its staging receipt");
+    };
     tokio::time::timeout(Duration::from_secs(2), async {
-        while has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX) {
+        while !work.is_finished() {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
     .await
-    .expect("dropped wait must stop the writer and release its staging file");
-    assert_eq!(output.join("report.json").exists(), expected["published"]);
+    .unwrap();
+    let settled = returned.map_or(expected, |state| &state["s"]);
+    assert_eq!(
+        has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX),
+        settled["staged"]
+    );
+    assert_report_blocked_by_artifact_work(&mut runner).await;
     runner
         .join_artifact_work(Instant::now() + Duration::from_secs(2))
         .await
         .unwrap();
+    assert_eq!(
+        has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX),
+        expected["staged"]
+    );
+    assert_eq!(output.join("report.json").exists(), expected["published"]);
 }
 
 #[rstest::rstest]

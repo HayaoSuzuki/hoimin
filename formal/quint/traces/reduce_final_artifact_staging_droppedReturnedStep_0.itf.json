@@ -79,7 +79,7 @@
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Returned",
+          "tag": "Measuring",
           "value": {
             "#tup": []
           }
@@ -121,7 +121,7 @@
         "published": false,
         "staged": true,
         "waiter": {
-          "tag": "DroppedAfterReturn",
+          "tag": "Attached",
           "value": {
             "#tup": []
           }
@@ -141,7 +141,7 @@
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Returned",
           "value": {
             "#tup": []
           }
@@ -150,7 +150,7 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false,
+        "staged": true,
         "waiter": {
           "tag": "DroppedAfterReturn",
           "value": {

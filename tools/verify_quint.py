@@ -1755,6 +1755,7 @@ MODELS = (
             "keepsPriorStep",
             "completedStep",
             "droppedWritingStep",
+            "droppedMeasuringStep",
             "droppedReturnedStep",
         ),
         scenario_steps=5,

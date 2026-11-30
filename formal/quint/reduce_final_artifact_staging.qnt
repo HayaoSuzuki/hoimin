@@ -1,6 +1,6 @@
 module ReduceFinalArtifactStaging {
-  type Phase = Idle | Writing | Returned | Done
-  type Waiter = Attached | DroppedDuringWrite | DroppedAfterReturn
+  type Phase = Idle | Writing | Measuring | Returned | Done
+  type Waiter = Attached | DroppedDuringWrite | DroppedDuringMeasurement | DroppedAfterReturn
   type Session = { phase: Phase, prior: int, observedStop: int, exit: int,
     staged: bool, accepted: bool, published: bool, waiter: Waiter }
   var s: Session
@@ -11,23 +11,29 @@ module ReduceFinalArtifactStaging {
     s.phase == Idle,
     s' = { ...s, phase: Writing, prior: prior, exit: prior, staged: true },
   }
-  action completeStage(ignoresDrop: bool): bool = all {
+  action beginMeasurement(ignoresDrop: bool): bool = all {
     s.phase == Writing,
+    s.observedStop == 0,
     s.waiter == Attached or ignoresDrop,
+    s' = { ...s, phase: Measuring },
+  }
+  action completeStage = all {
+    s.phase == Measuring,
     s' = { ...s, phase: Returned },
   }
   action dropWait = all {
-    s.phase.in(Set(Writing, Returned)),
+    s.phase.in(Set(Writing, Measuring, Returned)),
     s.waiter == Attached,
-    s' = { ...s, waiter: if (s.phase == Writing) DroppedDuringWrite else DroppedAfterReturn },
+    s' = { ...s, waiter: if (s.phase == Writing) DroppedDuringWrite
+        else if (s.phase == Measuring) DroppedDuringMeasurement else DroppedAfterReturn },
   }
   action discardCancelledWrite = all {
     s.phase == Writing,
-    s.waiter == DroppedDuringWrite,
+    s.waiter == DroppedDuringWrite or s.observedStop != 0,
     s' = { ...s, phase: Done, staged: false },
   }
   action stop(code: int): bool = all {
-    s.phase.in(Set(Writing, Returned)),
+    s.phase.in(Set(Writing, Measuring, Returned)),
     s.observedStop == 0,
     s' = { ...s, observedStop: code, exit: if (s.prior == 0) code else s.prior },
   }
@@ -40,7 +46,9 @@ module ReduceFinalArtifactStaging {
   action held(prior: int, reason: int, allowLate: bool): bool =
     match s.phase {
       | Idle => begin(prior)
-      | Writing => if (reason != 0 and s.observedStop == 0) stop(reason) else completeStage(false)
+      | Writing => if (s.observedStop != 0) discardCancelledWrite
+          else if (reason != 0 and not(allowLate)) stop(reason) else beginMeasurement(false)
+      | Measuring => if (reason != 0 and s.observedStop == 0) stop(reason) else completeStage
       | Returned => dispose(allowLate)
       | Done => s' = s
     }
@@ -51,26 +59,29 @@ module ReduceFinalArtifactStaging {
   action completedStep = held(0, 0, false)
   action latePublicationStep = held(0, 4, true)
 
-  action abandoned(afterReturn: bool, ignoresDrop: bool): bool =
+  action abandoned(during: Phase, ignoresDrop: bool): bool =
     match s.phase {
       | Idle => begin(0)
       | Writing => if (s.waiter == Attached) {
-          if (afterReturn) completeStage(false) else dropWait
-        } else if (ignoresDrop) completeStage(true) else discardCancelledWrite
+          if (during == Writing) dropWait else beginMeasurement(false)
+        } else if (ignoresDrop) beginMeasurement(true) else discardCancelledWrite
+      | Measuring => if (during == Measuring and s.waiter == Attached) dropWait else completeStage
       | Returned => if (s.waiter == Attached) dropWait else dispose(false)
       | Done => s' = s
     }
 
-  action droppedWritingStep = abandoned(false, false)
-  action droppedReturnedStep = abandoned(true, false)
-  action completesAfterDropStep = abandoned(false, true)
+  action droppedWritingStep = abandoned(Writing, false)
+  action droppedMeasuringStep = abandoned(Measuring, false)
+  action droppedReturnedStep = abandoned(Returned, false)
+  action measuresAfterDropStep = abandoned(Writing, true)
 
   action step = any {
     all {
       nondet prior = Set(0, 2, 3, 4, 130).oneOf()
       begin(prior)
     },
-    completeStage(false), stop(4), stop(130), dispose(false), dropWait, discardCancelledWrite,
+    beginMeasurement(false), completeStage, stop(4), stop(130), dispose(false), dropWait,
+    discardCancelledWrite,
   }
 
   val Safety = all {
@@ -78,6 +89,6 @@ module ReduceFinalArtifactStaging {
     s.prior != 0 implies s.exit == s.prior,
     (s.prior == 0 and s.observedStop != 0) implies s.exit == s.observedStop,
     s.waiter != Attached implies (not(s.accepted) and not(s.published)),
-    s.waiter == DroppedDuringWrite implies s.phase != Returned,
+    s.waiter == DroppedDuringWrite implies not(s.phase.in(Set(Measuring, Returned))),
   }
 }

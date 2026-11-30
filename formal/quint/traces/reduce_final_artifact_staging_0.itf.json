@@ -42,7 +42,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
           "#bigint": "0"
@@ -54,7 +54,7 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
         "staged": true,
@@ -73,19 +73,19 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
           "#bigint": "0"
         },
         "phase": {
-          "tag": "Returned",
+          "tag": "Measuring",
           "value": {
             "#tup": []
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
         "staged": true,
@@ -104,24 +104,24 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
-          "#bigint": "0"
+          "#bigint": "130"
         },
         "phase": {
-          "tag": "Returned",
+          "tag": "Measuring",
           "value": {
             "#tup": []
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
         "staged": true,
         "waiter": {
-          "tag": "DroppedAfterReturn",
+          "tag": "Attached",
           "value": {
             "#tup": []
           }
@@ -135,24 +135,24 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
-          "#bigint": "4"
+          "#bigint": "130"
         },
         "phase": {
-          "tag": "Returned",
+          "tag": "Measuring",
           "value": {
             "#tup": []
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
         "staged": true,
         "waiter": {
-          "tag": "DroppedAfterReturn",
+          "tag": "DroppedDuringMeasurement",
           "value": {
             "#tup": []
           }
@@ -166,10 +166,41 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
-          "#bigint": "4"
+          "#bigint": "130"
+        },
+        "phase": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "published": false,
+        "staged": true,
+        "waiter": {
+          "tag": "DroppedDuringMeasurement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "3"
+        },
+        "observedStop": {
+          "#bigint": "130"
         },
         "phase": {
           "tag": "Done",
@@ -178,12 +209,12 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
         "staged": false,
         "waiter": {
-          "tag": "DroppedAfterReturn",
+          "tag": "DroppedDuringMeasurement",
           "value": {
             "#tup": []
           }

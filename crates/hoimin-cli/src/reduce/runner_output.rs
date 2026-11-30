@@ -140,6 +140,13 @@ impl StageTask {
         CancelStageOnDrop(Arc::clone(&self.cancelled))
     }
 
+    #[cfg(test)]
+    pub(super) fn is_finished(&self) -> bool {
+        self.completion
+            .as_ref()
+            .is_some_and(JoinHandle::is_finished)
+    }
+
     pub(in crate::reduce) async fn receive(
         &mut self,
     ) -> Result<Result<StagedArtifact, StageFailure>, tokio::task::JoinError> {
@@ -432,18 +439,24 @@ impl Runner {
             move |check| {
                 check()?;
                 let meter = open_disk_meter(&artifacts, output, root.as_deref())?;
-                let capacity = |additional, reason| -> Result<(), StageFailure> {
-                    check()?;
-                    check_capacity(&meter, policy, additional, reason)?;
-                    Ok(())
+                let capacity = |additional, reason| {
+                    check_capacity(&meter, policy, additional, reason).map_err(StageFailure::from)
                 };
+                check()?;
                 capacity(0, "disk policy exceeded")?;
+                check()?;
                 capacity(
                     bytes.len() as u64,
                     "disk: artifact admission exceeds resource policy",
                 )?;
                 let staged = artifacts.stage_write_checked(&name, &bytes, check)?;
-                finish_staging(&name, staged, capacity(0, "disk policy exceeded"))
+                let measured = (|| {
+                    check()?;
+                    #[cfg(test)]
+                    crate::io_faults::check("reduce.output.before_final_capacity_measurement")?;
+                    capacity(0, "disk policy exceeded")
+                })();
+                finish_staging(&name, staged, measured)
             },
             None,
             #[cfg(test)]
@@ -653,7 +666,7 @@ async fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thre
             .map_err(StageFailure::from)
     });
     tokio::time::timeout(Duration::from_secs(2), async {
-        while !task.completion.as_ref().unwrap().is_finished() {
+        while !task.is_finished() {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
     })
@@ -661,13 +674,8 @@ async fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thre
     .unwrap();
     assert!(std::fs::read_dir(&output).unwrap().next().is_some());
 
-    let fault = crate::io_faults::arm("reduce.artifact.discard");
+    let fault = crate::io_faults::arm_action("reduce.artifact.discard", 0, || Ok(()));
     drop(task);
-    assert!(
-        !fault.triggered(),
-        "staging cleanup ran on the waiter thread"
-    );
-    drop(fault);
 
     tokio::time::timeout(Duration::from_secs(2), async {
         while std::fs::read_dir(&output).unwrap().next().is_some() {
@@ -676,5 +684,9 @@ async fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thre
     })
     .await
     .unwrap();
+    assert!(
+        !fault.triggered(),
+        "staging cleanup ran on the waiter thread"
+    );
     assert_eq!(output.join("report.json").exists(), expected["published"]);
 }

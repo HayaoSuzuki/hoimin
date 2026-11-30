@@ -2869,22 +2869,27 @@ deadline and first interrupt can stop the waiter during a write. A result
 received after the cutoff cannot authorize publication. An earlier
 session stop retains precedence over a staging stop. `latePublicationStep`
 publishes a late result and violates safety. Dropping the wait signals
-cancellation at the next write checkpoint. An unread completed result belongs
-to cleanup. `completesAfterDropStep` shows a writer continuing through the
-checkpoint after the wait is dropped.
+cancellation at the next write checkpoint. A post-write capacity measurement
+already past its checkpoint can still return a staging receipt. The runner keeps
+that receipt for cleanup and blocks final artifact admission until the join.
+`measuresAfterDropStep` violates safety by starting a measurement after the wait
+has been dropped before its checkpoint.
 CI checks all reachable states with TLC.
 
 The Rust replay holds a real final report write after the temporary
 file is created, observes a deadline or interrupt, and checks the exit
 status and final name before releasing the writer and confirming discard.
-Two more replays drop the wait at the write checkpoint and drop the task after
-a staged result is ready. Cleanup of the unread result runs off the waiter thread.
+The cancellation replays drop the wait during the write and after admission to
+the final capacity measurement. They observe the staging file before joining and
+verify cleanup after the join. A separate replay holds a thread-local probe
+through the disposal of an unread receipt to check that cleanup runs off the
+waiter thread.
 Capacity checks and staging share the existing finalization cutoff across
 the diff and report. The accepted result proceeds to the native publication
 operation. The model treats that operation as atomic.
 Lean's `ReduceFinalArtifactStagingModel` proves the cutoff, publication
-conditions, stop precedence, and closure of the next write checkpoint after
-the wait is dropped.
+conditions, stop precedence, closure of the next write checkpoint, and disposal
+of a receipt returned after the wait is dropped.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_obeys_stop
