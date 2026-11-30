@@ -80,7 +80,7 @@
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
         "outcome": {
           "tag": "Waiting",
@@ -93,7 +93,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Queued",
+          "tag": "Preparing",
           "value": {
             "#tup": []
           }
@@ -112,7 +112,7 @@
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "outcome": {
           "tag": "Waiting",
@@ -138,16 +138,16 @@
       },
       "s": {
         "destination": {
-          "tag": "Absent",
+          "tag": "Owned",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -155,9 +155,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
-          "tag": "Publishing",
+          "tag": "Published",
           "value": {
             "#tup": []
           }
@@ -170,16 +170,16 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Owned",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
@@ -189,7 +189,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Publishing",
+          "tag": "Published",
           "value": {
             "#tup": []
           }
@@ -202,53 +202,21 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Owned",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
         },
-        "recorded": false,
-        "report": false,
-        "rootReclaimed": false,
-        "signal": true,
-        "worker": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "destination": {
-          "tag": "Existing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "now": {
-          "#bigint": "3"
-        },
-        "outcome": {
-          "tag": "Interrupted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "recorded": false,
+        "recorded": true,
         "report": false,
         "rootReclaimed": false,
         "signal": true,
@@ -262,25 +230,25 @@
     },
     {
       "#meta": {
-        "index": 8
+        "index": 7
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Owned",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
         },
-        "recorded": false,
+        "recorded": true,
         "report": true,
         "rootReclaimed": true,
         "signal": true,

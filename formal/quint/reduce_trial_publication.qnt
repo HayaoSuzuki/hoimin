@@ -1,7 +1,7 @@
 module ReduceTrialPublication {
   type Worker = Idle | Queued | Preparing | Publishing | Published | Rejected | Skipped | Joined
   type Destination = Absent | Existing | Owned
-  type Outcome = Waiting | Success | IoFailure | Expired | Interrupted
+  type Outcome = Waiting | Success | IoFailure | Expired | Interrupted | Abandoned
   type State = {
     worker: Worker, destination: Destination, outcome: Outcome, now: int,
     signal: bool, recorded: bool, report: bool, rootReclaimed: bool,
@@ -72,6 +72,12 @@ module ReduceTrialPublication {
     s' = { ...s, worker: Skipped },
   }
 
+  action abandon = all {
+    s.worker != Idle,
+    s.outcome == Waiting,
+    s' = { ...s, outcome: Abandoned },
+  }
+
   action join(forgetObservation: bool): bool = all {
     s.worker.in(Set(Published, Rejected, Skipped)),
     s.outcome != Waiting,
@@ -86,7 +92,7 @@ module ReduceTrialPublication {
   }
 
   action step = any {
-    queue, prepare, admit(2), admit(3), finish, competingFile, skip, join(false), finalize(false),
+    queue, prepare, admit(2), admit(3), finish, competingFile, skip, join(false), finalize(false), abandon,
     observe(3, false, false), observe(3, true, false),
     observe(10, false, false), observe(10, true, false),
   }
@@ -127,6 +133,22 @@ module ReduceTrialPublication {
   action preparingDeadlineStep = stoppedPreparation(10, false, false)
   action preparingInterruptStep = stoppedPreparation(3, true, false)
   action publishesAfterPreparationStep = stoppedPreparation(3, true, true)
+
+  action dropped(afterAdmission: bool, ignoresDrop: bool): bool = match s.worker {
+    | Idle => queue
+    | Queued => if (afterAdmission) admit(2) else prepare
+    | Preparing =>
+      if (s.outcome == Waiting) abandon
+      else if (ignoresDrop) s' = { ...s, destination: Owned }
+      else skip
+    | Publishing => if (s.outcome == Waiting) abandon else finish
+    | Joined => if (s.report) s' = s else finalize(false)
+    | _ => join(false)
+  }
+
+  action droppedPreparingStep = dropped(false, false)
+  action droppedPublishingStep = dropped(true, false)
+  action installsAfterDropStep = dropped(false, true)
 
   action queuedDeadlineStep = match s.worker {
     | Idle => queue

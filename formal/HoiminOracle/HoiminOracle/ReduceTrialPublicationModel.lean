@@ -5,7 +5,7 @@ inductive Receipt
   deriving DecidableEq
 
 inductive Stop
-  | deadline | interrupted | disk
+  | deadline | interrupted | disk | abandoned
   deriving DecidableEq
 
 structure Evidence where
@@ -44,6 +44,13 @@ theorem preparation_cannot_carry_permission_past_a_stop (cutoff started ready : 
 
 theorem a_pending_receipt_never_authorizes_finalization (prior : Option Stop) :
     (acknowledge prior .pending).canFinalize = false := rfl
+
+theorem an_abandoned_wait_closes_admission_and_preserves_a_published_receipt
+    (cutoff started ready : Nat) (disk stagingClean : Bool) :
+    mayInstallAfterPreparation cutoff started ready true disk = false ∧
+      (acknowledge (some .abandoned) (.published stagingClean)).recorded = true ∧
+      (acknowledge (some .abandoned) (.published stagingClean)).canFinalize = stagingClean :=
+  ⟨preparation_cannot_carry_permission_past_a_stop _ _ _ _ _ (Or.inr (Or.inl rfl)), rfl, rfl⟩
 
 theorem a_late_publication_is_recorded_without_replacing_the_stop
     (prior : Stop) (stagingClean : Bool) :

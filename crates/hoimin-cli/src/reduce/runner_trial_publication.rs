@@ -19,14 +19,28 @@ type Receipt = Result<Publication, tokio::task::JoinError>;
 
 pub(super) struct TrialPublication {
     completion: JoinHandle<Publication>,
-    cancelled: Arc<AtomicBool>,
+    cancellation: CancelTrialPublicationOnDrop,
     name: String,
+}
+
+struct CancelTrialPublicationOnDrop(Arc<AtomicBool>);
+
+impl CancelTrialPublicationOnDrop {
+    fn cancel(&self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
+impl Drop for CancelTrialPublicationOnDrop {
+    fn drop(&mut self) {
+        self.cancel();
+    }
 }
 
 impl TrialPublication {
     pub(super) fn cancel(&self) {
         // A queued task still owns the staging file and must discard it off-thread.
-        self.cancelled.store(true, Ordering::Release);
+        self.cancellation.cancel();
     }
 
     pub(super) async fn join_until(&mut self, deadline: Instant) -> Result<Receipt, Stop> {
@@ -53,6 +67,8 @@ impl Runner {
         }
         let cancelled = Arc::new(AtomicBool::new(false));
         let worker_cancelled = Arc::clone(&cancelled);
+        // The runner retains the receipt after this wait is dropped.
+        let _cancel_wait = CancelTrialPublicationOnDrop(Arc::clone(&cancelled));
         let deadline = self.deadline;
         let name = observation.output.clone();
         let mut recorded_disk_stop = self.monitor.stop_receiver();
@@ -76,7 +92,7 @@ impl Runner {
         });
         self.artifact_work = Some(ArtifactWork::PublishingTrial(TrialPublication {
             completion,
-            cancelled,
+            cancellation: CancelTrialPublicationOnDrop(cancelled),
             name,
         }));
         let Some(ArtifactWork::PublishingTrial(task)) = &mut self.artifact_work else {
