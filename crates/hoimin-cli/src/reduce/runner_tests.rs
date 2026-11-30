@@ -1833,6 +1833,10 @@ async fn quint_diff_rollback_deadline_returns_while_io_is_held(#[case] trace: &s
     let expected = &history.last().unwrap()["s"];
     let interrupted = expected["interrupted"] == true;
     let isolated = expected["isolated"] == true;
+    assert_eq!(
+        expected["waiter"]["tag"],
+        if isolated { "Unconfirmed" } else { "Skipped" }
+    );
     let (_project, _parent, mut runner) = runner_fixture().await;
     let prior = Stop::infrastructure("earlier stop");
     runner.finish_execution(Some(&prior)).await.unwrap();
@@ -1912,6 +1916,62 @@ async fn quint_diff_rollback_deadline_returns_while_io_is_held(#[case] trace: &s
     .await
     .unwrap();
     assert_eq!(diff.exists(), !isolated);
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::before_claim(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_deadline_droppedBeforeClaimStep_0.itf.json"))]
+#[case::after_claim(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_deadline_droppedAfterClaimStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_diff_rollback_deadline_drop_closes_admission(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let after_claim = expected["waiter"]["tag"] == "DroppedAfterClaim";
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(10));
+    let output = runner.output.clone();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let point = if after_claim {
+        "reduce.artifact.rollback.after_claim"
+    } else {
+        "reduce.artifact.rollback.after_inspect"
+    };
+    runner.diff_rollback_fault = Some((
+        point,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut finalization = Box::pin(publish_final_artifacts(
+        &mut runner,
+        Some(fixed_diff(b"session diff")),
+        None,
+        |_, _| Err(Stop::infrastructure("report failed")),
+    ));
+    tokio::select! {
+        result = &mut finalization => panic!("rollback finished before the held operation: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(2), started) => reached.unwrap().unwrap(),
+    }
+    assert_eq!(output.join("proposal.diff").exists(), !after_claim);
+    drop(finalization);
+    release.send(()).unwrap();
+
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while has_child_with_prefix(&output, ".hoimin-rollback-") {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("rollback worker removed the isolation directory");
+    let diff = output.join("proposal.diff");
+    assert_eq!(diff.exists(), expected["publicDiff"]);
+    if expected["publicDiff"] == true {
+        assert_eq!(std::fs::read(diff).unwrap(), b"session diff");
+    }
 }
 
 #[cfg(unix)]
