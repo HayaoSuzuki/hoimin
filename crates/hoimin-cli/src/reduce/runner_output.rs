@@ -138,6 +138,19 @@ impl StageTask {
     }
 }
 
+struct DiffRollbackWait {
+    timing: Arc<RollbackTiming>,
+    completion: JoinHandle<io::Result<()>>,
+}
+
+impl Drop for DiffRollbackWait {
+    fn drop(&mut self) {
+        self.timing.close_admission();
+        // Running blocking work still owns recovery if it already claimed the diff.
+        self.completion.abort();
+    }
+}
+
 impl Runner {
     pub(in crate::reduce) async fn rollback_final_diff(
         &mut self,
@@ -152,7 +165,7 @@ impl Runner {
         let unconfirmed = diff.unconfirmed_diagnostic();
         #[cfg(test)]
         let fault = self.diff_rollback_fault.take();
-        let mut task = tokio::task::spawn_blocking(move || {
+        let completion = tokio::task::spawn_blocking(move || {
             #[cfg(test)]
             let _fault =
                 fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
@@ -161,6 +174,7 @@ impl Runner {
                 diff.rollback(&worker_timing)
             )
         });
+        let mut wait = DiffRollbackWait { timing, completion };
         loop {
             tokio::select! {
                 biased;
@@ -168,9 +182,9 @@ impl Runner {
                 signal = self.interrupts.first(), if !self.interrupt_seen => {
                     self.observe_interrupt(signal);
                     cutoff = self.begin_finalization(false);
-                    timing.shorten_to(cutoff);
+                    wait.timing.shorten_to(cutoff);
                 }
-                result = &mut task => {
+                result = &mut wait.completion => {
                     if Instant::now() >= cutoff {
                         break;
                     }
@@ -178,9 +192,7 @@ impl Runner {
                 }
             }
         }
-        let admitted = timing.close_admission();
-        // Queued work can be aborted. An admitted worker still owns recovery of its claim.
-        task.abort();
+        let admitted = wait.timing.close_admission();
         Err(if admitted {
             io::Error::new(io::ErrorKind::TimedOut, unconfirmed)
         } else {

@@ -51,12 +51,12 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "3"
         },
-        "interrupted": true,
+        "interrupted": false,
         "isolated": false,
         "now": {
           "#bigint": "0"
@@ -73,7 +73,7 @@
           }
         },
         "work": {
-          "tag": "Idle",
+          "tag": "Inspecting",
           "value": {
             "#tup": []
           }
@@ -143,7 +143,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
