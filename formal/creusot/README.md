@@ -121,6 +121,9 @@ indexes fix the package versions and authenticate their SHA-256 digests. The
 prerequisite installer tries the official Ubuntu archive for those exact files
 and uses the snapshot if the archive cannot supply matching bytes. Failed
 snapshot transfers get up to two retries, after pauses of two and four seconds.
+If those fail, the installer tries the same pool file once through the
+`20261118T000000Z` snapshot URL with the original signed digest. Dependency
+resolution uses the configured snapshot indexes throughout.
 At most two package downloads run concurrently. APT fetches the signed indexes
 for `main` and `universe` from the base, updates, and security suites over HTTPS.
 APT tries the strict index update up to three times, with pauses of four and

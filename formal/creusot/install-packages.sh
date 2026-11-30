@@ -44,8 +44,8 @@ case "$(dpkg --print-architecture)" in
 esac
 
 # Use the archive for transport when it still has the snapshot's exact bytes.
-# Keep both routes under the same two-worker limit and use the signed digest on
-# both. Separate partial files keep a failed archive attempt out of the retry.
+# Keep every route under the same two-worker limit and use the signed digest.
+# Separate partial files keep failed transfers out of the other routes.
 # shellcheck disable=SC2016 # xargs supplies the positional arguments to sh.
 xargs -r -P 2 -n 4 /bin/sh -ec '
   partial="$1/partial/$5"
@@ -64,7 +64,11 @@ xargs -r -P 2 -n 4 /bin/sh -ec '
         exit 0
       fi
     done
-    exit 1
+    # Try the same pool file once through an adjacent snapshot timestamp.
+    alternate="https://snapshot.ubuntu.com/ubuntu/20261118T000000Z/pool/$4"
+    /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=30 \
+      download-file "$alternate" "$partial.alternate" "$digest"
+    mv -- "$partial.alternate" "$1/$5"
   fi
 ' apt-download "$archives" "$archive_pool" < "$downloads"
 
