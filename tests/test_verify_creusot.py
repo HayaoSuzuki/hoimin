@@ -31,15 +31,31 @@ EVIDENCE = ROOT / "tests/fixtures/creusot" / "x86_64-unknown-linux-gnu/first"
 
 
 def run_prerequisite_fixture(
-    tmp_path: Path, apt_script: str
+    tmp_path: Path, apt_script: str, *, helper_script: str | None = None
 ) -> subprocess.CompletedProcess[str]:
     apt = tmp_path / "apt-get"
     apt.write_text(apt_script, encoding="utf-8")
     apt.chmod(0o700)
+    installer = ROOT / "formal/creusot/install-packages.sh"
+    if helper_script is not None:
+        helper = tmp_path / "apt-helper"
+        helper.write_text(helper_script, encoding="utf-8")
+        helper.chmod(0o700)
+        archives = tmp_path / "archives"
+        (archives / "partial").mkdir(parents=True)
+        isolated = installer.read_text(encoding="utf-8").replace(
+            "archives=/var/cache/apt/archives",
+            f"archives={shlex.quote(str(archives))}",
+        )
+        installer = tmp_path / installer.name
+        installer.write_text(
+            isolated.replace("/usr/lib/apt/apt-helper", "apt-helper"),
+            encoding="utf-8",
+        )
     bash = shutil.which("bash")
     assert bash is not None
     return subprocess.run(  # noqa: S603 -- repository script with a local APT fixture
-        [bash, ROOT / "formal/creusot/install-packages.sh", "demo"],
+        [bash, installer, "demo"],
         cwd=tmp_path,
         env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
         capture_output=True,
@@ -64,7 +80,7 @@ def run_prerequisite_fixture(
 def test_prerequisites_reject_unusable_archive_record(
     tmp_path: Path, location: str, digest: str
 ) -> None:
-    archive = f"'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/{location}'"
+    archive = f"'https://snapshot.ubuntu.com/ubuntu/20261129T000000Z/{location}'"
     record = shlex.quote(f"{archive} demo.deb 123 {digest}")
     completed = run_prerequisite_fixture(
         tmp_path,
@@ -84,9 +100,15 @@ def test_prerequisites_reject_unusable_archive_record(
 @pytest.mark.skipif(
     os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
 )
-@pytest.mark.parametrize(("available_after", "expected_status"), [(2, 17), (3, 1)])
+@pytest.mark.parametrize(
+    ("available_after", "expected_status", "expected_delays"),
+    [(2, 17, [0, 4]), (3, 17, [0, 4, 12]), (4, 1, [0, 4, 12])],
+)
 def test_prerequisites_retry_the_signed_index_before_planning(
-    tmp_path: Path, available_after: int, expected_status: int
+    tmp_path: Path,
+    available_after: int,
+    expected_status: int,
+    expected_delays: list[int],
 ) -> None:
     delay = tmp_path / "sleep"
     delay.write_text("#!/bin/sh\nprintf 'delay %s\\n' \"$1\"\n", encoding="utf-8")
@@ -107,9 +129,81 @@ def test_prerequisites_retry_the_signed_index_before_planning(
     )
 
     assert completed.returncode == expected_status
-    assert (tmp_path / "attempts").read_text(encoding="utf-8") == "2\n"
-    assert completed.stdout.splitlines() == ["delay 0", "delay 4"]
-    assert ("planning reached" in completed.stderr) == (available_after == 2)
+    assert (tmp_path / "attempts").read_text(
+        encoding="utf-8"
+    ) == f"{len(expected_delays)}\n"
+    assert completed.stdout.splitlines() == [
+        f"delay {delay}" for delay in expected_delays
+    ]
+    assert ("planning reached" in completed.stderr) == (expected_status == 17)
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
+)
+@pytest.mark.parametrize(
+    ("architecture", "archive_root", "snapshot_dates"),
+    [
+        (
+            "amd64",
+            "https://archive.ubuntu.com/ubuntu",
+            ("20261129T000000Z", "20261130T000000Z"),
+        ),
+        (
+            "arm64",
+            "https://ports.ubuntu.com/ubuntu-ports",
+            ("20261117T000000Z", "20261118T000000Z"),
+        ),
+    ],
+)
+@pytest.mark.parametrize("verified", [True, False])
+def test_prerequisites_use_the_signed_digest_on_the_alternate_transport(
+    tmp_path: Path,
+    architecture: str,
+    archive_root: str,
+    snapshot_dates: tuple[str, str],
+    *,
+    verified: bool,
+) -> None:
+    filename = f"demo_1_{architecture}.deb"
+    package = f"pool/main/d/demo/{filename}"
+    pinned_date, alternate_date = snapshot_dates
+    archive = f"{archive_root}/{package}"
+    pinned = f"https://snapshot.ubuntu.com/ubuntu/{pinned_date}/{package}"
+    alternate = f"https://snapshot.ubuntu.com/ubuntu/{alternate_date}/{package}"
+    digest = "SHA256:" + "a" * 64
+    for name, script in (
+        ("dpkg", f"#!/bin/sh\nprintf '{architecture}\\n'\n"),
+        ("sleep", "#!/bin/sh\nexit 0\n"),
+    ):
+        executable = tmp_path / name
+        executable.write_text(script, encoding="utf-8")
+        executable.chmod(0o700)
+    record = shlex.quote(f"'{pinned}' {filename} 123 {digest}")
+    completed = run_prerequisite_fixture(
+        tmp_path,
+        "#!/bin/sh\n"
+        'case " $* " in\n'
+        "  *' APT::Update::Error-Mode=any update '*) exit 0 ;;\n"
+        f"  *' --print-uris '*) printf '%s\\n' {record} ;;\n"
+        "  *' --no-download '*) echo 'verified archive install' ;;\n"
+        "  *) exit 8 ;;\n"
+        "esac\n",
+        helper_script=(
+            "#!/bin/sh\n"
+            'printf "%s %s\\n" "$6" "$8" >> requests\n'
+            f'test "$6" = {shlex.quote(alternate)} && test "$8" = {digest} || exit 9\n'
+            'printf "archive bytes\\n" > "$7"\n'
+            f"exit {0 if verified else 9}\n"
+        ),
+    )
+
+    assert (completed.returncode == 0) == verified, completed.stderr
+    assert (tmp_path / "requests").read_text(encoding="utf-8").splitlines() == [
+        f"{uri} {digest}" for uri in [archive, pinned, pinned, pinned, alternate]
+    ]
+    assert ("verified archive install" in completed.stdout) == verified
+    assert (tmp_path / "archives" / filename).is_file() == verified
 
 
 def wait_for_process_exit(state_file: Path, *, attempts: int = 500) -> str | None:

@@ -13,7 +13,15 @@ COPY formal/creusot/install-packages.sh /tmp/install-packages.sh
 # Minimal Ubuntu images lack OpenSSL's default CA path before ca-certificates.
 RUN printf 'Acquire::https::CaInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/99hoimin-ca \
  && chmod 0755 /etc/ssl /etc/ssl/certs \
- && sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://archive.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://security.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g' /etc/apt/sources.list.d/ubuntu.sources \
+ && case "$(dpkg --print-architecture)" in \
+      amd64|i386) apt_snapshot=20261129T000000Z ;; \
+      *) apt_snapshot=20261117T000000Z ;; \
+    esac \
+ && sed -i -E \
+      -e "s|http://ports.ubuntu.com/ubuntu-ports/|https://snapshot.ubuntu.com/ubuntu/$apt_snapshot/|g; s|http://archive.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/$apt_snapshot/|g; s|http://security.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/$apt_snapshot/|g" \
+      -e 's/^Components:.*/Components: main universe/' \
+      -e 's/(^Suites:.*) [a-z]+-backports/\1/' \
+      /etc/apt/sources.list.d/ubuntu.sources \
  && /bin/bash /tmp/install-packages.sh \
       ca-certificates curl python3 opam build-essential autoconf pkg-config \
       libgmp-dev zlib1g-dev libzip-dev libzmq3-dev git rsync unzip xz-utils time \

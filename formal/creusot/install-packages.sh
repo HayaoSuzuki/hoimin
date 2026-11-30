@@ -9,7 +9,7 @@ trap 'rm -f -- "$downloads"' EXIT
 
 refresh_snapshot_indexes() {
   local delay
-  for delay in 0 4; do
+  for delay in 0 4 12; do
     sleep "$delay"
     if apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update; then
       return 0
@@ -39,13 +39,18 @@ apt-get "${apt_options[@]}" -o Acquire::ForceHash=SHA256 --print-uris \
   ' > "$downloads"
 
 case "$(dpkg --print-architecture)" in
-  amd64|i386) archive_pool=https://archive.ubuntu.com/ubuntu/pool ;;
-  *) archive_pool=https://ports.ubuntu.com/ubuntu-ports/pool ;;
+  amd64|i386)
+    archive_pool=https://archive.ubuntu.com/ubuntu/pool
+    HOIMIN_APT_ALTERNATE_SNAPSHOT=20261130T000000Z ;;
+  *)
+    archive_pool=https://ports.ubuntu.com/ubuntu-ports/pool
+    HOIMIN_APT_ALTERNATE_SNAPSHOT=20261118T000000Z ;;
 esac
+export HOIMIN_APT_ALTERNATE_SNAPSHOT
 
 # Use the archive for transport when it still has the snapshot's exact bytes.
-# Keep both routes under the same two-worker limit and use the signed digest on
-# both. Separate partial files keep a failed archive attempt out of the retry.
+# Keep every route under the same two-worker limit and use the signed digest.
+# Separate partial files keep failed transfers out of the other routes.
 # shellcheck disable=SC2016 # xargs supplies the positional arguments to sh.
 xargs -r -P 2 -n 4 /bin/sh -ec '
   partial="$1/partial/$5"
@@ -64,7 +69,11 @@ xargs -r -P 2 -n 4 /bin/sh -ec '
         exit 0
       fi
     done
-    exit 1
+    # Try the same pool file once through an adjacent snapshot timestamp.
+    alternate="https://snapshot.ubuntu.com/ubuntu/$HOIMIN_APT_ALTERNATE_SNAPSHOT/pool/$4"
+    /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=30 \
+      download-file "$alternate" "$partial.alternate" "$digest"
+    mv -- "$partial.alternate" "$1/$5"
   fi
 ' apt-download "$archives" "$archive_pool" < "$downloads"
 
