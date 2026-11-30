@@ -1701,6 +1701,52 @@ async fn quint_reduce_final_artifact_staging_obeys_stop(#[case] trace: &str) {
     }
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_artifact_staging_drop_stops_the_writer() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_final_artifact_staging_droppedWritingStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
+    let output = runner.output.clone();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    runner.final_artifact_fault = Some((
+        "reduce.artifact.final_write_started",
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut publication = Box::pin(publish_final_artifacts(&mut runner, None, None, |_, _| {
+        Ok(b"{}".to_vec())
+    }));
+    tokio::select! {
+        result = &mut publication => panic!("publication finished before the writer checkpoint: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(2), started) => reached.unwrap().unwrap(),
+    }
+    assert!(has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
+    drop(publication);
+    release.send(()).unwrap();
+
+    // The writer must see cancellation before a later explicit cleanup join.
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX) {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("dropped wait must stop the writer and release its staging file");
+    assert_eq!(output.join("report.json").exists(), expected["published"]);
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_beforeInspectionStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_afterInspectionStep_0.itf.json"))]

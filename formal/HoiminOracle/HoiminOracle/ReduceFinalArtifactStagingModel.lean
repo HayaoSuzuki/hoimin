@@ -3,6 +3,12 @@ namespace HoiminOracle.ReduceFinalArtifactStaging
 def canCommit (cutoff observedAt : Nat) (staged stopped : Bool) : Bool :=
   staged && !stopped && decide (observedAt < cutoff)
 
+def canWriteAtCheckpoint (cutoff observedAt : Nat) (waiterAttached : Bool) : Bool :=
+  waiterAttached && decide (observedAt < cutoff)
+
+theorem a_dropped_waiter_precludes_writing_at_the_next_checkpoint (cutoff observedAt : Nat) :
+    canWriteAtCheckpoint cutoff observedAt false = false := rfl
+
 def exitCode (prior publicationStop : Option Nat) : Option Nat :=
   prior.or publicationStop
 

@@ -26,7 +26,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -36,7 +42,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "observedStop": {
           "#bigint": "0"
@@ -48,10 +54,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -61,7 +73,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "observedStop": {
           "#bigint": "4"
@@ -73,10 +85,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -86,7 +104,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "observedStop": {
           "#bigint": "4"
@@ -98,10 +116,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -111,7 +135,38 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "130"
+        },
+        "observedStop": {
+          "#bigint": "4"
+        },
+        "phase": {
+          "tag": "Returned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "130"
+        },
+        "published": false,
+        "staged": true,
+        "waiter": {
+          "tag": "DroppedAfterReturn",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "130"
         },
         "observedStop": {
           "#bigint": "4"
@@ -123,10 +178,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "130"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "DroppedAfterReturn",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],

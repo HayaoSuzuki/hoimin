@@ -92,9 +92,23 @@ impl From<Stop> for StageFailure {
 }
 
 pub(in crate::reduce) struct StageTask {
-    pub(in crate::reduce) completion: JoinHandle<Result<StagedArtifact, StageFailure>>,
+    completion: Option<JoinHandle<Result<StagedArtifact, StageFailure>>>,
     cancelled: Arc<AtomicBool>,
     runtime: Handle,
+}
+
+struct CancelStageOnDrop(Arc<AtomicBool>);
+
+impl Drop for CancelStageOnDrop {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
+impl Drop for StageTask {
+    fn drop(&mut self) {
+        drop(self.discard_pending());
+    }
 }
 
 impl StageTask {
@@ -116,25 +130,47 @@ impl StageTask {
             })
         });
         Self {
-            completion,
+            completion: Some(completion),
             cancelled,
             runtime: Handle::current(),
         }
     }
 
-    pub(in crate::reduce) fn discard(self) -> JoinHandle<Result<(), Stop>> {
+    fn cancel_on_drop(&self) -> CancelStageOnDrop {
+        CancelStageOnDrop(Arc::clone(&self.cancelled))
+    }
+
+    pub(in crate::reduce) async fn receive(
+        &mut self,
+    ) -> Result<Result<StagedArtifact, StageFailure>, tokio::task::JoinError> {
+        let result = self
+            .completion
+            .as_mut()
+            .expect("staging receipt already consumed")
+            .await;
+        self.completion = None;
+        result
+    }
+
+    pub(in crate::reduce) fn discard(mut self) -> JoinHandle<Result<(), Stop>> {
+        self.discard_pending()
+            .expect("staging receipt already consumed")
+    }
+
+    fn discard_pending(&mut self) -> Option<JoinHandle<Result<(), Stop>>> {
+        let completion = self.completion.take()?;
         self.cancelled.store(true, Ordering::Release);
-        self.completion.abort();
+        completion.abort();
         // The cleanup supervisor owns the returned file even if completion raced the stop.
-        self.runtime.spawn(async move {
-            match self.completion.await {
+        Some(self.runtime.spawn(async move {
+            match completion.await {
                 Ok(Ok(staged)) => discard(staged).await.map_err(Stop::infrastructure)?,
                 Ok(Err(failure)) if failure.unresolved => Err(failure.stop),
                 Ok(Err(_)) => Ok(()),
                 Err(error) if error.is_cancelled() => Ok(()),
                 Err(error) => Err(Stop::infrastructure(error)),
             }
-        })
+        }))
     }
 }
 
@@ -425,23 +461,27 @@ impl Runner {
             unreachable!("artifact work just started")
         };
         let mut published_stop = self.monitor.stop_receiver();
-        let result = tokio::select! {
-            biased;
-            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
-            signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
-            failure = wait_for_disk_stop(&mut published_stop), if watch_disk => Err(failure),
-            result = async {
-                if let Some(checks) = trial_checks {
-                    if let Ok(permit) = checks.admission.await {
-                        permit_trial_output_check(permit, deadline)?;
+        let result = {
+            // The runner retains the task for joining even if this wait is dropped.
+            let _cancel = task.cancel_on_drop();
+            tokio::select! {
+                biased;
+                () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+                signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
+                failure = wait_for_disk_stop(&mut published_stop), if watch_disk => Err(failure),
+                result = async {
+                    if let Some(checks) = trial_checks {
+                        if let Ok(permit) = checks.admission.await {
+                            permit_trial_output_check(permit, deadline)?;
+                        }
+                        if let Ok(permit) = checks.copied.await {
+                            Self::check_live_disk(&self.monitor).await?;
+                            permit_trial_output_check(permit, deadline)?;
+                        }
                     }
-                    if let Ok(permit) = checks.copied.await {
-                        Self::check_live_disk(&self.monitor).await?;
-                        permit_trial_output_check(permit, deadline)?;
-                    }
-                }
-                Ok((&mut task.completion).await)
-            } => result,
+                    Ok(task.receive().await)
+                } => result,
+            }
         };
         match result {
             Err(stop) => {
@@ -580,4 +620,49 @@ fn finish_staging(
 
 pub(in crate::reduce) fn discard(staged: StagedArtifact) -> JoinHandle<Result<(), Stop>> {
     tokio::task::spawn_blocking(move || staged.discard().map_err(Stop::infrastructure))
+}
+
+#[cfg(test)]
+#[tokio::test]
+async fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thread() {
+    use crate::reduce::artifacts::Artifacts;
+    use std::time::Duration;
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_final_artifact_staging_droppedReturnedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let temporary = tempfile::tempdir().unwrap();
+    let output = temporary.path().join("output");
+    let artifacts = Artifacts::create(&output).unwrap();
+    let task = StageTask::spawn(Instant::now() + Duration::from_secs(10), move |check| {
+        artifacts
+            .stage_write_checked("report.json", b"{}", check)
+            .map_err(StageFailure::from)
+    });
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !task.completion.as_ref().unwrap().is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(std::fs::read_dir(&output).unwrap().next().is_some());
+
+    let fault = crate::io_faults::arm("reduce.artifact.discard");
+    drop(task);
+    assert!(
+        !fault.triggered(),
+        "staging cleanup ran on the waiter thread"
+    );
+    drop(fault);
+
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while std::fs::read_dir(&output).unwrap().next().is_some() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(output.join("report.json").exists(), expected["published"]);
 }

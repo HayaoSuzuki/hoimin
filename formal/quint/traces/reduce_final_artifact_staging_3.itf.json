@@ -26,7 +26,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -36,7 +42,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
           "#bigint": "0"
@@ -48,10 +54,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -61,7 +73,38 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
+        },
+        "observedStop": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "published": false,
+        "staged": true,
+        "waiter": {
+          "tag": "DroppedDuringWrite",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "3"
         },
         "observedStop": {
           "#bigint": "130"
@@ -73,35 +116,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
-        "staged": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "accepted": false,
-        "exit": {
-          "#bigint": "2"
-        },
-        "observedStop": {
-          "#bigint": "130"
-        },
-        "phase": {
-          "tag": "Returned",
+        "staged": true,
+        "waiter": {
+          "tag": "DroppedDuringWrite",
           "value": {
             "#tup": []
           }
-        },
-        "prior": {
-          "#bigint": "2"
-        },
-        "published": false,
-        "staged": true
+        }
       }
     },
     {
@@ -111,7 +135,7 @@
       "s": {
         "accepted": false,
         "exit": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "observedStop": {
           "#bigint": "130"
@@ -123,10 +147,16 @@
           }
         },
         "prior": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "DroppedDuringWrite",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],
