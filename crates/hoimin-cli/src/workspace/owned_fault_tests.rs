@@ -696,69 +696,173 @@ const JANITOR_LEASE_FORK_FIXTURE: &str = "HOIMIN_ISOLATED_JANITOR_LEASE_FORK";
 #[cfg(unix)]
 #[tokio::test]
 async fn heartbeat_metadata_error_cannot_establish_staleness_and_retry_reclaims_an_old_root() {
+    run_isolated_janitor_lease_retry("inspection").await;
+}
+
+#[cfg(unix)]
+#[rstest::rstest]
+#[case::error("removal-error")]
+#[case::deadline("removal-deadline")]
+#[tokio::test]
+async fn abandoned_janitor_removal_lease_allows_a_later_scan(#[case] scenario: &str) {
+    run_isolated_janitor_lease_retry(scenario).await;
+}
+
+#[cfg(unix)]
+async fn run_isolated_janitor_lease_retry(scenario: &str) {
     // Fork only in a dedicated test process so the child cannot inherit
     // leases from concurrently running workspace tests.
     let output = tokio::process::Command::new(std::env::current_exe().unwrap())
         .args([
             "--exact",
-            "workspace::owned::fault_tests::heartbeat_metadata_retry_child",
+            "workspace::owned::fault_tests::janitor_lease_retry_child",
             "--ignored",
             "--test-threads=1",
             "--nocapture",
         ])
-        .env(JANITOR_LEASE_FORK_FIXTURE, "1")
+        .env(JANITOR_LEASE_FORK_FIXTURE, scenario)
         .kill_on_drop(true)
         .output();
     let output = tokio::time::timeout(Duration::from_secs(30), output)
         .await
-        .expect("isolated heartbeat probe timed out")
-        .expect("could not start isolated heartbeat probe");
+        .expect("isolated janitor lease probe timed out")
+        .expect("could not start isolated janitor lease probe");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        output.status.success()
-            && String::from_utf8_lossy(&output.stdout).contains("heartbeat retry checked"),
-        "{output:?}"
+        output.status.success() && stdout.contains("janitor lease retry checked"),
+        "{stdout}\n{stderr}"
     );
+}
+
+#[cfg(unix)]
+fn janitor_lease_retry_scenario(
+    scenario: &str,
+) -> Option<(&'static str, JanitorReason, &'static str)> {
+    match scenario {
+        "inspection" => Some((
+            "janitor.heartbeat_metadata",
+            JanitorReason::AgeUnverifiable,
+            include_str!(
+                "../../../../formal/quint/traces/janitor_inspection_lease_inheritedRetryStep_0.itf.json"
+            ),
+        )),
+        "removal-error" => Some((
+            "cleanup.unlink_file",
+            JanitorReason::DeleteFailed,
+            include_str!(
+                "../../../../formal/quint/traces/janitor_inspection_lease_removalFailureRetryStep_0.itf.json"
+            ),
+        )),
+        "removal-deadline" => Some((
+            "cleanup.unlink_file",
+            JanitorReason::CleanupIncomplete,
+            include_str!(
+                "../../../../formal/quint/traces/janitor_inspection_lease_removalDeadlineRetryStep_0.itf.json"
+            ),
+        )),
+        _ => None,
+    }
+}
+
+#[cfg(unix)]
+fn assert_janitor_lease_locked(directory: &cap_std::fs::Dir) {
+    let contender = open_regular_file_nofollow(directory, LEASE_FILE).unwrap();
+    assert!(matches!(
+        contender.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
 }
 
 #[cfg(unix)]
 #[test]
 #[ignore = "isolated process for the forked janitor lease fixture"]
-fn heartbeat_metadata_retry_child() {
+fn janitor_lease_retry_child() {
     use std::{cell::Cell, rc::Rc};
 
-    if std::env::var(JANITOR_LEASE_FORK_FIXTURE).as_deref() != Ok("1") {
+    let Ok(scenario) = std::env::var(JANITOR_LEASE_FORK_FIXTURE) else {
         return;
-    }
+    };
+    let (point, reason, trace) = janitor_lease_retry_scenario(&scenario).unwrap();
+    let history = crate::quint_itf::states(trace);
+    let preserved = &history
+        .iter()
+        .find(|event| {
+            matches!(
+                event["s"]["phase"]["tag"].as_str(),
+                Some("Preserved" | "Abandoned")
+            )
+        })
+        .unwrap()["s"];
+    let expected = &history.last().unwrap()["s"];
     let parent = tempfile::tempdir().unwrap();
     let coordinator = setup(&parent);
     let root = ManagedRunRoot::create(&coordinator, OwnerKind::PublicExecution).unwrap();
+    let deleting = preserved["name"]["tag"] == "Deleting";
+    let preserved_path = if deleting {
+        root.dir.write("payload", b"retained until retry").unwrap();
+        root.mark_cleanup_ready().unwrap();
+        coordinator
+            .path
+            .join(format!("{DELETING_PREFIX}{}", root.run_id))
+    } else {
+        root.path.clone()
+    };
     root.unlock_fixture_lease();
     let future = SystemTime::now() + Duration::from_hours(25);
 
     let child = Rc::new(Cell::new(None));
+    let cleanup_expired = Rc::new(Cell::new(false));
     let fault = {
         let child = Rc::clone(&child);
-        io_faults::arm_action("janitor.heartbeat_metadata", 0, move || {
+        let cleanup_expired = Rc::clone(&cleanup_expired);
+        let directory = root.dir.try_clone().unwrap();
+        io_faults::arm_action(point, 0, move || {
+            assert_janitor_lease_locked(&directory);
             child.set(Some(ForkedLease::start()?));
-            Err(std::io::Error::other("injected heartbeat metadata error"))
+            if reason == JanitorReason::CleanupIncomplete {
+                cleanup_expired.set(true);
+                Err(std::io::Error::from(std::io::ErrorKind::TimedOut))
+            } else {
+                Err(std::io::Error::other("injected janitor error"))
+            }
         })
     };
 
-    let report = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
+    let checked_pending_lock = Cell::new(false);
+    let report = ManagedRunRoot::reclaim_abandoned_with_clock(&coordinator, future, &|_| {
+        if cleanup_expired.get() {
+            // The next budget check happens with the deferred root still in the retry queue.
+            assert_janitor_lease_locked(&root.dir);
+            checked_pending_lock.set(true);
+            JANITOR_CLEANUP_BUDGET
+        } else {
+            Duration::ZERO
+        }
+    });
     assert!(fault.triggered());
-    drop(fault);
     assert_eq!(
-        report.unresolved_by_reason[&JanitorReason::AgeUnverifiable],
-        1
+        checked_pending_lock.get(),
+        reason == JanitorReason::CleanupIncomplete
     );
-    assert!(root.path.exists());
+    drop(fault);
+    assert_eq!(report.unresolved_by_reason[&reason], 1, "{report:?}");
+    assert!(preserved_path.exists());
+    if deleting {
+        assert_eq!(root.dir.read("payload").unwrap(), b"retained until retry");
+    }
     let child = child
         .take()
         .expect("janitor lease was inherited by the child");
     let retry = ManagedRunRoot::reclaim_abandoned(&coordinator, future);
     drop(child);
-    assert_eq!(retry.reclaimed_roots, 1, "{retry:?}");
-    println!("heartbeat retry checked");
+    assert_eq!(
+        retry.reclaimed_roots == 1,
+        expected["phase"]["tag"] == "Removed",
+        "{retry:?}"
+    );
+    assert_eq!(preserved_path.exists(), expected["name"]["tag"] != "Absent");
+    println!("janitor lease retry checked");
 }
 
 #[cfg(unix)]

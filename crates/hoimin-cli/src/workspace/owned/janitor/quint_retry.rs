@@ -1,6 +1,8 @@
 //! Compare production retry order with model histories of injected slice results.
 #[cfg(unix)]
-use super::super::{CleanupCapabilities, open_regular_file_nofollow};
+use super::super::{
+    CleanupCapabilities, JanitorLease, open_owned_directory, open_regular_file_nofollow,
+};
 use super::super::{
     DELETING_PREFIX, LEASE_FILE, LEASE_SCHEMA, LeaseMarker, ManagedRootCoordinator, OwnerKind,
     PendingCleanup, ReclaimRemoval, TEST_CLEANUP_SLICE_ENTRIES, create_owned_directory,
@@ -104,7 +106,7 @@ fn make_pending(coordinator: &ManagedRootCoordinator, index: usize) -> PendingCl
     let capabilities = {
         let lease = open_regular_file_nofollow(&root, LEASE_FILE).unwrap();
         lease.try_lock().unwrap();
-        CleanupCapabilities::with_lease(Some(lease))
+        CleanupCapabilities::for_janitor(JanitorLease(Some(lease)))
     };
     #[cfg(windows)]
     let capabilities = {
@@ -147,6 +149,17 @@ fn quint_retry_rounds_follow_real_deletion_progress() {
                 let visit = &visits[attempted];
                 attempted += 1;
                 assert_eq!(root.index, usize::try_from(number(&visit["root"])).unwrap());
+                #[cfg(unix)]
+                {
+                    // This trace starts each visit with the root's lease marker intact.
+                    let directory =
+                        open_owned_directory(&coordinator.dir, &root.deleting_name).unwrap();
+                    let contender = open_regular_file_nofollow(&directory, LEASE_FILE).unwrap();
+                    assert!(matches!(
+                        contender.try_lock(),
+                        Err(std::fs::TryLockError::WouldBlock)
+                    ));
+                }
                 let result = reclaim_removal(
                     &coordinator,
                     &root.deleting_name,

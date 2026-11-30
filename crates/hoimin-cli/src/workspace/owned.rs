@@ -3570,14 +3570,15 @@ impl Drop for CoordinatorLockGuard<'_> {
     }
 }
 
-struct JanitorInspectionLease(Option<File>);
+#[derive(Default)]
+struct JanitorLease(Option<File>);
 
-impl Drop for JanitorInspectionLease {
+impl Drop for JanitorLease {
     fn drop(&mut self) {
         #[cfg(unix)]
         if let Some(lease) = &self.0 {
             // A fork can leave a copy of this open file description in another
-            // process. Explicitly release the inspection lock before closing.
+            // process. Explicitly release the janitor's lock before closing.
             let _ = File::unlock(lease);
         }
     }
@@ -6605,7 +6606,7 @@ impl ManagedRunRoot {
                 report.hold(index, reason, format!("lease lock for {path}: {error}"));
                 continue;
             }
-            let mut inspection_lease = JanitorInspectionLease(Some(lease));
+            let mut inspection_lease = JanitorLease(Some(lease));
             let lease = inspection_lease
                 .0
                 .as_ref()
@@ -6758,17 +6759,18 @@ impl ManagedRunRoot {
                     continue;
                 }
             }
-            // Claimed preserves Some on Unix and reopens Some on Windows; errors and absence continued above.
-            let lease = inspection_lease
-                .0
-                .take()
-                .expect("a successful claim retains its lease capability");
             #[cfg(windows)]
-            let capabilities = CleanupCapabilities::claimed(candidate, lease);
+            let capabilities = CleanupCapabilities::claimed(
+                candidate,
+                inspection_lease
+                    .0
+                    .take()
+                    .expect("a successful claim retains its lease capability"),
+            );
             #[cfg(unix)]
             let capabilities = {
                 drop(candidate);
-                CleanupCapabilities::with_lease(Some(lease))
+                CleanupCapabilities::for_janitor(inspection_lease)
             };
             record_or_queue_reclaim_removal(
                 &mut report,
@@ -8260,6 +8262,8 @@ struct RemovalSlice {
 struct CleanupCapabilities {
     progress: DeletionProgress,
     lease_guard: Option<File>,
+    #[cfg(unix)]
+    janitor_lease: JanitorLease,
     #[cfg(windows)]
     root_authority: RootCleanupAuthority,
 }
@@ -8281,7 +8285,19 @@ impl CleanupCapabilities {
     fn with_lease(lease_guard: Option<File>) -> Self {
         Self {
             lease_guard,
-            progress: DeletionProgress::default(),
+            ..Self::default()
+        }
+    }
+
+    #[cfg(unix)]
+    fn for_janitor(janitor_lease: JanitorLease) -> Self {
+        assert!(
+            janitor_lease.0.is_some(),
+            "a successful claim retains its lease capability"
+        );
+        Self {
+            janitor_lease,
+            ..Self::default()
         }
     }
 
@@ -8292,6 +8308,12 @@ impl CleanupCapabilities {
             root_authority: RootCleanupAuthority::Pinned(root_pin),
             progress: DeletionProgress::default(),
         }
+    }
+
+    fn release_lease(&mut self) {
+        drop(self.lease_guard.take());
+        #[cfg(unix)]
+        drop(std::mem::take(&mut self.janitor_lease));
     }
 }
 
@@ -8659,7 +8681,7 @@ fn remove_root_control_markers<'a>(
             Ok(identity) => identity,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 if marker == LEASE_FILE {
-                    drop(capabilities.lease_guard.take());
+                    capabilities.release_lease();
                 }
                 continue;
             }
@@ -8676,13 +8698,13 @@ fn remove_root_control_markers<'a>(
             Ok(()) => {
                 capabilities.progress.removed_entries += 1;
                 if marker == LEASE_FILE {
-                    drop(capabilities.lease_guard.take());
+                    capabilities.release_lease();
                 }
                 removed = removed.saturating_add(1);
             }
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 if marker == LEASE_FILE {
-                    drop(capabilities.lease_guard.take());
+                    capabilities.release_lease();
                 }
             }
             Err(error) => return Err(error),

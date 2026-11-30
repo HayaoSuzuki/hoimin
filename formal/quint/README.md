@@ -469,18 +469,25 @@ cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibi
 process inherits the open file description. Preserving a root after a failed
 inspection releases the lock explicitly so a later scan can retry while the
 child is still alive. A successful claim passes the locked description to the
-removal worker. The model assumes a successful kernel unlock.
-`closesWithoutUnlockStep` must violate `Safety` by leaving a lock on a preserved
-root.
+removal worker. Pending removal holds the lock within the scan while the lease
+marker exists. If the scan abandons a claimed root with its lease still named,
+it unlocks the lease and leaves the deleting name eligible for a later scan.
+The model assumes a successful kernel unlock and treats removal of the lease
+marker and root as one transition. The namespace recovery model covers the
+remaining deleting name after marker removal. `closesWithoutUnlockStep` and
+`JanitorClosesAbandonedRemoval` violate safety by preserving an inherited lock.
 
-The Rust regression forks inside an isolated test process at an injected
-heartbeat metadata error. While the child still has the descriptor, it checks
-that the first scan preserves the root and the next scan reclaims it.
+The Rust replays fork in isolated processes at an injected heartbeat metadata
+error, a removal error, and the removal deadline. They check that the first
+scan preserves the root and the next scan reclaims it while the child still
+holds its copy of the descriptor. The native retry-order replay checks that a
+competing lease opener remains blocked across pending slices with a named lease.
 The `JanitorInspectionLease` section of `CleanupCapabilityModel` proves the
-retry admission and lock handoff rules.
+retry and lock handoff rules.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib heartbeat_metadata_error_cannot_establish_staleness
+cargo test --locked -p hoimin-cli --lib abandoned_janitor_removal_lease
 (cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupCapabilityModel:o')
 ```
 
