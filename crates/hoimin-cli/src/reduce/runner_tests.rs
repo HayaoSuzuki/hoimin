@@ -3176,6 +3176,77 @@ async fn quint_root_cleanup_io_returns_without_certifying_held_cleanup(#[case] t
     root.cleanup(Duration::from_secs(2));
 }
 
+#[rstest::rstest]
+#[case::marker(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedMarkerStep_0.itf.json"))]
+#[case::claimed(include_str!("../../../../formal/quint/traces/reduce_root_cleanup_io_droppedClaimedStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_root_cleanup_io_dropped_wait_preserves_recovery(#[case] trace: &str) {
+    let states = crate::quint_itf::states(trace);
+    let expected = &states.last().unwrap()["s"];
+    let claimed = expected["work"]["tag"] == "Claimed";
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.shutdown_deadline = Some(Instant::now() + Duration::from_secs(15));
+    runner
+        .finish_execution(Some(&Stop::budget()))
+        .await
+        .unwrap();
+    let active = runner.root.path().to_owned();
+    let run_id = active.file_name().unwrap().strip_prefix("run-").unwrap();
+    let deleting = active.with_file_name(format!(".deleting-{run_id}"));
+    let root_owner = Arc::downgrade(&runner.root);
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, gate) = std::sync::mpsc::channel();
+    let fault = if claimed {
+        "coordinator.unlock"
+    } else {
+        "ready.reserved.activate"
+    };
+    runner.root_cleanup_fault = Some((
+        fault,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut cleanup = Box::pin(runner.close());
+    tokio::select! {
+        result = &mut cleanup => panic!("root cleanup finished before the held operation: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(2), started) => reached.unwrap().unwrap(),
+    }
+    drop(cleanup);
+    assert_eq!(active.exists(), !claimed);
+    assert_eq!(deleting.exists(), claimed);
+    assert_eq!(expected["reading"]["tag"], "Refused");
+    assert_eq!(
+        runner.disk_meter().err().unwrap().reason,
+        "workspace cleanup is unconfirmed"
+    );
+    assert_eq!(
+        runner.close().await.unwrap_err().reason,
+        "workspace cleanup is unconfirmed"
+    );
+    drop(runner);
+    release.send(()).unwrap();
+
+    // Wait for the detached worker to release the root before inspecting its paths.
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while root_owner.strong_count() != 0 {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(active.exists(), !claimed);
+    assert_eq!(deleting.exists(), claimed);
+    let remaining = if claimed { &deleting } else { &active };
+    assert_eq!(
+        crate::workspace::cleanup_marker_authorized(remaining),
+        expected["marker"]
+    );
+}
+
 async fn assert_late_workspace_marker(root: &ManagedRunRoot) {
     tokio::time::timeout(Duration::from_secs(2), async {
         while !crate::workspace::cleanup_marker_authorized(root.path()) {

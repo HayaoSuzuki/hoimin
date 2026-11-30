@@ -104,16 +104,16 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": false,
+        "interrupted": true,
         "marker": false,
         "monitorJoined": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "4"
@@ -126,7 +126,7 @@
           }
         },
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -149,16 +149,16 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": false,
+        "interrupted": true,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "4"
@@ -171,7 +171,7 @@
           }
         },
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -194,16 +194,61 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": false,
+        "interrupted": true,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "DroppedBeforeClaim",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": true,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "4"
@@ -216,7 +261,7 @@
           }
         },
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "DroppedBeforeClaim",
           "value": {
             "#tup": []
           }

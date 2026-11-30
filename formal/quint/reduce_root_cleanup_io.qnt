@@ -1,6 +1,6 @@
 module ReduceRootCleanupIo {
-  type Work = Unstarted | Marking | Ready | Removing | Retained | Removed
-  type Waiter = Waiting | Unconfirmed | Settled
+  type Work = Unstarted | Marking | Ready | Claiming | Claimed | Removing | Retained | Removed
+  type Waiter = Waiting | Unconfirmed | Settled | DroppedBeforeClaim | DroppedAfterClaim
   type Reading = NoReading | Refused | IncludesRoot | OutputOnly
   type State = { work: Work, waiter: Waiter, prior: int, exit: int, now: int, cutoff: int,
     quiescent: bool, monitorJoined: bool, childrenReleased: bool, marker: bool,
@@ -25,9 +25,20 @@ module ReduceRootCleanupIo {
     s' = { ...s, marker: true, work: Ready },
   }
 
+  action beginClaim(ignoresDrop: bool): bool = all {
+    s.work == Ready and s.now < s.cutoff,
+    s.waiter == Waiting or (ignoresDrop and s.waiter == DroppedBeforeClaim),
+    s' = { ...s, work: Claiming, claimedAt: s.now },
+  }
+
+  action finishClaim = all {
+    s.work == Claiming,
+    s' = { ...s, work: Claimed },
+  }
+
   action beginRemoval = all {
-    s.work == Ready and s.waiter == Waiting and s.now < s.cutoff,
-    s' = { ...s, work: Removing, claimedAt: s.now },
+    s.work == Claimed and s.waiter == Waiting and s.now < s.cutoff,
+    s' = { ...s, work: Removing },
   }
 
   action finishRemoval(clean: bool): bool = all {
@@ -46,20 +57,24 @@ module ReduceRootCleanupIo {
     s' = { ...s, now: s.cutoff, waiter: if (wait) Waiting else Unconfirmed },
   }
 
+  action dropWait = all {
+    s.work != Unstarted and s.waiter == Waiting,
+    s' = { ...s, waiter: if (s.claimedAt < 0) DroppedBeforeClaim else DroppedAfterClaim },
+  }
+
   action measure(blind: bool): bool = all {
     s.waiter != Waiting and s.reading == NoReading,
-    s' = { ...s, reading: if (s.waiter == Unconfirmed and not(blind)) Refused
+    s' = { ...s, reading: if (s.waiter != Settled and not(blind)) Refused
       else if (s.work == Removed) OutputOnly else IncludesRoot },
   }
 
   action step = any { release(true, true), release(true, false), release(false, true),
-    readiness, beginRemoval, finishRemoval(true), finishRemoval(false), shorten,
-    expire(false), measure(false) }
+    readiness, beginClaim(false), finishClaim, beginRemoval,
+    finishRemoval(true), finishRemoval(false), shorten, expire(false), dropWait, measure(false) }
 
   action held(removing: bool, interrupt: bool, wait: bool, blind: bool): bool =
     if (s.work == Unstarted) release(true, true)
     else if (removing and s.work == Marking and s.waiter == Waiting) readiness
-    else if (removing and s.work == Ready and s.waiter == Waiting) beginRemoval
     else if (interrupt and not(s.interrupted) and s.waiter == Waiting) shorten
     else if (s.waiter == Waiting) expire(wait)
     else if (s.reading == NoReading) measure(blind)
@@ -73,10 +88,27 @@ module ReduceRootCleanupIo {
   action lateMarkerStep = if (s.work == Marking and s.waiter == Unconfirmed) readiness
     else heldMarkerStep
 
+  action dropped(afterClaim: bool, ignoresDrop: bool): bool = match s.work {
+    | Unstarted => release(true, true)
+    | Marking => if (s.waiter == Waiting and not(afterClaim)) dropWait else readiness
+    | Ready => if (s.waiter == Waiting or ignoresDrop) beginClaim(ignoresDrop)
+      else if (s.reading == NoReading) measure(false) else s' = s
+    | Claiming => finishClaim
+    | Claimed => if (s.waiter == Waiting) dropWait
+      else if (s.reading == NoReading) measure(false) else s' = s
+    | _ => s' = s
+  }
+
+  action droppedMarkerStep = dropped(false, false)
+  action droppedClaimedStep = dropped(true, false)
+  action claimsAfterDropStep = dropped(false, true)
+
   action settledStep = match s.work {
     | Unstarted => release(true, true)
     | Marking => readiness
-    | Ready => beginRemoval
+    | Ready => beginClaim(false)
+    | Claiming => finishClaim
+    | Claimed => beginRemoval
     | Removing => finishRemoval(true)
     | _ => if (s.reading == NoReading) measure(false) else s' = s
   }
@@ -87,7 +119,9 @@ module ReduceRootCleanupIo {
     s.childrenReleased implies (s.quiescent and s.monitorJoined),
     s.marker implies s.childrenReleased,
     s.claimedAt >= 0 implies (s.marker and s.claimedAt < s.cutoff),
-    s.waiter == Unconfirmed implies s.reading.in(Set(NoReading, Refused)),
+    s.waiter == DroppedBeforeClaim implies s.claimedAt == -1,
+    s.waiter.in(Set(Unconfirmed, DroppedBeforeClaim, DroppedAfterClaim))
+      implies s.reading.in(Set(NoReading, Refused)),
     s.reading == OutputOnly implies (s.work == Removed and s.waiter == Settled),
   }
 }

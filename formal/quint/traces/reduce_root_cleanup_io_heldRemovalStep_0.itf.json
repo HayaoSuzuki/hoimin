@@ -146,7 +146,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -158,7 +158,7 @@
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "0"
+          "#bigint": "10"
         },
         "prior": {
           "#bigint": "4"
@@ -171,13 +171,13 @@
           }
         },
         "waiter": {
-          "tag": "Waiting",
+          "tag": "Unconfirmed",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -191,7 +191,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -210,7 +210,7 @@
         },
         "quiescent": true,
         "reading": {
-          "tag": "NoReading",
+          "tag": "Refused",
           "value": {
             "#tup": []
           }
@@ -222,7 +222,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -236,7 +236,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -267,7 +267,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -281,7 +281,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -312,7 +312,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -326,7 +326,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -357,7 +357,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
@@ -371,7 +371,7 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
           "#bigint": "10"
@@ -402,7 +402,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
