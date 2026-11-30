@@ -966,6 +966,133 @@ async fn execute_and_finalize_held_trial(
     (runner, close)
 }
 
+#[tokio::test]
+async fn quint_reduce_dropped_trial_preparation_stops_before_the_next_edit() {
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_trial_preparation_droppedEditStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert!(history.iter().any(|event| {
+        event["s"]["worker"]["tag"] == "Editing" && event["s"]["stop"]["tag"] == "Abandoned"
+    }));
+    let (_project, _output, mut runner) = runner_fixture().await;
+    let root = runner.root.path().to_owned();
+    let worker = runner.workspace.worker(0).unwrap().root().to_owned();
+    let subject = worker.join("subject.py");
+    let original = std::fs::read(&subject).unwrap();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    arm_trial_fault(&mut runner, "worker.reserve.measure", move || {
+        entered.send(()).unwrap();
+        hold.recv_timeout(Duration::from_secs(5))
+            .map_err(std::io::Error::other)
+    });
+    let files = Arc::new(vec![
+        ("checks.py".into(), b"first edit".to_vec()),
+        ("subject.py".into(), b"second edit".to_vec()),
+    ]);
+    let mut execution = Box::pin(runner.execute(0, files, None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("trial returned while its first edit was held: {result:?}"),
+        entered = tokio::time::timeout(Duration::from_secs(3), started) => entered.unwrap().unwrap(),
+    }
+    drop(execution);
+    assert!(runner.observations.is_empty());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    assert_trial_report_blocked(&mut runner).await;
+    release.send(()).unwrap();
+
+    await_retained_trial_preparation(&runner).await;
+    assert_eq!(crate::quint_itf::number(&expected["edits"]), 1);
+    assert_eq!(
+        std::fs::read(worker.join("checks.py")).unwrap(),
+        b"first edit"
+    );
+    assert_eq!(
+        std::fs::read(subject).unwrap(),
+        original,
+        "dropped trial preparation admitted a second edit"
+    );
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!root.exists(), expected["marked"]);
+}
+
+#[test]
+fn quint_reduce_dropped_queued_trial_preparation_admits_no_reset() {
+    use std::future::Future;
+    use std::task::{Context, Waker};
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_trial_preparation_droppedQueuedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert!(
+        !history
+            .iter()
+            .any(|event| event["s"]["worker"]["tag"] == "Resetting")
+    );
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (_project, _output, mut runner) = runner_fixture().await;
+        let root = runner.root.path().to_owned();
+        let worker = runner.workspace.worker_mut(0).unwrap();
+        worker.write("subject.py", b"previous trial").unwrap();
+        let subject = worker.root().join("subject.py");
+        let owned_bytes = runner.check_execution_disk().await.unwrap();
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, hold) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        tokio::time::timeout(Duration::from_secs(3), started)
+            .await
+            .unwrap()
+            .unwrap();
+        let files = Arc::new(vec![("subject.py".into(), b"new trial".to_vec())]);
+        let mut preparation = Box::pin(runner.prepare_trial(owned_bytes, files, None));
+        assert!(
+            preparation
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+        drop(preparation);
+        assert_trial_report_blocked(&mut runner).await;
+        assert!(!crate::workspace::cleanup_marker_authorized(&root));
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+
+        await_retained_trial_preparation(&runner).await;
+        assert_eq!(std::fs::read(subject).unwrap(), b"previous trial");
+        assert_eq!(crate::quint_itf::number(&expected["edits"]), 0);
+        runner.finish_execution(None).await.unwrap();
+        runner.close().await.unwrap();
+        assert_eq!(!root.exists(), expected["marked"]);
+    });
+}
+
+async fn await_retained_trial_preparation(runner: &Runner) {
+    // Joining also signals cancellation. Observe settlement before joining the receipt.
+    let preparation = runner
+        .trial_preparation
+        .as_ref()
+        .expect("retained trial receipt");
+    tokio::time::timeout(Duration::from_secs(3), async {
+        while !preparation.is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("trial preparation settled");
+}
+
 async fn assert_trial_report_blocked(runner: &mut Runner) {
     let failure = runner
         .publish("report.json", b"{}".to_vec())

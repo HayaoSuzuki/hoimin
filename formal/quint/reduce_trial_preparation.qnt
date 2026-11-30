@@ -1,63 +1,107 @@
-module ReduceTrialPreparation {
-  type Stop = Running | Deadline | Interrupted
-  type State = { started: bool, active: bool, returned: bool, joined: bool,
-    launched: bool, marked: bool, stop: Stop, graceExpired: bool }
+module ReduceTrialPreparationModel {
+  const DROPPED_WAIT_KEEPS_ADMITTING: bool
+
+  type Stop = Running | Deadline | Interrupted | Abandoned
+  type Worker = Idle | Queued | Resetting | BetweenEdits | Editing | Settled | Joined
+  type State = { worker: Worker, launched: bool, marked: bool, stop: Stop,
+    graceExpired: bool, edits: int, admittedAfterStop: bool }
   var s: State
 
-  action init = s' = { started: false, active: false, returned: false, joined: false,
-    launched: false, marked: false, stop: Running, graceExpired: false }
+  action init = s' = { worker: Idle, launched: false, marked: false, stop: Running,
+    graceExpired: false, edits: 0, admittedAfterStop: false }
+
+  val mayAdmit = s.stop == Running or (s.stop == Abandoned and DROPPED_WAIT_KEEPS_ADMITTING)
 
   action begin = all {
-    not(s.started) and s.stop == Running,
-    s' = { ...s, started: true, active: true },
+    s.worker == Idle,
+    s' = { ...s, worker: Queued },
+  }
+  action admitReset = all {
+    s.worker == Queued and mayAdmit,
+    s' = { ...s, worker: Resetting, admittedAfterStop: s.stop != Running },
+  }
+  action completeReset = all {
+    s.worker == Resetting,
+    s' = { ...s, worker: BetweenEdits },
+  }
+  action admitEdit = all {
+    s.worker == BetweenEdits and s.edits < 2 and mayAdmit,
+    s' = { ...s, worker: Editing, admittedAfterStop: s.stop != Running },
+  }
+  action completeEdit = all {
+    s.worker == Editing,
+    s' = { ...s, worker: BetweenEdits, edits: s.edits + 1 },
   }
   action settle = all {
-    s.active,
-    s' = { ...s, active: false },
+    (s.worker == BetweenEdits and s.edits == 2)
+      or (s.stop != Running and s.worker.in(Set(Queued, Resetting, BetweenEdits))),
+    s' = { ...s, worker: Settled },
   }
-  action stop(cause: Stop, waitForOwner: bool): bool = all {
-    s.started and s.stop == Running and not(s.launched),
-    not(waitForOwner) or not(s.active),
-    s' = { ...s, stop: cause, returned: true },
+  action stop(cause: Stop): bool = all {
+    s.worker != Idle and s.stop == Running and not(s.launched),
+    s' = { ...s, stop: cause },
   }
   action launch = all {
-    s.started and not(s.active) and s.stop == Running and not(s.launched),
-    s' = { ...s, launched: true, returned: true },
+    s.worker == Joined and s.stop == Running and not(s.launched),
+    s' = { ...s, launched: true },
   }
   action exhaust = all {
     s.stop != Running and not(s.graceExpired),
     s' = { ...s, graceExpired: true },
   }
   action join = all {
-    not(s.active) and s.started and not(s.joined),
-    s' = { ...s, joined: true },
+    s.worker == Settled,
+    s' = { ...s, worker: Joined },
   }
   action mark(ignoreOwner: bool): bool = all {
-    s.returned and not(s.marked) and (s.joined or ignoreOwner),
+    (s.stop != Running or s.launched) and not(s.marked) and (s.worker == Joined or ignoreOwner),
     s' = { ...s, marked: true },
   }
 
   action held(cause: Stop, beyondGrace: bool, ignoreOwner: bool): bool =
-    if (not(s.started)) begin
-    else if (s.stop == Running) stop(cause, false)
+    if (s.worker == Idle) begin
+    else if (s.worker == Queued) admitReset
+    else if (s.worker == Resetting) completeReset
+    else if (s.stop == Running and s.worker == BetweenEdits) admitEdit
+    else if (s.stop == Running) stop(cause)
     else if (beyondGrace and not(s.graceExpired)) exhaust
-    else if (s.active and ignoreOwner) mark(true)
-    else if (s.active) settle
-    else if (not(s.joined)) join
+    else if (s.worker == Editing and ignoreOwner) mark(true)
+    else if (s.worker == Editing) completeEdit
+    else if (s.worker == BetweenEdits) settle
+    else if (s.worker == Settled) join
     else if (not(s.marked) and not(beyondGrace)) mark(false)
     else s' = s
 
   action deadlineRetainedStep = held(Deadline, true, false)
   action interruptWithinGraceStep = held(Interrupted, false, false)
   action interruptRetainedStep = held(Interrupted, true, false)
+  action droppedEditStep = held(Abandoned, false, false)
   action prematureCleanupStep = held(Deadline, true, true)
+
+  action droppedQueuedStep = match s.worker {
+    | Idle => begin
+    | Queued => if (s.stop == Running) stop(Abandoned) else settle
+    | Settled => join
+    | Joined => if (s.marked) s' = s else mark(false)
+    | _ => s' = s
+  }
+
   action step = any {
-    begin, settle, stop(Deadline, false), stop(Interrupted, false), launch, exhaust, join, mark(false),
+    begin, admitReset, completeReset, admitEdit, completeEdit, settle,
+    stop(Deadline), stop(Interrupted), stop(Abandoned), launch, exhaust, join, mark(false),
   }
 
   val Safety = all {
-    s.launched implies (s.started and not(s.active) and s.stop == Running),
-    s.stop != Running implies (s.returned and not(s.launched)),
-    s.marked implies (s.joined and not(s.active)),
+    not(s.admittedAfterStop),
+    s.launched implies (s.worker == Joined and s.stop == Running and s.edits == 2),
+    s.marked implies s.worker == Joined,
   }
+}
+
+module ReduceTrialPreparation {
+  import ReduceTrialPreparationModel(DROPPED_WAIT_KEEPS_ADMITTING = false).*
+}
+
+module ReduceTrialPreparationLateAdmission {
+  import ReduceTrialPreparationModel(DROPPED_WAIT_KEEPS_ADMITTING = true).*
 }

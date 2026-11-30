@@ -8,16 +8,22 @@
       "#meta": {
         "index": 0
       },
-      "s": {
-        "active": false,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
         "graceExpired": false,
-        "joined": false,
         "launched": false,
         "marked": false,
-        "returned": false,
-        "started": false,
         "stop": {
           "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
@@ -28,16 +34,22 @@
       "#meta": {
         "index": 1
       },
-      "s": {
-        "active": true,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
         "graceExpired": false,
-        "joined": false,
         "launched": false,
         "marked": false,
-        "returned": false,
-        "started": true,
         "stop": {
           "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -48,16 +60,22 @@
       "#meta": {
         "index": 2
       },
-      "s": {
-        "active": true,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
         "graceExpired": false,
-        "joined": false,
         "launched": false,
         "marked": false,
-        "returned": true,
-        "started": true,
         "stop": {
-          "tag": "Deadline",
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Resetting",
           "value": {
             "#tup": []
           }
@@ -68,16 +86,22 @@
       "#meta": {
         "index": 3
       },
-      "s": {
-        "active": true,
-        "graceExpired": true,
-        "joined": false,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
         "launched": false,
         "marked": false,
-        "returned": true,
-        "started": true,
         "stop": {
-          "tag": "Deadline",
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Resetting",
           "value": {
             "#tup": []
           }
@@ -88,16 +112,22 @@
       "#meta": {
         "index": 4
       },
-      "s": {
-        "active": false,
-        "graceExpired": true,
-        "joined": false,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
         "launched": false,
         "marked": false,
-        "returned": true,
-        "started": true,
         "stop": {
-          "tag": "Deadline",
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "BetweenEdits",
           "value": {
             "#tup": []
           }
@@ -108,16 +138,22 @@
       "#meta": {
         "index": 5
       },
-      "s": {
-        "active": false,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
         "graceExpired": true,
-        "joined": true,
         "launched": false,
         "marked": false,
-        "returned": true,
-        "started": true,
         "stop": {
-          "tag": "Deadline",
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "BetweenEdits",
           "value": {
             "#tup": []
           }
@@ -128,16 +164,74 @@
       "#meta": {
         "index": 6
       },
-      "s": {
-        "active": false,
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
         "graceExpired": true,
-        "joined": true,
+        "launched": false,
+        "marked": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": true,
+        "launched": false,
+        "marked": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": true,
         "launched": false,
         "marked": true,
-        "returned": true,
-        "started": true,
         "stop": {
-          "tag": "Deadline",
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
           "value": {
             "#tup": []
           }
@@ -146,6 +240,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceTrialPreparation::ReduceTrialPreparationModel::s"
   ]
 }

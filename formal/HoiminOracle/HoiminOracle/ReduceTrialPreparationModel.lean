@@ -54,6 +54,31 @@ theorem a_capacity_sample_cannot_authorize_publication_while_preparing (reading 
     canPublish .active reading = false := by
   simp [canPublish]
 
+structure Preparation where
+  owner : OwnerState
+  waiterAttached : Bool
+  editAdmitted : Bool
+
+def abandonWait (preparation : Preparation) : Preparation :=
+  { preparation with waiterAttached := false }
+
+def canAdmitWork (preparation : Preparation) (cutoff observedAt : Nat) : Bool :=
+  preparation.waiterAttached && decide (observedAt < cutoff)
+
+theorem abandoning_the_wait_closes_new_admission
+    (preparation : Preparation) (cutoff observedAt : Nat) :
+    canAdmitWork (abandonWait preparation) cutoff observedAt = false := rfl
+
+theorem abandoning_the_wait_preserves_admitted_io_and_ownership (preparation : Preparation) :
+    (abandonWait preparation).editAdmitted = preparation.editAdmitted ∧
+      (abandonWait preparation).owner = preparation.owner := by
+  exact ⟨rfl, rfl⟩
+
+theorem abandoning_an_active_wait_does_not_authorize_cleanup
+    (preparation : Preparation) (active : preparation.owner = .active) :
+    canAuthorizeCleanup (abandonWait preparation).owner true true = false := by
+  simp [abandonWait, canAuthorizeCleanup, active]
+
 example : canAuthorizeCleanup .active true true = false := by decide
 
 end HoiminOracle.ReduceTrialPreparation
