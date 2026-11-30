@@ -26,7 +26,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -51,7 +57,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -76,7 +88,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -92,7 +110,7 @@
           "#bigint": "130"
         },
         "phase": {
-          "tag": "Returned",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -101,7 +119,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": true
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -126,7 +150,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -151,7 +181,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],
