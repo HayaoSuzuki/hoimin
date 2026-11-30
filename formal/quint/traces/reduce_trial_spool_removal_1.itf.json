@@ -93,12 +93,12 @@
         "index": 3
       },
       "s": {
-        "disk": false,
+        "disk": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -106,7 +106,7 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
+        "signal": true,
         "spool": true,
         "worker": {
           "tag": "Unlinking",
@@ -121,12 +121,12 @@
         "index": 4
       },
       "s": {
-        "disk": false,
+        "disk": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -134,7 +134,7 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
+        "signal": true,
         "spool": false,
         "worker": {
           "tag": "Removed",
@@ -149,12 +149,12 @@
         "index": 5
       },
       "s": {
-        "disk": false,
+        "disk": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -162,7 +162,7 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
+        "signal": true,
         "spool": false,
         "worker": {
           "tag": "Joined",
@@ -177,12 +177,12 @@
         "index": 6
       },
       "s": {
-        "disk": false,
+        "disk": true,
         "now": {
-          "#bigint": "10"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Deadline",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -190,7 +190,7 @@
         "reclaimed": true,
         "recorded": true,
         "report": true,
-        "signal": false,
+        "signal": true,
         "spool": false,
         "worker": {
           "tag": "Joined",

@@ -1290,18 +1290,25 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_publication_drop_clos
 `reduce_trial_spool_removal.qnt` starts with a published execution output and
 its recorded observation. A stop can end the session's wait while the unlink
 is active. The worker retains the spool capability until its last possible
-operation. Completion after a stop does not revise the observation or the
-primary stop. Final artifact admission and root cleanup require a joined
+operation. Dropping the wait closes admission to a new unlink. A worker that
+has already started can finish, and the runner still joins its result.
+Completion after a stop does not revise the observation or the primary stop.
+Final artifact admission and root cleanup require a joined
 worker. The waiter and recovery conditions are also checked in
 `ReduceTrialSpoolRemovalModel`. Quint detects the variants that wait for the
 unlink past the deadline, drop the observation, or reclaim before joining.
+`unlinksAfterDropStep` violates the pre-admission cancellation rule.
+CI checks all reachable states with TLC.
 
 The Rust replay blocks the unlink after a real execution commits its output.
 It checks the deadline and interrupt paths, the surviving observation, the
 report gate while the worker is pending, and successful cleanup after a join.
+The dropped-wait replays check the spool before and after native admission
+and confirm that root cleanup can reclaim it after joining.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_stops_while_releasing_a_published_trial_spool
+cargo test --locked -p hoimin-cli --lib quint_reduce_dropped_spool_wait_closes_new_unlinks
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialSpoolRemovalModel:o')
 ```
 

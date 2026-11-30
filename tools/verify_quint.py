@@ -483,11 +483,12 @@ MODELS = (
             "heldInterruptStep",
             "heldDiskStep",
             "queuedDeadlineStep",
+            "droppedQueuedStep",
+            "droppedUnlinkingStep",
             "removedStep",
             "failedStep",
         ),
         scenario_steps=8,
-        simulation_only=True,
         simulation_mutant_step="waitsForUnlinkStep",
     ),
     Model(

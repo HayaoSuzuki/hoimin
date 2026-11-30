@@ -1259,6 +1259,80 @@ async fn quint_reduce_stops_while_releasing_a_published_trial_spool(#[case] trac
 }
 
 #[rstest::rstest]
+#[case::queued(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_droppedQueuedStep_0.itf.json"))]
+#[case::unlinking(include_str!("../../../../formal/quint/traces/reduce_trial_spool_removal_droppedUnlinkingStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_dropped_spool_wait_closes_new_unlinks(#[case] trace: &str) {
+    use super::output_copy::ArtifactWork;
+
+    let states = crate::quint_itf::states(trace);
+    let joined = states
+        .iter()
+        .find(|entry| entry["s"]["worker"]["tag"] == "Joined")
+        .unwrap();
+    let joined = &joined["s"];
+    let after_admission = joined["outcome"]["tag"] == "AbandonedAfterUnlink";
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _artifacts, mut runner) =
+        runner_with_command(vec![python, "-c".into(), "print('committed')".into()]).await;
+    runner.deadline = Instant::now() + Duration::from_secs(15);
+    let spool = runner.spool.as_ref().unwrap().path().to_owned();
+    let published = runner.output.join("execution-0.bin");
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    let fault = if after_admission {
+        "reduce.output.remove_spool"
+    } else {
+        "reduce.output.before_remove_spool_admission"
+    };
+    runner.spool_removal_fault = Some((
+        fault,
+        Box::new(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }),
+    ));
+
+    let mut execution =
+        Box::pin(runner.execute(0, Arc::new(Vec::new()), None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("execution returned before the spool unlink was held: {result:?}"),
+        reached = tokio::time::timeout(Duration::from_secs(4), started) => reached.unwrap().unwrap(),
+    }
+    drop(execution);
+    assert_eq!(runner.observations.len() == 1, joined["recorded"]);
+    assert!(published.exists());
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    release.send(()).unwrap();
+
+    // Joining also cancels queued work. Observe native settlement before joining.
+    let Some(ArtifactWork::RemovingSpool(work)) = &runner.artifact_work else {
+        panic!("the runner must retain the spool removal receipt");
+    };
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !work.is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(
+        std::fs::read_dir(&spool).unwrap().next().is_some(),
+        joined["spool"]
+    );
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!spool.exists(), states.last().unwrap()["s"]["reclaimed"]);
+    assert!(published.exists());
+}
+
+#[rstest::rstest]
 #[case::deadline(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldDeadlineStep_0.itf.json"))]
 #[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldInterruptStep_0.itf.json"))]
 #[case::collision(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldCollisionStep_0.itf.json"))]
