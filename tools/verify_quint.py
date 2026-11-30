@@ -1767,9 +1767,10 @@ MODELS = (
             "alreadyExpiredStep",
             "completesStep",
             "finishesAfterReturnStep",
+            "droppedBeforeClaimStep",
+            "droppedAfterClaimStep",
         ),
         scenario_steps=7,
-        simulation_only=True,
         simulation_mutant_step="waitsPastCutoffStep",
     ),
     Model(
