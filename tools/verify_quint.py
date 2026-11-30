@@ -2138,6 +2138,14 @@ MODELS = (
             "missingAvailableStep",
         ),
     ),
+    Model(
+        "reduce_final_read_wait.qnt",
+        "ReduceFinalReadWait",
+        "reduce_final_read_wait",
+        scenarios=("queuedStep", "heldStep"),
+        scenario_steps=4,
+        simulation_mutant_step="keepsWorkingStep",
+    ),
 )
 
 

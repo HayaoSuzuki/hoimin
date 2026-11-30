@@ -5,6 +5,16 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-final-read-wait
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner.rs
+  revision: 23addd09b9821c6bc02dd3f71edf0fc132317ad2
+  working_tree: modified
+  sha256: b6b1f89f77a54064152c2d490c11fca07eaa6509b0d9c3a44a5948d806b2f17b
+- id: reduce-final-read-model
+  resource: ../../../../formal/quint/reduce_final_read_wait.qnt
+  revision: 23addd09b9821c6bc02dd3f71edf0fc132317ad2
+  working_tree: untracked
+  sha256: 31493df6ed60c0b8c7edb0cbfb33c0b3cbc6a60034127b91127833a5a41cf578
 - id: reduce-final-publication
   resource: ../../../../crates/hoimin-cli/src/reduce/final_publication.rs
   revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
@@ -1525,6 +1535,22 @@ both sides of admission and verify whether the observation is recorded.[^reduce-
 [^reduce-trial-publication]: [Trial publication worker and receipt handling](../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs).
 [^reduce-trial-publication-admission]: [Native publication checkpoints](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
 [^reduce-trial-publication-model]: [Quint trial publication model](../../../../formal/quint/reduce_trial_publication.qnt).
+
+## Reduce final read-only work
+
+Final integrity checks and artifact rendering share a worker wait. Dropping the
+wait cancels queued work and signals any running worker to stop at its next
+checkpoint. An operation already past its last checkpoint can finish. These
+workers hold no publication capability, and a late result has no waiter to
+accept it.[^reduce-final-read-wait]
+
+The Quint model checks cancellation before worker entry, at a running
+checkpoint, and after the last checkpoint. Rust replays exercise the queued
+cancellation and the running checkpoint using a controlled blocking queue and
+a renderer.[^reduce-final-read-model]
+
+[^reduce-final-read-wait]: [Shared wait for final read-only work](../../../../crates/hoimin-cli/src/reduce/runner.rs).
+[^reduce-final-read-model]: [Quint final read-only worker model](../../../../formal/quint/reduce_final_read_wait.qnt).
 
 ## Reduce final publication after a stop
 

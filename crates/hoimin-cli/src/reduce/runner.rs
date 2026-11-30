@@ -29,7 +29,7 @@ use std::{
     },
     time::Duration,
 };
-use tokio::time::Instant;
+use tokio::{task::AbortHandle, time::Instant};
 
 #[path = "runner_cleanup.rs"]
 mod cleanup;
@@ -162,6 +162,18 @@ enum ExecutionRootState {
 pub(super) enum IntegrityFailure {
     Check(Stop),
     Unconfirmed(Stop),
+}
+
+struct CancelFinalReadOnDrop<'a> {
+    cancelled: &'a AtomicBool,
+    worker: AbortHandle,
+}
+
+impl Drop for CancelFinalReadOnDrop<'_> {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.worker.abort();
+    }
 }
 
 #[cfg(test)]
@@ -574,20 +586,17 @@ impl Runner {
         let mut task = tokio::task::spawn_blocking(move || {
             work(&|| worker_cancelled.load(Ordering::Acquire) || Instant::now() >= cutoff)
         });
-        let outcome = tokio::select! {
+        // Abort queued work and notify an already running worker at its next checkpoint.
+        let _cancel_wait = CancelFinalReadOnDrop {
+            cancelled: &cancelled,
+            worker: task.abort_handle(),
+        };
+        let completed = tokio::select! {
             biased;
             () = tokio::time::sleep_until(cutoff) => Err(Stop::budget()),
             signal = self.interrupts.first(), if !self.interrupt_seen => Err(self.observe_interrupt(signal)),
             result = &mut task => Ok(result),
-        };
-        let completed = match outcome {
-            Ok(result) => result,
-            Err(stop) => {
-                cancelled.store(true, Ordering::Release);
-                task.abort();
-                return Err(stop);
-            }
-        };
+        }?;
         if Instant::now() >= cutoff {
             return Err(Stop::budget());
         }
