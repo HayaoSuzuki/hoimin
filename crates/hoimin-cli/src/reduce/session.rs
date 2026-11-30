@@ -6,7 +6,7 @@ use super::{
     input::{Input, Variant, VariantFailure, VariantHash},
     runner::{
         IntegrityFailure, Runner, SetupFailure, SetupReportRoots, StageFailure, StageTask, Stop,
-        discard, open_disk_meter,
+        open_disk_meter,
     },
 };
 use crate::interrupt::InterruptMonitor;
@@ -334,7 +334,8 @@ async fn write_setup_failure(
         } else {
             (None, fault)
         };
-        let mut task = StageTask::spawn(cutoff, move |check| {
+        let cleanup = artifacts.staging_cleanup().map_err(Stop::infrastructure)?;
+        let mut task = StageTask::spawn(cutoff, cleanup, move |check| {
             #[cfg(test)]
             let _fault = fault
                 .map(|(point, skip, action)| crate::io_faults::arm_action(point, skip, action));
@@ -356,12 +357,9 @@ async fn write_setup_failure(
             }
         };
         if Instant::now() >= cutoff {
-            if let Ok(staged) = staged {
-                drop(discard(staged));
-            }
             return Err(Stop::budget());
         }
-        let staged = staged?;
+        let staged = staged?.claim();
         FinalPublication::spawn(
             "report.json",
             cutoff,

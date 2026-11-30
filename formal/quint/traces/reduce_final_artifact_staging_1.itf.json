@@ -8,8 +8,14 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "0"
         },
@@ -26,6 +32,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "Attached",
@@ -39,10 +46,16 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
           "#bigint": "0"
@@ -54,9 +67,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "Attached",
@@ -70,10 +84,16 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
           "#bigint": "0"
@@ -85,9 +105,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "Attached",
@@ -101,13 +122,19 @@
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
-          "#bigint": "130"
+          "#bigint": "4"
         },
         "phase": {
           "tag": "Measuring",
@@ -116,9 +143,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "Attached",
@@ -132,13 +160,19 @@
       "#meta": {
         "index": 4
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
-          "#bigint": "130"
+          "#bigint": "4"
         },
         "phase": {
           "tag": "Measuring",
@@ -147,9 +181,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "DroppedDuringMeasurement",
@@ -163,13 +198,19 @@
       "#meta": {
         "index": 5
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
-          "#bigint": "130"
+          "#bigint": "4"
         },
         "phase": {
           "tag": "Returned",
@@ -178,9 +219,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "DroppedDuringMeasurement",
@@ -194,13 +236,19 @@
       "#meta": {
         "index": 6
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "observedStop": {
-          "#bigint": "130"
+          "#bigint": "4"
         },
         "phase": {
           "tag": "Done",
@@ -209,9 +257,10 @@
           }
         },
         "prior": {
-          "#bigint": "130"
+          "#bigint": "2"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "DroppedDuringMeasurement",
@@ -223,6 +272,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s"
   ]
 }

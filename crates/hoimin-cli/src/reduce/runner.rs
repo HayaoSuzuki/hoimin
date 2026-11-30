@@ -41,7 +41,7 @@ mod preparation;
 mod trial;
 #[path = "runner_trial_publication.rs"]
 mod trial_publication;
-pub(super) use output_copy::{StageFailure, StageTask, discard};
+pub(super) use output_copy::{StageFailure, StageTask};
 pub(super) use preparation::{SetupFailure, SetupReportRoots};
 
 const SHUTDOWN_GRACE: Duration = Duration::from_secs(2);
