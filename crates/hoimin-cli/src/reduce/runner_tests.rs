@@ -1493,6 +1493,63 @@ async fn quint_reduce_final_name_collision_allows_owned_diff_rollback() {
     assert!(!has_child_with_prefix(&output, ARTIFACT_STAGE_PREFIX));
 }
 
+#[rstest::rstest]
+#[case::report(include_str!("../../../../formal/quint/traces/reduce_final_publication_reportAliasFailureStep_0.itf.json"))]
+#[case::diff(include_str!("../../../../formal/quint/traces/reduce_final_publication_diffAliasFailureStep_0.itf.json"))]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn quint_reduce_final_alias_failure_retains_published_artifacts(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let report_failed = expected["kind"]["tag"] == "Report";
+    let name = if report_failed {
+        "report.json"
+    } else {
+        "proposal.diff"
+    };
+    let (_project, _temporary, mut runner) = runner_fixture().await;
+    let output = runner.output.clone();
+    runner.final_publication_fault = Some((
+        name,
+        (
+            "reduce.final_output.cleanup",
+            Box::new(|| Err(std::io::Error::other("staging alias failure"))),
+        ),
+    ));
+    let result = publish_final_artifacts(
+        &mut runner,
+        Some(fixed_diff(b"paired diff")),
+        None,
+        |context, check| {
+            encode_report(
+                &serde_json::json!({"diff": context.diff, "diff_error": context.diff_error}),
+                check,
+            )
+        },
+    )
+    .await;
+    assert_eq!(output.join("proposal.diff").exists(), expected["diff"]);
+    let report: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(output.join("report.json")).unwrap()).unwrap();
+    assert_eq!(report["diff"], "proposal.diff");
+    let expected_exit = i32::try_from(crate::quint_itf::number(&expected["exit"])).unwrap();
+    if report_failed {
+        let stop = result.expect_err("report cleanup failure needs a diagnostic");
+        assert_eq!(stop.exit_code, expected_exit);
+        assert!(
+            stop.reason
+                .contains("remove staging name after publishing report.json")
+        );
+    } else {
+        assert_eq!(result.unwrap(), expected_exit);
+        assert!(
+            report["diff_error"]["reason"]
+                .as_str()
+                .unwrap()
+                .contains("remove staging name after publishing proposal.diff")
+        );
+    }
+}
+
 fn assert_final_publication_names(output: &camino::Utf8Path, expected: &serde_json::Value) {
     assert_eq!(output.join("report.json").exists(), expected["report"]);
     assert_eq!(output.join("proposal.diff").exists(), expected["diff"]);

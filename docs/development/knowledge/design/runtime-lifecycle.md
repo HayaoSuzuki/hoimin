@@ -12,9 +12,14 @@ sources:
   sha256: ae0ad1458b2d556dcab84e0fc80a3f356af767b1ae01db89edef62cf83db648e
 - id: reduce-final-publication-model
   resource: ../../../../formal/quint/reduce_final_publication.qnt
-  revision: b857af96e4d3ebfa44632941b7e400cbb3fe1347
-  working_tree: untracked
-  sha256: 38d086fefcaf50e8f197b6dc596d5fc23925e59a36003f20d9873ee2de8d6298
+  revision: 7c8e89128a5bece78bc8bc340d1242a0c03e3813
+  working_tree: modified
+  sha256: a7c73c929184539c2d98422d74d3f4e71bca70b282395ec92cc900bfb89510d8
+- id: reduce-final-publication-cleanup
+  resource: ../../../../crates/hoimin-cli/src/reduce/session.rs
+  revision: 7c8e89128a5bece78bc8bc340d1242a0c03e3813
+  working_tree: modified
+  sha256: f30f4f8605eda52cc85fc25e19c71b5308e64c4f86afe142a0f6d7de65ba8090
 - id: reduce-trial-publication
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs
   revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
@@ -1532,5 +1537,11 @@ its own diff within the remaining time. The original exit code takes precedence.
 The Quint model checks these rules when the worker stops before admission,
 finishes late, or encounters a collision.[^reduce-final-publication][^reduce-final-publication-model]
 
+When final-name installation succeeds and removal of its staging alias fails,
+the session reports the cleanup error and preserves the installed artifacts.
+A report can still reference a diff with a staging cleanup error, and a setup
+report keeps the primary exit code.[^reduce-final-publication-cleanup]
+
 [^reduce-final-publication]: [Final publication admission and receipt handling](../../../../crates/hoimin-cli/src/reduce/final_publication.rs).
 [^reduce-final-publication-model]: [Quint final publication model](../../../../formal/quint/reduce_final_publication.qnt).
+[^reduce-final-publication-cleanup]: [Final report and diff receipt handling](../../../../crates/hoimin-cli/src/reduce/session.rs).
