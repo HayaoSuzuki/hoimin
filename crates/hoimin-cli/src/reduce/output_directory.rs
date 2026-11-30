@@ -1,5 +1,11 @@
 use cap_std::fs::Dir;
-use std::{ffi::OsString, io, path::Path};
+use std::{
+    ffi::OsString,
+    io,
+    path::Path,
+    sync::{Arc, Mutex, mpsc},
+};
+use tokio::{runtime::Handle, time::Instant};
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 use cap_fs_ext::{DirExt, MetadataExt};
@@ -12,6 +18,55 @@ pub(super) struct OutputDirectory {
     destination: OsString,
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     staged: Option<StagedDirectory>,
+}
+
+pub(super) struct PreparedOutputDirectory {
+    directory: Arc<Mutex<Option<OutputDirectory>>>,
+    _release: mpsc::Sender<()>,
+    deadline: Instant,
+}
+
+impl PreparedOutputDirectory {
+    pub(super) fn new(directory: OutputDirectory, deadline: Instant) -> io::Result<Self> {
+        let directory = Arc::new(Mutex::new(Some(directory)));
+        let worker_owner = Arc::clone(&directory);
+        let (release, released) = mpsc::channel();
+        let runtime = Handle::current();
+        // Keep unread staging names on a blocking worker through runtime shutdown.
+        std::thread::Builder::new()
+            .name("hoimin-reduce-output-cleanup".to_owned())
+            .spawn(move || {
+                let _entered = runtime.enter();
+                while let Err(mpsc::RecvTimeoutError::Timeout) =
+                    released.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                {
+                    if Instant::now() >= deadline {
+                        break;
+                    }
+                }
+                let directory = worker_owner
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take();
+                drop(directory);
+            })?;
+        Ok(Self {
+            directory,
+            _release: release,
+            deadline,
+        })
+    }
+
+    pub(super) fn publish<R>(self, publish: impl FnOnce(&mut OutputDirectory) -> R) -> Option<R> {
+        let mut directory = self
+            .directory
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if Instant::now() >= self.deadline {
+            return None;
+        }
+        directory.as_mut().map(publish)
+    }
 }
 
 #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -151,7 +206,10 @@ impl Drop for OutputDirectory {
         if let Some(staged) = &self.staged
             && matches!(staged.owns_entry(&self.parent), Ok(true))
         {
-            let _ = self.parent.remove_dir(&staged.name);
+            let _ = crate::io_faults::checked_io!(
+                "reduce.output.discard",
+                self.parent.remove_dir(&staged.name)
+            );
         }
     }
 }

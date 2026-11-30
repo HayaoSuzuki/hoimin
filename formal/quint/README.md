@@ -1486,6 +1486,12 @@ ready result after an interrupt. Publication requires an unoccupied final name
 and transfers the directory's existing authority. Replacing the public entry
 after publication leaves that authority attached to the created directory.
 `waitForDirectoryStep` and `reopenOutputStep` violate these properties.
+Dropping the wait closes admission for queued preparation. A prepared directory
+with an unread result is discarded on its blocking cleanup worker, including
+when the Tokio runtime shuts down. The worker can also discard a ready staging
+directory at the cutoff while the waiter remains parked.
+`ReduceOutputDirectoryInlineCleanup` violates the off-thread discard rule.
+CI checks all reachable states with TLC.
 
 The Rust replays hold preparation at the deadline and at a ready interrupt,
 insert an occupant before publication, and move the published directory aside
@@ -1494,9 +1500,14 @@ before an exclusive rename. Windows creates the final directory exclusively
 and obtains its handle in the same operation. The model treats publication as
 one filesystem operation and assumes control of the staging entry between its
 identity check and rename. Preparatory I/O can outlive the caller, and a process
-that exits during that interval may leave a staging directory.
+that exits during that interval may leave a staging directory. The replay holds
+the blocking queue until abandonment, drops the unread result before shutting
+down a current-thread runtime, or observes cleanup before polling the parked
+waiter again. A thread-local probe checks where staging removal runs.
 `ReduceOutputDirectoryModel` proves stop and collision preservation and shows
 that public replacement cannot redirect a write through the retained authority.
+It distinguishes cancellation before admission from cleanup owned by a
+preparation worker or an unread result after the cutoff.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_output_directory

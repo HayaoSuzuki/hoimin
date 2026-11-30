@@ -1847,14 +1847,17 @@ MODELS = (
         "reduce_output_directory.qnt",
         "ReduceOutputDirectory",
         "reduce_output_directory",
+        "ReduceOutputDirectoryInlineCleanup",
         scenarios=(
             "heldDeadlineStep",
             "readyInterruptStep",
             "replacementStep",
             "collisionStep",
+            "droppedQueuedStep",
+            "droppedReadyShutdownStep",
+            "parkedDeadlineStep",
         ),
         scenario_steps=7,
-        simulation_only=True,
         simulation_mutant_step="reopenOutputStep",
     ),
     Model(

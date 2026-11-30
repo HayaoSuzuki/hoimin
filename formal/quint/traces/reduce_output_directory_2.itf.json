@@ -8,7 +8,7 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -22,12 +22,19 @@
             "#tup": []
           }
         },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": false,
         "stop": {
           "tag": "NoStop",
@@ -47,7 +54,7 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -61,12 +68,19 @@
             "#tup": []
           }
         },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Staging",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": false,
         "stop": {
           "tag": "NoStop",
@@ -86,7 +100,7 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -95,18 +109,25 @@
         },
         "created": false,
         "destination": {
-          "tag": "Foreign",
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "NoDiscard",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Staging",
+          "tag": "Ready",
           "value": {
             "#tup": []
           }
         },
-        "stage": false,
+        "runtimeStopped": false,
+        "stage": true,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -125,7 +146,7 @@
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -134,18 +155,25 @@
         },
         "created": false,
         "destination": {
-          "tag": "Foreign",
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Ready",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
         },
-        "stage": true,
+        "runtimeStopped": false,
+        "stage": false,
         "stop": {
           "tag": "NoStop",
           "value": {
@@ -164,7 +192,7 @@
       "#meta": {
         "index": 4
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -173,7 +201,13 @@
         },
         "created": false,
         "destination": {
-          "tag": "Foreign",
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
           "value": {
             "#tup": []
           }
@@ -184,48 +218,10 @@
             "#tup": []
           }
         },
-        "stage": true,
-        "stop": {
-          "tag": "Interrupted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "written": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "authority": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "created": false,
-        "destination": {
-          "tag": "Foreign",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Stopped",
-          "value": {
-            "#tup": []
-          }
-        },
+        "runtimeStopped": true,
         "stage": false,
         "stop": {
-          "tag": "Interrupted",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -240,6 +236,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceOutputDirectory::ReduceOutputDirectoryModel::s"
   ]
 }

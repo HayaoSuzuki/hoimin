@@ -1,0 +1,379 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": true,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Expired",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "NoStop",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
+        "authority": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "created": false,
+        "destination": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "runtimeStopped": false,
+        "stage": false,
+        "stop": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "written": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceOutputDirectory::ReduceOutputDirectoryModel::s"
+  ]
+}
