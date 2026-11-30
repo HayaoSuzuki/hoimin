@@ -13,8 +13,13 @@ from pathlib import Path
 from typing import TypeGuard
 
 CATEGORIES = ("python", "rust", "formal", "creusot", "distribution")
-RELEASE_TOOLS = {"tools/release.py", "tools/sbom.py", "tools/capture_sbom.py"}
-QUINT_VERIFICATION_TOOLS = {"tools/verify_quint.py", "tools/verify_quint_connect.py"}
+TOOL_CATEGORIES = {
+    "tools/release.py": ("python", "distribution"),
+    "tools/sbom.py": ("python", "distribution"),
+    "tools/capture_sbom.py": ("python", "distribution"),
+    "tools/verify_quint.py": ("python", "rust", "formal", "distribution"),
+    "tools/verify_quint_connect.py": ("python", "rust", "formal", "distribution"),
+}
 DOCUMENTATION_INPUTS = {
     "tools/docs_site.py",
     "tests/test_docs_site.py",
@@ -51,11 +56,9 @@ def categories_for(path: str) -> tuple[str, ...]:  # noqa: C901, PLR0911 -- expl
         return ("rust", "formal", "distribution")
     if path == "tests/wheel_smoke.py":
         return CATEGORIES
-    if path in RELEASE_TOOLS:
-        return ("python", "distribution")
-    if path in QUINT_VERIFICATION_TOOLS or (
-        path.startswith("tests/") and path.endswith(".py")
-    ):
+    if path in TOOL_CATEGORIES:
+        return TOOL_CATEGORIES[path]
+    if path.startswith("tests/") and path.endswith(".py"):
         return ("python", "rust", "formal")
     if path.startswith("formal/"):
         return ("formal", "rust")

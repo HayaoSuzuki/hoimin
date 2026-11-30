@@ -7,14 +7,14 @@ catalog_revision: 00893465e0328204453e5008dc3884035b85c7bd
 sources:
 - id: guide
   resource: ../ci/index.md
-  revision: 23addd09b9821c6bc02dd3f71edf0fc132317ad2
+  revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
   working_tree: modified
-  sha256: 28955261fbe64d8c6e6f5431f58ea0dc77f0378119c6038e7a11e479b87bb927
+  sha256: 7831a2ed572d10500415e680b6d9f77e682d39638234184a54fe835cfe1c6397
 - id: planner
   resource: ../../../tools/ci_selection.py
-  revision: 23addd09b9821c6bc02dd3f71edf0fc132317ad2
+  revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
   working_tree: modified
-  sha256: c0727e29eb24daecf6f28ab89898a2eea054498a65159c3c423a4e8c7368ad53
+  sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
   revision: c9f17e694863aa512312bb570a61b9297073dc52
@@ -43,7 +43,8 @@ Changes to generated `docs/user/reference/cli.md` select Rust validation even wh
 The Rust job runs the generator with `--check` to reject differences between CLI definitions and generated documentation.
 See [CLI reference generation and synchronization](cli-reference.md) for scope and regeneration.[^planner][^ci]
 
-Changes to the Quint verification drivers select Python, Rust, and formal checks.
+Changes to the Quint verification drivers select Python, Rust, formal, and
+distribution checks.
 Changes to production budget arithmetic and Creusot specifications continue to
 select the Creusot proof job, including when a change also touches a Quint
 driver.[^planner][^ci]
