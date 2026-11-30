@@ -3400,6 +3400,90 @@ async fn quint_reduce_trial_output_stops_while_capacity_scan_is_held(#[case] tra
     assert!(!retained.exists());
 }
 
+#[tokio::test]
+async fn quint_trial_output_dropped_sample_releases_the_staged_copy() {
+    use super::output_copy::ArtifactWork;
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_trial_output_permits_droppedDuringSampleStep_0.itf.json"
+    ));
+    let during_sample = &history
+        .iter()
+        .find(|row| row["s"]["sample"]["tag"] == "Sampling")
+        .unwrap()["s"];
+    let settled = &history
+        .iter()
+        .find(|row| {
+            row["s"]["sample"]["tag"] == "Sampling" && row["s"]["worker"]["tag"] == "Settled"
+        })
+        .unwrap()["s"];
+    let expected = &history.last().unwrap()["s"];
+    let (_project, _artifacts, mut runner) = runner_fixture().await;
+    let root = runner.root.path().to_owned();
+    let output = runner.output.clone();
+    let source = runner.spool.as_ref().unwrap().path().join("pending-output");
+    std::fs::write(&source, b"captured").unwrap();
+    let name = "execution-0.bin";
+    assert!(runner.monitor.stop_and_join(Duration::from_secs(2)).await);
+    let entered = Arc::new(tokio::sync::Notify::new());
+    let (release, hold) = std::sync::mpsc::channel();
+    runner.monitor = DiskMonitor::start_unmeasured_with_meter(
+        HeldDispatchSample {
+            entered: Arc::clone(&entered),
+            release: hold,
+            samples_before_hold: 1.into(),
+            available_bytes: u64::MAX,
+        },
+        disk_policy(&runner.config.limits),
+        vec![Arc::clone(&runner.root)],
+        Duration::from_secs(120),
+    )
+    .unwrap();
+    let mut stage = Box::pin(runner.stage_trial_output(name, source.as_std_path(), 8));
+    tokio::select! {
+        _ = &mut stage => panic!("staging returned while the post-copy sample was held"),
+        () = entered.notified() => {},
+        () = tokio::time::sleep(Duration::from_secs(3)) => panic!("the post-copy sample never started"),
+    }
+    let staged = std::fs::read_dir(&output)
+        .unwrap()
+        .map(Result::unwrap)
+        .find(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with(ARTIFACT_STAGE_PREFIX)
+        });
+    assert_eq!(staged.is_some(), during_sample["staged"]);
+    assert_eq!(during_sample["copyComplete"], true);
+    assert_eq!(std::fs::read(staged.unwrap().path()).unwrap(), b"captured");
+    drop(stage);
+    let Some(ArtifactWork::Staging(task)) = &runner.artifact_work else {
+        panic!("the runner must retain the staging task");
+    };
+    tokio::time::timeout(Duration::from_secs(2), async {
+        while !task.is_finished() {
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect("the worker must settle while the monitor still holds the sample");
+    assert_eq!(
+        has_child_with_prefix(&runner.output, ARTIFACT_STAGE_PREFIX),
+        settled["staged"]
+    );
+    assert!(source.exists());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    release.send(()).unwrap();
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!root.exists(), expected["reclaimed"]);
+    assert_eq!(expected["handedOff"], false);
+    assert!(!runner.output.join(name).exists());
+    assert!(!source.exists());
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_quiescentStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_shutdown_cleanup_reapUnprovenStep_0.itf.json"))]

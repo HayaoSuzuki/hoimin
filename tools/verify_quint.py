@@ -2176,6 +2176,20 @@ MODELS = (
         scenario_steps=4,
         simulation_mutant_step="keepsWorkingStep",
     ),
+    Model(
+        "reduce_trial_output_permits.qnt",
+        "ReduceTrialOutputPermits",
+        "reduce_trial_output_permits",
+        "ReduceTrialOutputSkipsLiveSample",
+        scenarios=(
+            "acceptedStep",
+            "droppedBeforeCopyStep",
+            "droppedDuringSampleStep",
+            "deadlineDuringSampleStep",
+        ),
+        scenario_steps=14,
+        simulation_mutant_step="permitsAfterDropStep",
+    ),
 )
 
 
