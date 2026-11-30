@@ -8,8 +8,14 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "0"
         },
@@ -26,6 +32,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "Attached",
@@ -39,8 +46,14 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "0"
         },
@@ -57,6 +70,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "Attached",
@@ -70,8 +84,14 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "130"
         },
@@ -88,6 +108,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": true,
         "waiter": {
           "tag": "Attached",
@@ -101,8 +122,14 @@
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "130"
         },
@@ -119,6 +146,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "Attached",
@@ -132,8 +160,14 @@
       "#meta": {
         "index": 4
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "130"
         },
@@ -150,6 +184,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "Attached",
@@ -163,8 +198,14 @@
       "#meta": {
         "index": 5
       },
-      "s": {
+      "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s": {
         "accepted": false,
+        "discardThread": {
+          "tag": "BlockingWorker",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "#bigint": "130"
         },
@@ -181,6 +222,7 @@
           "#bigint": "0"
         },
         "published": false,
+        "runtimeStopped": false,
         "staged": false,
         "waiter": {
           "tag": "Attached",
@@ -192,6 +234,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceFinalArtifactStaging::ReduceFinalArtifactStagingModel::s"
   ]
 }

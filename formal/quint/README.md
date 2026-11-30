@@ -2930,15 +2930,17 @@ file is created, observes a deadline or interrupt, and checks the exit
 status and final name before releasing the writer and confirming discard.
 The cancellation replays drop the wait during the write and after admission to
 the final capacity measurement. They observe the staging file before joining and
-verify cleanup after the join. A separate replay holds a thread-local probe
-through the disposal of an unread receipt to check that cleanup runs off the
-waiter thread.
+verify cleanup after the join. Two replays hold a thread-local probe through
+disposal of an unread receipt, with the Tokio runtime active and with immediate
+runtime shutdown. A run shares one blocking discard worker across its staged
+artifacts. `ReduceFinalArtifactStagingInlineShutdown` violates the disposal
+invariant by leaving work on the thread shutting down Tokio.
 Capacity checks and staging share the existing finalization cutoff across
 the diff and report. The accepted result proceeds to the native publication
 operation. The model treats that operation as atomic.
 Lean's `ReduceFinalArtifactStagingModel` proves the cutoff, publication
-conditions, stop precedence, closure of the next write checkpoint, and disposal
-of a receipt returned after the wait is dropped.
+conditions, stop precedence, closure of the next write checkpoint, and routing
+of an abandoned receipt to the blocking worker through runtime shutdown.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_obeys_stop

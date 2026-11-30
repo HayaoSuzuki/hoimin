@@ -16,7 +16,9 @@ use crate::reduce::ArtifactCheckpoint;
 use crate::reduce::artifact_rollback::{
     PublishedArtifact, RollbackTiming, rollback_deadline_before_claim,
 };
-use crate::reduce::artifacts::{fits_on_disk, stage_discard_failed};
+use crate::reduce::artifacts::{
+    StagingCleanup, StagingReceipt, fits_on_disk, stage_discard_failed,
+};
 use crate::workspace::{DiskMeter, MeterReading, SystemAvailableSpace};
 use camino::Utf8Path;
 use hoimin_core::DiskPolicy;
@@ -105,7 +107,7 @@ impl From<Stop> for StageFailure {
 }
 
 pub(in crate::reduce) struct StageTask {
-    completion: Option<JoinHandle<Result<StagedArtifact, StageFailure>>>,
+    completion: Option<JoinHandle<Result<StagingReceipt, StageFailure>>>,
     cancelled: Arc<AtomicBool>,
     runtime: Handle,
 }
@@ -127,6 +129,7 @@ impl Drop for StageTask {
 impl StageTask {
     pub(in crate::reduce) fn spawn(
         deadline: Instant,
+        cleanup: StagingCleanup,
         prepare: impl FnOnce(&dyn Fn() -> io::Result<()>) -> Result<StagedArtifact, StageFailure>
         + Send
         + 'static,
@@ -141,6 +144,7 @@ impl StageTask {
                     Ok(())
                 }
             })
+            .map(|staged| cleanup.receipt(staged))
         });
         Self {
             completion: Some(completion),
@@ -162,7 +166,7 @@ impl StageTask {
 
     pub(in crate::reduce) async fn receive(
         &mut self,
-    ) -> Result<Result<StagedArtifact, StageFailure>, tokio::task::JoinError> {
+    ) -> Result<Result<StagingReceipt, StageFailure>, tokio::task::JoinError> {
         let result = self
             .completion
             .as_mut()
@@ -184,7 +188,7 @@ impl StageTask {
         // The cleanup supervisor owns the returned file even if completion raced the stop.
         Some(self.runtime.spawn(async move {
             match completion.await {
-                Ok(Ok(staged)) => discard(staged).await.map_err(Stop::infrastructure)?,
+                Ok(Ok(receipt)) => receipt.discard().await.map_err(Stop::infrastructure),
                 Ok(Err(failure)) if failure.unresolved => Err(failure.stop),
                 Ok(Err(_)) => Ok(()),
                 Err(error) if error.is_cancelled() => Ok(()),
@@ -495,7 +499,11 @@ impl Runner {
         trial_checks: Option<TrialCopyChecks>,
         #[cfg(test)] fault: Option<super::TrialIoFault>,
     ) -> Result<StagedArtifact, Stop> {
-        let task = StageTask::spawn(deadline, move |check| {
+        let cleanup = self
+            .artifacts
+            .staging_cleanup()
+            .map_err(Stop::infrastructure)?;
+        let task = StageTask::spawn(deadline, cleanup, move |check| {
             #[cfg(test)]
             let _fault =
                 fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
@@ -553,12 +561,15 @@ impl Runner {
                 };
                 if Instant::now() >= deadline {
                     self.begin_finalization(true);
-                    if let Ok(staged) = staged {
-                        self.artifact_work = Some(ArtifactWork::Settling(discard(staged)));
+                    if let Ok(receipt) = staged {
+                        self.artifact_work =
+                            Some(ArtifactWork::Settling(tokio::spawn(async move {
+                                receipt.discard().await.map_err(Stop::infrastructure)
+                            })));
                     }
                     return Err(Stop::budget());
                 }
-                staged
+                staged.map(StagingReceipt::claim)
             }
         }
     }
@@ -668,45 +679,73 @@ pub(in crate::reduce) fn discard(staged: StagedArtifact) -> JoinHandle<Result<()
 }
 
 #[cfg(test)]
-#[tokio::test]
-async fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thread() {
+#[rstest::rstest]
+#[case::runtime_alive(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedReturnedStep_0.itf.json"))]
+#[case::runtime_shutdown(include_str!("../../../../formal/quint/traces/reduce_final_artifact_staging_droppedShutdownStep_0.itf.json"))]
+#[test]
+fn quint_reduce_final_artifact_staging_drop_cleans_unread_receipt_off_thread(#[case] trace: &str) {
     use crate::reduce::artifacts::Artifacts;
     use std::time::Duration;
 
-    let history = crate::quint_itf::states(include_str!(
-        "../../../../formal/quint/traces/reduce_final_artifact_staging_droppedReturnedStep_0.itf.json"
-    ));
+    let history = crate::quint_itf::states(trace);
     let expected = &history.last().unwrap()["s"];
-    let temporary = tempfile::tempdir().unwrap();
-    let output = temporary.path().join("output");
-    let artifacts = Artifacts::create(&output).unwrap();
-    let task = StageTask::spawn(Instant::now() + Duration::from_secs(10), move |check| {
-        artifacts
-            .stage_write_checked("report.json", b"{}", check)
-            .map_err(StageFailure::from)
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (_temporary, output, fault) = runtime.block_on(async {
+        let temporary = tempfile::tempdir().unwrap();
+        let output = temporary.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let task = StageTask::spawn(
+            Instant::now() + Duration::from_secs(10),
+            artifacts.staging_cleanup().unwrap(),
+            move |check| {
+                artifacts
+                    .stage_write_checked("report.json", b"{}", check)
+                    .map_err(StageFailure::from)
+            },
+        );
+        tokio::time::timeout(Duration::from_secs(2), async {
+            while !task.is_finished() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .expect("staging result should be ready and unread");
+        assert!(std::fs::read_dir(&output).unwrap().next().is_some());
+
+        let fault = crate::io_faults::arm_action("reduce.artifact.discard", 0, || Ok(()));
+        drop(task);
+
+        if !expected["runtimeStopped"].as_bool().unwrap() {
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while std::fs::read_dir(&output).unwrap().next().is_some() {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("staging receipt should settle before runtime shutdown");
+        }
+        (temporary, output, fault)
     });
-    tokio::time::timeout(Duration::from_secs(2), async {
-        while !task.is_finished() {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(std::fs::read_dir(&output).unwrap().next().is_some());
+    drop(runtime);
 
-    let fault = crate::io_faults::arm_action("reduce.artifact.discard", 0, || Ok(()));
-    drop(task);
-
-    tokio::time::timeout(Duration::from_secs(2), async {
-        while std::fs::read_dir(&output).unwrap().next().is_some() {
-            tokio::time::sleep(Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(
-        !fault.triggered(),
-        "staging cleanup ran on the waiter thread"
+    let settle_by = std::time::Instant::now() + Duration::from_secs(2);
+    while std::fs::read_dir(&output).unwrap().next().is_some()
+        && std::time::Instant::now() < settle_by
+    {
+        std::thread::sleep(Duration::from_millis(5));
+    }
+    assert_eq!(
+        std::fs::read_dir(&output).unwrap().next().is_some(),
+        expected["staged"]
     );
+    let discard_thread = if fault.triggered() {
+        "FormerWaiter"
+    } else {
+        "BlockingWorker"
+    };
+    assert_eq!(discard_thread, expected["discardThread"]["tag"]);
     assert_eq!(output.join("report.json").exists(), expected["published"]);
 }

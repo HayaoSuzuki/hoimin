@@ -13,11 +13,12 @@ use std::{
     io::{self, Read, Write},
     path::Path,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, Ordering},
+        mpsc,
     },
 };
-use tokio::time::Instant;
+use tokio::{sync::oneshot, time::Instant};
 
 #[cfg(test)]
 type OutputPrepareFault = (&'static str, Box<dyn FnOnce() -> io::Result<()> + Send>);
@@ -56,6 +57,83 @@ pub(super) fn fits_on_disk(reading: &MeterReading, policy: DiskPolicy, additiona
 #[derive(Clone)]
 pub(super) struct Artifacts {
     directory: Arc<Dir>,
+    staging_cleanup: Arc<Mutex<Option<StagingCleanup>>>,
+}
+
+/// Ready receipts can be discarded after their Tokio runtime has shut down.
+#[derive(Clone)]
+pub(super) struct StagingCleanup(mpsc::Sender<StagingDiscard>);
+
+struct StagingDiscard {
+    staged: StagedArtifact,
+    settled: Option<oneshot::Sender<io::Result<()>>>,
+}
+
+impl StagingCleanup {
+    fn start() -> io::Result<Self> {
+        let (send, receive) = mpsc::channel::<StagingDiscard>();
+        std::thread::Builder::new()
+            .name("hoimin-reduce-staging-cleanup".to_owned())
+            .spawn(move || {
+                for StagingDiscard { staged, settled } in receive {
+                    let result =
+                        std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| staged.discard()))
+                            .unwrap_or_else(|_| Err(io::Error::other("staging cleanup panicked")));
+                    if let Some(settled) = settled {
+                        let _ = settled.send(result);
+                    }
+                }
+            })?;
+        Ok(Self(send))
+    }
+
+    pub(super) fn receipt(self, staged: StagedArtifact) -> StagingReceipt {
+        StagingReceipt {
+            staged: Some(staged),
+            cleanup: self,
+        }
+    }
+}
+
+pub(super) struct StagingReceipt {
+    staged: Option<StagedArtifact>,
+    cleanup: StagingCleanup,
+}
+
+impl StagingReceipt {
+    pub(super) fn claim(mut self) -> StagedArtifact {
+        self.staged
+            .take()
+            .expect("staging receipt already consumed")
+    }
+
+    pub(super) async fn discard(mut self) -> io::Result<()> {
+        let (settled, completed) = oneshot::channel();
+        self.enqueue(Some(settled))?;
+        completed.await.map_err(io::Error::other)?
+    }
+
+    fn enqueue(&mut self, settled: Option<oneshot::Sender<io::Result<()>>>) -> io::Result<()> {
+        if let Some(staged) = self.staged.take() {
+            self.cleanup
+                .0
+                .send(StagingDiscard { staged, settled })
+                .map_err(|mpsc::SendError(StagingDiscard { mut staged, .. })| {
+                    // Disarm inline removal when the cleanup worker cannot receive the file.
+                    staged.name = None;
+                    io::Error::other(
+                        "staging cleanup worker is unavailable; temporary file retained",
+                    )
+                })?;
+        }
+        Ok(())
+    }
+}
+
+impl Drop for StagingReceipt {
+    fn drop(&mut self) {
+        let _ = self.enqueue(None);
+    }
 }
 
 /// The final name is installed even when removal of its staging alias fails.
@@ -339,8 +417,23 @@ impl Artifacts {
         crate::io_faults::check("reduce.output.published")?;
         Ok(Self {
             directory: Arc::new(directory),
+            staging_cleanup: Arc::new(Mutex::new(None)),
         })
     }
+
+    pub(super) fn staging_cleanup(&self) -> io::Result<StagingCleanup> {
+        let mut cleanup = self
+            .staging_cleanup
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        if let Some(cleanup) = cleanup.as_ref() {
+            return Ok(cleanup.clone());
+        }
+        let worker = StagingCleanup::start()?;
+        *cleanup = Some(worker.clone());
+        Ok(worker)
+    }
+
     pub fn capability(
         &self,
         path: camino::Utf8PathBuf,
@@ -466,6 +559,33 @@ mod tests {
     use crate::quint_itf::{number, states};
     use crate::workspace::FilesystemKey;
     use std::time::Duration;
+
+    #[tokio::test]
+    async fn unavailable_staging_worker_reports_an_error_without_unlinking_inline() {
+        let temporary = tempfile::tempdir().unwrap();
+        let output = temporary.path().join("output");
+        let artifacts = Artifacts::create(&output).unwrap();
+        let staged = artifacts
+            .stage_write_checked("report.json", b"{}", || Ok(()))
+            .unwrap();
+        let (send, receive) = mpsc::channel();
+        drop(receive);
+        let receipt = StagingCleanup(send).receipt(staged);
+        let probe = crate::io_faults::arm_action("reduce.artifact.discard", 0, || Ok(()));
+
+        let error = receipt.discard().await.unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("staging cleanup worker is unavailable")
+        );
+        assert!(
+            !probe.triggered(),
+            "unavailable worker caused an inline unlink"
+        );
+        assert_eq!(std::fs::read_dir(&output).unwrap().count(), 1);
+    }
 
     #[rstest::rstest]
     #[case(include_str!("../../../../formal/quint/traces/reduce_artifact_capacity_headroomStep_0.itf.json"))]

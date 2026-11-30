@@ -1760,6 +1760,7 @@ MODELS = (
         "reduce_final_artifact_staging.qnt",
         "ReduceFinalArtifactStaging",
         "reduce_final_artifact_staging",
+        "ReduceFinalArtifactStagingInlineShutdown",
         scenarios=(
             "deadlineStep",
             "interruptStep",
@@ -1768,6 +1769,7 @@ MODELS = (
             "droppedWritingStep",
             "droppedMeasuringStep",
             "droppedReturnedStep",
+            "droppedShutdownStep",
         ),
         scenario_steps=5,
         simulation_mutant_step="latePublicationStep",

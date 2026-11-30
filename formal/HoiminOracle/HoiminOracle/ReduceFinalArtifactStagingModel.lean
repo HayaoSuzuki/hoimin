@@ -48,4 +48,40 @@ theorem published_artifact_requires_a_timely_stage (cutoff observedAt : Nat) (st
 theorem a_delayed_publication_never_replaces_the_prior_stop (prior : Nat) (later : Option Nat) :
     exitCode (some prior) later = some prior := rfl
 
+inductive ReceiptDestination where
+  | publisher
+  | blockingCleanup
+  deriving DecidableEq
+
+def routeReceipt (phase : Phase) (cutoff observedAt : Nat)
+    (stopped waiterAttached runtimeLive : Bool) : Option ReceiptDestination :=
+  if phase = .returned then
+    if waiterAttached && !runtimeLive then none
+    else if canCommit cutoff observedAt waiterAttached stopped then some .publisher
+    else some .blockingCleanup
+  else none
+
+theorem teardown_routes_an_abandoned_returned_receipt_to_blocking_cleanup
+    (cutoff observedAt : Nat) (stopped : Bool) :
+    routeReceipt .returned cutoff observedAt stopped false false =
+      some .blockingCleanup := rfl
+
+theorem teardown_leaves_a_retained_receipt_unconsumed
+    (cutoff observedAt : Nat) (stopped : Bool) :
+    routeReceipt .returned cutoff observedAt stopped true false = none := rfl
+
+theorem the_blocking_worker_keeps_an_abandoned_receipt_before_teardown
+    (cutoff observedAt : Nat) (stopped runtimeLive : Bool) :
+    routeReceipt .returned cutoff observedAt stopped false runtimeLive =
+      some .blockingCleanup := by
+  simp [routeReceipt, canCommit]
+
+theorem publishing_a_returned_receipt_requires_the_live_runtime_and_admission
+    (cutoff observedAt : Nat) (stopped waiterAttached runtimeLive : Bool)
+    (published : routeReceipt .returned cutoff observedAt stopped waiterAttached runtimeLive =
+      some .publisher) :
+    runtimeLive = true ∧ waiterAttached = true ∧ stopped = false ∧ observedAt < cutoff := by
+  cases runtimeLive <;> cases waiterAttached <;>
+    simp [routeReceipt, canCommit] at published ⊢ <;> exact published
+
 end HoiminOracle.ReduceFinalArtifactStaging
