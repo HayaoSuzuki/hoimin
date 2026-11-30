@@ -344,7 +344,7 @@ async fn write_setup_failure(
             biased;
             () = tokio::time::sleep_until(cutoff) => Err(Stop::budget()),
             signal = interrupts.first(), if !interrupt_seen => Err(Stop::interrupt(signal)),
-            result = &mut task.completion => Ok(result),
+            result = task.receive() => Ok(result),
         };
         let staged = match completion {
             Ok(result) => result
