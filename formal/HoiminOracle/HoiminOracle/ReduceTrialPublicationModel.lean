@@ -18,6 +18,9 @@ structure Evidence where
 def mayStart (cutoff tick : Nat) (stopped disk : Bool) : Bool :=
   decide (tick < cutoff) && !stopped && !disk
 
+def mayInstallAfterPreparation (cutoff started ready : Nat) (stopped disk : Bool) : Bool :=
+  mayStart cutoff started false false && mayStart cutoff ready stopped disk
+
 def acknowledge (prior : Option Stop) (receipt : Receipt) : Evidence :=
   match receipt with
   | .pending => ⟨false, false, false, prior⟩
@@ -30,6 +33,14 @@ theorem expired_publication_cannot_begin (cutoff tick : Nat) (stopped disk : Boo
 
 theorem a_cancellation_closes_admission (cutoff tick : Nat) (disk : Bool) :
     mayStart cutoff tick true disk = false := by simp [mayStart]
+
+theorem preparation_cannot_carry_permission_past_a_stop (cutoff started ready : Nat)
+    (stopped disk : Bool) (closed : cutoff ≤ ready ∨ stopped = true ∨ disk = true) :
+    mayInstallAfterPreparation cutoff started ready stopped disk = false := by
+  rcases closed with late | cancelled | diskStopped
+  · simp [mayInstallAfterPreparation, mayStart, Nat.not_lt.mpr late]
+  · simp [mayInstallAfterPreparation, mayStart, cancelled]
+  · simp [mayInstallAfterPreparation, mayStart, diskStopped]
 
 theorem a_pending_receipt_never_authorizes_finalization (prior : Option Stop) :
     (acknowledge prior .pending).canFinalize = false := rfl

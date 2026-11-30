@@ -74,13 +74,13 @@
       },
       "s": {
         "destination": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "outcome": {
           "tag": "Waiting",
@@ -93,7 +93,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Publishing",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -106,7 +106,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
@@ -115,7 +115,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -123,9 +123,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
-          "tag": "Publishing",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -147,7 +147,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -155,7 +155,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
           "tag": "Publishing",
           "value": {
@@ -189,7 +189,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Rejected",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -221,7 +221,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Joined",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -231,6 +231,38 @@
     {
       "#meta": {
         "index": 7
+      },
+      "s": {
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": true,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
       },
       "s": {
         "destination": {

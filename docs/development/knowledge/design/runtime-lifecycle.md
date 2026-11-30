@@ -20,11 +20,16 @@ sources:
   revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
   working_tree: untracked
   sha256: b2b747fca4f64462a0e32f4cb3b141b991261fc664e9b91c890ca55d1be003d1
+- id: reduce-trial-publication-admission
+  resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
+  revision: 7c8e89128a5bece78bc8bc340d1242a0c03e3813
+  working_tree: modified
+  sha256: c298b23065baca1641921b7b76ea73353ea519cd3520ce60fd2c6e188a6b6bae
 - id: reduce-trial-publication-model
   resource: ../../../../formal/quint/reduce_trial_publication.qnt
-  revision: d9ce0ee17a8ab991673d70a050e110851ef4d654
-  working_tree: untracked
-  sha256: c34383a9858cb1543610f59ed0ad2a17cbfbef42828ea49dd3d2ea613d345baa
+  revision: 7c8e89128a5bece78bc8bc340d1242a0c03e3813
+  working_tree: modified
+  sha256: d8466ef8607336e80acc157bce7bd44a718ea78bf037197af9a967c436145e38
 - id: reduce-trial-output-scans
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
   revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
@@ -1504,12 +1509,16 @@ the original stop. A collision preserves the other file and leaves the
 observation absent. A pending receipt or unresolved staging cleanup blocks
 root reclamation and final artifact admission.[^reduce-trial-publication]
 
-Quint models late success, a collision, a cutoff while the worker is
-queued, and the gate on finalization. Rust replays pause the publication
-operation before it returns. These checks cover the waiter, ownership, and
-recording conditions for an in-flight operation.[^reduce-trial-publication-model]
+The worker checks for a stop before the native operation that installs the
+final name. A hard-link fallback repeats the check after an exclusive rename
+is rejected as unsupported.[^reduce-trial-publication-admission]
+
+Quint models late success, a collision, a stop while the worker is queued or
+preparing, and the gate on finalization. Rust replays pause the worker on
+both sides of admission and verify whether the observation is recorded.[^reduce-trial-publication-model]
 
 [^reduce-trial-publication]: [Trial publication worker and receipt handling](../../../../crates/hoimin-cli/src/reduce/runner_trial_publication.rs).
+[^reduce-trial-publication-admission]: [Native publication checkpoints](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
 [^reduce-trial-publication-model]: [Quint trial publication model](../../../../formal/quint/reduce_trial_publication.qnt).
 
 ## Reduce final publication after a stop

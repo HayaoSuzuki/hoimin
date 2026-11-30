@@ -465,10 +465,11 @@ MODELS = (
             "heldInterruptStep",
             "heldCollisionStep",
             "queuedDeadlineStep",
+            "preparingDeadlineStep",
+            "preparingInterruptStep",
             "timelyStep",
         ),
         scenario_steps=8,
-        simulation_only=True,
         simulation_mutant_step="waitsForIoStep",
     ),
     Model(

@@ -80,7 +80,7 @@
           }
         },
         "now": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "outcome": {
           "tag": "Waiting",
@@ -93,7 +93,7 @@
         "rootReclaimed": false,
         "signal": false,
         "worker": {
-          "tag": "Publishing",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -138,39 +138,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Owned",
-          "value": {
-            "#tup": []
-          }
-        },
-        "now": {
-          "#bigint": "3"
-        },
-        "outcome": {
-          "tag": "Waiting",
-          "value": {
-            "#tup": []
-          }
-        },
-        "recorded": false,
-        "report": false,
-        "rootReclaimed": false,
-        "signal": false,
-        "worker": {
-          "tag": "Published",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "destination": {
-          "tag": "Owned",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -189,7 +157,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Published",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -198,11 +166,11 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 5
       },
       "s": {
         "destination": {
-          "tag": "Owned",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
@@ -216,7 +184,71 @@
             "#tup": []
           }
         },
-        "recorded": true,
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": true,
+        "worker": {
+          "tag": "Publishing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": true,
+        "worker": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
         "report": false,
         "rootReclaimed": false,
         "signal": true,
@@ -230,11 +262,11 @@
     },
     {
       "#meta": {
-        "index": 7
+        "index": 8
       },
       "s": {
         "destination": {
-          "tag": "Owned",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
@@ -248,7 +280,7 @@
             "#tup": []
           }
         },
-        "recorded": true,
+        "recorded": false,
         "report": true,
         "rootReclaimed": true,
         "signal": true,
