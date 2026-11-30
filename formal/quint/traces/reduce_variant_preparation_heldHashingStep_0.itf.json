@@ -8,10 +8,8 @@
       "#meta": {
         "index": 0
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -22,6 +20,7 @@
         "now": {
           "#bigint": "0"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
@@ -36,10 +35,8 @@
       "#meta": {
         "index": 1
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -50,6 +47,7 @@
         "now": {
           "#bigint": "0"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
@@ -64,10 +62,8 @@
       "#meta": {
         "index": 2
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -78,10 +74,11 @@
         "now": {
           "#bigint": "0"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
-          "tag": "Hashing",
+          "tag": "Rendered",
           "value": {
             "#tup": []
           }
@@ -92,21 +89,20 @@
       "#meta": {
         "index": 3
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
-          "tag": "Interrupted",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "disk": false,
         "now": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
-        "signal": true,
+        "observed": false,
+        "signal": false,
         "submitted": false,
         "worker": {
           "tag": "Hashing",
@@ -120,10 +116,8 @@
       "#meta": {
         "index": 4
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Interrupted",
           "value": {
@@ -134,10 +128,11 @@
         "now": {
           "#bigint": "3"
         },
+        "observed": true,
         "signal": true,
         "submitted": false,
         "worker": {
-          "tag": "Ready",
+          "tag": "Hashing",
           "value": {
             "#tup": []
           }
@@ -148,10 +143,8 @@
       "#meta": {
         "index": 5
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Interrupted",
           "value": {
@@ -162,10 +155,11 @@
         "now": {
           "#bigint": "3"
         },
+        "observed": true,
         "signal": true,
         "submitted": false,
         "worker": {
-          "tag": "Ready",
+          "tag": "Hashed",
           "value": {
             "#tup": []
           }
@@ -176,10 +170,8 @@
       "#meta": {
         "index": 6
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Interrupted",
           "value": {
@@ -190,10 +182,65 @@
         "now": {
           "#bigint": "3"
         },
+        "observed": true,
         "signal": true,
         "submitted": false,
         "worker": {
-          "tag": "Ready",
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "3"
+        },
+        "observed": true,
+        "signal": true,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "3"
+        },
+        "observed": true,
+        "signal": true,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }
@@ -202,6 +249,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceVariantPreparation::ReduceVariantPreparationModel::s"
   ]
 }

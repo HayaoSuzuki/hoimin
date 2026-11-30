@@ -8,10 +8,8 @@
       "#meta": {
         "index": 0
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -22,6 +20,7 @@
         "now": {
           "#bigint": "0"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
@@ -36,10 +35,8 @@
       "#meta": {
         "index": 1
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -48,8 +45,9 @@
         },
         "disk": false,
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
@@ -64,21 +62,20 @@
       "#meta": {
         "index": 2
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
-          "tag": "Interrupted",
+          "tag": "Deadline",
           "value": {
             "#tup": []
           }
         },
-        "disk": true,
+        "disk": false,
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
-        "signal": true,
+        "observed": true,
+        "signal": false,
         "submitted": false,
         "worker": {
           "tag": "Idle",
@@ -87,9 +84,36 @@
           }
         }
       }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "10"
+        },
+        "observed": true,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
     }
   ],
   "vars": [
-    "s"
+    "ReduceVariantPreparation::ReduceVariantPreparationModel::s"
   ]
 }

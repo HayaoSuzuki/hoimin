@@ -2986,6 +2986,183 @@ async fn quint_variant_preparation_observes_stop_while_work_is_held(#[case] trac
     runner.close().await.unwrap();
 }
 
+#[test]
+fn quint_variant_preparation_drops_queued_work_before_admission() {
+    use std::{
+        future::Future,
+        task::{Context, Waker},
+    };
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_variant_preparation_droppedQueuedStep_0.itf.json"
+    ));
+    let admitted = history
+        .iter()
+        .any(|row| row["s"]["worker"]["tag"] == "Rendering");
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (_project, _output, mut runner) = runner_fixture().await;
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, hold) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        tokio::time::timeout(Duration::from_secs(2), started)
+            .await
+            .unwrap()
+            .unwrap();
+        let (invoked, invocation) = tokio::sync::oneshot::channel();
+        let mut preparation = Box::pin(runner.prepare_variant(move |_| invoked.send(()).unwrap()));
+        assert!(
+            preparation
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+        drop(preparation);
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+        let invocation = tokio::time::timeout(Duration::from_secs(2), invocation)
+            .await
+            .expect("the queued preparation released its callback");
+        assert_eq!(invocation.is_ok(), admitted);
+    });
+}
+
+#[rstest::rstest]
+#[case::abandoned(false, include_str!("../../../../formal/quint/traces/reduce_variant_preparation_droppedRenderingStep_0.itf.json"))]
+#[case::parked_deadline(true, include_str!("../../../../formal/quint/traces/reduce_variant_preparation_parkedDeadlineStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_variant_preparation_closes_the_next_checkpoint(
+    #[case] parked_until_deadline: bool,
+    #[case] trace: &str,
+) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let allowed = history
+        .iter()
+        .any(|row| row["s"]["worker"]["tag"] == "Hashing");
+    if parked_until_deadline {
+        assert!(history.iter().any(|row| {
+            row["s"]["worker"]["tag"] == "Stopped" && row["s"]["decision"]["tag"] == "Waiting"
+        }));
+    }
+
+    let (_project, _output, mut runner) = runner_fixture().await;
+    if parked_until_deadline {
+        runner.deadline = Instant::now() + Duration::from_secs(3);
+    }
+    let deadline = runner.deadline;
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (checked, observed) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    let mut preparation = Box::pin(runner.prepare_variant(move |check| {
+        entered.send(()).unwrap();
+        hold.recv_timeout(Duration::from_secs(5)).unwrap();
+        checked.send(check().is_ok()).unwrap();
+    }));
+    tokio::select! {
+        result = &mut preparation => panic!("preparation returned before its checkpoint: {result:?}"),
+        started = tokio::time::timeout(Duration::from_secs(2), started) => started.unwrap().unwrap(),
+    }
+    let parked = if parked_until_deadline {
+        tokio::time::sleep_until(deadline).await;
+        Some(preparation)
+    } else {
+        drop(preparation);
+        None
+    };
+    release.send(()).unwrap();
+    assert_eq!(
+        tokio::time::timeout(Duration::from_secs(2), observed)
+            .await
+            .unwrap()
+            .unwrap(),
+        allowed
+    );
+    if let Some(parked) = parked {
+        // Observe the stop only after the callback has checked the cutoff on its own.
+        let stop = parked.await.unwrap_err();
+        assert_eq!(expected["decision"]["tag"], "Deadline");
+        assert_eq!((stop.exit_code, stop.reason.as_str()), (4, "total_timeout"));
+    } else {
+        assert_eq!(expected["decision"]["tag"], "Abandoned");
+    }
+}
+
+struct DiscardedVariant(Option<tokio::sync::oneshot::Sender<()>>);
+
+impl Drop for DiscardedVariant {
+    fn drop(&mut self) {
+        if let Some(discarded) = self.0.take() {
+            let _ = discarded.send(());
+        }
+    }
+}
+
+#[test]
+fn quint_variant_preparation_disposes_an_unread_result() {
+    use std::{
+        future::Future,
+        task::{Context, Waker},
+    };
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_variant_preparation_droppedReadyStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(expected["worker"]["tag"], "Ready");
+    assert_eq!(expected["decision"]["tag"], "Abandoned");
+    assert_eq!(expected["submitted"], false);
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .max_blocking_threads(1)
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (_project, _output, mut runner) = runner_fixture().await;
+        let (entered, started) = tokio::sync::oneshot::channel();
+        let (release, hold) = std::sync::mpsc::channel();
+        let (discarded, mut disposal) = tokio::sync::oneshot::channel();
+        let mut preparation = Box::pin(runner.prepare_variant(move |_| {
+            entered.send(()).unwrap();
+            hold.recv_timeout(Duration::from_secs(5)).unwrap();
+            DiscardedVariant(Some(discarded))
+        }));
+        assert!(
+            preparation
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+        tokio::time::timeout(Duration::from_secs(2), started)
+            .await
+            .unwrap()
+            .unwrap();
+        // The sole blocking worker sends the result before it can run this task.
+        let after_preparation = tokio::task::spawn_blocking(|| ());
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), after_preparation)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(matches!(
+            disposal.try_recv(),
+            Err(tokio::sync::oneshot::error::TryRecvError::Empty)
+        ));
+        drop(preparation);
+        tokio::time::timeout(Duration::from_secs(2), disposal)
+            .await
+            .unwrap()
+            .unwrap();
+    });
+}
+
 #[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedStopStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_disk_sample_deadline_publishedInterruptStep_0.itf.json"))]

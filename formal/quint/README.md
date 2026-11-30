@@ -1481,14 +1481,23 @@ hashing and handoff to trial execution. The session observes the deadline,
 interrupt, and published disk stop in that order before accepting a worker
 result. A rejected or late candidate cannot reach trial execution.
 `waitsForWorkerStep` delays a stop until the worker replies, and
-`acceptsUnhashedStep` submits incomplete evidence. Both violate the invariant.
+`acceptsUnhashedStep` accepts an unhashed result. Both violate the invariant.
+Dropping the wait prevents queued work from invoking its callback and stops
+new work at the next checkpoint.
+The worker also checks its deadline before the parked waiter observes it.
+`ReduceVariantPreparationLateAdmission` violates safety by starting hashing
+after abandonment.
 
-The Rust tests hold the preparation callback across a deadline, interrupt, or
-disk stop and check that the session returns while the worker is still held.
-The worker owns only immutable inputs and private output bytes. It checks for
-cancellation between source operations and hash chunks. A parser call already
-in progress may finish in the worker. `ReduceVariantPreparationModel` proves
-the conditions for accepting a result and the precedence of the stop decisions.
+The Rust replays use a controlled callback at the runner's preparation boundary.
+They cover a deadline, interrupt, or disk stop while work is held. They also
+drop the waiter with queued work, a running callback, or a ready result and let
+the callback check the cutoff while its waiter remains parked. The input
+implementation calls this check between source operations and hash chunks.
+The worker owns immutable inputs and private output bytes. A parser call
+already in progress may finish. The model groups the final checkpoint and
+ready reply into one transition. The native ready-result replay observes the
+reply's disposal separately. `ReduceVariantPreparationModel` proves the
+admission, acceptance, and stop precedence rules within the model.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_variant_preparation

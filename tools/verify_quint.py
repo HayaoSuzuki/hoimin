@@ -1887,6 +1887,7 @@ MODELS = (
         "reduce_variant_preparation.qnt",
         "ReduceVariantPreparation",
         "reduce_variant_preparation",
+        "ReduceVariantPreparationLateAdmission",
         scenarios=(
             "heldRenderingStep",
             "heldHashingStep",
@@ -1895,9 +1896,12 @@ MODELS = (
             "rejectedStep",
             "deadlineWinsStep",
             "interruptWinsStep",
+            "droppedQueuedStep",
+            "droppedRenderingStep",
+            "droppedReadyStep",
+            "parkedDeadlineStep",
         ),
-        scenario_steps=6,
-        simulation_only=True,
+        scenario_steps=8,
         simulation_mutant_step="waitsForWorkerStep",
     ),
     Model(
