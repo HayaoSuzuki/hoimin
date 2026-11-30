@@ -14,13 +14,22 @@ from pytest_mock import MockerFixture
 from tools import ci_selection
 
 
-def test_formal_changes_require_quint_verification() -> None:
+@pytest.mark.parametrize(
+    "path",
+    [
+        "formal/quint/budget.qnt",
+        "tools/verify_quint.py",
+        "tools/verify_quint_connect.py",
+    ],
+)
+def test_formal_changes_require_quint_verification(path: str) -> None:
     # Arrange.
-    flags = ci_selection.classify(["formal/quint/budget.qnt"])
+    flags = ci_selection.classify([path])
     # Act.
     selected = ci_selection.selected_jobs(flags, cgroup=False)
     # Assert.
     assert selected.get("quint") is True
+    assert selected.get("creusot") is False
 
 
 @pytest.mark.parametrize(
@@ -56,6 +65,8 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ("vendor/ruff_python_parser/src/lib.rs", {"rust", "formal", "distribution"}),
         ("tests/test_example.py", {"python", "rust", "formal"}),
         ("formal/HoiminOracle/Main.lean", {"formal", "rust"}),
+        ("tools/verify_quint.py", {"python", "rust", "formal"}),
+        ("tools/verify_quint_connect.py", {"python", "rust", "formal"}),
         ("tools/release.py", {"python", "distribution"}),
         ("tests/wheel_smoke.py", set(ci_selection.CATEGORIES)),
         ("LICENSE", {"distribution"}),
@@ -100,6 +111,19 @@ def test_mixed_changes_union_their_requirements() -> None:
         "formal",
         "distribution",
     }
+
+
+def test_quint_driver_does_not_mask_a_creusot_change() -> None:
+    flags = ci_selection.classify(
+        [
+            "tools/verify_quint.py",
+            "crates/hoimin-budget-math/src/projection.rs",
+        ]
+    )
+    selected = ci_selection.selected_jobs(flags, cgroup=False)
+
+    assert selected["quint"] is True
+    assert selected["creusot"] is True
 
 
 def test_empty_diff_requires_no_checks() -> None:

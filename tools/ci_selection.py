@@ -14,6 +14,7 @@ from typing import TypeGuard
 
 CATEGORIES = ("python", "rust", "formal", "creusot", "distribution")
 RELEASE_TOOLS = {"tools/release.py", "tools/sbom.py", "tools/capture_sbom.py"}
+QUINT_VERIFICATION_TOOLS = {"tools/verify_quint.py", "tools/verify_quint_connect.py"}
 DOCUMENTATION_INPUTS = {
     "tools/docs_site.py",
     "tests/test_docs_site.py",
@@ -52,7 +53,9 @@ def categories_for(path: str) -> tuple[str, ...]:  # noqa: C901, PLR0911 -- expl
         return CATEGORIES
     if path in RELEASE_TOOLS:
         return ("python", "distribution")
-    if path.startswith("tests/") and path.endswith(".py"):
+    if path in QUINT_VERIFICATION_TOOLS or (
+        path.startswith("tests/") and path.endswith(".py")
+    ):
         return ("python", "rust", "formal")
     if path.startswith("formal/"):
         return ("formal", "rust")
