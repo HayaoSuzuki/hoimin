@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-output-directory-admission
+  resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
+  revision: f42487cc1a26c03ec621e7be4b60fd6522ffc7ee
+  working_tree: clean
+- id: reduce-output-directory-worker
+  resource: ../../../../crates/hoimin-cli/src/reduce/output_directory.rs
+  revision: f42487cc1a26c03ec621e7be4b60fd6522ffc7ee
+  working_tree: clean
+- id: reduce-output-directory-model
+  resource: ../../../../formal/quint/README.md#reduce-output-directory-setup
+  revision: f42487cc1a26c03ec621e7be4b60fd6522ffc7ee
+  working_tree: clean
 - id: reduce-final-staging-receipt
   resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
   revision: ca00fdf93d9709eb2555a8352c68ea56864b223e
@@ -1496,6 +1508,25 @@ Windows writes validate the retained parent before treating an absent final entr
 The follow-up reproduced and resolved all 29 previously recorded Windows failures. Fixture observations retain the lock-owning handle and verify that the named entry still has its identity. The final native Windows run at source commit `ca1db19d02acd7617c8271cf631ad96d67e6c664` passed 17,424 tests with no failures and 45 existing ignores across the all-features workspace, including contracts. No skip was added by that follow-up. Unix runtime execution and AppContainer publication are not established by this native-host result.[^windows-workspace-repair]
 
 [^windows-workspace-repair]: [Implementation and verification record](../../work/reports/2026-11-20-windows-workspace-failures.md).
+
+## Reduce output directory preparation
+
+Dropping the wait aborts queued preparation and signals a running worker to
+stop at its next checkpoint. A blocking worker retains a ready result until
+publication, abandonment, or the cutoff. On Linux and macOS, it checks that it
+still owns the staged sibling before removing it. The worker handles abandonment
+through Tokio shutdown and removes an expired result even while the waiter
+remains parked.[^reduce-output-directory-admission][^reduce-output-directory-worker]
+
+Quint and Lean track admission and cleanup ownership. Native replays hold the
+blocking queue through a dropped wait, check unread-result cleanup during Tokio
+shutdown, and confirm cutoff cleanup before the parked waiter polls again. The
+replays cover a live process. On Linux and macOS, the publication model assumes
+control of the staging name between its identity check and exclusive rename.[^reduce-output-directory-model]
+
+[^reduce-output-directory-admission]: [Output preparation, cancellation, and publication](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
+[^reduce-output-directory-worker]: [Prepared directory worker and native cleanup](../../../../crates/hoimin-cli/src/reduce/output_directory.rs).
+[^reduce-output-directory-model]: [Output directory model and replay scope](../../../../formal/quint/README.md#reduce-output-directory-setup).
 
 ## Reduce trial output capacity scans
 
