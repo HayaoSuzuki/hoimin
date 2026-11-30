@@ -122,7 +122,9 @@ prerequisite installer tries the official Ubuntu archive for those exact files
 and uses the snapshot if the archive cannot supply matching bytes. Failed
 snapshot transfers get up to two retries, after pauses of two and four seconds.
 At most two package downloads run concurrently. APT fetches the signed indexes
-over HTTPS and retries a failed update once before resolving any dependencies.
+for `main` and `universe` from the base, updates, and security suites over HTTPS.
+APT tries the strict index update up to three times, with pauses of four and
+twelve seconds before retries, and resolves dependencies after a successful update.
 APT installs all prerequisite packages from its verified archive cache. A dated,
 SHA-256-verified Mozilla CA bundle bootstraps TLS before the distro certificate
 package is available.

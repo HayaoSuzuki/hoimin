@@ -84,9 +84,15 @@ def test_prerequisites_reject_unusable_archive_record(
 @pytest.mark.skipif(
     os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
 )
-@pytest.mark.parametrize(("available_after", "expected_status"), [(2, 17), (3, 1)])
+@pytest.mark.parametrize(
+    ("available_after", "expected_status", "expected_delays"),
+    [(2, 17, [0, 4]), (3, 17, [0, 4, 12]), (4, 1, [0, 4, 12])],
+)
 def test_prerequisites_retry_the_signed_index_before_planning(
-    tmp_path: Path, available_after: int, expected_status: int
+    tmp_path: Path,
+    available_after: int,
+    expected_status: int,
+    expected_delays: list[int],
 ) -> None:
     delay = tmp_path / "sleep"
     delay.write_text("#!/bin/sh\nprintf 'delay %s\\n' \"$1\"\n", encoding="utf-8")
@@ -107,9 +113,13 @@ def test_prerequisites_retry_the_signed_index_before_planning(
     )
 
     assert completed.returncode == expected_status
-    assert (tmp_path / "attempts").read_text(encoding="utf-8") == "2\n"
-    assert completed.stdout.splitlines() == ["delay 0", "delay 4"]
-    assert ("planning reached" in completed.stderr) == (available_after == 2)
+    assert (tmp_path / "attempts").read_text(
+        encoding="utf-8"
+    ) == f"{len(expected_delays)}\n"
+    assert completed.stdout.splitlines() == [
+        f"delay {delay}" for delay in expected_delays
+    ]
+    assert ("planning reached" in completed.stderr) == (expected_status == 17)
 
 
 def wait_for_process_exit(state_file: Path, *, attempts: int = 500) -> str | None:

@@ -9,7 +9,7 @@ trap 'rm -f -- "$downloads"' EXIT
 
 refresh_snapshot_indexes() {
   local delay
-  for delay in 0 4; do
+  for delay in 0 4 12; do
     sleep "$delay"
     if apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update; then
       return 0
