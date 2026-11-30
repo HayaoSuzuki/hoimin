@@ -463,6 +463,27 @@ regenerate its fixtures when reclaim eligibility or diagnostic precedence change
 cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibility
 ```
 
+## Startup janitor inspection lease
+
+`janitor_inspection_lease.qnt` follows a Unix inspection lease when a child
+process inherits the open file description. Preserving a root after a failed
+inspection releases the lock explicitly so a later scan can retry while the
+child is still alive. A successful claim passes the locked description to the
+removal worker. The model assumes a successful kernel unlock.
+`closesWithoutUnlockStep` must violate `Safety` by leaving a lock on a preserved
+root.
+
+The Rust regression forks inside an isolated test process at an injected
+heartbeat metadata error. While the child still has the descriptor, it checks
+that the first scan preserves the root and the next scan reclaims it.
+The `JanitorInspectionLease` section of `CleanupCapabilityModel` proves the
+retry admission and lock handoff rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib heartbeat_metadata_error_cannot_establish_staleness
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupCapabilityModel:o')
+```
+
 ## Startup janitor staging and deleting recovery
 
 `janitor_namespace_recovery.qnt` tests one interrupted root per observation.
@@ -2991,6 +3012,24 @@ acceptance boundary, stop precedence, and file-ownership conditions for rollback
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_render_obeys_stop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactRenderModel:o')
+```
+
+`reduce_final_read_wait.qnt` models dropping the wait shared by final integrity
+checks and artifact generation. The session cancels queued work and closes the
+checkpoints in a running worker. A native read or computation past its last
+checkpoint can finish, and its result has no waiter to accept it. TLC explores
+all reachable states of this model. `keepsWorkingStep` lets the worker pass the
+checkpoint after the wait is dropped and violates `Safety`.
+
+The Rust replays hold either the blocking queue or a real renderer at its next
+checkpoint, drop the wait, and compare the result with the Quint traces.
+The model also covers completion past the last checkpoint.
+The `ReadWait` section of `ReduceFinalIntegrityModel` proves the checkpoint
+and late-result rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_reduce_dropped_final_read
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalIntegrityModel:o')
 ```
 
 ## Reduce diff rollback after a concurrent replacement
