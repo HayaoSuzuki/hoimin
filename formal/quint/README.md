@@ -3198,18 +3198,24 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_shutdown_requires_quiescenc
 
 `reduce_root_cleanup_io.qnt` separates the recovery marker and deletion worker
 from the waiter that observes shutdown. Children are released only after a
-quiescent drain, monitor join, and pending operation joins. At the shared cutoff,
-an in-flight cleanup is unconfirmed and refuses disk measurement. A late marker
-can authorize a janitor and the expired session does not begin another removal.
-The first interrupt can shorten the cutoff. `waitsForIoStep` and
-`readsWhilePendingStep` violate the waiter and measurement invariants.
+quiescent drain, monitor join, and pending operation joins. At the shared cutoff
+or when the wait is dropped, in-flight cleanup is unconfirmed and disk
+measurement is refused. A late marker can authorize a janitor. An admitted
+claim or deletion can finish. Starting a deletion requires a live wait and time
+remaining, even when the earlier claim has settled.
+The first interrupt can shorten the cutoff. `waitsForIoStep`,
+`readsWhilePendingStep`, and `claimsAfterDropStep` violate the invariants.
+TLC checks all reachable states and finds a counterexample in
+`ReduceRootCleanupIoRemovesAfterDrop`, which starts deletion after a dropped wait.
 
-Rust replays hold the marker or deletion slice across the cutoff, and send a
-first interrupt while a slice is held. They check preservation of the first
-stop, suppression of measurement, and refusal to start duplicate cleanup.
-Lean's `ReduceRootCleanupIoModel` proves that output-only measurement requires
-an accepted clean result and that a late marker does not authorize deletion
-under an expired cutoff. Filesystem operations already admitted may take longer.
+Rust replays hold the marker or the pre-claim operation across the cutoff, and
+send a first interrupt while cleanup is held. The dropped-wait replays pause
+before the marker or after the root has been renamed for deletion. They check
+that payload bytes survive and measurement and duplicate cleanup are refused.
+The tests then run the janitor against the remaining active or claimed root
+after the worker and runner release ownership. Lean's
+`ReduceRootCleanupIoModel` proves the measurement and admission rules for an
+expired or dropped wait.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_root_cleanup_io

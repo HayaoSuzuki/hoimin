@@ -1912,15 +1912,17 @@ MODELS = (
         "reduce_root_cleanup_io.qnt",
         "ReduceRootCleanupIo",
         "reduce_root_cleanup_io",
+        mutant="ReduceRootCleanupIoRemovesAfterDrop",
         scenarios=(
             "heldMarkerStep",
             "heldRemovalStep",
             "interruptedRemovalStep",
             "lateMarkerStep",
+            "droppedMarkerStep",
+            "droppedClaimedStep",
             "settledStep",
         ),
         scenario_steps=8,
-        simulation_only=True,
         simulation_mutant_step="waitsForIoStep",
     ),
     Model(

@@ -146,15 +146,15 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "-1"
+          "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
@@ -177,7 +177,7 @@
           }
         },
         "work": {
-          "tag": "Ready",
+          "tag": "Claiming",
           "value": {
             "#tup": []
           }
@@ -191,19 +191,19 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "-1"
+          "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "4"
@@ -216,13 +216,13 @@
           }
         },
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Ready",
+          "tag": "Claimed",
           "value": {
             "#tup": []
           }
@@ -236,38 +236,128 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "-1"
+          "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "4"
         },
         "quiescent": true,
         "reading": {
-          "tag": "Refused",
+          "tag": "NoReading",
           "value": {
             "#tup": []
           }
         },
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Ready",
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Retained",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "IncludesRoot",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Retained",
           "value": {
             "#tup": []
           }

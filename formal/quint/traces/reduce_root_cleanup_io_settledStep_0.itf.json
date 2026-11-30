@@ -177,7 +177,7 @@
           }
         },
         "work": {
-          "tag": "Removing",
+          "tag": "Claiming",
           "value": {
             "#tup": []
           }
@@ -216,13 +216,13 @@
           }
         },
         "waiter": {
-          "tag": "Settled",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Removed",
+          "tag": "Claimed",
           "value": {
             "#tup": []
           }
@@ -255,19 +255,19 @@
         },
         "quiescent": true,
         "reading": {
-          "tag": "OutputOnly",
+          "tag": "NoReading",
           "value": {
             "#tup": []
           }
         },
         "waiter": {
-          "tag": "Settled",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Removed",
+          "tag": "Removing",
           "value": {
             "#tup": []
           }
@@ -300,7 +300,7 @@
         },
         "quiescent": true,
         "reading": {
-          "tag": "OutputOnly",
+          "tag": "NoReading",
           "value": {
             "#tup": []
           }

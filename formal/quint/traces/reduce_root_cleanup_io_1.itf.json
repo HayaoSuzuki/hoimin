@@ -104,57 +104,12 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
-        "marker": false,
-        "monitorJoined": true,
-        "now": {
-          "#bigint": "0"
-        },
-        "prior": {
-          "#bigint": "4"
-        },
-        "quiescent": true,
-        "reading": {
-          "tag": "NoReading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Waiting",
-          "value": {
-            "#tup": []
-          }
-        },
-        "work": {
-          "tag": "Marking",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "childrenReleased": true,
-        "claimedAt": {
-          "#bigint": "-1"
-        },
-        "cutoff": {
-          "#bigint": "2"
-        },
-        "exit": {
-          "#bigint": "4"
-        },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
@@ -186,24 +141,69 @@
     },
     {
       "#meta": {
+        "index": 3
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Claiming",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
         "index": 4
       },
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "-1"
+          "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "prior": {
           "#bigint": "4"
@@ -222,7 +222,7 @@
           }
         },
         "work": {
-          "tag": "Ready",
+          "tag": "Claiming",
           "value": {
             "#tup": []
           }
@@ -236,19 +236,64 @@
       "s": {
         "childrenReleased": true,
         "claimedAt": {
-          "#bigint": "-1"
+          "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "2"
+          "#bigint": "10"
         },
         "exit": {
           "#bigint": "4"
         },
-        "interrupted": true,
+        "interrupted": false,
         "marker": true,
         "monitorJoined": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "10"
+        },
+        "prior": {
+          "#bigint": "4"
+        },
+        "quiescent": true,
+        "reading": {
+          "tag": "NoReading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "waiter": {
+          "tag": "Unconfirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "childrenReleased": true,
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "10"
+        },
+        "exit": {
+          "#bigint": "4"
+        },
+        "interrupted": false,
+        "marker": true,
+        "monitorJoined": true,
+        "now": {
+          "#bigint": "10"
         },
         "prior": {
           "#bigint": "4"
@@ -267,7 +312,7 @@
           }
         },
         "work": {
-          "tag": "Ready",
+          "tag": "Claimed",
           "value": {
             "#tup": []
           }

@@ -22,6 +22,13 @@ def measure (evidence : RootEvidence) : Reading :=
   | .retained => .includesRoot
   | .unconfirmed => .refused
 
+def acceptWhileWaiting (waiting : Bool) (cutoff : Nat) (finished : Option (Nat × Bool)) :
+    RootEvidence :=
+  if waiting then accept cutoff finished else .unconfirmed
+
+theorem dropping_the_waiter_suppresses_even_a_timely_clean_result (cutoff atTick : Nat) :
+    measure (acceptWhileWaiting false cutoff (some (atTick, true))) = .refused := rfl
+
 theorem held_cleanup_suppresses_measurement (cutoff : Nat) :
     measure (accept cutoff none) = .refused := rfl
 
@@ -37,6 +44,14 @@ theorem output_only_requires_accepted_removal (cutoff atTick : Nat) (clean : Boo
 def permitsRemoval (drain : ReduceShutdownCleanup.Drain) (monitorJoined marker : Bool)
     (cutoff atTick : Nat) : Bool :=
   marker && ReduceShutdownCleanup.removeChildren drain monitorJoined (decide (atTick < cutoff))
+
+def permitsNextCleanupOperation (waiting : Bool) (drain : ReduceShutdownCleanup.Drain)
+    (monitorJoined marker : Bool) (cutoff atTick : Nat) : Bool :=
+  waiting && permitsRemoval drain monitorJoined marker cutoff atTick
+
+theorem a_ready_marker_does_not_reopen_admission_after_waiter_drop
+    (drain : ReduceShutdownCleanup.Drain) (monitorJoined : Bool) (cutoff atTick : Nat) :
+    permitsNextCleanupOperation false drain monitorJoined true cutoff atTick = false := rfl
 
 theorem ready_marker_after_cutoff_does_not_authorize_removal
     (drain : ReduceShutdownCleanup.Drain) (monitorJoined : Bool) (cutoff atTick : Nat)
