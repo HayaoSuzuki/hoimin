@@ -39,9 +39,14 @@ apt-get "${apt_options[@]}" -o Acquire::ForceHash=SHA256 --print-uris \
   ' > "$downloads"
 
 case "$(dpkg --print-architecture)" in
-  amd64|i386) archive_pool=https://archive.ubuntu.com/ubuntu/pool ;;
-  *) archive_pool=https://ports.ubuntu.com/ubuntu-ports/pool ;;
+  amd64|i386)
+    archive_pool=https://archive.ubuntu.com/ubuntu/pool
+    HOIMIN_APT_ALTERNATE_SNAPSHOT=20261130T000000Z ;;
+  *)
+    archive_pool=https://ports.ubuntu.com/ubuntu-ports/pool
+    HOIMIN_APT_ALTERNATE_SNAPSHOT=20261118T000000Z ;;
 esac
+export HOIMIN_APT_ALTERNATE_SNAPSHOT
 
 # Use the archive for transport when it still has the snapshot's exact bytes.
 # Keep every route under the same two-worker limit and use the signed digest.
@@ -65,7 +70,7 @@ xargs -r -P 2 -n 4 /bin/sh -ec '
       fi
     done
     # Try the same pool file once through an adjacent snapshot timestamp.
-    alternate="https://snapshot.ubuntu.com/ubuntu/20261118T000000Z/pool/$4"
+    alternate="https://snapshot.ubuntu.com/ubuntu/$HOIMIN_APT_ALTERNATE_SNAPSHOT/pool/$4"
     /usr/lib/apt/apt-helper -o Acquire::Retries=0 -o Acquire::https::Timeout=30 \
       download-file "$alternate" "$partial.alternate" "$digest"
     mv -- "$partial.alternate" "$1/$5"

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "platform": "linux/amd64",
   "base_image": "ubuntu@sha256:0d5255be560e2d2ddcfbfda88549e9e815ef29e7cd7fc62183d5709e6e2963c6",
-  "apt_snapshot": "20261117T000000Z",
+  "apt_snapshot": "20261129T000000Z",
   "rust_toolchain": "nightly-2026-08-03",
   "targets": [
     "x86_64-unknown-linux-gnu",

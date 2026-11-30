@@ -80,7 +80,7 @@ def run_prerequisite_fixture(
 def test_prerequisites_reject_unusable_archive_record(
     tmp_path: Path, location: str, digest: str
 ) -> None:
-    archive = f"'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/{location}'"
+    archive = f"'https://snapshot.ubuntu.com/ubuntu/20261129T000000Z/{location}'"
     record = shlex.quote(f"{archive} demo.deb 123 {digest}")
     completed = run_prerequisite_fixture(
         tmp_path,
@@ -141,18 +141,39 @@ def test_prerequisites_retry_the_signed_index_before_planning(
 @pytest.mark.skipif(
     os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
 )
+@pytest.mark.parametrize(
+    ("architecture", "archive_root", "snapshot_dates"),
+    [
+        (
+            "amd64",
+            "https://archive.ubuntu.com/ubuntu",
+            ("20261129T000000Z", "20261130T000000Z"),
+        ),
+        (
+            "arm64",
+            "https://ports.ubuntu.com/ubuntu-ports",
+            ("20261117T000000Z", "20261118T000000Z"),
+        ),
+    ],
+)
 @pytest.mark.parametrize("verified", [True, False])
 def test_prerequisites_use_the_signed_digest_on_the_alternate_transport(
-    tmp_path: Path, *, verified: bool
+    tmp_path: Path,
+    architecture: str,
+    archive_root: str,
+    snapshot_dates: tuple[str, str],
+    *,
+    verified: bool,
 ) -> None:
-    filename = "demo_1_amd64.deb"
+    filename = f"demo_1_{architecture}.deb"
     package = f"pool/main/d/demo/{filename}"
-    archive = f"https://archive.ubuntu.com/ubuntu/{package}"
-    pinned = f"https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/{package}"
-    alternate = f"https://snapshot.ubuntu.com/ubuntu/20261118T000000Z/{package}"
+    pinned_date, alternate_date = snapshot_dates
+    archive = f"{archive_root}/{package}"
+    pinned = f"https://snapshot.ubuntu.com/ubuntu/{pinned_date}/{package}"
+    alternate = f"https://snapshot.ubuntu.com/ubuntu/{alternate_date}/{package}"
     digest = "SHA256:" + "a" * 64
     for name, script in (
-        ("dpkg", "#!/bin/sh\nprintf 'amd64\\n'\n"),
+        ("dpkg", f"#!/bin/sh\nprintf '{architecture}\\n'\n"),
         ("sleep", "#!/bin/sh\nexit 0\n"),
     ):
         executable = tmp_path / name
