@@ -5,7 +5,7 @@ inductive Entry
   deriving DecidableEq
 
 inductive Stop
-  | deadline | interrupt
+  | deadline | interrupt | abandoned
   deriving DecidableEq
 
 structure Publication where
@@ -51,5 +51,51 @@ private def reopenTarget (publication : Publication) : Entry := publication.entr
 example :
     let displaced := replace (publish true none .absent) .foreign
     reopenTarget displaced ≠ writeTarget displaced := by decide
+
+inductive PreparationPhase where
+  | queued
+  | admitted
+  | returned
+  deriving DecidableEq
+
+inductive DiscardOwner where
+  | blockingWorker
+  | formerWaiter
+  deriving DecidableEq
+
+/-- An admitted preparation or its successor retains any filesystem work.
+    The cleanup worker for an unread result survives Tokio teardown. -/
+def abandonPreparation (phase : PreparationPhase) : Option DiscardOwner :=
+  match phase with
+  | .queued => none
+  | .admitted => some .blockingWorker
+  | .returned => some .blockingWorker
+
+theorem abandoning_queued_preparation_admits_no_owner :
+    abandonPreparation .queued = none := rfl
+
+theorem abandoned_admission_keeps_cleanup_on_a_blocking_worker :
+    abandonPreparation .admitted = some .blockingWorker := rfl
+
+theorem abandoned_returned_directory_is_discarded_off_thread :
+    abandonPreparation .returned = some .blockingWorker := rfl
+
+theorem no_abandoned_preparation_discards_on_the_waiter (phase : PreparationPhase) :
+    abandonPreparation phase ≠ some .formerWaiter := by
+  cases phase <;> decide
+
+def expirePreparation (phase : PreparationPhase) (cutoff observedAt : Nat) :
+    Option DiscardOwner :=
+  if phase = .returned ∧ cutoff ≤ observedAt then some .blockingWorker else none
+
+theorem parked_ready_cleanup_uses_the_worker (cutoff observedAt : Nat)
+    (expired : cutoff ≤ observedAt) :
+    expirePreparation .returned cutoff observedAt = some .blockingWorker := by
+  simp [expirePreparation, expired]
+
+theorem ready_expiry_waits_for_the_cutoff (cutoff observedAt : Nat)
+    (beforeCutoff : observedAt < cutoff) :
+    expirePreparation .returned cutoff observedAt = none := by
+  simp [expirePreparation, Nat.not_le.mpr beforeCutoff]
 
 end HoiminOracle.ReduceOutputDirectory

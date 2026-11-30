@@ -8,7 +8,7 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -22,12 +22,19 @@
             "#tup": []
           }
         },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": false,
         "stop": {
           "tag": "NoStop",
@@ -47,7 +54,7 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -61,12 +68,19 @@
             "#tup": []
           }
         },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Staging",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": false,
         "stop": {
           "tag": "NoStop",
@@ -86,7 +100,7 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
@@ -100,12 +114,19 @@
             "#tup": []
           }
         },
+        "discardThread": {
+          "tag": "NoDiscard",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
           "tag": "Ready",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": true,
         "stop": {
           "tag": "NoStop",
@@ -125,29 +146,36 @@
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
-        "created": true,
+        "created": false,
         "destination": {
-          "tag": "Owned",
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "NoDiscard",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Published",
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }
         },
-        "stage": false,
+        "runtimeStopped": false,
+        "stage": true,
         "stop": {
-          "tag": "NoStop",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -164,113 +192,42 @@
       "#meta": {
         "index": 4
       },
-      "s": {
+      "ReduceOutputDirectory::ReduceOutputDirectoryModel::s": {
         "authority": {
           "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
-        "created": true,
+        "created": false,
         "destination": {
-          "tag": "Foreign",
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "discardThread": {
+          "tag": "BlockingWorker",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Published",
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }
         },
+        "runtimeStopped": false,
         "stage": false,
         "stop": {
-          "tag": "NoStop",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
         },
         "written": {
           "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "authority": {
-          "tag": "Owned",
-          "value": {
-            "#tup": []
-          }
-        },
-        "created": true,
-        "destination": {
-          "tag": "Foreign",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Bound",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": false,
-        "stop": {
-          "tag": "NoStop",
-          "value": {
-            "#tup": []
-          }
-        },
-        "written": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 6
-      },
-      "s": {
-        "authority": {
-          "tag": "Owned",
-          "value": {
-            "#tup": []
-          }
-        },
-        "created": true,
-        "destination": {
-          "tag": "Foreign",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Bound",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stage": false,
-        "stop": {
-          "tag": "NoStop",
-          "value": {
-            "#tup": []
-          }
-        },
-        "written": {
-          "tag": "Owned",
           "value": {
             "#tup": []
           }
@@ -279,6 +236,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceOutputDirectory::ReduceOutputDirectoryModel::s"
   ]
 }

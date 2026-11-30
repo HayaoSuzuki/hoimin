@@ -2,7 +2,7 @@
 //! renamed or replaced. Callers own disk admission before these writes.
 use super::{
     artifact_rollback::PublishedArtifact,
-    output_directory::OutputDirectory,
+    output_directory::{OutputDirectory, PreparedOutputDirectory},
     runner::{StageFailure, Stop},
 };
 use crate::interrupt::InterruptMonitor;
@@ -22,6 +22,18 @@ use tokio::{sync::oneshot, time::Instant};
 
 #[cfg(test)]
 type OutputPrepareFault = (&'static str, Box<dyn FnOnce() -> io::Result<()> + Send>);
+
+struct CancelOutputPreparation {
+    cancelled: Arc<AtomicBool>,
+    task: tokio::task::AbortHandle,
+}
+
+impl Drop for CancelOutputPreparation {
+    fn drop(&mut self) {
+        self.cancelled.store(true, Ordering::Release);
+        self.task.abort();
+    }
+}
 
 pub(super) const ARTIFACT_STAGE_PREFIX: &str = ".hoimin-artifact-";
 
@@ -367,43 +379,31 @@ impl Artifacts {
                     Ok(())
                 }
             })
+            .and_then(|prepared| PreparedOutputDirectory::new(prepared, deadline))
         });
+        let _cancel_on_drop = CancelOutputPreparation {
+            cancelled,
+            task: task.abort_handle(),
+        };
         let prepared = tokio::select! {
             biased;
-            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
-            signal = interrupts.first() => Err(if Instant::now() >= deadline {
+            () = tokio::time::sleep_until(deadline) => return Err(Stop::budget()),
+            signal = interrupts.first() => return Err(if Instant::now() >= deadline {
                 Stop::budget()
             } else {
                 Stop::interrupt(signal)
             }),
-            result = &mut task => Ok(result),
-        };
-        let prepared = match prepared {
-            Ok(result) => result,
-            Err(stop) => {
-                cancelled.store(true, Ordering::Release);
-                task.abort();
-                // A ready worker result may already own the staging name.
-                tokio::spawn(async move {
-                    if let Ok(Ok(prepared)) = task.await {
-                        drop(tokio::task::spawn_blocking(move || drop(prepared)));
-                    }
-                });
-                return Err(stop);
-            }
+            result = &mut task => result,
         };
         if Instant::now() >= deadline {
-            drop(tokio::task::spawn_blocking(move || drop(prepared)));
             return Err(Stop::budget());
         }
-        let mut prepared = prepared
+        let prepared = prepared
             .map_err(Stop::infrastructure)?
             .map_err(Stop::infrastructure)?;
-        let result = Self::publish_directory(&mut prepared).map_err(Stop::infrastructure);
-        if result.is_err() {
-            drop(tokio::task::spawn_blocking(move || drop(prepared)));
-        }
-        result
+        prepared
+            .publish(|directory| Self::publish_directory(directory).map_err(Stop::infrastructure))
+            .unwrap_or_else(|| Err(Stop::budget()))
     }
 
     #[cfg(test)]
@@ -770,8 +770,13 @@ mod tests {
         assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
     }
 
-    #[test]
-    fn quint_output_directory_collision_preserves_the_new_occupant() {
+    #[rstest::rstest]
+    #[case::synchronous(false)]
+    #[case::asynchronous(true)]
+    #[tokio::test]
+    async fn quint_output_directory_collision_preserves_the_new_occupant(
+        #[case] asynchronous: bool,
+    ) {
         let trace = include_str!(
             "../../../../formal/quint/traces/reduce_output_directory_collisionStep_0.itf.json"
         );
@@ -780,19 +785,49 @@ mod tests {
         let parent = tempfile::tempdir().unwrap();
         let output = parent.path().join("output");
         let dest = output.clone();
-        let fault = crate::io_faults::arm_action("reduce.output.ready", 0, move || {
+        let occupy = move || {
             std::fs::create_dir(&dest)?;
             std::fs::write(dest.join("existing"), b"foreign")
-        });
-
-        let Err(error) = Artifacts::create(&output) else {
-            panic!("output creation replaced an existing directory");
         };
-        assert!(fault.triggered());
+
+        if asynchronous {
+            let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+            let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+                panic!("unexpected second interrupt")
+            });
+            let fault: OutputPrepareFault = ("reduce.output.ready", Box::new(occupy));
+            let Err(stop) = Artifacts::prepare_inner(
+                &output,
+                Instant::now() + Duration::from_secs(30),
+                &mut interrupts,
+                Some(fault),
+            )
+            .await
+            else {
+                panic!("output preparation replaced an existing directory");
+            };
+            assert_eq!(stop.exit_code, 3);
+            tokio::time::timeout(Duration::from_secs(2), async {
+                while std::fs::read_dir(parent.path()).unwrap().count() > 1 {
+                    tokio::time::sleep(Duration::from_millis(5)).await;
+                }
+            })
+            .await
+            .expect("collision staging directory should be discarded");
+        } else {
+            let fault = crate::io_faults::arm_action("reduce.output.ready", 0, occupy);
+            let Err(error) = Artifacts::create(&output) else {
+                panic!("output creation replaced an existing directory");
+            };
+            assert!(fault.triggered());
+            assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
+        }
         assert_eq!(expected["phase"]["tag"], "Collision");
-        assert_eq!(error.kind(), io::ErrorKind::AlreadyExists);
         assert_eq!(std::fs::read(output.join("existing")).unwrap(), b"foreign");
-        assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 1);
+        assert_eq!(
+            std::fs::read_dir(parent.path()).unwrap().count() > 1,
+            expected["stage"]
+        );
     }
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -946,5 +981,194 @@ mod tests {
         let result = artifacts.write("report.json", b"second");
         // Assert
         assert!(result.is_err());
+    }
+    #[test]
+    fn quint_output_directory_cancels_a_dropped_queued_preparation() {
+        use std::future::Future;
+        use std::task::{Context, Waker};
+
+        let history = states(include_str!(
+            "../../../../formal/quint/traces/reduce_output_directory_droppedQueuedStep_0.itf.json"
+        ));
+        let expected = &history.last().unwrap()["s"];
+        let admitted = history
+            .iter()
+            .any(|state| state["s"]["phase"]["tag"] == "Staging");
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .max_blocking_threads(1)
+            .enable_all()
+            .build()
+            .unwrap();
+        runtime.block_on(async {
+            let parent = tempfile::tempdir().unwrap();
+            let output = parent.path().join("output");
+            let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+            let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+                panic!("unexpected second interrupt")
+            });
+            let (entered, entered_rx) = tokio::sync::oneshot::channel();
+            let (release, gate) = std::sync::mpsc::channel();
+            let worker = tokio::task::spawn_blocking(move || {
+                entered.send(()).unwrap();
+                gate.recv_timeout(Duration::from_secs(5)).unwrap();
+            });
+            tokio::time::timeout(Duration::from_secs(2), entered_rx)
+                .await
+                .unwrap()
+                .unwrap();
+            let (started, started_rx) = tokio::sync::oneshot::channel();
+            let fault: OutputPrepareFault = (
+                "reduce.output.prepare",
+                Box::new(move || {
+                    started.send(()).unwrap();
+                    Ok(())
+                }),
+            );
+            let mut preparation = Box::pin(Artifacts::prepare_inner(
+                &output,
+                Instant::now() + Duration::from_secs(30),
+                &mut interrupts,
+                Some(fault),
+            ));
+            assert!(
+                preparation
+                    .as_mut()
+                    .poll(&mut Context::from_waker(Waker::noop()))
+                    .is_pending()
+            );
+            drop(preparation);
+            release.send(()).unwrap();
+            worker.await.unwrap();
+            let settled = tokio::time::timeout(Duration::from_secs(2), started_rx)
+                .await
+                .expect("output preparation settled");
+            assert_eq!(
+                settled.is_ok(),
+                admitted,
+                "abandoned output preparation reached filesystem admission"
+            );
+            assert_eq!(output.exists(), expected["created"]);
+        });
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    struct OutputPreparationReadyWake(tokio::sync::Notify);
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    impl std::task::Wake for OutputPreparationReadyWake {
+        fn wake(self: Arc<Self>) {
+            self.0.notify_one();
+        }
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[rstest::rstest]
+    #[case::runtime_shutdown(false, include_str!("../../../../formal/quint/traces/reduce_output_directory_droppedReadyShutdownStep_0.itf.json"))]
+    #[case::parked_deadline(true, include_str!("../../../../formal/quint/traces/reduce_output_directory_parkedDeadlineStep_0.itf.json"))]
+    #[test]
+    fn quint_output_directory_discards_an_unread_directory(
+        #[case] parked_until_deadline: bool,
+        #[case] trace: &str,
+    ) {
+        use std::future::Future;
+        use std::task::{Context, Waker};
+
+        let history = states(trace);
+        let expected = &history.last().unwrap()["s"];
+        if parked_until_deadline {
+            assert!(history.iter().any(|row| {
+                row["s"]["phase"]["tag"] == "Expired"
+                    && row["s"]["stage"] == false
+                    && row["s"]["stop"]["tag"] == "NoStop"
+            }));
+            assert_eq!(expected["stop"]["tag"], "Deadline");
+        }
+        let runtime = tokio::runtime::Builder::new_current_thread()
+            .enable_all()
+            .build()
+            .unwrap();
+        let (parent, output, probe) = runtime.block_on(async {
+            let parent = tempfile::tempdir().unwrap();
+            let output = parent.path().join("output");
+            let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+            let mut interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+                panic!("unexpected second interrupt")
+            });
+            let (entered, entered_rx) = tokio::sync::oneshot::channel();
+            let (release, gate) = std::sync::mpsc::channel();
+            let fault: OutputPrepareFault = (
+                "reduce.output.ready",
+                Box::new(move || {
+                    entered.send(()).unwrap();
+                    gate.recv_timeout(Duration::from_secs(5))
+                        .map_err(std::io::Error::other)
+                }),
+            );
+            let deadline =
+                Instant::now() + Duration::from_secs(if parked_until_deadline { 4 } else { 30 });
+            let mut preparation = Box::pin(Artifacts::prepare_inner(
+                &output,
+                deadline,
+                &mut interrupts,
+                Some(fault),
+            ));
+            let ready = Arc::new(OutputPreparationReadyWake(tokio::sync::Notify::new()));
+            let waker = Waker::from(Arc::clone(&ready));
+            assert!(
+                preparation
+                    .as_mut()
+                    .poll(&mut Context::from_waker(&waker))
+                    .is_pending()
+            );
+            tokio::time::timeout(Duration::from_secs(2), entered_rx)
+                .await
+                .unwrap()
+                .unwrap();
+            release.send(()).unwrap();
+            tokio::time::timeout(Duration::from_secs(2), ready.0.notified())
+                .await
+                .expect("output preparation completed before its receipt was read");
+            assert!(Instant::now() < deadline);
+            assert_eq!(std::fs::read_dir(parent.path()).unwrap().count(), 1);
+            let probe = crate::io_faults::arm_action("reduce.output.discard", 0, || Ok(()));
+            if parked_until_deadline {
+                tokio::time::timeout_at(deadline + Duration::from_secs(3), async {
+                    while std::fs::read_dir(parent.path()).unwrap().next().is_some() {
+                        tokio::time::sleep(Duration::from_millis(10)).await;
+                    }
+                })
+                .await
+                .expect("worker removed the unread directory at the cutoff");
+                assert!(Instant::now() >= deadline);
+                // Observe the stop after cleanup has completed without polling the waiter.
+                let result = tokio::time::timeout(Duration::from_secs(2), preparation)
+                    .await
+                    .expect("parked waiter observes its deadline");
+                let Err(stop) = result else {
+                    panic!("parked output preparation published after its deadline");
+                };
+                assert_eq!((stop.exit_code, stop.reason.as_str()), (4, "total_timeout"));
+            } else {
+                drop(preparation);
+            }
+            (parent, output, probe)
+        });
+        drop(runtime);
+
+        let settle_by = std::time::Instant::now() + Duration::from_secs(2);
+        while std::fs::read_dir(parent.path()).unwrap().next().is_some() {
+            assert!(
+                std::time::Instant::now() < settle_by,
+                "unread output directory was not removed"
+            );
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(output.exists(), expected["created"]);
+        let discard_thread = if probe.triggered() {
+            "FormerWaiter"
+        } else {
+            "BlockingWorker"
+        };
+        assert_eq!(discard_thread, expected["discardThread"]["tag"]);
     }
 }
