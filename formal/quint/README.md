@@ -463,6 +463,27 @@ regenerate its fixtures when reclaim eligibility or diagnostic precedence change
 cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint_eligibility
 ```
 
+## Startup janitor inspection lease
+
+`janitor_inspection_lease.qnt` follows a Unix inspection lease when a child
+process inherits the open file description. Preserving a root after a failed
+inspection releases the lock explicitly so a later scan can retry while the
+child is still alive. A successful claim passes the locked description to the
+removal worker. The model assumes a successful kernel unlock.
+`closesWithoutUnlockStep` must violate `Safety` by leaving a lock on a preserved
+root.
+
+The Rust regression forks inside an isolated test process at an injected
+heartbeat metadata error. While the child still has the descriptor, it checks
+that the first scan preserves the root and the next scan reclaims it.
+The `JanitorInspectionLease` section of `CleanupCapabilityModel` proves the
+retry admission and lock handoff rules.
+
+```sh
+cargo test --locked -p hoimin-cli --lib heartbeat_metadata_error_cannot_establish_staleness
+(cd formal/HoiminOracle && lake build '+HoiminOracle.CleanupCapabilityModel:o')
+```
+
 ## Startup janitor staging and deleting recovery
 
 `janitor_namespace_recovery.qnt` tests one interrupted root per observation.
