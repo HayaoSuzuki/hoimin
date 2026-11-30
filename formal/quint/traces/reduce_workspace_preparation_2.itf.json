@@ -8,7 +8,7 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "NoStop",
           "value": {
@@ -34,11 +34,20 @@
             "#tup": []
           }
         },
+        "rollbackThread": {
+          "tag": "NoRollback",
+          "value": {
+            "#tup": []
+          }
+        },
         "root": {
           "tag": "Absent",
           "value": {
             "#tup": []
           }
+        },
+        "stopAt": {
+          "#bigint": "10"
         },
         "waiter": {
           "tag": "Waiting",
@@ -52,7 +61,7 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "NoStop",
           "value": {
@@ -78,11 +87,20 @@
             "#tup": []
           }
         },
+        "rollbackThread": {
+          "tag": "NoRollback",
+          "value": {
+            "#tup": []
+          }
+        },
         "root": {
           "tag": "Present",
           "value": {
             "#tup": []
           }
+        },
+        "stopAt": {
+          "#bigint": "10"
         },
         "waiter": {
           "tag": "Waiting",
@@ -96,7 +114,7 @@
       "#meta": {
         "index": 2
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "Deadline",
           "value": {
@@ -122,14 +140,23 @@
             "#tup": []
           }
         },
+        "rollbackThread": {
+          "tag": "NoRollback",
+          "value": {
+            "#tup": []
+          }
+        },
         "root": {
           "tag": "Present",
           "value": {
             "#tup": []
           }
         },
+        "stopAt": {
+          "#bigint": "10"
+        },
         "waiter": {
-          "tag": "Stopping",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -140,7 +167,7 @@
       "#meta": {
         "index": 3
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "Deadline",
           "value": {
@@ -158,10 +185,16 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
+          "#bigint": "10"
         },
         "owner": {
-          "tag": "Building",
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "rollbackThread": {
+          "tag": "NoRollback",
           "value": {
             "#tup": []
           }
@@ -172,8 +205,11 @@
             "#tup": []
           }
         },
+        "stopAt": {
+          "#bigint": "10"
+        },
         "waiter": {
-          "tag": "Stopped",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -184,51 +220,7 @@
       "#meta": {
         "index": 4
       },
-      "s": {
-        "cause": {
-          "tag": "Deadline",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": false,
-        "cutoff": {
-          "#bigint": "12"
-        },
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "12"
-        },
-        "owner": {
-          "tag": "Ready",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Stopped",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "Deadline",
           "value": {
@@ -246,7 +238,7 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "12"
+          "#bigint": "10"
         },
         "owner": {
           "tag": "RolledBack",
@@ -254,14 +246,23 @@
             "#tup": []
           }
         },
-        "root": {
-          "tag": "Recoverable",
+        "rollbackThread": {
+          "tag": "BlockingWorker",
           "value": {
             "#tup": []
           }
         },
+        "root": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopAt": {
+          "#bigint": "10"
+        },
         "waiter": {
-          "tag": "Stopped",
+          "tag": "Abandoned",
           "value": {
             "#tup": []
           }
@@ -270,6 +271,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s"
   ]
 }

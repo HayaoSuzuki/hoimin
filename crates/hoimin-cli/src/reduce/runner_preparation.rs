@@ -16,9 +16,14 @@ use hoimin_core::{
 };
 use std::{
     path::PathBuf,
-    sync::{Arc, OnceLock},
+    sync::{Arc, Mutex, OnceLock, mpsc},
 };
-use tokio::time::Instant;
+use tokio::{
+    runtime::Handle,
+    sync::oneshot,
+    task::{JoinError, JoinHandle},
+    time::Instant,
+};
 
 pub(super) struct Prepared {
     pub(super) workspace: WorkspaceHandler,
@@ -150,6 +155,92 @@ struct PreparationTiming {
     cleanup_cutoff: OnceLock<Instant>,
 }
 
+struct PreparationReceipt {
+    owner: Arc<Mutex<Option<Prepared>>>,
+    release: mpsc::Sender<()>,
+    settled: oneshot::Receiver<()>,
+}
+
+impl PreparationReceipt {
+    fn new(owner: Prepared) -> Result<Self, Stop> {
+        let deadline = owner.rollback.timing.deadline;
+        let owner = Arc::new(Mutex::new(Some(owner)));
+        let worker_owner = Arc::clone(&owner);
+        let (release, released) = mpsc::channel();
+        let (finished, settled) = oneshot::channel();
+        let runtime = Handle::current();
+        // This worker keeps the owner through receipt abandonment and runtime shutdown.
+        // Start it on the blocking preparation thread, where a spawn failure can roll back.
+        std::thread::Builder::new()
+            .name("hoimin-reduce-setup-rollback".to_owned())
+            .spawn(move || {
+                let _entered = runtime.enter();
+                while let Err(mpsc::RecvTimeoutError::Timeout) =
+                    released.recv_timeout(deadline.saturating_duration_since(Instant::now()))
+                {
+                    if Instant::now() >= deadline {
+                        break;
+                    }
+                }
+                let owner = worker_owner
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take();
+                drop(owner);
+                let _ = finished.send(());
+            })
+            .map_err(Stop::infrastructure)?;
+        Ok(Self {
+            owner,
+            release,
+            settled,
+        })
+    }
+
+    fn claim(&self) -> Option<Prepared> {
+        let mut owner = self
+            .owner
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        owner.as_ref()?.rollback.timing.check().ok()?;
+        owner.take()
+    }
+
+    fn discard(self) -> oneshot::Receiver<()> {
+        drop(self.release);
+        self.settled
+    }
+}
+
+struct PreparationWait<'a> {
+    completion: Option<JoinHandle<Result<PreparationReceipt, Stop>>>,
+    timing: &'a PreparationTiming,
+}
+
+impl PreparationWait<'_> {
+    async fn receive(&mut self) -> Result<Result<PreparationReceipt, Stop>, JoinError> {
+        let result = self
+            .completion
+            .as_mut()
+            .expect("preparation result already received")
+            .await;
+        self.completion = None;
+        result
+    }
+}
+
+impl Drop for PreparationWait<'_> {
+    fn drop(&mut self) {
+        let Some(completion) = self.completion.take() else {
+            return;
+        };
+        self.timing.stop_at(Instant::now(), Stop::interrupt(Ok(())));
+        completion.abort();
+        // A completed receipt releases its blocking rollback worker when dropped.
+        drop(completion);
+    }
+}
+
 impl PreparationTiming {
     fn check(&self) -> Result<(), Stop> {
         if let Some(stopped) = self.stopped.get() {
@@ -239,7 +330,7 @@ pub(super) async fn prepare(
         .check()
         .map_err(|stop| SetupFailure::without_root(stop, deadline))?;
     let worker_timing = Arc::clone(&timing);
-    let mut task = tokio::task::spawn_blocking(move || {
+    let completion = tokio::task::spawn_blocking(move || {
         prepare_blocking(
             &config,
             temporary_parent,
@@ -249,7 +340,12 @@ pub(super) async fn prepare(
             #[cfg(test)]
             hook,
         )
+        .and_then(PreparationReceipt::new)
     });
+    let mut task = PreparationWait {
+        completion: Some(completion),
+        timing: &timing,
+    };
     let mut interrupt_seen = false;
     let ready = tokio::select! {
         biased;
@@ -259,14 +355,18 @@ pub(super) async fn prepare(
             timing.stop_at(Instant::now(), Stop::interrupt(signal));
             None
         }
-        result = &mut task => Some(result),
+        result = task.receive() => Some(result),
     };
     let ready = match ready {
-        Some(result) if timing.check().is_ok() => {
-            return result
-                .map_err(Stop::infrastructure)
-                .and_then(std::convert::identity)
-                .map_err(|stop| timing.failure(stop));
+        Some(Ok(Ok(receipt))) => {
+            if let Some(owner) = receipt.claim() {
+                return Ok(owner);
+            }
+            Some(Ok(Ok(receipt)))
+        }
+        Some(Ok(Err(stop))) if timing.check().is_ok() => return Err(timing.failure(stop)),
+        Some(Err(error)) if timing.check().is_ok() => {
+            return Err(timing.failure(Stop::infrastructure(error)));
         }
         late => late,
     };
@@ -274,16 +374,11 @@ pub(super) async fn prepare(
     let cutoff = timing.rollback_cutoff();
     let late = match ready {
         Some(result) => Some(result),
-        None => tokio::time::timeout_at(cutoff, &mut task).await.ok(),
+        None => tokio::time::timeout_at(cutoff, task.receive()).await.ok(),
     };
-    match late {
-        Some(Ok(Ok(owner))) => {
-            let disposal = tokio::task::spawn_blocking(move || drop(owner));
-            let _ = tokio::time::timeout_at(cutoff, disposal).await;
-        }
-        // Aborting prevents queued work from starting. A running owner keeps its guard.
-        None => task.abort(),
-        _ => {}
+    drop(task);
+    if let Some(Ok(Ok(receipt))) = late {
+        let _ = tokio::time::timeout_at(cutoff, receipt.discard()).await;
     }
     Err(SetupFailure {
         interrupt_seen,

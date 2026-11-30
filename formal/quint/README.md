@@ -1512,6 +1512,15 @@ whichever comes first. That observation fixes the cleanup cutoff. A worker
 that outlives the cutoff retains its root. The model prohibits publishing a
 cleanup-ready marker until the preparation owner settles. `prematureReadyStep`
 violates that invariant.
+Dropping a queued wait prevents preparation from starting. Dropping a wait
+with a ready, unread result releases the workspace to a blocking rollback worker,
+including when the Tokio runtime shuts down. Abandonment preserves an earlier
+cleanup cutoff. A rollback that starts at or after the cutoff marks the root for
+recovery. The rollback worker waits for a claim at most until the original deadline.
+A ready receipt becomes eligible for rollback at that deadline while the waiter
+is still parked. The waiter can observe the timeout after rollback completes.
+`ReduceWorkspacePreparationInlineRollback` violates the rollback ownership rule.
+CI checks all reachable states of this bounded model with TLC.
 
 The Rust replay holds a real owner after it has copied a shared snapshot or
 as it starts the disk monitor. Releasing it during cleanup grace removes the
@@ -1524,11 +1533,20 @@ monitor is retained when preparation succeeds and execution begins. A
 monitor startup error uses the same preparation owner to close the backend
 and roll back the root. `lateMonitorHandoffStep` hands off the work from the
 monitor startup phase at the deadline and violates the acceptance invariant.
+The abandoned-wait replays hold the only blocking thread before dropping a
+queued wait and use a task waker to observe a ready result before dropping its
+wait. A thread-local probe checks which thread opens the cleanup marker.
+The parked-wait replay keeps the ready result alive without polling it until
+the worker removes the root, then checks the waiter's deadline result.
 
 Lean's `ReduceWorkspacePreparationModel` proves that the workspace and
 monitor must both be ready before the deadline, that marking needs a settled
-owner, and that immediate cleanup needs remaining grace. An earlier interrupt
-shortens the cutoff. An interrupt observed at or after the deadline keeps the
+owner, and that immediate cleanup needs remaining grace.
+It also proves that modeled rollback of an abandoned result belongs to the
+blocking worker, and that abandonment preserves an earlier cutoff. Its receipt
+rules allow an unclaimed owner to retire at the deadline while the waiter is
+parked, preserve a timely handoff, and reject a claim at the deadline. An earlier
+interrupt shortens the cutoff. An interrupt observed at or after the deadline keeps the
 original cutoff. The root-removal replay assumes successful cleanup I/O. A blocked
 filesystem operation can continue in its owner after the waiter stops. If the
 CLI process exits first, the unmarked root remains subject to the usual

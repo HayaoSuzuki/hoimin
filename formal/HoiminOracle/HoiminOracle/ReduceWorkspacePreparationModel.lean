@@ -98,4 +98,110 @@ theorem an_interrupt_during_monitor_startup_prevents_handoff
   apply interrupt_prevents_handoff_at_its_observation
   omega
 
+inductive RollbackThread where
+  | blockingWorker
+  | formerWaiter
+  deriving DecidableEq
+
+inductive AbandonedOwner where
+  | queued
+  | active
+  | settledAt (tick : Nat)
+
+structure AbandonedPreparation where
+  waitEndedAt : Nat
+  ownerPending : Bool := false
+  rollbackAt : Option Nat := none
+  rollbackThread : Option RollbackThread := none
+  immediateCleanup : Bool := false
+  deriving DecidableEq
+
+def abandonmentCutoff (deadline grace abandoned : Nat) (priorStop : Option Nat) : Nat :=
+  min (min deadline (priorStop.getD deadline)) abandoned + grace
+
+def resolveAbandoned (deadline grace abandoned : Nat) (priorStop : Option Nat)
+    (owner : AbandonedOwner) (rollbackAt : Option Nat) : AbandonedPreparation :=
+  let pending : AbandonedPreparation := { waitEndedAt := abandoned, ownerPending := true }
+  match owner, rollbackAt with
+  | .queued, _ => { waitEndedAt := abandoned }
+  | .settledAt ready, some rollback =>
+    if max ready abandoned ≤ rollback then
+      { waitEndedAt := abandoned
+        rollbackAt := some rollback
+        rollbackThread := some .blockingWorker
+        immediateCleanup := decide (rollback < abandonmentCutoff deadline grace abandoned priorStop) }
+    else pending
+  | _, _ => pending
+
+theorem abandoning_queued_preparation_has_no_rollback (deadline grace abandoned : Nat)
+    (priorStop rollback : Option Nat) :
+    resolveAbandoned deadline grace abandoned priorStop .queued rollback =
+      { waitEndedAt := abandoned } := by
+  cases rollback <;> rfl
+
+theorem abandonment_preserves_an_active_owner (deadline grace abandoned : Nat)
+    (priorStop rollback : Option Nat) :
+    resolveAbandoned deadline grace abandoned priorStop .active rollback =
+      { waitEndedAt := abandoned, ownerPending := true } := by
+  cases rollback <;> rfl
+
+theorem rollback_waits_for_abandonment_and_owner_settlement
+    (deadline grace abandoned ready rollback : Nat) (priorStop : Option Nat) :
+    (resolveAbandoned deadline grace abandoned priorStop (.settledAt ready) (some rollback)).rollbackAt =
+      some rollback ↔ max ready abandoned ≤ rollback := by
+  by_cases admitted : max ready abandoned ≤ rollback <;> simp [resolveAbandoned, admitted]
+
+theorem abandoned_preparation_does_not_roll_back_on_waiter
+    (deadline grace abandoned : Nat) (priorStop rollback : Option Nat)
+    (owner : AbandonedOwner) :
+    (resolveAbandoned deadline grace abandoned priorStop owner rollback).rollbackThread ≠
+      some .formerWaiter := by
+  cases owner <;> cases rollback <;> simp [resolveAbandoned]
+  split <;> simp
+
+theorem abandonment_keeps_an_earlier_cutoff (deadline grace abandoned observed : Nat)
+    (earlier : min deadline observed ≤ abandoned) :
+    abandonmentCutoff deadline grace abandoned (some observed) = min deadline observed + grace := by
+  simp [abandonmentCutoff, Nat.min_eq_left earlier]
+
+theorem abandoned_cleanup_requires_remaining_time (deadline grace abandoned ready rollback : Nat)
+    (priorStop : Option Nat) :
+    (resolveAbandoned deadline grace abandoned priorStop (.settledAt ready) (some rollback)).immediateCleanup =
+      true ↔ max ready abandoned ≤ rollback ∧
+        rollback < abandonmentCutoff deadline grace abandoned priorStop := by
+  by_cases admitted : max ready abandoned ≤ rollback <;> simp [resolveAbandoned, admitted]
+
+example : resolveAbandoned 10 2 3 none (.settledAt 2) (some 3) =
+    { waitEndedAt := 3, rollbackAt := some 3,
+      rollbackThread := some .blockingWorker, immediateCleanup := true } := rfl
+
+example : resolveAbandoned 10 2 3 none (.settledAt 2) (some 5) =
+    { waitEndedAt := 3, rollbackAt := some 5, rollbackThread := some .blockingWorker } := rfl
+
+example : resolveAbandoned 10 2 6 (some 3) (.settledAt 4) (some 6) =
+    { waitEndedAt := 6, rollbackAt := some 6, rollbackThread := some .blockingWorker } := rfl
+
+/-- The first tick at which a worker may retire a ready receipt on its own.
+A timely claim has already taken the owner out of the receipt. -/
+def receiptRetirementAt (deadline ready : Nat) (claimAt : Option Nat) : Option Nat :=
+  match claimAt with
+  | some tick =>
+    if ready ≤ tick ∧ tick < deadline then none else some (max deadline ready)
+  | none => some (max deadline ready)
+
+theorem a_parked_waiter_does_not_postpone_worker_admission (deadline ready : Nat)
+    (settled : ready ≤ deadline) :
+    receiptRetirementAt deadline ready none = some deadline := by
+  simp [receiptRetirementAt, Nat.max_eq_left settled]
+
+theorem a_timely_claim_excludes_worker_admission (deadline ready tick : Nat)
+    (settled : ready ≤ tick) (timely : tick < deadline) :
+    receiptRetirementAt deadline ready (some tick) = none := by
+  simp [receiptRetirementAt, settled, timely]
+
+theorem claiming_at_the_deadline_does_not_prevent_retirement (deadline ready : Nat)
+    (settled : ready ≤ deadline) :
+    receiptRetirementAt deadline ready (some deadline) = some deadline := by
+  simp [receiptRetirementAt, Nat.max_eq_left settled]
+
 end HoiminOracle.ReduceWorkspacePreparation

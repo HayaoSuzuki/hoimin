@@ -8,7 +8,7 @@
       "#meta": {
         "index": 0
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
           "tag": "NoStop",
           "value": {
@@ -34,11 +34,20 @@
             "#tup": []
           }
         },
+        "rollbackThread": {
+          "tag": "NoRollback",
+          "value": {
+            "#tup": []
+          }
+        },
         "root": {
           "tag": "Absent",
           "value": {
             "#tup": []
           }
+        },
+        "stopAt": {
+          "#bigint": "10"
         },
         "waiter": {
           "tag": "Waiting",
@@ -52,9 +61,9 @@
       "#meta": {
         "index": 1
       },
-      "s": {
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
         "cause": {
-          "tag": "NoStop",
+          "tag": "Deadline",
           "value": {
             "#tup": []
           }
@@ -70,186 +79,16 @@
           "#bigint": "2"
         },
         "now": {
-          "#bigint": "0"
-        },
-        "owner": {
-          "tag": "Building",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Waiting",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 2
-      },
-      "s": {
-        "cause": {
-          "tag": "NoStop",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": false,
-        "cutoff": {
-          "#bigint": "12"
-        },
-        "deadline": {
           "#bigint": "10"
         },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "0"
-        },
         "owner": {
-          "tag": "StartingMonitor",
+          "tag": "NotStarted",
           "value": {
             "#tup": []
           }
         },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Waiting",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "cause": {
-          "tag": "Interrupted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": false,
-        "cutoff": {
-          "#bigint": "5"
-        },
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "3"
-        },
-        "owner": {
-          "tag": "StartingMonitor",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Stopping",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "cause": {
-          "tag": "Interrupted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": false,
-        "cutoff": {
-          "#bigint": "5"
-        },
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "3"
-        },
-        "owner": {
-          "tag": "Ready",
-          "value": {
-            "#tup": []
-          }
-        },
-        "root": {
-          "tag": "Present",
-          "value": {
-            "#tup": []
-          }
-        },
-        "waiter": {
-          "tag": "Stopping",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 5
-      },
-      "s": {
-        "cause": {
-          "tag": "Interrupted",
-          "value": {
-            "#tup": []
-          }
-        },
-        "cleanupReady": true,
-        "cutoff": {
-          "#bigint": "5"
-        },
-        "deadline": {
-          "#bigint": "10"
-        },
-        "grace": {
-          "#bigint": "2"
-        },
-        "now": {
-          "#bigint": "3"
-        },
-        "owner": {
-          "tag": "RolledBack",
+        "rollbackThread": {
+          "tag": "NoRollback",
           "value": {
             "#tup": []
           }
@@ -260,8 +99,64 @@
             "#tup": []
           }
         },
+        "stopAt": {
+          "#bigint": "10"
+        },
         "waiter": {
-          "tag": "Stopped",
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s": {
+        "cause": {
+          "tag": "Deadline",
+          "value": {
+            "#tup": []
+          }
+        },
+        "cleanupReady": false,
+        "cutoff": {
+          "#bigint": "12"
+        },
+        "deadline": {
+          "#bigint": "10"
+        },
+        "grace": {
+          "#bigint": "2"
+        },
+        "now": {
+          "#bigint": "10"
+        },
+        "owner": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "rollbackThread": {
+          "tag": "NoRollback",
+          "value": {
+            "#tup": []
+          }
+        },
+        "root": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stopAt": {
+          "#bigint": "10"
+        },
+        "waiter": {
+          "tag": "AbandonedQueued",
           "value": {
             "#tup": []
           }
@@ -270,6 +165,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceWorkspacePreparation::ReduceWorkspacePreparationModel::s"
   ]
 }
