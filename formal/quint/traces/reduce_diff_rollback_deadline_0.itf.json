@@ -51,12 +51,50 @@
           "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "3"
         },
-        "interrupted": false,
+        "interrupted": true,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": true,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "-1"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": true,
         "isolated": false,
         "now": {
           "#bigint": "0"
@@ -74,44 +112,6 @@
         },
         "work": {
           "tag": "Inspecting",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 2
-      },
-      "s": {
-        "claimedAt": {
-          "#bigint": "0"
-        },
-        "cutoff": {
-          "#bigint": "10"
-        },
-        "exit": {
-          "#bigint": "3"
-        },
-        "interrupted": false,
-        "isolated": true,
-        "now": {
-          "#bigint": "0"
-        },
-        "prior": {
-          "#bigint": "3"
-        },
-        "publicDiff": false,
-        "recoveryName": false,
-        "waiter": {
-          "tag": "Waiting",
-          "value": {
-            "#tup": []
-          }
-        },
-        "work": {
-          "tag": "Claimed",
           "value": {
             "#tup": []
           }
@@ -171,23 +171,23 @@
           "#bigint": "3"
         },
         "interrupted": true,
-        "isolated": false,
+        "isolated": true,
         "now": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "prior": {
           "#bigint": "3"
         },
         "publicDiff": false,
-        "recoveryName": false,
+        "recoveryName": true,
         "waiter": {
-          "tag": "Waiting",
+          "tag": "Unconfirmed",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Finished",
+          "tag": "Claimed",
           "value": {
             "#tup": []
           }
@@ -211,15 +211,15 @@
         "interrupted": true,
         "isolated": false,
         "now": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "prior": {
           "#bigint": "3"
         },
         "publicDiff": false,
-        "recoveryName": false,
+        "recoveryName": true,
         "waiter": {
-          "tag": "Confirmed",
+          "tag": "Unconfirmed",
           "value": {
             "#tup": []
           }

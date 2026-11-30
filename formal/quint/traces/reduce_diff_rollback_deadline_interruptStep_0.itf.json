@@ -143,7 +143,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
@@ -181,7 +181,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
@@ -219,7 +219,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
@@ -257,7 +257,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
@@ -295,7 +295,7 @@
         "publicDiff": true,
         "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }

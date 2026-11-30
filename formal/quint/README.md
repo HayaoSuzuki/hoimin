@@ -3003,16 +3003,20 @@ cargo test --locked -p hoimin-cli --lib quint_diff_rollback
 
 `reduce_diff_rollback_deadline.qnt` follows a waiter across the original shutdown
 cutoff, a first interrupt that shortens it, and a rollback worker that can outlive
-the waiter. Expiry before admission leaves the public name alone. A claim
-admitted earlier can finish after the waiter returns. The waiter describes that
-outcome as unconfirmed and, on Unix, identifies the reserved recovery name.
-`waitsPastCutoffStep` leaves the waiter blocked after the cutoff.
+the waiter. Expiry or dropping the wait before admission leaves the public name
+alone. An admitted claim can finish after the waiter returns or is dropped.
+On expiry, the waiter describes such an outcome as unconfirmed and identifies the
+reserved recovery name on Unix. `waitsPastCutoffStep` leaves the waiter blocked
+after the cutoff. `claimsAfterDropStep` acquires a claim after the wait has been
+dropped and violates the public-name invariant.
+CI checks all reachable states with TLC.
 
-The Rust replays hold the worker before and after it moves the file. They check
-the primary exit, the possible recovery path, and eventual disposal when the
-worker resumes. A blocked filesystem operation can outlive the CLI process.
-`ReduceDiffRollbackDeadlineModel` proves the cutoff bound, interrupt shortening,
-and recovery of a captured replacement.
+The Rust replays hold the worker before and after it moves the file across
+expiry or a dropped wait. They check the primary exit, the possible recovery
+path, and the public name after the worker resumes. A blocked filesystem
+operation can outlive the CLI process. `ReduceDiffRollbackDeadlineModel` proves
+the cutoff bound, interrupt shortening, closure on a dropped wait, and recovery
+of a captured replacement.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_diff_rollback_deadline

@@ -86,15 +86,53 @@
       },
       "s": {
         "claimedAt": {
-          "#bigint": "0"
+          "#bigint": "-1"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "3"
         },
-        "interrupted": false,
+        "interrupted": true,
+        "isolated": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "prior": {
+          "#bigint": "3"
+        },
+        "publicDiff": true,
+        "recoveryName": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "work": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "claimedAt": {
+          "#bigint": "0"
+        },
+        "cutoff": {
+          "#bigint": "2"
+        },
+        "exit": {
+          "#bigint": "3"
+        },
+        "interrupted": true,
         "isolated": true,
         "now": {
           "#bigint": "0"
@@ -120,36 +158,36 @@
     },
     {
       "#meta": {
-        "index": 3
+        "index": 4
       },
       "s": {
         "claimedAt": {
           "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "3"
         },
-        "interrupted": false,
-        "isolated": true,
+        "interrupted": true,
+        "isolated": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "0"
         },
         "prior": {
           "#bigint": "3"
         },
         "publicDiff": false,
-        "recoveryName": true,
+        "recoveryName": false,
         "waiter": {
-          "tag": "Unconfirmed",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
         },
         "work": {
-          "tag": "Claimed",
+          "tag": "Finished",
           "value": {
             "#tup": []
           }
@@ -158,22 +196,22 @@
     },
     {
       "#meta": {
-        "index": 4
+        "index": 5
       },
       "s": {
         "claimedAt": {
           "#bigint": "0"
         },
         "cutoff": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "exit": {
           "#bigint": "3"
         },
-        "interrupted": false,
+        "interrupted": true,
         "isolated": false,
         "now": {
-          "#bigint": "10"
+          "#bigint": "2"
         },
         "prior": {
           "#bigint": "3"
