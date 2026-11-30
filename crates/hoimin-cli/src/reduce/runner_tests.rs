@@ -568,6 +568,209 @@ async fn quint_reduce_preparation_ends_without_transferring_late_workspace(#[cas
         .await;
 }
 
+#[test]
+fn quint_reduce_workspace_preparation_drop_queued() {
+    use std::future::Future;
+    use std::task::{Context, Waker};
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_workspace_preparation_droppedQueuedStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .max_blocking_threads(1)
+        .enable_all()
+        .build()
+        .unwrap();
+    runtime.block_on(async {
+        let (_project, _output, input) = runner_input(vec!["unused-test-command".into()]).await;
+        let artifacts = Artifacts::create(&input.output).unwrap();
+        let preparation_parent = tempfile::tempdir().unwrap();
+        let (entered, entered_rx) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let blocker = tokio::task::spawn_blocking(move || {
+            entered.send(()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5)).unwrap();
+        });
+        tokio::time::timeout(Duration::from_secs(2), entered_rx)
+            .await
+            .unwrap()
+            .unwrap();
+
+        let start = Instant::now();
+        let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (started, started_rx) = tokio::sync::oneshot::channel();
+        let hook = PreparationHook::AfterPreflight(Box::new(move |_| started.send(()).unwrap()));
+        let mut preparation = Box::pin(Runner::new_for_test(
+            &input,
+            artifacts,
+            start,
+            start + Duration::from_secs(60),
+            preparation_parent.path().to_path_buf(),
+            interrupts,
+            Some(hook),
+        ));
+        assert!(
+            preparation
+                .as_mut()
+                .poll(&mut Context::from_waker(Waker::noop()))
+                .is_pending()
+        );
+        drop(preparation);
+        release.send(()).unwrap();
+        blocker.await.unwrap();
+
+        let settled = tokio::time::timeout(Duration::from_secs(2), started_rx)
+            .await
+            .expect("abandoned preparation settled");
+        assert_eq!(
+            settled.is_err(),
+            expected["owner"]["tag"] == "NotStarted",
+            "abandoned preparation started"
+        );
+        assert_eq!(
+            std::fs::read_dir(preparation_parent.path())
+                .unwrap()
+                .next()
+                .is_none(),
+            expected["root"]["tag"] == "Absent",
+            "abandoned preparation created a managed namespace"
+        );
+    });
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum UnreadPreparation {
+    Abandoned,
+    ShutdownAfterDrop,
+    ParkedUntilDeadline,
+}
+
+struct PreparationReadyWake(tokio::sync::Notify);
+
+impl std::task::Wake for PreparationReadyWake {
+    fn wake(self: Arc<Self>) {
+        self.0.notify_one();
+    }
+}
+
+#[rstest::rstest]
+#[case::runtime_kept_alive(UnreadPreparation::Abandoned, include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_droppedReadyStep_0.itf.json"))]
+#[case::runtime_shutdown(UnreadPreparation::ShutdownAfterDrop, include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_droppedReadyStep_0.itf.json"))]
+#[case::parked_until_deadline(UnreadPreparation::ParkedUntilDeadline, include_str!("../../../../formal/quint/traces/reduce_workspace_preparation_parkedDeadlineStep_0.itf.json"))]
+#[test]
+fn quint_reduce_workspace_preparation_unread_ready(
+    #[case] unread: UnreadPreparation,
+    #[case] trace: &str,
+) {
+    use std::future::Future;
+    use std::task::{Context, Waker};
+
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let reaches_deadline = unread == UnreadPreparation::ParkedUntilDeadline;
+    if reaches_deadline {
+        assert!(history.iter().any(|row| {
+            row["s"]["owner"]["tag"] == "RolledBack" && row["s"]["waiter"]["tag"] == "Waiting"
+        }));
+        assert_eq!(expected["cause"]["tag"], "Deadline");
+    }
+    let runtime = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .unwrap();
+    let (_project, _parent, root, probe) = runtime.block_on(async {
+        let (project, parent, input) = runner_input(vec!["unused-test-command".into()]).await;
+        let artifacts = Artifacts::create(&input.output).unwrap();
+        let start = Instant::now();
+        let deadline = start + Duration::from_secs(if reaches_deadline { 4 } else { 60 });
+        let (_signals, received) = tokio::sync::mpsc::unbounded_channel();
+        let interrupts = crate::interrupt::spawn_test_monitor(received, |_| {
+            panic!("unexpected second interrupt")
+        });
+        let (entered, entered_rx) = tokio::sync::oneshot::channel();
+        let (release, gate) = std::sync::mpsc::channel();
+        let hook = PreparationHook::BeforeMonitor(Box::new(move |root| {
+            entered.send(root.path().to_owned()).unwrap();
+            gate.recv_timeout(Duration::from_secs(5))
+                .map_err(std::io::Error::other)
+        }));
+        let mut preparation = Box::pin(Runner::new_for_test(
+            &input,
+            artifacts,
+            start,
+            deadline,
+            parent.path().to_path_buf(),
+            interrupts,
+            Some(hook),
+        ));
+        let ready = Arc::new(PreparationReadyWake(tokio::sync::Notify::new()));
+        let waker = Waker::from(Arc::clone(&ready));
+        assert!(
+            preparation
+                .as_mut()
+                .poll(&mut Context::from_waker(&waker))
+                .is_pending()
+        );
+        let root = tokio::time::timeout(Duration::from_secs(2), entered_rx)
+            .await
+            .expect("worker reached monitor startup")
+            .unwrap();
+        release.send(()).unwrap();
+        tokio::time::timeout(Duration::from_secs(2), ready.0.notified())
+            .await
+            .expect("worker finished with an unread preparation result");
+        assert!(Instant::now() < deadline);
+        assert!(root.exists());
+
+        let probe = crate::io_faults::arm_action("ready.reserved.open", 0, || Ok(()));
+        let parked = if reaches_deadline {
+            Some(preparation)
+        } else {
+            drop(preparation);
+            None
+        };
+        if unread != UnreadPreparation::ShutdownAfterDrop {
+            let cleanup_limit = if reaches_deadline {
+                deadline + Duration::from_secs(4)
+            } else {
+                Instant::now() + Duration::from_secs(4)
+            };
+            tokio::time::timeout_at(cleanup_limit, async {
+                while root.exists() {
+                    tokio::time::sleep(Duration::from_millis(10)).await;
+                }
+            })
+            .await
+            .expect("unread workspace preparation was rolled back");
+        }
+        if let Some(parked) = parked {
+            // Observe the timeout only after the native worker settled on its own.
+            let result = tokio::time::timeout(Duration::from_secs(2), parked)
+                .await
+                .expect("parked waiter observes its deadline");
+            assert_preparation_rolled_back(result, (4, "total_timeout"), &root, false, true).await;
+        }
+        (project, parent, root, probe)
+    });
+    drop(runtime);
+
+    let cleanup_limit = std::time::Instant::now() + Duration::from_secs(4);
+    while root.exists() && std::time::Instant::now() < cleanup_limit {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert_eq!(root.exists(), expected["root"]["tag"] != "Absent");
+    let rollback_thread = if probe.triggered() {
+        "FormerWaiter"
+    } else {
+        "BlockingWorker"
+    };
+    assert_eq!(rollback_thread, expected["rollbackThread"]["tag"]);
+}
+
 async fn assert_preparation_rolled_back(
     result: Result<Runner, SetupFailure>,
     expected_stop: (i32, &str),

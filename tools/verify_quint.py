@@ -1959,6 +1959,7 @@ MODELS = (
         "reduce_workspace_preparation.qnt",
         "ReduceWorkspacePreparation",
         "reduce_workspace_preparation",
+        "ReduceWorkspacePreparationInlineRollback",
         scenarios=(
             "acceptStep",
             "graceStep",
@@ -1969,9 +1970,12 @@ MODELS = (
             "monitorGraceStep",
             "monitorRetainedStep",
             "monitorInterruptedStep",
+            "droppedQueuedStep",
+            "droppedReadyStep",
+            "droppedReadyLateStep",
+            "parkedDeadlineStep",
         ),
         scenario_steps=6,
-        simulation_only=True,
         simulation_mutant_step="prematureReadyStep",
     ),
     Model(
