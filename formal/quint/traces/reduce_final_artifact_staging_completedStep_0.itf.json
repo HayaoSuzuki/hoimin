@@ -26,7 +26,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -51,12 +57,49 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": true
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
       "#meta": {
         "index": 2
+      },
+      "s": {
+        "accepted": false,
+        "exit": {
+          "#bigint": "0"
+        },
+        "observedStop": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Measuring",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "#bigint": "0"
+        },
+        "published": false,
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
       },
       "s": {
         "accepted": false,
@@ -76,32 +119,13 @@
           "#bigint": "0"
         },
         "published": false,
-        "staged": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "accepted": true,
-        "exit": {
-          "#bigint": "0"
-        },
-        "observedStop": {
-          "#bigint": "0"
-        },
-        "phase": {
-          "tag": "Done",
+        "staged": true,
+        "waiter": {
+          "tag": "Attached",
           "value": {
             "#tup": []
           }
-        },
-        "prior": {
-          "#bigint": "0"
-        },
-        "published": true,
-        "staged": false
+        }
       }
     },
     {
@@ -126,7 +150,13 @@
           "#bigint": "0"
         },
         "published": true,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     },
     {
@@ -151,7 +181,13 @@
           "#bigint": "0"
         },
         "published": true,
-        "staged": false
+        "staged": false,
+        "waiter": {
+          "tag": "Attached",
+          "value": {
+            "#tup": []
+          }
+        }
       }
     }
   ],

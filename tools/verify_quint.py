@@ -1751,9 +1751,16 @@ MODELS = (
         "reduce_final_artifact_staging.qnt",
         "ReduceFinalArtifactStaging",
         "reduce_final_artifact_staging",
-        scenarios=("deadlineStep", "interruptStep", "keepsPriorStep", "completedStep"),
+        scenarios=(
+            "deadlineStep",
+            "interruptStep",
+            "keepsPriorStep",
+            "completedStep",
+            "droppedWritingStep",
+            "droppedMeasuringStep",
+            "droppedReturnedStep",
+        ),
         scenario_steps=5,
-        simulation_only=True,
         simulation_mutant_step="latePublicationStep",
     ),
     Model(

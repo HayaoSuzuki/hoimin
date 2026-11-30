@@ -8,15 +8,16 @@ ENV DEBIAN_FRONTEND=noninteractive CARGO_BUILD_JOBS=2 OPAMJOBS=2 OPAMREQUIRECHEC
     PATH=/opt/creusot/rust/bin:/opt/creusot/opam-switch/bin:/opt/creusot/data/bin:${PATH} \
     LD_LIBRARY_PATH=/opt/creusot/rust/lib
 ADD --chmod=0644 --checksum=sha256:f290e6acaf904a4121424ca3ebdd70652780707e28e8af999221786b86bb1975 https://curl.se/ca/cacert-2025-09-09.pem /etc/ssl/certs/ca-certificates.crt
-# apt verifies package hashes against signed snapshot indexes. No mutable mirror.
+COPY formal/creusot/install-packages.sh /tmp/install-packages.sh
+# Resolve dependencies exclusively from signed snapshot indexes.
 # Minimal Ubuntu images lack OpenSSL's default CA path before ca-certificates.
 RUN printf 'Acquire::https::CaInfo "/etc/ssl/certs/ca-certificates.crt";\n' > /etc/apt/apt.conf.d/99hoimin-ca \
  && chmod 0755 /etc/ssl /etc/ssl/certs \
- && sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|http://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://archive.ubuntu.com/ubuntu/|http://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://security.ubuntu.com/ubuntu/|http://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g' /etc/apt/sources.list.d/ubuntu.sources \
- && apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update \
- && apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends \
+ && sed -i 's|http://ports.ubuntu.com/ubuntu-ports/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://archive.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g; s|http://security.ubuntu.com/ubuntu/|https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/|g' /etc/apt/sources.list.d/ubuntu.sources \
+ && /bin/bash /tmp/install-packages.sh \
       ca-certificates curl python3 opam build-essential autoconf pkg-config \
-      libgmp-dev zlib1g-dev libzip-dev libzmq3-dev git unzip xz-utils time \
+      libgmp-dev zlib1g-dev libzip-dev libzmq3-dev git rsync unzip xz-utils time \
+ && rm -f /tmp/install-packages.sh \
  && rm -rf /var/lib/apt/lists/*
 
 FROM prerequisites AS inputs
@@ -34,12 +35,7 @@ FROM rust-components AS ocaml
 COPY formal/creusot/install-ocaml.sh /recipe/formal/creusot/install-ocaml.sh
 RUN /usr/bin/time -v /bin/bash /recipe/formal/creusot/install-ocaml.sh
 
-FROM ocaml AS source-fetch
-RUN apt-get -o APT::Update::Error-Mode=any -o Acquire::Retries=1 -o Acquire::http::Timeout=30 update \
- && apt-get -o Acquire::Retries=1 -o Acquire::http::Timeout=30 install -y --no-install-recommends rsync \
- && rm -rf /var/lib/apt/lists/*
-
-FROM source-fetch AS why3
+FROM ocaml AS why3
 COPY formal/creusot/install-why3.sh /recipe/formal/creusot/install-why3.sh
 RUN /usr/bin/time -v /bin/bash /recipe/formal/creusot/install-why3.sh
 
