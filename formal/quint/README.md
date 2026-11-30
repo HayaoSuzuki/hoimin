@@ -1265,20 +1265,23 @@ filesystem operation is active. A successful publication that settles during
 shutdown still contributes its observation. A collision preserves the existing
 file and contributes no observation. While publication remains unconfirmed, the
 run has no authority to reclaim the root or publish its report.
+Dropping the wait closes admission and leaves an already admitted receipt
+available to join. `installsAfterDropStep` violates this admission rule.
 CI checks all reachable states with TLC. `publishesAfterPreparationStep`
 violates the admission rule. `waitsForIoStep`, `forgetsObservationStep`, and
 `finalizesWhileHeldStep` violate the stop and receipt rules.
 
 Rust replays hold the worker before or after the native publication check
-through the deadline or interrupt. After admission they allow a successful
-commit or a racing file collision. The recording path accepts a successful
-commit once. A staging alias that remains after a hard-link publication blocks
+through the deadline, interrupt, or a dropped wait. After admission they allow
+a successful commit or a racing file collision. The recording path accepts a
+successful commit once. A staging alias that remains after a hard-link publication blocks
 finalization.
 `ReduceTrialPublicationModel` proves the admission and receipt conditions with
 that cleanup distinction.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_joins_trial_publication_before_final_reporting
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_publication_drop_closes_new_admission
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPublicationModel:o')
 ```
 

@@ -467,6 +467,8 @@ MODELS = (
             "queuedDeadlineStep",
             "preparingDeadlineStep",
             "preparingInterruptStep",
+            "droppedPreparingStep",
+            "droppedPublishingStep",
             "timelyStep",
         ),
         scenario_steps=8,

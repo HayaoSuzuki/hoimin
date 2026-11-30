@@ -74,13 +74,13 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "0"
+          "#bigint": "3"
         },
         "outcome": {
           "tag": "Waiting",
@@ -106,13 +106,13 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "outcome": {
           "tag": "Waiting",
@@ -138,16 +138,16 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
         "outcome": {
-          "tag": "Waiting",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
@@ -155,7 +155,7 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": false,
+        "signal": true,
         "worker": {
           "tag": "Publishing",
           "value": {
@@ -176,10 +176,10 @@
           }
         },
         "now": {
-          "#bigint": "3"
+          "#bigint": "10"
         },
         "outcome": {
-          "tag": "Waiting",
+          "tag": "Expired",
           "value": {
             "#tup": []
           }
@@ -187,9 +187,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": false,
+        "signal": true,
         "worker": {
-          "tag": "Rejected",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
