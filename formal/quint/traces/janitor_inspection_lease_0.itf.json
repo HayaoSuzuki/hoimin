@@ -1,0 +1,411 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Preserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Preserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Preserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Preserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "inherited": false,
+        "locked": false,
+        "phase": {
+          "tag": "Preserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Inspecting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "inherited": true,
+        "locked": true,
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "inherited": false,
+        "locked": true,
+        "phase": {
+          "tag": "Removing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retry": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

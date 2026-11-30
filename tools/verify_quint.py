@@ -87,6 +87,14 @@ MODELS = (
         simulation_mutant_step="retentionIgnoredStep",
     ),
     Model(
+        "janitor_inspection_lease.qnt",
+        "JanitorInspectionLease",
+        "janitor_inspection_lease",
+        scenarios=("inheritedRetryStep",),
+        scenario_steps=5,
+        simulation_mutant_step="closesWithoutUnlockStep",
+    ),
+    Model(
         "janitor_namespace_recovery.qnt",
         "JanitorNamespaceRecovery",
         "janitor_namespace_recovery",
