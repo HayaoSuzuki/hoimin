@@ -67,7 +67,7 @@
       "s": {
         "disk": false,
         "now": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "outcome": {
           "tag": "Waiting",
@@ -98,7 +98,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -106,7 +106,7 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
+        "signal": true,
         "spool": true,
         "worker": {
           "tag": "Unlinking",
@@ -126,7 +126,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -134,10 +134,10 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
-        "spool": false,
+        "signal": true,
+        "spool": true,
         "worker": {
-          "tag": "Removed",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -154,7 +154,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -162,8 +162,8 @@
         "reclaimed": false,
         "recorded": true,
         "report": false,
-        "signal": false,
-        "spool": false,
+        "signal": true,
+        "spool": true,
         "worker": {
           "tag": "Joined",
           "value": {
@@ -182,7 +182,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Interrupted",
           "value": {
             "#tup": []
           }
@@ -190,7 +190,7 @@
         "reclaimed": true,
         "recorded": true,
         "report": true,
-        "signal": false,
+        "signal": true,
         "spool": false,
         "worker": {
           "tag": "Joined",

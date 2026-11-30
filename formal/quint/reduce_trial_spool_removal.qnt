@@ -2,6 +2,7 @@
 module ReduceTrialSpoolRemoval {
   type Worker = Idle | Queued | Unlinking | Removed | Failed | Skipped | Joined
   type Outcome = Waiting | Success | IoFailure | Deadline | Interrupted | DiskStopped
+    | AbandonedBeforeUnlink | AbandonedAfterUnlink
   type State = {
     worker: Worker, outcome: Outcome, now: int, signal: bool, disk: bool,
     recorded: bool, spool: bool, report: bool, reclaimed: bool,
@@ -20,12 +21,21 @@ module ReduceTrialSpoolRemoval {
     s' = { ...s, worker: Queued },
   }
 
-  action start(at: int): bool = all {
+  action startWithPolicy(at: int, ignoresDrop: bool): bool = all {
     s.worker == Queued,
-    s.outcome == Waiting,
+    s.outcome == Waiting or (ignoresDrop and s.outcome == AbandonedBeforeUnlink),
     s.now <= at,
     at < cutoff,
     s' = { ...s, worker: Unlinking, now: at },
+  }
+
+  action start(at: int): bool = startWithPolicy(at, false)
+
+  action abandon = all {
+    s.worker != Idle,
+    s.outcome == Waiting,
+    s' = { ...s,
+      outcome: if (s.worker == Queued) AbandonedBeforeUnlink else AbandonedAfterUnlink },
   }
 
   action finish(removed: bool): bool = all {
@@ -70,7 +80,7 @@ module ReduceTrialSpoolRemoval {
   }
 
   action step = any {
-    queue, start(2), start(3), finish(true), finish(false), skip, join, settle(false),
+    queue, start(2), start(3), finish(true), finish(false), skip, join, settle(false), abandon,
     observe(3, false, false, false, false), observe(3, true, true, false, false),
     observe(3, false, true, false, false), observe(10, true, true, false, false),
     observe(10, false, false, false, false),
@@ -102,6 +112,21 @@ module ReduceTrialSpoolRemoval {
     | _ => s' = s
   }
 
+  action dropped(afterAdmission: bool, ignoresDrop: bool): bool = match s.worker {
+    | Idle => queue
+    | Queued =>
+      if (s.outcome == Waiting) {
+        if (afterAdmission) start(2) else abandon
+      } else if (ignoresDrop) startWithPolicy(2, true) else skip
+    | Unlinking => if (s.outcome == Waiting) abandon else finish(true)
+    | Joined => if (s.reclaimed) s' = s else settle(false)
+    | _ => join
+  }
+
+  action droppedQueuedStep = dropped(false, false)
+  action droppedUnlinkingStep = dropped(true, false)
+  action unlinksAfterDropStep = dropped(false, true)
+
   action resultBeforeDeadline(removed: bool): bool =
     if (s.worker == Idle) queue
     else if (s.worker == Queued) start(2)
@@ -119,6 +144,8 @@ module ReduceTrialSpoolRemoval {
     s.now < cutoff and s.signal implies s.outcome == Interrupted,
     s.now < cutoff and not(s.signal) and s.disk implies s.outcome == DiskStopped,
     s.recorded,
+    s.outcome == AbandonedBeforeUnlink and not(s.reclaimed)
+      implies (s.spool and s.worker != Unlinking),
     s.report implies s.worker == Joined,
     s.reclaimed implies (s.worker == Joined and not(s.spool)),
   }

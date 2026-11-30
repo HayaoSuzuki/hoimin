@@ -35,7 +35,20 @@ pub(super) struct SpoolRemoval {
     runtime: Handle,
 }
 
+struct CancelSpoolRemovalOnDrop<'a>(&'a AtomicBool);
+
+impl Drop for CancelSpoolRemovalOnDrop<'_> {
+    fn drop(&mut self) {
+        self.0.store(true, Ordering::Release);
+    }
+}
+
 impl SpoolRemoval {
+    #[cfg(test)]
+    pub(super) fn is_finished(&self) -> bool {
+        self.completion.is_finished()
+    }
+
     fn settle(self) -> JoinHandle<Result<(), Stop>> {
         self.cancelled.store(true, Ordering::Release);
         self.completion.abort();
@@ -308,33 +321,40 @@ impl Runner {
         #[cfg(test)]
         let fault = self.spool_removal_fault.take();
         let completion = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            let _fault =
+                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
+            #[cfg(test)]
+            crate::io_faults::check("reduce.output.before_remove_spool_admission")
+                .map_err(Stop::infrastructure)?;
             if worker_cancelled.load(Ordering::Acquire) || Instant::now() >= deadline {
                 return Err(Stop::budget());
             }
             if let Some(failure) = worker_stop.borrow().as_ref() {
                 return Err(Stop::disk_failure(failure));
             }
-            #[cfg(test)]
-            let _fault =
-                fault.map(|(point, action)| crate::io_faults::arm_action(point, 0, action));
             // The managed directory and lease stay live until its last possible unlink.
             crate::io_faults::checked_io!("reduce.output.remove_spool", spool.remove_file(&name))
                 .map_err(Stop::infrastructure)
         });
         self.artifact_work = Some(ArtifactWork::RemovingSpool(SpoolRemoval {
             completion,
-            cancelled,
+            cancelled: Arc::clone(&cancelled),
             runtime: Handle::current(),
         }));
         let Some(ArtifactWork::RemovingSpool(work)) = &mut self.artifact_work else {
             unreachable!("spool removal just started")
         };
-        let result = tokio::select! {
-            biased;
-            () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
-            signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
-            failure = wait_for_disk_stop(&mut published_stop) => Err(failure),
-            result = &mut work.completion => Ok(result),
+        let result = {
+            // The runner keeps the task available for joining if this wait is dropped.
+            let _cancel_wait = CancelSpoolRemovalOnDrop(&cancelled);
+            tokio::select! {
+                biased;
+                () = tokio::time::sleep_until(deadline) => Err(Stop::budget()),
+                signal = self.interrupts.first() => Err(self.observe_interrupt(signal)),
+                failure = wait_for_disk_stop(&mut published_stop) => Err(failure),
+                result = &mut work.completion => Ok(result),
+            }
         };
         match result {
             Ok(result) => {

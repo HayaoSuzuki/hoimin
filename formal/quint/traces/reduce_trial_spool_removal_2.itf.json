@@ -121,12 +121,12 @@
         "index": 4
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -149,12 +149,12 @@
         "index": 5
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -177,12 +177,12 @@
         "index": 6
       },
       "s": {
-        "disk": true,
+        "disk": false,
         "now": {
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "DiskStopped",
+          "tag": "Success",
           "value": {
             "#tup": []
           }

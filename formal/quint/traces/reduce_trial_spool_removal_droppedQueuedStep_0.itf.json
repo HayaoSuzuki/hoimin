@@ -1,0 +1,263 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "recorded": true,
+        "report": false,
+        "signal": false,
+        "spool": true,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "recorded": true,
+        "report": false,
+        "signal": false,
+        "spool": true,
+        "worker": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "recorded": true,
+        "report": false,
+        "signal": false,
+        "spool": true,
+        "worker": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "recorded": true,
+        "report": false,
+        "signal": false,
+        "spool": true,
+        "worker": {
+          "tag": "Skipped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "recorded": true,
+        "report": false,
+        "signal": false,
+        "spool": true,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": true,
+        "recorded": true,
+        "report": true,
+        "signal": false,
+        "spool": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": true,
+        "recorded": true,
+        "report": true,
+        "signal": false,
+        "spool": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": true,
+        "recorded": true,
+        "report": true,
+        "signal": false,
+        "spool": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "outcome": {
+          "tag": "AbandonedBeforeUnlink",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": true,
+        "recorded": true,
+        "report": true,
+        "signal": false,
+        "spool": false,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

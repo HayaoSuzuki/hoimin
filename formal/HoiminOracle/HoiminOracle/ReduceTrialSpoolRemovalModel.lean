@@ -5,7 +5,7 @@ inductive Worker
   deriving DecidableEq
 
 inductive Outcome
-  | waiting | success | ioFailure | deadline | interrupted | diskStopped
+  | waiting | success | ioFailure | deadline | interrupted | diskStopped | abandoned
   deriving DecidableEq
 
 structure State where
@@ -34,6 +34,9 @@ def observe (s : State) (cutoff tick : Nat) (signal disk : Bool) : State :=
     { s with outcome := decideAt cutoff tick signal disk s.worker }
   else s
 
+def abandon (s : State) : State :=
+  if s.outcome = .waiting then { s with outcome := .abandoned } else s
+
 def complete (s : State) (removed : Bool) : State :=
   if s.worker = .unlinking then
     { s with worker := if removed then .removed else .failed, spool := !removed }
@@ -45,6 +48,12 @@ def permitsReclaim (s : State) : Bool :=
 theorem expired_queue_does_not_begin (s : State) (cutoff tick : Nat) (disk : Bool)
     (expired : cutoff ≤ tick) : requestUnlink s cutoff tick disk = s := by
   simp [requestUnlink, Nat.not_lt.mpr expired]
+
+theorem dropping_the_wait_preserves_observation_and_prevents_new_unlink
+    (s : State) (cutoff tick : Nat) (disk : Bool) (waiting : s.outcome = .waiting) :
+    (abandon s).recorded = s.recorded ∧
+      requestUnlink (abandon s) cutoff tick disk = abandon s := by
+  simp [abandon, waiting, requestUnlink]
 
 theorem held_unlink_does_not_hide_deadline (s : State) (cutoff tick : Nat) (signal disk : Bool)
     (waiting : s.outcome = .waiting) (expired : cutoff ≤ tick) :
