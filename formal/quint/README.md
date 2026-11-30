@@ -2925,6 +2925,11 @@ receipts as definite failures lets the mutant roll back an installed report's di
 `blocksOnPublicationStep` violates the stop bound and
 `rollsBackUnconfirmedStep` violates the reference invariant.
 
+An installation receipt includes the cleanup result for its staging name.
+The session keeps the installed report and its diff if removing the report's
+staging name fails. `treatsAliasFailureAsRejectionStep` demonstrates that treating
+this cleanup failure as rejection would remove a referenced diff.
+
 Rust replays pause the worker before or after admission and exercise a competing
 report installed immediately before admission. Two replays make the completion
 and stop ready together and check which result the session observes. Lean's
@@ -2935,6 +2940,7 @@ also proves the behavior for an unconfirmed diff and the exit precedence.
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_final_name_
 cargo test --locked -p hoimin-cli --lib quint_reduce_setup_final_name_
+cargo test --locked -p hoimin-cli --lib quint_reduce_final_alias_failure
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalPublicationModel:o')
 ```
 

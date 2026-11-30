@@ -1,7 +1,7 @@
 //! Owns copy/reset, cancellation, disk observation and child-tree shutdown.
 use super::{
     artifact_rollback::PublishedArtifact,
-    artifacts::{Artifacts, StagedArtifact, disk_policy},
+    artifacts::{Artifacts, FinalInstallation, StagedArtifact, disk_policy},
     final_publication::{FinalPublication, FinalPublicationFailure},
     input::{Files, Input},
 };
@@ -640,14 +640,16 @@ impl Runner {
     pub async fn publish(&mut self, name: &'static str, bytes: Vec<u8>) -> Result<(), Stop> {
         self.publish_final(name, bytes)
             .await
-            .map_err(|failure| failure.stop)
+            .map_err(|failure| failure.stop)?
+            .cleanup
+            .map_err(Stop::infrastructure)
     }
 
     pub(super) async fn publish_final(
         &mut self,
         name: &'static str,
         bytes: Vec<u8>,
-    ) -> Result<(), FinalPublicationFailure> {
+    ) -> Result<FinalInstallation<()>, FinalPublicationFailure> {
         let staged = self.stage_final_output(name, bytes).await?;
         self.commit_final_name(name, move |admit| staged.publish_final(name, admit))
             .await
@@ -657,7 +659,7 @@ impl Runner {
         &mut self,
         name: &'static str,
         bytes: Vec<u8>,
-    ) -> Result<PublishedArtifact, FinalPublicationFailure> {
+    ) -> Result<FinalInstallation<PublishedArtifact>, FinalPublicationFailure> {
         let staged = self.stage_final_output(name, bytes).await?;
         self.commit_final_name(name, move |admit| staged.publish_tracked(name, admit))
             .await

@@ -89,7 +89,7 @@
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
         "diff": true,
         "exit": {
-          "#bigint": "0"
+          "#bigint": "3"
         },
         "kind": {
           "tag": "Report",
@@ -99,10 +99,10 @@
         },
         "mentionsDiff": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Waiting",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -112,9 +112,9 @@
         },
         "report": false,
         "rolledBack": false,
-        "signal": false,
+        "signal": true,
         "work": {
-          "tag": "Installing",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -126,9 +126,9 @@
         "index": 3
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
-          "#bigint": "0"
+          "#bigint": "3"
         },
         "kind": {
           "tag": "Report",
@@ -138,10 +138,10 @@
         },
         "mentionsDiff": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Waiting",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -149,11 +149,11 @@
         "prior": {
           "#bigint": "3"
         },
-        "report": true,
-        "rolledBack": false,
-        "signal": false,
+        "report": false,
+        "rolledBack": true,
+        "signal": true,
         "work": {
-          "tag": "Installed",
+          "tag": "Queued",
           "value": {
             "#tup": []
           }
@@ -165,7 +165,7 @@
         "index": 4
       },
       "ReduceFinalPublication::ReduceFinalPublicationSpec::s": {
-        "diff": true,
+        "diff": false,
         "exit": {
           "#bigint": "3"
         },
@@ -177,10 +177,10 @@
         },
         "mentionsDiff": true,
         "now": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "outcome": {
-          "tag": "Confirmed",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -188,11 +188,11 @@
         "prior": {
           "#bigint": "3"
         },
-        "report": true,
-        "rolledBack": false,
-        "signal": false,
+        "report": false,
+        "rolledBack": true,
+        "signal": true,
         "work": {
-          "tag": "Installed",
+          "tag": "Skipped",
           "value": {
             "#tup": []
           }
