@@ -1,11 +1,11 @@
 namespace HoiminOracle.ReduceVariantPreparation
 
 inductive Worker
-  | rendering | hashing | ready | invalid
+  | queued | rendering | rendered | hashing | hashed | ready | invalid | stopped
   deriving DecidableEq
 
 inductive Decision
-  | waiting | accepted | rejected | deadline | interrupted | diskStopped
+  | waiting | accepted | rejected | deadline | interrupted | diskStopped | abandoned
   deriving DecidableEq
 
 /-- The tick belongs to the waiting session. The worker can only produce data. -/
@@ -16,7 +16,7 @@ def observe (deadline tick : Nat) (signal disk : Bool) (worker : Worker) : Decis
   else match worker with
     | .ready => .accepted
     | .invalid => .rejected
-    | .rendering | .hashing => .waiting
+    | .queued | .rendering | .rendered | .hashing | .hashed | .stopped => .waiting
 
 def receive (current : Decision) (deadline tick : Nat) (signal disk : Bool)
     (worker : Worker) : Decision :=
@@ -53,6 +53,22 @@ theorem later_completion_cannot_change_stop (stop : Decision) (deadline tick : N
     (stopped : stop = .deadline ∨ stop = .interrupted ∨ stop = .diskStopped) :
     receive stop deadline tick signal disk worker = stop := by
   rcases stopped with rfl | rfl | rfl <;> rfl
+
+def admitsWork (current : Decision) (deadline tick : Nat) : Bool :=
+  decide (current = .waiting ∧ tick < deadline)
+
+theorem abandonment_prevents_new_work (deadline tick : Nat) :
+    admitsWork .abandoned deadline tick = false := by
+  simp [admitsWork]
+
+theorem worker_cutoff_does_not_require_the_waiter_to_observe_it (deadline tick : Nat)
+    (expired : deadline ≤ tick) :
+    admitsWork .waiting deadline tick = false := by
+  simp [admitsWork, Nat.not_lt.mpr expired]
+
+theorem a_late_result_cannot_change_abandonment (deadline tick : Nat) (signal disk : Bool)
+    (worker : Worker) :
+    receive .abandoned deadline tick signal disk worker = .abandoned := rfl
 
 private def waitForWorker (deadline tick : Nat) (signal disk : Bool) (worker : Worker) : Decision :=
   if worker = .rendering ∨ worker = .hashing then .waiting

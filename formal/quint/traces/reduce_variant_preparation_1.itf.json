@@ -8,10 +8,8 @@
       "#meta": {
         "index": 0
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -22,6 +20,7 @@
         "now": {
           "#bigint": "0"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
@@ -36,10 +35,8 @@
       "#meta": {
         "index": 1
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Waiting",
           "value": {
@@ -48,12 +45,13 @@
         },
         "disk": false,
         "now": {
-          "#bigint": "0"
+          "#bigint": "10"
         },
+        "observed": false,
         "signal": false,
         "submitted": false,
         "worker": {
-          "tag": "Rendering",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
@@ -64,10 +62,8 @@
       "#meta": {
         "index": 2
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Deadline",
           "value": {
@@ -76,12 +72,13 @@
         },
         "disk": false,
         "now": {
-          "#bigint": "11"
+          "#bigint": "10"
         },
+        "observed": true,
         "signal": false,
         "submitted": false,
         "worker": {
-          "tag": "Rendering",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
@@ -92,10 +89,8 @@
       "#meta": {
         "index": 3
       },
-      "s": {
-        "deadline": {
-          "#bigint": "10"
-        },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
         "decision": {
           "tag": "Deadline",
           "value": {
@@ -104,40 +99,13 @@
         },
         "disk": false,
         "now": {
-          "#bigint": "11"
-        },
-        "signal": false,
-        "submitted": false,
-        "worker": {
-          "tag": "Hashing",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "deadline": {
           "#bigint": "10"
         },
-        "decision": {
-          "tag": "Deadline",
-          "value": {
-            "#tup": []
-          }
-        },
-        "disk": false,
-        "now": {
-          "#bigint": "11"
-        },
+        "observed": true,
         "signal": false,
         "submitted": false,
         "worker": {
-          "tag": "Ready",
+          "tag": "Stopped",
           "value": {
             "#tup": []
           }
@@ -146,6 +114,6 @@
     }
   ],
   "vars": [
-    "s"
+    "ReduceVariantPreparation::ReduceVariantPreparationModel::s"
   ]
 }

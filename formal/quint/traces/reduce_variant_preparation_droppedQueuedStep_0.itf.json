@@ -1,0 +1,254 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ReduceVariantPreparation::ReduceVariantPreparationModel::s": {
+        "advancedAfterStop": false,
+        "decision": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "disk": false,
+        "now": {
+          "#bigint": "0"
+        },
+        "observed": false,
+        "signal": false,
+        "submitted": false,
+        "worker": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceVariantPreparation::ReduceVariantPreparationModel::s"
+  ]
+}

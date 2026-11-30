@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-candidate-preparation-wait
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
+  revision: 07de45d218781e0c68120eca1a589121a50f87e3
+  working_tree: clean
+- id: reduce-candidate-preparation-checkpoints
+  resource: ../../../../crates/hoimin-cli/src/reduce/input.rs
+  revision: 07de45d218781e0c68120eca1a589121a50f87e3
+  working_tree: clean
+- id: reduce-candidate-preparation-model
+  resource: ../../../../formal/quint/README.md#reduce-candidate-preparation
+  revision: 07de45d218781e0c68120eca1a589121a50f87e3
+  working_tree: clean
 - id: janitor-removal-lease
   resource: ../../../../crates/hoimin-cli/src/workspace/owned.rs
   revision: 28be3fd4711d7f40f4110fcb81415e604cc1a76b
@@ -1569,6 +1581,24 @@ control of the staging name between its identity check and exclusive rename.[^re
 [^reduce-output-directory-admission]: [Output preparation, cancellation, and publication](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
 [^reduce-output-directory-worker]: [Prepared directory worker and native cleanup](../../../../crates/hoimin-cli/src/reduce/output_directory.rs).
 [^reduce-output-directory-model]: [Output directory model and replay scope](../../../../formal/quint/README.md#reduce-output-directory-setup).
+
+## Reduce candidate preparation wait
+
+The candidate worker owns immutable inputs and private output bytes. Dropping
+the runner's wait prevents queued work from calling the preparation callback.
+An admitted operation can finish. The next checkpoint tests the receiver and
+deadline before admitting more work. The input implementation places those
+checks between source operations and hash chunks.[^reduce-candidate-preparation-wait][^reduce-candidate-preparation-checkpoints]
+
+Quint separates admitted work from the next checkpoint. Lean checks the
+deadline and abandonment conditions and the decision's stability after a late
+result. Rust replays use a controlled runner callback to check queue admission,
+the next checkpoint, expiry while the waiter is parked, and disposal of a
+ready result when the waiter is dropped.[^reduce-candidate-preparation-model]
+
+[^reduce-candidate-preparation-wait]: [Candidate wait and checkpoint predicate](../../../../crates/hoimin-cli/src/reduce/runner_trial.rs).
+[^reduce-candidate-preparation-checkpoints]: [Candidate generation and hashing checkpoints](../../../../crates/hoimin-cli/src/reduce/input.rs).
+[^reduce-candidate-preparation-model]: [Models and native replay scope](../../../../formal/quint/README.md#reduce-candidate-preparation).
 
 ## Reduce trial preparation ownership
 
