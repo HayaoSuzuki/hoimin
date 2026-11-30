@@ -7,7 +7,19 @@ archives=/var/cache/apt/archives
 downloads=$(mktemp)
 trap 'rm -f -- "$downloads"' EXIT
 
+refresh_snapshot_indexes() {
+  local delay
+  for delay in 0 4; do
+    sleep "$delay"
+    if apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update; then
+      return 0
+    fi
+  done
+  return 1
+}
+
 # Use APT's signed indexes and dependency resolution for the same install plan.
+refresh_snapshot_indexes
 apt-get "${apt_options[@]}" -o Acquire::ForceHash=SHA256 --print-uris \
   --no-install-recommends install -y "$@" |
   awk -v quote="'" '

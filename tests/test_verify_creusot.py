@@ -30,6 +30,25 @@ ROOT = Path(__file__).resolve().parents[1]
 EVIDENCE = ROOT / "tests/fixtures/creusot" / "x86_64-unknown-linux-gnu/first"
 
 
+def run_prerequisite_fixture(
+    tmp_path: Path, apt_script: str
+) -> subprocess.CompletedProcess[str]:
+    apt = tmp_path / "apt-get"
+    apt.write_text(apt_script, encoding="utf-8")
+    apt.chmod(0o700)
+    bash = shutil.which("bash")
+    assert bash is not None
+    return subprocess.run(  # noqa: S603 -- repository script with a local APT fixture
+        [bash, ROOT / "formal/creusot/install-packages.sh", "demo"],
+        cwd=tmp_path,
+        env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+
+
 @pytest.mark.skipif(
     os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
 )
@@ -45,32 +64,52 @@ EVIDENCE = ROOT / "tests/fixtures/creusot" / "x86_64-unknown-linux-gnu/first"
 def test_prerequisites_reject_unusable_archive_record(
     tmp_path: Path, location: str, digest: str
 ) -> None:
-    apt = tmp_path / "apt-get"
     archive = f"'https://snapshot.ubuntu.com/ubuntu/20261117T000000Z/{location}'"
     record = shlex.quote(f"{archive} demo.deb 123 {digest}")
-    apt.write_text(
+    completed = run_prerequisite_fixture(
+        tmp_path,
         "#!/bin/sh\n"
         'case " $* " in\n'
+        "  *' APT::Update::Error-Mode=any update '*) exit 0 ;;\n"
         f"  *' --print-uris '*) printf '%s\\n' {record} ;;\n"
         "  *) echo 'unexpected install' >&2; exit 8 ;;\n"
         "esac\n",
-        encoding="utf-8",
-    )
-    apt.chmod(0o700)
-    bash = shutil.which("bash")
-    assert bash is not None
-    completed = subprocess.run(  # noqa: S603 -- repository script with a local APT fixture
-        [bash, ROOT / "formal/creusot/install-packages.sh", "demo"],
-        env={**os.environ, "PATH": f"{tmp_path}{os.pathsep}{os.environ['PATH']}"},
-        capture_output=True,
-        text=True,
-        check=False,
-        timeout=10,
     )
 
     assert completed.returncode == 1
     assert "Unexpected APT archive record" in completed.stderr
     assert "unexpected install" not in completed.stderr
+
+
+@pytest.mark.skipif(
+    os.name == "nt" or shutil.which("bash") is None, reason="POSIX bash fixture"
+)
+@pytest.mark.parametrize(("available_after", "expected_status"), [(2, 17), (3, 1)])
+def test_prerequisites_retry_the_signed_index_before_planning(
+    tmp_path: Path, available_after: int, expected_status: int
+) -> None:
+    delay = tmp_path / "sleep"
+    delay.write_text("#!/bin/sh\nprintf 'delay %s\\n' \"$1\"\n", encoding="utf-8")
+    delay.chmod(0o700)
+    completed = run_prerequisite_fixture(
+        tmp_path,
+        "#!/bin/sh\n"
+        'case " $* " in\n'
+        "  *' APT::Update::Error-Mode=any update '*)\n"
+        "    attempts=0\n"
+        "    if test -f attempts; then attempts=$(cat attempts); fi\n"
+        "    attempts=$((attempts + 1))\n"
+        '    echo "$attempts" > attempts\n'
+        f'    test "$attempts" -ge {available_after} || exit 100 ;;\n'
+        "  *' --print-uris '*) echo 'planning reached' >&2; exit 17 ;;\n"
+        "  *) exit 8 ;;\n"
+        "esac\n",
+    )
+
+    assert completed.returncode == expected_status
+    assert (tmp_path / "attempts").read_text(encoding="utf-8") == "2\n"
+    assert completed.stdout.splitlines() == ["delay 0", "delay 4"]
+    assert ("planning reached" in completed.stderr) == (available_after == 2)
 
 
 def wait_for_process_exit(state_file: Path, *, attempts: int = 500) -> str | None:

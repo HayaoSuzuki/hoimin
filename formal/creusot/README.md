@@ -121,9 +121,11 @@ indexes fix the package versions and authenticate their SHA-256 digests. The
 prerequisite installer tries the official Ubuntu archive for those exact files
 and uses the snapshot if the archive cannot supply matching bytes. Failed
 snapshot transfers get up to two retries, after pauses of two and four seconds.
-At most two downloads run concurrently. APT installs all prerequisite packages
-from its verified archive cache after one index update. A dated, SHA-256-verified
-Mozilla CA bundle bootstraps TLS before the distro certificate package is available.
+At most two package downloads run concurrently. APT fetches the signed indexes
+over HTTPS and retries a failed update once before resolving any dependencies.
+APT installs all prerequisite packages from its verified archive cache. A dated,
+SHA-256-verified Mozilla CA bundle bootstraps TLS before the distro certificate
+package is available.
 
 Build from the repository root with a small context (do not include Rust targets
 or the linked Python environment):
