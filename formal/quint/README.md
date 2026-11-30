@@ -1258,19 +1258,22 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_ca
 
 ## Reduce trial publication after a stop
 
-`reduce_trial_publication.qnt` separates permission to install an execution
-output's final name from receiving the result. The run can stop while the
-filesystem operation is active. A publication that settles during shutdown
-still contributes its observation. A collision preserves the existing file
-and contributes no observation. While publication remains unconfirmed, the
+`reduce_trial_publication.qnt` separates preparation, permission to install an
+execution output's final name, and receipt of the result. If the run stops during
+preparation, the worker skips installation. The run can also stop while the
+filesystem operation is active. A successful publication that settles during
+shutdown still contributes its observation. A collision preserves the existing
+file and contributes no observation. While publication remains unconfirmed, the
 run has no authority to reclaim the root or publish its report.
-`waitsForIoStep`, `forgetsObservationStep`, and `finalizesWhileHeldStep` violate
-these constraints.
+CI checks all reachable states with TLC. `publishesAfterPreparationStep`
+violates the admission rule. `waitsForIoStep`, `forgetsObservationStep`, and
+`finalizesWhileHeldStep` violate the stop and receipt rules.
 
-Rust replays hold the native publication boundary through the deadline or
-interrupt, then allow a successful commit or a racing file collision. The
-recording path accepts a successful commit once. An unsettled staging alias,
-which can occur after a hard-link publication, also blocks finalization.
+Rust replays hold the worker before or after the native publication check
+through the deadline or interrupt. After admission they allow a successful
+commit or a racing file collision. The recording path accepts a successful
+commit once. A staging alias that remains after a hard-link publication blocks
+finalization.
 `ReduceTrialPublicationModel` proves the admission and receipt conditions with
 that cleanup distinction.
 

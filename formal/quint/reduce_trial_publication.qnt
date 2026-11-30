@@ -1,5 +1,5 @@
 module ReduceTrialPublication {
-  type Worker = Idle | Queued | Publishing | Published | Rejected | Skipped | Joined
+  type Worker = Idle | Queued | Preparing | Publishing | Published | Rejected | Skipped | Joined
   type Destination = Absent | Existing | Owned
   type Outcome = Waiting | Success | IoFailure | Expired | Interrupted
   type State = {
@@ -20,8 +20,15 @@ module ReduceTrialPublication {
     s' = { ...s, worker: Queued },
   }
 
-  action admit(at: int): bool = all {
+  action prepare = all {
     s.worker == Queued,
+    s.outcome == Waiting,
+    s' = { ...s, worker: Preparing },
+  }
+
+  action admit(at: int): bool = all {
+    // If preparation does not block, it and admission can be observed together.
+    s.worker.in(Set(Queued, Preparing)),
     s.outcome == Waiting,
     s.now <= at,
     at < cutoff,
@@ -29,7 +36,7 @@ module ReduceTrialPublication {
   }
 
   action competingFile = all {
-    s.worker.in(Set(Queued, Publishing)),
+    s.worker.in(Set(Queued, Preparing, Publishing)),
     s.destination == Absent,
     s' = { ...s, destination: Existing },
   }
@@ -60,7 +67,7 @@ module ReduceTrialPublication {
   }
 
   action skip = all {
-    s.worker == Queued,
+    s.worker.in(Set(Queued, Preparing)),
     s.outcome != Waiting,
     s' = { ...s, worker: Skipped },
   }
@@ -79,7 +86,7 @@ module ReduceTrialPublication {
   }
 
   action step = any {
-    queue, admit(2), finish, competingFile, skip, join(false), finalize(false),
+    queue, prepare, admit(2), admit(3), finish, competingFile, skip, join(false), finalize(false),
     observe(3, false, false), observe(3, true, false),
     observe(10, false, false), observe(10, true, false),
   }
@@ -105,6 +112,22 @@ module ReduceTrialPublication {
   action forgetsObservationStep = held(10, false, false, false, true, false)
   action finalizesWhileHeldStep = held(10, false, false, false, false, true)
 
+  action stoppedPreparation(at: int, signal: bool, bypassAdmission: bool): bool = match s.worker {
+    | Idle => queue
+    | Queued => prepare
+    | Preparing =>
+      if (s.outcome == Waiting) observe(at, signal, false)
+      else if (bypassAdmission) s' = { ...s, destination: Owned }
+      else skip
+    | Skipped => join(false)
+    | Joined => if (s.report) s' = s else finalize(false)
+    | _ => s' = s
+  }
+
+  action preparingDeadlineStep = stoppedPreparation(10, false, false)
+  action preparingInterruptStep = stoppedPreparation(3, true, false)
+  action publishesAfterPreparationStep = stoppedPreparation(3, true, true)
+
   action queuedDeadlineStep = match s.worker {
     | Idle => queue
     | Queued => if (s.outcome == Waiting) observe(10, false, false) else skip
@@ -125,6 +148,7 @@ module ReduceTrialPublication {
     s.now >= cutoff implies s.outcome == Expired,
     s.now < cutoff and s.signal implies s.outcome == Interrupted,
     s.worker == Joined implies (s.recorded == (s.destination == Owned)),
+    s.worker.in(Set(Queued, Preparing, Skipped)) implies s.destination != Owned,
     s.report or s.rootReclaimed implies (s.worker == Joined),
     s.recorded implies s.destination == Owned,
   }

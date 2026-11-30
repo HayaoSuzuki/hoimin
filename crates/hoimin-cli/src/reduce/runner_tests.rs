@@ -1262,12 +1262,18 @@ async fn quint_reduce_stops_while_releasing_a_published_trial_spool(#[case] trac
 #[case::deadline(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldDeadlineStep_0.itf.json"))]
 #[case::interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldInterruptStep_0.itf.json"))]
 #[case::collision(include_str!("../../../../formal/quint/traces/reduce_trial_publication_heldCollisionStep_0.itf.json"))]
+#[case::preparing_deadline(include_str!("../../../../formal/quint/traces/reduce_trial_publication_preparingDeadlineStep_0.itf.json"))]
+#[case::preparing_interrupt(include_str!("../../../../formal/quint/traces/reduce_trial_publication_preparingInterruptStep_0.itf.json"))]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] trace: &str) {
     let history = crate::quint_itf::states(trace);
     let stopped = &history[3]["s"];
     let expected = &history.last().unwrap()["s"];
-    assert_eq!(stopped["worker"]["tag"], "Publishing");
+    let fault = match stopped["worker"]["tag"].as_str().unwrap() {
+        "Preparing" => "reduce.trial_output.before_admission",
+        "Publishing" => "reduce.trial_output.publish",
+        other => panic!("unexpected publication phase {other}"),
+    };
     let interrupted = stopped["outcome"]["tag"] == "Interrupted";
     let python = std::env::var_os("PYTHON")
         .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
@@ -1283,7 +1289,7 @@ async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] tra
     let (entered, started) = tokio::sync::oneshot::channel();
     let (release, hold) = std::sync::mpsc::channel();
     runner.trial_publication_fault = Some((
-        "reduce.trial_output.publish",
+        fault,
         Box::new(move || {
             entered.send(()).unwrap();
             hold.recv_timeout(Duration::from_secs(8))
@@ -1325,9 +1331,10 @@ async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] tra
     let expected_bytes = match expected["destination"]["tag"].as_str().unwrap() {
         "Existing" => {
             std::fs::write(&output, b"other process").unwrap();
-            "other process"
+            Some("other process")
         }
-        "Owned" => "published trial",
+        "Owned" => Some("published trial"),
+        "Absent" => None,
         other => panic!("unexpected destination {other}"),
     };
     release.send(()).unwrap();
@@ -1338,10 +1345,11 @@ async fn quint_reduce_joins_trial_publication_before_final_reporting(#[case] tra
         &runner.output,
         ARTIFACT_STAGE_PREFIX
     ));
-    assert_eq!(
-        std::fs::read_to_string(output).unwrap().trim_end(),
-        expected_bytes
-    );
+    if let Some(bytes) = expected_bytes {
+        assert_eq!(std::fs::read_to_string(output).unwrap().trim_end(), bytes);
+    } else {
+        assert!(!output.exists());
+    }
     assert_eq!(
         runner.publish("report.json", b"{}".to_vec()).await.is_ok(),
         expected["report"]

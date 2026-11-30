@@ -115,7 +115,7 @@
           "#bigint": "3"
         },
         "outcome": {
-          "tag": "Interrupted",
+          "tag": "Waiting",
           "value": {
             "#tup": []
           }
@@ -123,9 +123,9 @@
         "recorded": false,
         "report": false,
         "rootReclaimed": false,
-        "signal": true,
+        "signal": false,
         "worker": {
-          "tag": "Queued",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -138,7 +138,7 @@
       },
       "s": {
         "destination": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -157,7 +157,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Queued",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -189,7 +189,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Skipped",
+          "tag": "Publishing",
           "value": {
             "#tup": []
           }
@@ -221,7 +221,7 @@
         "rootReclaimed": false,
         "signal": true,
         "worker": {
-          "tag": "Joined",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
@@ -231,6 +231,38 @@
     {
       "#meta": {
         "index": 7
+      },
+      "s": {
+        "destination": {
+          "tag": "Existing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "now": {
+          "#bigint": "3"
+        },
+        "outcome": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recorded": false,
+        "report": false,
+        "rootReclaimed": false,
+        "signal": true,
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
       },
       "s": {
         "destination": {

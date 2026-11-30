@@ -71,6 +71,10 @@ struct StageDiscardError {
     discard: io::Error,
 }
 
+#[derive(Debug, thiserror::Error)]
+#[error("{}", .0.reason)]
+struct TrialPublicationDenied(Stop);
+
 pub(super) fn stage_discard_failed(error: &io::Error) -> bool {
     error
         .get_ref()
@@ -117,19 +121,28 @@ impl StagedArtifact {
     pub(super) fn publish_trial(
         mut self,
         destination: &str,
-        admit: impl FnOnce() -> Result<(), Stop>,
+        check_stop: impl Fn() -> Result<(), Stop>,
     ) -> Result<io::Result<()>, StageFailure> {
         drop(self.file.take());
-        if let Err(stop) = admit() {
+        if let Err(stop) = check_stop() {
             return Err(StageFailure::from(stop).after_discard(destination, self.discard()));
         }
-        if let Err(error) = crate::io_faults::checked_io!(
-            "reduce.trial_output.publish",
-            self.publish_name(destination, &|| Ok(()))
-        ) {
-            return Err(self.reject(error).into());
+        // Native preparation and a failed exclusive rename can both outlast the preflight.
+        match self.publish_name(destination, &|| {
+            crate::io_faults::checked_io!(
+                "reduce.trial_output.before_admission",
+                check_stop().map_err(|stop| io::Error::other(TrialPublicationDenied(stop)))
+            )?;
+            crate::io_faults::checked_io!("reduce.trial_output.publish", Ok(()))
+        }) {
+            Ok(()) => Ok(self.discard()),
+            Err(error) => Err(match error.downcast::<TrialPublicationDenied>() {
+                Ok(TrialPublicationDenied(stop)) => {
+                    StageFailure::from(stop).after_discard(destination, self.discard())
+                }
+                Err(error) => self.reject(error).into(),
+            }),
         }
-        Ok(self.discard())
     }
 
     fn publish_name(
