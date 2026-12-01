@@ -6,6 +6,7 @@ use hoimin_core::{EffectFailed, EffectFailure, EffectId, EmitOutput, OutputEmitt
 use tokio::task::JoinHandle;
 
 use super::ReportHandler;
+use super::archive::ArchiveOutput;
 
 type OwnedHandler = ReportHandler<Box<dyn Write + Send>, Box<dyn Write + Send>>;
 type OperationResult = Result<Option<OutputEmitted>, EffectFailed>;
@@ -32,6 +33,7 @@ impl ReportDelivery {
                 stderr: Box::new(handler.stderr),
                 lock_stdio_stderr: std::any::TypeId::of::<Stderr>()
                     == std::any::TypeId::of::<std::io::Stderr>(),
+                archive: handler.archive,
             }),
             owner: Some(owner),
             admission: Arc::new(ReportAdmission::default()),
@@ -63,6 +65,20 @@ impl ReportDelivery {
 
     pub(crate) fn is_quiescent(&self) -> bool {
         self.is_idle()
+    }
+
+    pub(crate) fn set_archive(&mut self, output: Box<ArchiveOutput>) {
+        let OwnedDeliveryState::Idle(handler) = &mut self.state else {
+            unreachable!("archive is attached before the first report operation");
+        };
+        handler.archive = Some(output);
+    }
+
+    pub(crate) fn take_archive(&mut self) -> Option<Box<ArchiveOutput>> {
+        match &mut self.state {
+            OwnedDeliveryState::Idle(handler) => handler.archive.take(),
+            _ => None,
+        }
     }
     pub(crate) fn admission(&self) -> Arc<ReportAdmission> {
         Arc::clone(&self.admission)

@@ -201,7 +201,7 @@ impl Project {
         report["summary"]["counts"] = serde_json::to_value(&counts).unwrap();
         report["summary"]["exit_code"] = json!(exit_code_for(ExitPolicy::from_summary(&counts)));
         report["summary"]["sequence"] = json!(3 + 2 * entries.len());
-        fs::write(path, jsonl_bytes(&report)).unwrap();
+        crate::test_report::write_saved(path, jsonl_bytes(&report));
     }
 
     fn restore_sources(&self) {

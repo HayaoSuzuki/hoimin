@@ -1,3 +1,4 @@
+pub(crate) mod archive;
 pub(crate) mod delivery;
 mod jsonl;
 
@@ -10,6 +11,7 @@ pub struct ReportHandler<Stdout, Stderr> {
     stdout: Stdout,
     stderr: Stderr,
     lock_stdio_stderr: bool,
+    archive: Option<Box<archive::ArchiveOutput>>,
 }
 
 impl<Stdout: Write, Stderr: Write> ReportHandler<Stdout, Stderr> {
@@ -18,6 +20,7 @@ impl<Stdout: Write, Stderr: Write> ReportHandler<Stdout, Stderr> {
             stdout,
             stderr,
             lock_stdio_stderr: false,
+            archive: None,
         }
     }
 
@@ -39,15 +42,54 @@ impl<Stdout: Write, Stderr: Write> ReportHandler<Stdout, Stderr> {
             return Ok(OutputEmitted { id });
         }
 
-        jsonl::write_event(&mut self.stdout, &event)
-            .map_err(|error| serialization_failed(id, &error))?;
+        let delivered = if let Some(archive) = &mut self.archive {
+            let writer = ArchiveTee {
+                stdout: &mut self.stdout,
+                archive,
+            };
+            let mut buffered = io::BufWriter::with_capacity(16 * 1024, writer);
+            let result = jsonl::write_event(&mut buffered, &event);
+            // A failed serialization cannot be resumed by BufWriter::drop.
+            let _ = buffered.into_parts();
+            if result.is_err() {
+                archive.mark_live_failure();
+            } else if matches!(event, OutputEvent::RunFinished(_)) {
+                archive.mark_summary();
+            }
+            result
+        } else {
+            jsonl::write_event(&mut self.stdout, &event)
+        };
+        delivered.map_err(|error| serialization_failed(id, &error))?;
         Ok(OutputEmitted { id })
     }
 
     pub(crate) fn flush(&mut self) -> io::Result<()> {
         let stdout = self.stdout.flush();
+        if stdout.is_err()
+            && let Some(archive) = &mut self.archive
+        {
+            archive.mark_live_failure();
+        }
         let stderr = self.stderr.flush();
         stdout.and(stderr)
+    }
+}
+
+struct ArchiveTee<'a, W> {
+    stdout: &'a mut W,
+    archive: &'a mut archive::ArchiveOutput,
+}
+
+impl<W: Write> Write for ArchiveTee<'_, W> {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        let count = self.stdout.write(bytes)?;
+        self.archive.feed(&bytes[..count]);
+        Ok(count)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        self.stdout.flush()
     }
 }
 

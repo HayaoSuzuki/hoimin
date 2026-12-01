@@ -36,7 +36,8 @@ fn measured_peak(path: &std::path::Path) -> usize {
 }
 
 fn write_report(path: &std::path::Path, document: &serde_json::Value, padding: usize) {
-    let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let mut file =
+        zstd::stream::write::Encoder::new(std::fs::File::create(path).unwrap(), 3).unwrap();
     // Padding is deliberately inside the first physical line. Progress ignores
     // unknown normalized_config descendants, so none belongs in the result.
     {
@@ -69,7 +70,7 @@ fn write_report(path: &std::path::Path, document: &serde_json::Value, padding: u
         summary["sequence"] = (sequence + 1).into();
         serde_json::to_writer(&mut file, &summary).unwrap();
     }
-    file.flush().unwrap();
+    file.finish().unwrap();
 }
 
 fn write_padded(output: &mut impl Write, value: &serde_json::Value, padding: usize) {

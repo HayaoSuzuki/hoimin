@@ -14,7 +14,7 @@ static ALLOCATOR: TrackingAllocator = TrackingAllocator;
 #[test]
 fn jsonl_peak_does_not_grow_with_diagnostic_history() {
     let fixture = tempfile::tempdir().unwrap();
-    let path = fixture.path().join("events.jsonl");
+    let path = fixture.path().join("events.jsonl.zst");
     let mut peaks = Vec::new();
     for count in [32_u64, 2_000, 8_000] {
         write_events(&path, count);
@@ -34,7 +34,8 @@ fn write_events(path: &std::path::Path, count: u64) {
     document["mutants"] = json!([]);
     document["summary"]["counts"] = serde_json::to_value(hoimin_core::summarize(&[])).unwrap();
     document["summary"]["exit_code"] = json!(0);
-    let mut file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let file = std::io::BufWriter::new(std::fs::File::create(path).unwrap());
+    let mut file = zstd::stream::write::Encoder::new(file, 1).unwrap();
     let mut sequence = 1_u64;
     let run_id = document["run"]["run_id"].clone();
     for key in ["run", "baseline"] {
@@ -56,5 +57,5 @@ fn write_events(path: &std::path::Path, count: u64) {
     }
     document["summary"]["sequence"] = json!(sequence);
     writeln!(file, "{}", document["summary"]).unwrap();
-    file.flush().unwrap();
+    file.finish().unwrap().flush().unwrap();
 }

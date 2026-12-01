@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 import os
 import re
@@ -6,6 +7,7 @@ import subprocess
 import sys
 import tomllib
 import zipfile
+from compression import zstd
 from pathlib import Path
 from types import SimpleNamespace
 from typing import cast
@@ -768,6 +770,36 @@ def test_mutation_result_accepts_default_jsonl_output() -> None:
     assert observed_result is None
 
 
+@given(payload=st.binary(max_size=8192))
+def test_saved_report_matches_exact_stdout_bytes(payload: bytes) -> None:
+    # Arrange.
+    stream = io.BytesIO(zstd.compress(payload))
+
+    # Act.
+    result = wheel_smoke.assert_saved_report(stream, payload)
+
+    # Assert.
+    assert result is None
+
+
+@pytest.mark.parametrize("damage", ["plain", "truncated", "appended", "mismatch"])
+def test_saved_report_requires_the_complete_expected_frame(damage: str) -> None:
+    # Arrange.
+    payload = b'{"kind":"run_finished"}\n'
+    frame = zstd.compress(payload)
+    archive = {
+        "plain": payload,
+        "truncated": frame[:-1],
+        "appended": frame + zstd.compress(b""),
+        "mismatch": zstd.compress(payload.upper()),
+    }[damage]
+    stream = io.BytesIO(archive)
+
+    # Act and assert.
+    with pytest.raises(AssertionError, match="saved report"):
+        wheel_smoke.assert_saved_report(stream, payload)
+
+
 def test_exercise_cli_uses_default_jsonl_output(
     tmp_path: Path, mocker: MockerFixture
 ) -> None:
@@ -785,6 +817,8 @@ def test_exercise_cli_uses_default_jsonl_output(
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin <COMMAND>\n", "")
         mutation_commands.append(argv)
+        report = Path(argv[argv.index("--report-out") + 1])
+        report.write_bytes(zstd.compress(output.encode("utf-8")))
         return subprocess.CompletedProcess(argv, 0, output, "")
 
     mocker.patch("wheel_smoke.run", side_effect=execute)

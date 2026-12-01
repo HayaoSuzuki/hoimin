@@ -5,6 +5,11 @@ description: 候補の同定、評価履歴、stale判定、実行結果へ影�
 status: draft
 catalog_revision: d46f13a43667323b8d0374d6c5409942f4c3c822
 sources:
+- id: zstandard-review-input
+  resource: ../../../../crates/hoimin-cli/src/review/input.rs
+  revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
+  working_tree: clean
+  sha256: 90c46ab80f48106e72e34a8648375d28b431599b2e2684709b274ead64c921b6
 - id: issue-1089-core
   resource: ../../../../crates/hoimin-core/src/candidate.rs
   revision: 5064140df8e8f24df42045664d72dbf887ef8372
@@ -161,14 +166,18 @@ sources:
 
 # survivorの評価と実行結果の分離
 
-## Current input and presentation boundary (PR #1105)
+## Current input and presentation boundary
 
-Review writes its JSON document without a format selector. Shared report code
-returns structurally validated data and `ReportReadError`; review then resolves
-the project root and requires a complete run with a passing baseline. Structure
-errors therefore precede project-filesystem errors when both inputs are invalid.
-A failed root resolution identifies both the report and requested project, while
-retaining the underlying I/O error.[^current-report-decoder][^current-review-input][^current-review-errors][^current-review-render]
+Review writes a JSON document. The shared report reader validates the supplied
+Zstandard file before review checks the report's project claim and run outcome.
+Review compares the claim lexically with the root from the selected plan and
+uses plan-authorized paths for source access. It requires a complete run with a
+passing baseline. A recorded report reference hashes the stored bytes from that
+read. Review treats mutations and test commands in reports as data.[^zstandard-review-input][^current-review-render]
+
+See the [report contract](session-report.md#current-report-reader-and-diagnostic-boundaries) for the reader's resource limits.
+
+[^zstandard-review-input]: [Review report admission and reference construction](../../../../crates/hoimin-cli/src/review/input.rs).
 
 Source observations use the shared `source_file::PortableFileReader`, with the
 review-specific byte cap applied by the review caller. Worker creation, mutation

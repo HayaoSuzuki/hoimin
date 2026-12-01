@@ -1,0 +1,565 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "Quiet",
+          "value": {
+            "#tup": []
+          }
+        },
+        "liveRun": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "synced": false,
+        "temporary": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "Quiet",
+          "value": {
+            "#tup": []
+          }
+        },
+        "liveRun": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "synced": false,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "Quiet",
+          "value": {
+            "#tup": []
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "synced": false,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "Quiet",
+          "value": {
+            "#tup": []
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Sealed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "synced": false,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "Quiet",
+          "value": {
+            "#tup": []
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Synced",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "synced": true,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "SaveError",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Failed",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "synced": true,
+        "temporary": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "AwaitingExit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "SaveError",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Failed",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "synced": true,
+        "temporary": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReportPublication::ReportPublicationModel::s": {
+        "command": {
+          "tag": "Returned",
+          "value": {
+            "#bigint": "2"
+          }
+        },
+        "destination": {
+          "tag": "Vacant",
+          "value": {
+            "#tup": []
+          }
+        },
+        "diagnostic": {
+          "tag": "SaveError",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "liveRun": {
+          "tag": "SummarySent",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "protected": {
+          "#bigint": "0"
+        },
+        "ranTest": false,
+        "readback": {
+          "decoded": {
+            "#bigint": "0"
+          },
+          "file": {
+            "#bigint": "0"
+          },
+          "readerAccepted": false
+        },
+        "report": {
+          "exit": {
+            "#bigint": "0"
+          },
+          "finalEvent": true,
+          "jsonl": {
+            "#bigint": "1"
+          }
+        },
+        "result": {
+          "tag": "Failed",
+          "value": {
+            "tag": "ReadbackFailed",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "synced": true,
+        "temporary": false
+      }
+    }
+  ],
+  "vars": [
+    "ReportPublication::ReportPublicationModel::s"
+  ]
+}

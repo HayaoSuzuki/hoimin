@@ -7,7 +7,7 @@ use std::{fs, io, path::Path};
 
 fn set_file(path: &Path, contents: Option<u8>) {
     if let Some(label) = contents {
-        fs::write(path, [label]).unwrap();
+        crate::test_report::write_saved(path, [label]);
     } else {
         match fs::remove_file(path) {
             Ok(()) => {}
@@ -27,7 +27,8 @@ fn duplicate_tracker_matches_lean_with_collisions_and_changing_files() {
         count += 1;
         let directory = tempfile::tempdir().unwrap();
         let paths = paths(&directory, &case);
-        for (path, contents) in paths.iter().zip(case.initial) {
+        let mut live = case.initial;
+        for (path, &contents) in paths.iter().zip(&live) {
             set_file(path, contents);
         }
         let mut tracker = DuplicateInputs::default();
@@ -35,6 +36,7 @@ fn duplicate_tracker_matches_lean_with_collisions_and_changing_files() {
         for (index, (action, expected)) in case.actions.iter().zip(&case.expected).enumerate() {
             if let Some(edit) = &action.edit {
                 set_file(&paths[edit.path], edit.bytes);
+                live[edit.path] = edit.bytes;
             }
             let path = &paths[action.path];
             let digest = blake3::hash(&[action.fingerprint]);
@@ -48,7 +50,13 @@ fn duplicate_tracker_matches_lean_with_collisions_and_changing_files() {
                     DuplicateReason::IdenticalBytes => Reason::IdenticalBytes,
                 },
             });
-            assert_eq!(&actual, expected, "{} input {index}", case.id);
+            // The older corpus captures byte equality at reread. The archive reader
+            // additionally binds that equality to the initially fingerprinted bytes.
+            let expected = expected.as_ref().filter(|duplicate| {
+                duplicate.reason == Reason::SamePath
+                    || live[action.path] == Some(action.fingerprint)
+            });
+            assert_eq!(actual.as_ref(), expected, "{} input {index}", case.id);
             history.push(InputDisposition {
                 source: path.clone(),
                 reason: None,

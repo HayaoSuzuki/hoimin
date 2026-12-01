@@ -1,0 +1,266 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "NoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "NoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "2"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "2"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Stopping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "Cancelled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReportStagingBudget::ReportStagingBudgetModel::s"
+  ]
+}

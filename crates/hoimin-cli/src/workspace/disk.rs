@@ -426,10 +426,17 @@ impl WriteBudgetMeter {
 struct DiskWriteClaims {
     upper_owned: u64,
     pending: u64,
+    external_staged: u64,
     pending_by_filesystem: BTreeMap<FilesystemKey, u64>,
 }
 
 impl DiskWriteClaims {
+    fn measured_with_claims(&self, owned_bytes: u64) -> u64 {
+        owned_bytes
+            .saturating_add(self.pending)
+            .saturating_add(self.external_staged)
+    }
+
     fn release_pending(&mut self, filesystem: FilesystemKey, bytes: WriteBytes) {
         self.pending -= bytes.owned;
         if bytes.filesystem != 0 {
@@ -548,7 +555,7 @@ impl DiskWriteBudget {
         let measured = crate::io_faults::checked_io!("copy.owned.measure", self.meter.measure())
             .map_err(|error| super::WorkspaceError::io("measure owned copy space", path, error))?;
         Ok(OwnedCopySpace {
-            owned: measured.owned_bytes.saturating_add(state.pending),
+            owned: state.measured_with_claims(measured.owned_bytes),
             limit: self.policy.max_owned_bytes.get(),
         })
     }
@@ -609,6 +616,17 @@ impl DiskWriteBudget {
         )
     }
 
+    /// Forget staged bytes once the private file is removed or its ownership transfers.
+    pub(crate) fn release_external_staging(&self, bytes: u64) -> Result<(), super::WorkspaceError> {
+        let mut state = self
+            .state
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        state.external_staged -= bytes;
+        state.upper_owned -= bytes;
+        Ok(())
+    }
+
     pub(super) fn reserve_worker_payload(
         self: &Arc<Self>,
         file: &std::fs::File,
@@ -653,7 +671,7 @@ impl DiskWriteBudget {
         let upper = if refresh { limit } else { state.upper_owned };
         let planned = admit_owned_write(limit, upper, bytes.owned, || {
             crate::io_faults::checked_io!("disk.write.owned.measure", self.meter.measure())
-                .map(|reading| reading.owned_bytes.saturating_add(state.pending))
+                .map(|reading| state.measured_with_claims(reading.owned_bytes))
                 .map_err(|error| {
                     super::WorkspaceError::io("measure owned write bytes", path, error)
                 })
@@ -697,6 +715,20 @@ impl DiskWriteClaim {
             .lock()
             .map_err(|_| super::WorkspaceError::StatePoisoned)?;
         state.release_pending(self.filesystem, self.bytes);
+        Ok(())
+    }
+
+    /// Settle an archive write outside the managed roots. The next scan will
+    /// not see these bytes, so keep the written prefix in the shared ledger.
+    pub(crate) fn complete_external(self, written: u64) -> Result<(), super::WorkspaceError> {
+        let mut state = self
+            .budget
+            .state
+            .lock()
+            .map_err(|_| super::WorkspaceError::StatePoisoned)?;
+        state.release_pending(self.filesystem, self.bytes);
+        state.upper_owned -= self.bytes.owned - written;
+        state.external_staged += written;
         Ok(())
     }
 }
@@ -1723,6 +1755,48 @@ mod tests {
             ),
             "{competing:?}"
         );
+    }
+
+    #[test]
+    fn resampling_includes_the_written_prefix_of_external_report_staging() {
+        // Arrange.
+        use super::{
+            DiskMeter, DiskWriteBudget, FilesystemKey, RootCapability, SystemAvailableSpace,
+        };
+        use crate::workspace::WorkspaceError;
+        use std::sync::Arc;
+        let directory = tempfile::tempdir().unwrap();
+        let path = Utf8Path::from_path(directory.path()).unwrap();
+        std::fs::write(path.join("occupied"), [0; 40]).unwrap();
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: 100.try_into().unwrap(),
+                min_free_bytes: 1.try_into().unwrap(),
+            },
+            Some(40),
+            DiskMeter::new(
+                vec![RootCapability::open(path).unwrap()],
+                SystemAvailableSpace,
+            ),
+        ));
+        budget
+            .reserve_with(path, 40, FilesystemKey(2), true, || Ok(200))
+            .unwrap()
+            .begin_write()
+            .complete_external(30)
+            .unwrap();
+
+        // Act.
+        let result = budget.reserve_with(path, 31, FilesystemKey(0), true, || Ok(200));
+
+        // Assert.
+        assert!(matches!(
+            result,
+            Err(WorkspaceError::OwnedWorkspaceLimit {
+                planned: 101,
+                limit: 100
+            })
+        ));
     }
 
     #[rstest::rstest]

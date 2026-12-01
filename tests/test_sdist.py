@@ -44,6 +44,7 @@ def source_archive(tmp_path_factory: pytest.TempPathFactory) -> Path:
         "vendor/ruff_python_parser/Cargo.toml",
         "vendor/ruff_python_parser/README.hoimin.md",
         "vendor/ruff_python_parser/LICENSE",
+        "licenses/zstandard.txt",
         *sorted(
             path.relative_to(ROOT).as_posix()
             for crate in (ROOT / "vendor").glob("ruff_*")

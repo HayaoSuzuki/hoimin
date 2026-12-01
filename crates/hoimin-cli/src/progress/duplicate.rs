@@ -3,8 +3,10 @@ use std::io::{self, BufRead, BufReader};
 use std::path::{Path, PathBuf};
 
 use super::input::InputDisposition;
-use crate::artifacts::open_regular_file;
-use crate::finite_file::SnapshotReader;
+use crate::artifacts::report_archive::{
+    ArchiveReader, PROGRESS_BYTES, ProgressBudget, is_work_limit,
+};
+use crate::artifacts::run_report::FingerprintReader;
 
 #[cfg(test)]
 #[path = "duplicate/buffered_oracle_tests.rs"]
@@ -35,10 +37,22 @@ pub(super) struct DuplicateInput {
     pub(super) reason: DuplicateReason,
 }
 
-#[derive(Default)]
 pub(super) struct DuplicateInputs {
     paths: HashMap<PathBuf, usize>,
     fingerprints: HashMap<blake3::Hash, Vec<usize>>,
+    budget: ProgressBudget,
+    exhausted: bool,
+}
+
+impl Default for DuplicateInputs {
+    fn default() -> Self {
+        Self {
+            paths: HashMap::new(),
+            fingerprints: HashMap::new(),
+            budget: ProgressBudget::optional(),
+            exhausted: false,
+        }
+    }
 }
 
 impl DuplicateInputs {
@@ -55,19 +69,33 @@ impl DuplicateInputs {
                 previous,
                 reason: DuplicateReason::SamePath,
             })
+        } else if self.exhausted {
+            None
         } else {
-            candidates
-                .iter()
-                .copied()
-                .find(|index| {
-                    // Confirmation is optional. A file disappearing or becoming
-                    // unreadable after validation must not change progress results.
-                    identical_regular_files(&inputs[*index].source, path).unwrap_or(false)
-                })
-                .map(|previous| DuplicateInput {
-                    previous,
-                    reason: DuplicateReason::IdenticalBytes,
-                })
+            let mut selected = None;
+            for &index in candidates.iter() {
+                match identical_regular_files(
+                    &inputs[index].source,
+                    path,
+                    fingerprint,
+                    &self.budget,
+                ) {
+                    Ok(true) => {
+                        selected = Some(DuplicateInput {
+                            previous: index,
+                            reason: DuplicateReason::IdenticalBytes,
+                        });
+                        break;
+                    }
+                    Err(error) if is_work_limit(&error) => {
+                        self.exhausted = true;
+                        break;
+                    }
+                    // An unavailable optional input does not change progress results.
+                    _ => {}
+                }
+            }
+            selected
         };
         self.paths.entry(path.to_path_buf()).or_insert(inputs.len());
         candidates.push(inputs.len());
@@ -75,15 +103,28 @@ impl DuplicateInputs {
     }
 }
 
-fn identical_regular_files(left: &Path, right: &Path) -> io::Result<bool> {
-    let (Some(left), Some(right)) = (open_regular_file(left)?, open_regular_file(right)?) else {
-        return Ok(false);
-    };
-    let mut left = BufReader::new(SnapshotReader::new(left)?);
-    let mut right = BufReader::new(SnapshotReader::new(right)?);
+fn identical_regular_files(
+    left: &Path,
+    right: &Path,
+    fingerprint: blake3::Hash,
+    budget: &ProgressBudget,
+) -> io::Result<bool> {
+    budget.begin_attempt()?;
+    let mut left = BufReader::new(FingerprintReader::new(ArchiveReader::open(
+        left,
+        PROGRESS_BYTES,
+        Some(budget),
+    )?));
+    let mut right = BufReader::new(FingerprintReader::new(ArchiveReader::open(
+        right,
+        PROGRESS_BYTES,
+        Some(budget),
+    )?));
     #[cfg(test)]
     tests::run_readers_prepared_hook();
-    compare_buffered(&mut left, &mut right)
+    Ok(compare_buffered(&mut left, &mut right)?
+        && left.get_ref().fingerprint() == fingerprint
+        && right.get_ref().fingerprint() == fingerprint)
 }
 
 fn compare_buffered(left: &mut impl BufRead, right: &mut impl BufRead) -> io::Result<bool> {
@@ -105,6 +146,7 @@ fn compare_buffered(left: &mut impl BufRead, right: &mut impl BufRead) -> io::Re
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::test_report::{read_saved, write_saved};
 
     thread_local! {
         static READERS_PREPARED: std::cell::RefCell<Option<Box<dyn FnOnce()>>> =
@@ -145,11 +187,16 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         append_after_readers_prepared(vec![[first.clone(), second.clone()][side].clone()]);
 
-        let actual_0 = identical_regular_files(&first, &second);
+        let actual_0 = identical_regular_files(
+            &first,
+            &second,
+            blake3::hash(b"same"),
+            &ProgressBudget::optional(),
+        );
 
         assert_eq!(actual_0.unwrap_err().kind(), io::ErrorKind::InvalidData);
     }
@@ -159,8 +206,8 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         let fingerprint = blake3::hash(b"same");
         let mut tracker = DuplicateInputs::default();
 
@@ -177,14 +224,19 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         let path = [first.clone(), second.clone()][side].clone();
         on_readers_prepared(move || {
             std::fs::write(path, b"").unwrap();
         });
 
-        let actual_0 = identical_regular_files(&first, &second);
+        let actual_0 = identical_regular_files(
+            &first,
+            &second,
+            blake3::hash(b"same"),
+            &ProgressBudget::optional(),
+        );
 
         assert_eq!(actual_0.unwrap_err().kind(), io::ErrorKind::UnexpectedEof);
     }
@@ -194,13 +246,28 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
+        write_saved(&first, b"same");
         std::fs::hard_link(&first, &second).unwrap();
 
-        assert!(identical_regular_files(&first, &second).unwrap());
+        assert!(
+            identical_regular_files(
+                &first,
+                &second,
+                blake3::hash(b"same"),
+                &ProgressBudget::optional()
+            )
+            .unwrap()
+        );
         append_after_readers_prepared(vec![first.clone()]);
         assert_eq!(
-            identical_regular_files(&first, &second).unwrap_err().kind(),
+            identical_regular_files(
+                &first,
+                &second,
+                blake3::hash(b"same"),
+                &ProgressBudget::optional()
+            )
+            .unwrap_err()
+            .kind(),
             io::ErrorKind::InvalidData
         );
     }
@@ -227,7 +294,7 @@ mod tests {
         let (sender, receiver) = mpsc::channel();
         let worker_path = fifo.clone();
         let worker = std::thread::spawn(move || {
-            let rejected = open_regular_file(&worker_path).unwrap().is_none();
+            let rejected = ArchiveReader::open(&worker_path, PROGRESS_BYTES, None).is_err();
             sender.send(rejected).unwrap();
         });
         let result = receiver.recv_timeout(Duration::from_secs(1));
@@ -261,10 +328,10 @@ mod tests {
         let first = fixture.path().join("first");
         let different = fixture.path().join("different");
         let copy = fixture.path().join("copy");
-        std::fs::write(&first, b"same prefix a").unwrap();
-        std::fs::write(&different, b"same prefix b").unwrap();
-        std::fs::write(&copy, b"same prefix b").unwrap();
-        let forced_collision = blake3::hash(b"forced collision");
+        write_saved(&first, b"same prefix a");
+        write_saved(&different, b"same prefix b");
+        write_saved(&copy, b"same prefix b");
+        let forced_collision = blake3::hash(b"same prefix b");
         let mut tracker = DuplicateInputs::default();
         let mut inputs = Vec::new();
 
@@ -293,16 +360,25 @@ mod tests {
         let first = fixture.path().join("first");
         let other = fixture.path().join("other");
         let bytes = vec![b'x'; 32 * 1024 + 1];
-        std::fs::write(&first, &bytes).unwrap();
-        std::fs::write(&other, other_bytes(&bytes)).unwrap();
-        assert_eq!(identical_regular_files(&first, &other).unwrap(), expected);
+        write_saved(&first, &bytes);
+        write_saved(&other, other_bytes(&bytes));
+        assert_eq!(
+            identical_regular_files(
+                &first,
+                &other,
+                blake3::hash(&bytes),
+                &ProgressBudget::optional()
+            )
+            .unwrap(),
+            expected
+        );
     }
 
     #[test]
     fn a_directory_is_not_identical_to_a_regular_file() {
         let fixture = tempfile::tempdir().unwrap();
         let file = fixture.path().join("file");
-        std::fs::write(&file, b"payload").unwrap();
+        write_saved(&file, b"payload");
         let fingerprint = blake3::hash(b"payload");
         let mut tracker = DuplicateInputs::default();
         assert!(tracker.observe(&file, fingerprint, &[]).is_none());
@@ -312,7 +388,15 @@ mod tests {
 
         assert!(duplicate.is_none());
         #[cfg(unix)]
-        assert!(!identical_regular_files(&inputs[0].source, fixture.path()).unwrap());
+        assert!(
+            identical_regular_files(
+                &inputs[0].source,
+                fixture.path(),
+                fingerprint,
+                &ProgressBudget::optional()
+            )
+            .is_err()
+        );
     }
 
     #[rstest::rstest]
@@ -322,11 +406,16 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         std::fs::remove_file([&first, &second][side]).unwrap();
 
-        let actual_0 = identical_regular_files(&first, &second);
+        let actual_0 = identical_regular_files(
+            &first,
+            &second,
+            blake3::hash(b"same"),
+            &ProgressBudget::optional(),
+        );
 
         assert_eq!(actual_0.unwrap_err().kind(), io::ErrorKind::NotFound);
     }
@@ -338,22 +427,32 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         let fault = crate::io_faults::arm_after("snapshot.metadata", side);
-        let result = identical_regular_files(&first, &second);
+        let result = identical_regular_files(
+            &first,
+            &second,
+            blake3::hash(b"same"),
+            &ProgressBudget::optional(),
+        );
 
         let actual_0 = fault.triggered();
-        let actual_2 = std::fs::read(&first);
-        let actual_3 = std::fs::read(&second);
-        let actual_4 = identical_regular_files(&first, &second);
+        let actual_2 = read_saved(&first);
+        let actual_3 = read_saved(&second);
+        let actual_4 = identical_regular_files(
+            &first,
+            &second,
+            blake3::hash(b"same"),
+            &ProgressBudget::optional(),
+        );
 
         assert!(actual_0, "snapshot metadata boundary was not checked");
         assert!(
             matches!(result, Err(error) if error.kind() == io::ErrorKind::Other && error.to_string().contains("snapshot.metadata"))
         );
-        assert_eq!(actual_2.unwrap(), b"same");
-        assert_eq!(actual_3.unwrap(), b"same");
+        assert_eq!(actual_2, b"same");
+        assert_eq!(actual_3, b"same");
         assert!(actual_4.unwrap());
     }
 
@@ -362,8 +461,8 @@ mod tests {
         let fixture = tempfile::tempdir().unwrap();
         let first = fixture.path().join("first");
         let second = fixture.path().join("second");
-        std::fs::write(&first, b"same").unwrap();
-        std::fs::write(&second, b"same").unwrap();
+        write_saved(&first, b"same");
+        write_saved(&second, b"same");
         let fingerprint = blake3::hash(b"same");
         let mut tracker = DuplicateInputs::default();
 
@@ -374,5 +473,28 @@ mod tests {
                 .observe(&second, fingerprint, &[input(first)])
                 .is_none()
         );
+    }
+
+    #[test]
+    fn equal_rereads_still_need_the_initial_fingerprint() {
+        // Arrange. Both rereads change to the same byte sequence with the same encoded length.
+        let directory = tempfile::tempdir().unwrap();
+        let first = directory.path().join("first");
+        let second = directory.path().join("second");
+        write_saved(&first, b"old!");
+        write_saved(&second, b"old!");
+        let before = [first.clone(), second.clone()];
+        on_readers_prepared(move || {
+            for path in before {
+                write_saved(path, b"new!");
+            }
+        });
+        let budget = ProgressBudget::optional();
+
+        // Act.
+        let result = identical_regular_files(&first, &second, blake3::hash(b"old!"), &budget);
+
+        // Assert.
+        assert!(!result.unwrap());
     }
 }

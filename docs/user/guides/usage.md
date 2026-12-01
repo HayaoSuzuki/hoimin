@@ -139,10 +139,10 @@ apply the [execution prerequisites](#before-execution) before planning.
 
     ```console
     hoimin verify PLAN.json --top 1 --dry-run > reports/preview.json
-    hoimin verify PLAN.json --top 1 > reports/before.jsonl
+    hoimin verify PLAN.json --top 1 --report-out reports/before.jsonl.zst
     ```
 
-    Inspect `reports/before.jsonl`: the baseline should pass and the candidate
+    Inspect the verification output: the baseline should pass and the candidate
     should survive because both `0 + 0` and `0 - 0` equal zero. Use the candidate
     ID and replacement from the plan to investigate the actual change. A timeout,
     error, resource stop or incomplete report is not a survivor; see [results](#results).
@@ -168,8 +168,8 @@ apply the [execution prerequisites](#before-execution) before planning.
 7. Verify the same selection from the unchanged plan and compare reports:
 
     ```console
-    hoimin verify PLAN.json --top 1 > reports/after.jsonl
-    hoimin progress reports/before.jsonl reports/after.jsonl
+    hoimin verify PLAN.json --top 1 --report-out reports/after.jsonl.zst
+    hoimin progress reports/before.jsonl.zst reports/after.jsonl.zst
     ```
 
     The new baseline should pass and the same candidate should be killed by the
@@ -774,21 +774,31 @@ earlier input, with `same path` or `identical bytes` as the reason. Inputs remai
 in order: self-comparisons still count as stalls and can reach saturation, and
 unusable reports still break the stall chain. No strict rejection is applied.
 Different reports that share a run ID (for example, before and after resume)
-are not duplicates on that basis. Copy detection compares raw bytes, so the
-same execution saved with different whitespace is not
-detected as a copy. Copy confirmation is best-effort if files change or become
-unreadable after validation; reports should remain unchanged during comparison.
+are not duplicates on that basis. Copy detection compares the exact decoded
+JSONL bytes, including whitespace. Different Zstandard encodings of those bytes
+can still match. Confirmation requires both rereads to match the bytes originally
+validated. If the optional comparison budget runs out, progress continues with
+required reads.
 
-Inputs are JSONL event streams saved from `hoimin run` or `hoimin verify`, using
-report schema 10. Aggregate JSON documents and older or unsupported future schemas
-are rejected with exit code 2. Each physical line is decoded as an event.
-There is no fixed total-size or line limit. Memory still includes finished mutant results, sequence-validation state,
-and the current event's decoding storage. Progress retains only adjacent report
-pairs for comparison. The initial-file-length read policy described above also
-applies to progress. For example:
+Use `--report-out PATH` on `hoimin run` or executing `hoimin verify` to save the
+schema-10 JSONL stream in Zstandard. The destination's parent must exist and the
+destination must be vacant. Standard output carries the live JSONL stream. The
+saved file is published after successful readback. A save failure has a separate
+stderr diagnostic and can produce exit code 2 even when `run_finished` reports a
+successful test run.
+
+If the deadline expires while the final installation is in flight, the command
+can report `report.archive.install_unconfirmed` on stderr. The installation may
+finish after that result. A later save requires a vacant destination.
+
+Progress reads Zstandard regular files, with limits of 256 MiB each on stored
+and decoded bytes, an 8 MiB window per frame and 4,096 frames. It limits physical
+JSONL lines to 16 MiB and nesting to 64. It accepts up to 128 paths and 2 GiB each
+of stored and decoded required reads in one command. Plain JSONL and unsupported
+schemas are rejected with exit code 2. For example:
 
 ```console
-hoimin progress reports/before.jsonl reports/after.jsonl
+hoimin progress reports/before.jsonl.zst reports/after.jsonl.zst
 ```
 
 JSONL is read one event per nonblank line. `run_started` must come first and
@@ -801,10 +811,10 @@ summary marks the run incomplete, or whose baseline failed, is unusable for
 comparison. CRLF and a complete final line without
 a newline are accepted.
 
-Read historical reports with their producing binary, or run the tests again with
-the intended Hoimin version to generate new reports. Reports are not converted
-or rewritten automatically. Regenerating a plan alone cannot recreate a past
-execution report.
+Generate new reports with `--report-out` when upgrading. A structurally valid
+external report can contain fabricated results. Progress and review consume
+report data without executing recorded commands or applying recorded mutations.
+Use trusted projects, tests and plans for execution.
 
 The JSONL reader retains comparison candidates and event decoding state;
 it does not retain the diagnostic/start-event history or the entire input
@@ -812,8 +822,8 @@ string. Its memory use still depends on candidate data and the largest event.
 
 
 ```console
-hoimin progress --patience 3 reports/before.jsonl reports/after.jsonl reports/latest.jsonl
-hoimin progress reports/*.jsonl
+hoimin progress --patience 3 reports/before.jsonl.zst reports/after.jsonl.zst reports/latest.jsonl.zst
+hoimin progress reports/*.jsonl.zst
 ```
 
 Comparisons require adjacent reports that are both complete and have successful baselines. `saturated` means the configured number of consecutive comparable stalls was reached. Only immediately adjacent stalled comparisons contribute to this count. An improving, regressing, or indeterminate comparison resets the consecutive stall chain.
@@ -837,13 +847,13 @@ Omitting `--offset` is equivalent to `--offset 0`, including in preview output:
 ```console
 hoimin plan --root . --source src --max-mutants 100 -- python -m pytest -q > plan.json
 mkdir -p reports
-hoimin verify plan.json --top 100 --offset 0 > reports/batch-a-001.jsonl
-hoimin verify plan.json --top 20 --offset 100 > reports/batch-b-001.jsonl
+hoimin verify plan.json --top 100 --offset 0 --report-out reports/batch-a-001.jsonl.zst
+hoimin verify plan.json --top 20 --offset 100 --report-out reports/batch-b-001.jsonl.zst
 # After improving tests, repeat the same ranges from the same plan.
-hoimin verify plan.json --top 100 --offset 0 > reports/batch-a-002.jsonl
-hoimin verify plan.json --top 20 --offset 100 > reports/batch-b-002.jsonl
-hoimin progress reports/batch-a-001.jsonl reports/batch-a-002.jsonl
-hoimin progress reports/batch-b-001.jsonl reports/batch-b-002.jsonl
+hoimin verify plan.json --top 100 --offset 0 --report-out reports/batch-a-002.jsonl.zst
+hoimin verify plan.json --top 20 --offset 100 --report-out reports/batch-b-002.jsonl.zst
+hoimin progress reports/batch-a-001.jsonl.zst reports/batch-a-002.jsonl.zst
+hoimin progress reports/batch-b-001.jsonl.zst reports/batch-b-002.jsonl.zst
 ```
 
 This example partitions a plan with 120 retained candidates. Keep the same
@@ -863,7 +873,7 @@ hoimin verify plan.json --top 20 --offset 100 --selection-policy diverse --dry-r
 
 `--dry-run` performs the same plan, source, fingerprint and candidate validation
 as verification, then exits without baseline or mutation tests, worker copies,
-sessions or execution metrics. It conflicts with `--metrics`. A valid preview
+sessions or execution metrics. It conflicts with `--metrics` and `--report-out`. A valid preview
 exits with code 0, including for a truncated plan when using ID/top selection;
 sampling rejects truncated plans. Invalid selections and stale
 plans exit with code 2. Runtime resource availability is checked when executing.
@@ -875,9 +885,9 @@ ranks. Both the positive count and unsigned 64-bit seed are required:
 
 ```console
 hoimin verify plan.json --sample 100 --seed 42 --dry-run > sample-preview.json
-hoimin verify plan.json --sample 100 --seed 42 > reports/sample-001.jsonl
-hoimin verify plan.json --sample 100 --seed 42 > reports/sample-002.jsonl
-hoimin progress reports/sample-001.jsonl reports/sample-002.jsonl
+hoimin verify plan.json --sample 100 --seed 42 --report-out reports/sample-001.jsonl.zst
+hoimin verify plan.json --sample 100 --seed 42 --report-out reports/sample-002.jsonl.zst
+hoimin progress reports/sample-001.jsonl.zst reports/sample-002.jsonl.zst
 ```
 
 The population consists of the candidates in the complete saved plan, as limited
@@ -997,14 +1007,14 @@ ID, source position, operator, original and replacement expressions, and verdict
 Use these fields to identify results when parallel workers finish in a different
 order.
 
-The final summary's `complete` is `false` when any mutant is inconclusive or the run fails or is interrupted. It is `true` only when every selected mutant is `killed` or `survived` and no run-level failure occurred; a successful run with no candidates is also complete. Therefore, an exit code of `4` always has `complete: false`.
+The final summary's `complete` is `false` when any mutant is inconclusive or the run fails or is interrupted. It is `true` only when every selected mutant is `killed` or `survived` and no run-level failure occurred. A successful run with no candidates is also complete. A `run_finished` event with `exit_code: 4` has `complete: false`. A save deadline can separately set the CLI exit code to `4` after a complete run.
 
-`progress` accepts JSONL reports from regular files, including symlinks
+`progress` accepts Zstandard-compressed JSONL reports from regular files, including symlinks
 to regular files. It rejects directories, missing paths and nonregular inputs;
 on Unix this includes writerless FIFOs without waiting for a writer. Review's
 64 MiB input limit does not apply to `progress`.
 
-Run `hoimin progress --details before.json after.json` to identify improvements and
+Run `hoimin progress --details before.jsonl.zst after.jsonl.zst` to identify improvements and
 regressions in the **final adjacent input pair**. Details include candidate ID,
 operator, previous/current status and source positions (one-based lines, zero-based
 columns). JSON string values preserve the original field values. `--details-limit N`
@@ -1034,8 +1044,8 @@ Run metrics are an opt-in operational sidecar, separate from the execution event
 
 ```console
 hoimin run --root . --source src --metrics metrics.json -- python -m pytest -q
-hoimin verify plan.json --top 20 --metrics batch-metrics.json > batch-report.jsonl
-hoimin verify plan.json --candidate m1_ID --metrics candidate-metrics.json > candidate-report.jsonl
+hoimin verify plan.json --top 20 --metrics batch-metrics.json --report-out batch-report.jsonl.zst
+hoimin verify plan.json --candidate m1_ID --metrics candidate-metrics.json --report-out candidate-report.jsonl.zst
 ```
 
 `verify --metrics` supports explicit candidate IDs and both strict and diverse top selections. Relative metrics paths use the directory where you invoke hoimin, independently of the saved project root. The destination is not stored in the plan and does not change candidate selection or execution limits. Metrics begin when shell execution starts; plan validation and rediscovery time are not included. A failure during plan preparation leaves the destination untouched. Once execution starts, failed baselines and interrupted runs follow the same sidecar and warning rules as `run`.
@@ -1117,7 +1127,7 @@ The project root is stored only in `run_started.normalized_config.selection.root
 plans; read old reports with their producing binary or rerun with this version.
 See the [0.12.0 compatibility notice](../reference/compatibility.md#discovery-timeout-ownership-in-0120).
 
-Run and verify emit schema-10 JSONL; consumers validating the closed schema must update. `progress` accepts only schema-10 JSONL and rejects historical, unsupported future and mixed-version reports. When `--resume` is requested, events include `run_started.resume`: `{"status":"resumed"}` or `{"status":"fresh","reason":"CODE"}`. Runs without `--resume` omit this field.
+Run and verify emit schema-10 JSONL; consumers validating the closed schema must update. `progress` reads schema-10 JSONL from Zstandard files and rejects historical, unsupported future and mixed-version reports. When `--resume` is requested, events include `run_started.resume`: `{"status":"resumed"}` or `{"status":"fresh","reason":"CODE"}`. Runs without `--resume` omit this field.
 
 A compatible incomplete run always wins, even if newer runs are incompatible. If an eligible row appears only during the later history inspection, `candidate_changed` takes precedence. Otherwise reasons use this precedence: `budget_decreased` (matching incomplete runs require a higher `--max-mutants`), `matching_run_complete`, `fingerprint_mismatch` (other incomplete history), `no_incomplete_run` (only nonmatching complete history), then `no_prior_run`. `candidate_changed` means session history changed during resume selection. These codes describe observed history, not which configuration field or file changed. Existing old-schema, corrupt-data, database-read, and ownership errors remain errors.
 
@@ -1290,13 +1300,14 @@ These assessments do not count as reviewed current candidates. `list --stale`
 includes stored candidates absent from the plan separately. List and show do
 not create a missing store.
 
-Plan-only output has execution state `not_loaded`. Add `--report run.jsonl` for
+Plan-only output has execution state `not_loaded`. Add `--report run.jsonl.zst` for
 actual results from a complete schema-v10 JSONL execution stream with a passing baseline and
 matching project/candidates. A plan candidate absent from the report is
 `not_in_report`; recording it with that report is rejected. Aggregate JSON and older
 reports are not supported by review. Plan-only recording remains allowed.
 
-Limits are 64 MiB per plan/report, 16 MiB per store, and 10,000 events per store.
+Limits are 64 MiB per plan, 64 MiB each for stored and decoded report bytes,
+16 MiB per store, and 10,000 events per store.
 Source inspection is bounded to 64 MiB; larger sources are unavailable for
 review. Writer locks wait at most one second. Journals need additional disk
 space. Corrupt, unknown, or unrelated databases are rejected without automatic

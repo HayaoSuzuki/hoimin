@@ -4,6 +4,7 @@ use super::duplicate::DuplicateInput;
 
 use hoimin_core::ProcessTermination;
 
+use crate::artifacts::report_archive::ProgressBudget;
 pub use crate::artifacts::run_report::ReportReadError;
 use crate::artifacts::run_report::{self, DecodedReport, ReportConfigProjection};
 
@@ -29,7 +30,7 @@ pub enum UnusableReason {
     Incomplete,
 }
 
-/// Reads a current-schema JSONL report and classifies its usability for progress.
+/// Reads a Zstandard report and classifies its usability for progress.
 ///
 /// # Errors
 /// Returns an error when reading, decoding, or structural validation fails.
@@ -39,8 +40,11 @@ pub fn read_report(path: &Path) -> Result<InputReport, ReportReadError> {
 
 pub(super) fn read_report_with_fingerprint(
     path: &Path,
+    work: &ProgressBudget,
 ) -> Result<(InputReport, blake3::Hash), ReportReadError> {
-    let (report, fingerprint) = run_report::read_report_with_fingerprint(path)?;
+    work.begin_attempt()
+        .map_err(|source| run_report::read_error(path, source))?;
+    let (report, fingerprint) = run_report::read_report_with_fingerprint(path, Some(work))?;
     Ok((classify(path, report), fingerprint))
 }
 

@@ -55,8 +55,8 @@ sources:
 # Historical aggregate JSON writer
 
 The aggregate JSON execution writer and its delivery spool have been removed
-from the current working tree. `run` and `verify` now emit JSONL events only;
-progress and review accept that event stream. The sections below preserve the
+from the current working tree. `run` and `verify` emit JSONL events to stdout.
+Progress and review read saved Zstandard files. The sections below preserve the
 contracts at their recorded revisions and do not describe the current writer.
 See the [current execution-report contract](session-report.md#current-report-reader-and-diagnostic-boundaries).
 

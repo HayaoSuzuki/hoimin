@@ -5,6 +5,8 @@ use hoimin_cli::plan::{
 
 #[path = "support/plan_schema_fixture.rs"]
 mod plan_fixture;
+#[path = "support/jsonl_report.rs"]
+mod report_fixtures;
 
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -220,7 +222,7 @@ fn report(root: &Path, golden: &str) -> PathBuf {
     let source = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("tests/golden")
         .join(golden);
-    std::fs::copy(source, &path).unwrap();
+    report_fixtures::write_saved(&path, std::fs::read(source).unwrap());
     path
 }
 
@@ -275,11 +277,20 @@ fn large_manifest(root: &Path) -> PathBuf {
 
 fn large_report(root: &Path) -> PathBuf {
     let path = jsonl_report(root);
-    pad_beyond_review_limit(&path);
+    let file = File::options().append(true).open(&path).unwrap();
+    let mut encoder = zstd::stream::write::Encoder::new(file, 3).unwrap();
+    let mut line = vec![b' '; 1024 * 1024];
+    line.push(b'\n');
+    // Count whitespace toward the decoded limit without any oversized line.
+    encoder.write_all(b"\n").unwrap();
+    for _ in 0..65 {
+        encoder.write_all(&line).unwrap();
+    }
+    encoder.finish().unwrap();
     path
 }
 
-// These finite regular files exceed 64 MiB; progress reads its report twice.
+// These finite inputs exceed 64 MiB when decoded; progress reads its report twice.
 // Streaming JSON decoding in debug builds can legitimately exceed the short
 // FIFO-open watchdog on a shared runner. Keep that watchdog for the small/FIFO
 // cases, while separately bounding large-input work without a throughput claim.
@@ -316,7 +327,7 @@ macro_rules! closed_report_progress {
                     .join("\n")
             };
             let path = root.path().join("report");
-            std::fs::write(&path, wire).unwrap();
+            report_fixtures::write_saved(&path, wire);
 
             // Act.
             let output = bounded_output(progress(&path));

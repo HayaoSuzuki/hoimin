@@ -852,6 +852,7 @@ mod coverage_tests {
             control,
             hoimin_core::RunSelection::all(),
             None,
+            None,
             timing,
             interrupts,
         ));
@@ -1047,6 +1048,7 @@ mod coverage_tests {
             Vec::new(),
             control,
             hoimin_core::RunSelection::all(),
+            None,
             None,
             timing,
             interrupts,

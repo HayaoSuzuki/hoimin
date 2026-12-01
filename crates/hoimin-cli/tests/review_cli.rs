@@ -73,8 +73,8 @@ async fn review_rejects_a_wal_alias_before_decoding_the_report() {
     let (directory, mut args) = fixture().await;
     let report = directory.path().join("malformed.jsonl");
     let wal = directory.path().join("reviews.sqlite3-wal");
-    let bytes = b"not a JSONL report\n";
-    std::fs::write(&report, bytes).unwrap();
+    let bytes = jsonl_report::saved_bytes(b"not a JSONL report\n");
+    std::fs::write(&report, &bytes).unwrap();
     std::fs::hard_link(&report, &wal).unwrap();
     args.extend(["--report".into(), report.to_str().unwrap().into()]);
 
@@ -410,7 +410,7 @@ async fn review_fifo_report_is_rejected_without_waiting_for_a_writer() {
     // Assert
     assert_eq!(code, 2);
     assert_eq!(out, [] as [u8; 0]);
-    assert!(String::from_utf8_lossy(&err).contains("not a file"));
+    assert!(String::from_utf8_lossy(&err).contains("not a regular file"));
     assert!(!dir.path().join("reviews.sqlite3").exists());
 }
 
@@ -637,7 +637,7 @@ macro_rules! closed_report_review {
             value["run"]["normalized_config"]["selection"]["root"] = serde_json::json!(dir.path());
             value.pointer_mut($pointer).unwrap()["unexpected"] = 123.into();
             let report = dir.path().join("report.json");
-            std::fs::write(&report, jsonl_report::to_vec(&value)).unwrap();
+            jsonl_report::write_saved(&report, jsonl_report::to_vec(&value));
             args.extend(["--report".into(), report.to_str().unwrap().into()]);
 
             // Act.

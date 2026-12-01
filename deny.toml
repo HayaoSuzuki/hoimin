@@ -16,25 +16,43 @@ unused-allowed-license = "deny"
 # intentionally absent from each graph. This does not allow other licenses.
 unused-license-exception = "allow"
 
+# Saved execution reports use Zstandard. The upstream LICENSE files and
+# additional BSD-2-Clause notice from zstd-sys are reproduced in
+# licenses/zstandard.txt. Review the notices and native build on updates.
+[[licenses.exceptions]]
+name = "zstd"
+version = ">=0.14.5, <0.15.0"
+allow = ["BSD-3-Clause"]
+
+[[licenses.exceptions]]
+name = "zstd-safe"
+version = ">=8.4.0, <9.0.0"
+allow = ["BSD-3-Clause"]
+
+[[licenses.exceptions]]
+name = "zstd-sys"
+version = ">=2.2.0, <3.0.0"
+allow = ["BSD-2-Clause", "BSD-3-Clause"]
+
 # ELv2 is the repository's license, not a blanket approval for third parties.
 [[licenses.exceptions]]
 name = "hoimin-budget-math"
-version = ">=0.15.0, <0.16.0"
+version = ">=0.16.0, <0.17.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]
 name = "hoimin-core"
-version = ">=0.15.0, <0.16.0"
+version = ">=0.16.0, <0.17.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]
 name = "hoimin-python"
-version = ">=0.15.0, <0.16.0"
+version = ">=0.16.0, <0.17.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]
 name = "hoimin-cli"
-version = ">=0.15.0, <0.16.0"
+version = ">=0.16.0, <0.17.0"
 allow = ["Elastic-2.0"]
 
 [[licenses.exceptions]]

@@ -1,0 +1,483 @@
+use std::io::Write as _;
+use std::path::Path;
+use std::time::Duration;
+
+use hoimin_cli::progress::read_report;
+use proptest::prelude::*;
+
+const JSONL: &[u8] = include_bytes!("golden/events/schema-v10-current.jsonl");
+const MIB: usize = 1024 * 1024;
+
+// A single-segment frame with one raw block, independent of the production encoder.
+fn raw_frame(bytes: &[u8]) -> Vec<u8> {
+    let len = u32::try_from(bytes.len()).unwrap();
+    assert!(len < 128 * 1024);
+    let mut frame = vec![0x28, 0xb5, 0x2f, 0xfd, 0xa0];
+    frame.extend_from_slice(&len.to_le_bytes());
+    frame.extend_from_slice(&((len << 3) | 1).to_le_bytes()[..3]);
+    frame.extend_from_slice(bytes);
+    frame
+}
+
+fn write_report(directory: &Path, name: &str, bytes: &[u8]) -> std::path::PathBuf {
+    let path = directory.join(name);
+    std::fs::write(&path, bytes).unwrap();
+    path
+}
+
+#[rstest::rstest]
+#[case::normal_suffix("report.jsonl.zst")]
+#[case::no_suffix("report")]
+#[case::misleading_suffix("report.jsonl")]
+fn progress_reads_saved_report_by_frame_magic(#[case] name: &str) {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let path = write_report(directory.path(), name, &raw_frame(JSONL));
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(result.is_ok(), "{result:?}");
+}
+
+#[test]
+fn progress_rejects_plain_jsonl_with_a_zstandard_suffix() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let path = write_report(directory.path(), "report.jsonl.zst", JSONL);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(result.is_err(), "{result:?}");
+}
+
+#[test]
+fn progress_requires_clean_end_after_all_frames() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut archive = raw_frame(JSONL);
+    archive.extend_from_slice(&[0x28, 0xb5, 0x2f, 0xfd]);
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(result.is_err(), "{result:?}");
+}
+
+#[test]
+fn progress_rejects_a_bad_checksum_after_the_final_event() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut encoder = zstd::stream::write::Encoder::new(Vec::new(), 3).unwrap();
+    encoder.include_checksum(true).unwrap();
+    encoder.write_all(JSONL).unwrap();
+    let mut archive = encoder.finish().unwrap();
+    *archive.last_mut().unwrap() ^= 1;
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(result.unwrap_err().to_string().contains("checksum"));
+}
+
+fn skippable_frame() -> [u8; 8] {
+    [0x50, 0x2a, 0x4d, 0x18, 0, 0, 0, 0]
+}
+
+#[rstest::rstest]
+#[case::exact_limit(4095, true)]
+#[case::one_over(4096, false)]
+fn progress_counts_skippable_frames(#[case] skippable: usize, #[case] accepted: bool) {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut archive = skippable_frame().repeat(skippable);
+    archive.extend(raw_frame(JSONL));
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert_eq!(result.is_ok(), accepted, "{result:?}");
+}
+
+#[rstest::rstest]
+#[case::window_descriptor(vec![0x28, 0xb5, 0x2f, 0xfd, 0, 0x70])]
+#[case::single_segment(vec![0x28, 0xb5, 0x2f, 0xfd, 0xa0, 1, 0, 0x80, 0])]
+fn progress_checks_a_later_frame_window_before_decoding(#[case] header: Vec<u8>) {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut archive = raw_frame(JSONL);
+    archive.extend(header);
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(result.unwrap_err().to_string().contains("window limit"));
+}
+
+proptest! {
+    #[test]
+    fn progress_accepts_arbitrary_frame_boundaries(
+        first in 0..JSONL.len(),
+        second in 0..JSONL.len(),
+        skip_between in any::<bool>(),
+    ) {
+        // Arrange.
+        let directory = tempfile::tempdir().unwrap();
+        let (first, second) = (first.min(second), first.max(second));
+        let mut archive = raw_frame(&JSONL[..first]);
+        if skip_between { archive.extend(skippable_frame()); }
+        archive.extend(raw_frame(&JSONL[first..second]));
+        archive.extend(raw_frame(&JSONL[second..]));
+        let path = write_report(directory.path(), "report.zst", &archive);
+
+        // Act.
+        let result = read_report(&path);
+
+        // Assert.
+        prop_assert!(result.is_ok(), "{result:?}");
+    }
+}
+
+#[test]
+fn whitespace_only_physical_line_counts_towards_line_limit() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut bytes = vec![b' '; 16 * MIB + 1];
+    bytes.push(b'\n');
+    bytes.extend_from_slice(JSONL);
+    let archive = zstd::stream::encode_all(bytes.as_slice(), 0).unwrap();
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert!(
+        result
+            .unwrap_err()
+            .to_string()
+            .contains("JSONL line byte limit")
+    );
+}
+
+#[rstest::rstest]
+#[case::exact(62, true)]
+#[case::over(63, false)]
+fn opaque_config_is_subject_to_nesting_limit(#[case] nested: usize, #[case] accepted: bool) {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let report = std::str::from_utf8(JSONL).unwrap();
+    let field = format!("\"opaque\":{}0{},", "[".repeat(nested), "]".repeat(nested));
+    let report = report.replacen(
+        "\"normalized_config\":{",
+        &format!("\"normalized_config\":{{{field}"),
+        1,
+    );
+    let path = write_report(
+        directory.path(),
+        "report.zst",
+        &raw_frame(report.as_bytes()),
+    );
+
+    // Act.
+    let result = read_report(&path);
+
+    // Assert.
+    assert_eq!(result.is_ok(), accepted, "{result:?}");
+}
+
+#[test]
+fn verify_preview_rejects_report_out_as_an_argument_conflict() {
+    // Arrange.
+    let args = [
+        "hoimin",
+        "verify",
+        "plan.json",
+        "--top",
+        "1",
+        "--dry-run",
+        "--report-out",
+        "run.zst",
+    ];
+
+    // Act.
+    let result = hoimin_cli::cli::parse_from(args);
+
+    // Assert.
+    assert!(matches!(
+        result,
+        Err(hoimin_cli::cli::CliError::Clap(error))
+            if error.kind() == clap::error::ErrorKind::ArgumentConflict
+    ));
+}
+
+fn run_project(root: &Path, report: &Path) -> tokio::process::Command {
+    run_project_with_script(root, report, "from calc import add; assert add(2, 3) == 5")
+}
+
+fn run_project_with_script(root: &Path, report: &Path, script: &str) -> tokio::process::Command {
+    std::fs::write(root.join("calc.py"), "def add(a, b):\n    return a + b\n").unwrap();
+    let mut command = project_command(root, "run");
+    command.arg("--report-out").arg(report);
+    test_argv(&mut command, script);
+    command
+}
+
+fn test_argv(command: &mut tokio::process::Command, script: &str) {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let python = repository.join(if cfg!(windows) {
+        ".venv/Scripts/python.exe"
+    } else {
+        ".venv/bin/python"
+    });
+    command.arg("--").arg(python).args(["-c", script]);
+}
+
+fn project_command(root: &Path, route: &str) -> tokio::process::Command {
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    command.current_dir(root).args([
+        route,
+        "--root",
+        ".",
+        "--file",
+        "calc.py",
+        "--fingerprint-include",
+        "**",
+        "--operators",
+        "binary_add_sub",
+        "--allow-best-effort-memory",
+        "--min-free-space",
+        "1B",
+        "--total-timeout",
+        "20s",
+    ]);
+    command.kill_on_drop(true);
+    command
+}
+
+async fn execute(command: &mut tokio::process::Command) -> std::process::Output {
+    tokio::time::timeout(Duration::from_secs(30), command.output())
+        .await
+        .unwrap()
+        .unwrap()
+}
+
+#[tokio::test]
+async fn run_saves_the_exact_live_stdout_inside_the_project() {
+    // Arrange.
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("report.zst");
+    let mut command = run_project(root.path(), &report);
+
+    // Act.
+    let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+        .await
+        .unwrap()
+        .unwrap();
+
+    // Assert.
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
+        output.stdout
+    );
+}
+
+#[tokio::test]
+async fn run_rejects_an_existing_report_before_emitting_run_events() {
+    // Arrange.
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("report.zst");
+    std::fs::write(&report, b"existing artifact").unwrap();
+    let mut command = run_project(root.path(), &report);
+
+    // Act.
+    let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+        .await
+        .unwrap()
+        .unwrap();
+
+    // Assert.
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(output.stdout, [] as [u8; 0]);
+    assert!(String::from_utf8_lossy(&output.stderr).contains("report destination"));
+    assert_eq!(std::fs::read(report).unwrap(), b"existing artifact");
+}
+
+#[tokio::test]
+async fn late_save_conflict_preserves_the_completed_run_summary() {
+    // Arrange. A trusted fixture baseline creates the final entry after admission.
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    std::fs::create_dir(&root).unwrap();
+    let report = directory.path().join("report.zst");
+    let script = format!(
+        "from pathlib import Path; Path({:?}).write_bytes(b'competing file'); from calc import add; assert add(2, 3) == 5",
+        report.to_str().unwrap(),
+    );
+    let mut command = run_project_with_script(&root, &report, &script);
+
+    // Act.
+    let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+        .await
+        .unwrap()
+        .unwrap();
+
+    // Assert.
+    assert_eq!(output.status.code(), Some(2));
+    let summary: serde_json::Value = serde_json::from_str(
+        String::from_utf8_lossy(&output.stdout)
+            .lines()
+            .last()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(summary["kind"], "run_finished");
+    assert_eq!(
+        summary["exit_code"],
+        0,
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(String::from_utf8_lossy(&output.stderr).contains("report.archive.save_failed"));
+    assert_eq!(std::fs::read(report).unwrap(), b"competing file");
+}
+
+#[tokio::test]
+async fn exhausted_duplicate_attempts_keep_required_comparisons() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let archive = raw_frame(JSONL);
+    let inputs = (0..67)
+        .map(|index| write_report(directory.path(), &format!("{index}.zst"), &archive))
+        .collect::<Vec<_>>();
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    command.arg("progress").args(inputs).kill_on_drop(true);
+
+    // Act.
+    let output = tokio::time::timeout(Duration::from_secs(20), command.output())
+        .await
+        .unwrap()
+        .unwrap();
+
+    // Assert.
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let progress: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(progress["inputs"].as_array().unwrap().len(), 67);
+    assert_eq!(
+        String::from_utf8_lossy(&output.stderr)
+            .matches("identical bytes")
+            .count(),
+        64
+    );
+}
+
+#[tokio::test]
+async fn verify_publishes_stdout_from_a_trusted_plan() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("calc.py"), "def add(a, b):\n    return a + b\n").unwrap();
+    let mut plan = project_command(&root, "plan");
+    test_argv(&mut plan, "from calc import add; assert add(2, 3) == 5");
+    let planned = execute(&mut plan).await;
+    assert!(
+        planned.status.success(),
+        "{}",
+        String::from_utf8_lossy(&planned.stderr)
+    );
+    let plan_path = directory.path().join("plan.json");
+    std::fs::write(&plan_path, planned.stdout).unwrap();
+    let report = directory.path().join("verified.zst");
+    let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    command
+        .current_dir(root)
+        .arg("verify")
+        .arg(plan_path)
+        .args(["--top", "1", "--report-out"])
+        .arg(&report)
+        .kill_on_drop(true);
+
+    // Act.
+    let output = execute(&mut command).await;
+
+    // Assert.
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(
+        zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
+        output.stdout
+    );
+}
+
+#[tokio::test]
+async fn resume_saves_the_invocations_complete_emitted_stream() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    std::fs::create_dir(&root).unwrap();
+    std::fs::write(root.join("calc.py"), "first = 2 + 3\nsecond = 4 + 5\n").unwrap();
+    let session = directory.path().join("session.sqlite3");
+    let script = "from calc import first, second; assert (first, second) == (5, 9)";
+    let mut first = project_command(&root, "run");
+    first
+        .arg("--session")
+        .arg(&session)
+        .args(["--max-mutants", "1"]);
+    test_argv(&mut first, script);
+    let incomplete = execute(&mut first).await;
+    assert_eq!(
+        incomplete.status.code(),
+        Some(4),
+        "{}",
+        String::from_utf8_lossy(&incomplete.stderr)
+    );
+    let report = directory.path().join("resumed.zst");
+    let mut resumed = project_command(&root, "run");
+    resumed
+        .arg("--session")
+        .arg(session)
+        .args(["--resume", "--max-mutants", "2", "--report-out"])
+        .arg(&report);
+    test_argv(&mut resumed, script);
+
+    // Act.
+    let output = execute(&mut resumed).await;
+
+    // Assert.
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let first: serde_json::Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
+    assert_eq!(first["resume"]["status"], "resumed");
+    assert_eq!(
+        zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
+        output.stdout
+    );
+}

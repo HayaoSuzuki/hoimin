@@ -18,12 +18,11 @@ mod source_oracle_tests;
 
 use super::ReviewError;
 use super::model::{ArtifactReference, ReportReference, ReviewKey, SourceState};
-use crate::artifacts::{READ_ONLY_ARTIFACT_LIMIT, bounded_read, open_regular_file};
+use crate::artifacts::{READ_ONLY_ARTIFACT_LIMIT, open_regular_file};
 use crate::plan::ReadOnlyPlan;
 use crate::source_file::PortableFileReader;
 
 pub(crate) struct ReviewReport {
-    pub project: camino::Utf8PathBuf,
     pub run_id: String,
     pub mutants: Vec<hoimin_core::MutantFinished>,
 }
@@ -55,19 +54,28 @@ pub(crate) fn load_report(
     plan: &ReadOnlyPlan,
     planned: &PlanCandidates<'_>,
 ) -> Result<(ReviewReport, ReportReference), ReviewError> {
-    let bytes = bounded_read(path, READ_ONLY_ARTIFACT_LIMIT)?;
-    let report = crate::artifacts::run_report::read_typed_jsonl(path, &bytes)
-        .map_err(|error| ReviewError::Invalid(error.to_string()))?;
-    let project =
-        std::fs::canonicalize(&report.normalized_config.selection.root).map_err(|source| {
-            ReviewError::ReportProject {
-                report: path.to_owned(),
-                project: report.normalized_config.selection.root.clone(),
-                source,
+    use crate::artifacts::run_report::ReportReadError;
+    let (report, stored_fingerprint) = crate::artifacts::run_report::read_typed_report(path)
+        .map_err(|error| match error {
+            ReportReadError::Read { source, .. }
+                if source.kind() == std::io::ErrorKind::NotFound =>
+            {
+                ReviewError::Io(source)
             }
+            other => ReviewError::Invalid(other.to_string()),
         })?;
-    let project = camino::Utf8PathBuf::from_path_buf(project)
-        .map_err(|_| ReviewError::Invalid("review project root is not UTF-8".into()))?;
+    // Join relative paths without resolving a report-provided component,
+    // including "..". std::path::absolute normalizes ".." on Windows.
+    let invocation = std::env::current_dir()?;
+    let lexical = |path: &Path| {
+        if path.is_absolute() {
+            path.to_owned()
+        } else {
+            invocation.join(path)
+        }
+    };
+    let project_claim = lexical(report.normalized_config.selection.root.as_std_path());
+    let plan_spelling = lexical(plan.manifest.normalized_config.selection.root.as_std_path());
     if report
         .baseline
         .as_ref()
@@ -78,16 +86,17 @@ pub(crate) fn load_report(
             "review requires a complete report with a passing baseline".into(),
         ));
     }
-    let report = ReviewReport {
-        project,
-        run_id: report.run_id,
-        mutants: report.mutants,
-    };
-    if report.project != plan.project {
+    if !project_claim.is_absolute()
+        || (project_claim != plan.project.as_std_path() && project_claim != plan_spelling)
+    {
         return Err(ReviewError::Invalid(
             "report belongs to another project".into(),
         ));
     }
+    let report = ReviewReport {
+        run_id: report.run_id,
+        mutants: report.mutants,
+    };
     for mutant in &report.mutants {
         let descriptor = CandidateDescriptorRef::from(&mutant.candidate);
         #[cfg(test)]
@@ -102,8 +111,8 @@ pub(crate) fn load_report(
     }
     let reference = ReportReference {
         artifact: ArtifactReference {
-            path: std::fs::canonicalize(path)?,
-            content_hash: blake3::hash(&bytes).to_hex().to_string(),
+            path: std::path::absolute(path)?,
+            content_hash: stored_fingerprint.to_hex().to_string(),
         },
         run_id: report.run_id.clone(),
     };

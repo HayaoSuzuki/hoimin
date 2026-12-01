@@ -66,6 +66,7 @@ pub struct ReviewCommonArgs {
     pub plan: PathBuf,
     #[arg(long)]
     pub store: PathBuf,
+    /// Optional execution report saved in Zstandard.
     #[arg(long)]
     pub report: Option<PathBuf>,
 }
@@ -278,6 +279,10 @@ pub struct RunArgs {
     #[arg(long, value_name = "PATH")]
     pub metrics: Option<PathBuf>,
 
+    /// Save the execution report to a new Zstandard file.
+    #[arg(long, value_name = "PATH")]
+    pub report_out: Option<PathBuf>,
+
     /// `SQLite` session path; no database is created unless specified.
     #[arg(long, value_name = "PATH")]
     pub session: Option<PathBuf>,
@@ -359,12 +364,16 @@ struct RawVerifyArgs {
     selection_policy: Option<TopSelectionPolicy>,
 
     /// Validate and preview selected candidates without executing tests.
-    #[arg(long, conflicts_with = "metrics")]
+    #[arg(long, conflicts_with_all = ["metrics", "report_out"])]
     dry_run: bool,
 
     /// Write execution metrics to PATH, relative to the invocation directory.
     #[arg(long, value_name = "PATH")]
     metrics: Option<PathBuf>,
+
+    /// Save the execution report to a new Zstandard file.
+    #[arg(long, value_name = "PATH")]
+    report_out: Option<PathBuf>,
 }
 
 #[derive(Debug, Args)]
@@ -385,7 +394,7 @@ struct RawProgressArgs {
     #[arg(long, default_value_t = 100, requires = "details")]
     details_limit: usize,
 
-    /// Ordered run report files to compare.
+    /// Ordered Zstandard execution report files to compare.
     #[arg(required = true, num_args = 2.., value_name = "REPORT")]
     reports: Vec<PathBuf>,
 }
@@ -455,6 +464,7 @@ pub struct VerifyArgs {
     pub dry_run: bool,
     pub metrics: Option<Utf8PathBuf>,
     pub manifest: PathBuf,
+    pub report_out: Option<PathBuf>,
     pub selection: VerifySelection,
 }
 
@@ -563,6 +573,7 @@ impl TryFrom<Command> for ParsedCommand {
                         mutation: raw.mutation,
                         test_argv: raw.test_argv,
                         metrics: None,
+                        report_out: None,
                         session: None,
                         resume: false,
                     },
@@ -589,6 +600,7 @@ impl TryFrom<Command> for ParsedCommand {
                     dry_run: raw.dry_run,
                     metrics: raw.metrics.map(metrics_path).transpose()?,
                     manifest: raw.manifest,
+                    report_out: raw.report_out,
                     selection,
                 }))
             }
@@ -707,6 +719,7 @@ fn raw_config(args: RunArgs) -> Result<RawRunConfig, CliError> {
     let RunArgs {
         mutation: args,
         metrics,
+        report_out: _,
         session,
         resume,
         test_argv,

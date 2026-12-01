@@ -178,6 +178,14 @@ Input, validation and output failures return 2. Resource controls and hoimin's
 own development and release CI remain required. Users' CI integration and
 mutation-score or regression gates are outside the intended product scope.
 
+## Zstandard report files
+
+Starting with 0.16.0, save reports with `hoimin run --report-out PATH` or
+`hoimin verify PLAN --report-out PATH`. Progress and `review --report` require
+Zstandard files containing current-schema JSONL. Generate new reports when
+upgrading from uncompressed files. Live execution output on stdout is
+schema-10 JSONL.
+
 ## Agent-oriented output (#1100–#1103)
 
 Run and verify emit JSONL event streams and reject every `--format` option.
@@ -776,7 +784,7 @@ schemas 1–4 remain rejected; this change does not restore legacy migration pat
 | Interface | Maintenance rule | User action when it changes |
 | --- | --- | --- |
 | CLI arguments, defaults and exit codes | Document and test the current behavior. Cross-version invocation compatibility is not required. | Use the current help and usage guide. |
-| JSONL execution reports | Maintain one current schema. Progress and review accept only report schema 10, matching the writer. | Rerun to obtain current output when needed. |
+| Execution reports | Live stdout uses schema-10 JSONL. Progress and review require the current schema in Zstandard files. | Rerun with `--report-out` to obtain a saved report. |
 | Saved plan, ranking and candidate IDs | These are checked execution inputs, not timeless interchange formats. Changes to schema, ranking, identity, source or fingerprints can invalidate a plan. | Regenerate the plan with the intended version and inputs. Do not hand-edit versions or IDs to bypass validation. |
 | Session database and resume | Resume requires the implementation's current schema and fingerprint checks. Historical database migration is not required. | Start a new session when an older database is rejected. |
 | Default operators, profiles and selection | Changes can alter candidate count, runtime and the population behind a score. | Review the operator set and budget; use matching candidates and validation settings for comparisons. |

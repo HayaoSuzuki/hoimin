@@ -1,4 +1,5 @@
 use crate::artifacts::run_report::test_support::{current_report_view, jsonl_bytes, report_view};
+use crate::test_report::{read_saved, write_saved};
 
 #[path = "listing_oracle_tests.rs"]
 mod listing_oracle_tests;
@@ -629,7 +630,7 @@ async fn report_fixture() -> (tempfile::TempDir, std::path::PathBuf, std::path::
     report["mutants"][0]["candidate"] =
         serde_json::to_value(&plan.manifest.candidates[0].candidate).unwrap();
     let report_path = dir.path().join("report.json");
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
     (dir, path, report_path)
 }
 
@@ -695,12 +696,12 @@ async fn public_review_rejects_contradictory_status_after_matching_control() {
     let (dir, path, report_path) = report_fixture().await;
     let store = dir.path().join("status-reviews.sqlite3");
     let plan = super::input::load_plan(&path).unwrap();
-    let mut wire: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut wire: serde_json::Value = report_view(&read_saved(&report_path));
     wire["mutants"][0]["status"] = serde_json::json!("killed");
-    std::fs::write(&report_path, jsonl_bytes(&wire)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&wire));
     super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan)).unwrap();
     wire["mutants"][0]["status"] = serde_json::json!("survived");
-    std::fs::write(&report_path, jsonl_bytes(&wire)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&wire));
     let out = crate::test_writer::CollectingWriter::default();
     let err = crate::test_writer::CollectingWriter::default();
     // Act.
@@ -732,9 +733,9 @@ async fn reject_semantic_report_at_command(change: fn(&mut serde_json::Value), e
     // Arrange: a usable matching report and valid plan isolate config acceptance.
     let (dir, plan, report_path) = report_fixture().await;
     let store = dir.path().join("missing-reviews.sqlite3");
-    let mut report: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut report: serde_json::Value = report_view(&read_saved(&report_path));
     change(&mut report["run"]["normalized_config"]);
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
     let argv = vec![
         "hoimin".to_owned(),
         "review".into(),
@@ -800,7 +801,7 @@ async fn review_rejects_absent_report_import_roots(#[case] scenario_index: usize
     // Arrange
     let (_dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
-    let mut report: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut report: serde_json::Value = report_view(&read_saved(&report_path));
     report["run"]["normalized_config"]
         .as_object_mut()
         .unwrap()
@@ -808,7 +809,7 @@ async fn review_rejects_absent_report_import_roots(#[case] scenario_index: usize
     if let Some(replacement) = replacement {
         report["run"]["normalized_config"]["import_roots"] = replacement;
     }
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
 
     // Act
     let result = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan));
@@ -832,7 +833,7 @@ async fn progress_preserves_opaque_report_import_roots(#[case] scenario_index: u
 
     // Arrange
     let (_dir, _path, report_path) = report_fixture().await;
-    let mut report: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut report: serde_json::Value = report_view(&read_saved(&report_path));
     report["run"]["normalized_config"]
         .as_object_mut()
         .unwrap()
@@ -840,7 +841,7 @@ async fn progress_preserves_opaque_report_import_roots(#[case] scenario_index: u
     if let Some(replacement) = replacement {
         report["run"]["normalized_config"]["import_roots"] = replacement;
     }
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
 
     // Act
     let result = crate::progress::read_report(&report_path);
@@ -853,26 +854,24 @@ async fn progress_preserves_opaque_report_import_roots(#[case] scenario_index: u
 }
 
 #[tokio::test]
-async fn review_missing_project_error_identifies_report_and_project() {
+async fn review_compares_a_missing_project_claim_as_data() {
+    // Arrange.
     let (dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
     let planned = super::input::index_plan(&plan);
     let missing = dir.path().join("missing-project");
-    let mut report: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut report: serde_json::Value = report_view(&read_saved(&report_path));
     report["run"]["normalized_config"]["selection"]["root"] = missing.to_str().unwrap().into();
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
 
+    // Act.
     let error = super::input::load_report(&report_path, &plan, &planned)
         .err()
         .expect("missing project must fail review admission");
-    let diagnostic = error.to_string();
-    assert!(
-        diagnostic.contains(report_path.to_str().unwrap()),
-        "{diagnostic}"
-    );
-    assert!(
-        diagnostic.contains(missing.to_str().unwrap()),
-        "{diagnostic}"
+    // Assert.
+    assert_eq!(
+        error.to_string(),
+        "invalid review input: report belongs to another project"
     );
 }
 
@@ -885,7 +884,7 @@ async fn review_requires_usable_report_after_structural_decode(#[case] scenario_
     let (_dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
     let planned = super::input::index_plan(&plan);
-    let original: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let original: serde_json::Value = report_view(&read_saved(&report_path));
     assert!(super::input::load_report(&report_path, &plan, &planned).is_ok());
 
     let state = ["incomplete", "failed baseline", "missing baseline"]
@@ -908,7 +907,7 @@ async fn review_requires_usable_report_after_structural_decode(#[case] scenario_
         }
         _ => unreachable!(),
     }
-    std::fs::write(&report_path, jsonl_bytes(&report)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
     let error = super::input::load_report(&report_path, &plan, &planned)
         .err()
         .expect("review must reject unusable reports");
@@ -949,9 +948,9 @@ async fn review_rejects_report_with_changed_identity_or_execution(#[case] scenar
 
     let (_dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
-    let mut value: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut value: serde_json::Value = report_view(&read_saved(&report_path));
     *value.pointer_mut(pointer).unwrap() = replacement;
-    std::fs::write(&report_path, jsonl_bytes(&value)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&value));
 
     let result = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan));
 
@@ -962,8 +961,8 @@ async fn review_rejects_report_with_changed_identity_or_execution(#[case] scenar
 async fn review_rejects_trailing_report_document() {
     let (_dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
-    let original = std::fs::read(&report_path).unwrap();
-    std::fs::write(&report_path, [original.as_slice(), b"\n{}\n"].concat()).unwrap();
+    let original = read_saved(&report_path);
+    write_saved(&report_path, [original.as_slice(), b"\n{}\n"].concat());
 
     let result = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan));
 
@@ -1105,7 +1104,7 @@ fn write_matching_report(
     );
     report["summary"]["sequence"] = (candidates.len() * 2 + 3).into();
     report["summary"]["counts"]["killed"] = candidates.len().into();
-    std::fs::write(path, jsonl_bytes(&report)).unwrap();
+    write_saved(path, jsonl_bytes(&report));
 }
 
 fn populate_matching_snapshot(store_path: &std::path::Path, plan: &crate::plan::ReadOnlyPlan) {
@@ -1212,9 +1211,9 @@ async fn common_reader_rejects_report_identity_before_review_project_checks() {
     // Arrange
     let (_dir, path, report_path) = report_fixture().await;
     let mut plan = super::input::load_plan(&path).unwrap();
-    let mut value: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut value: serde_json::Value = report_view(&read_saved(&report_path));
     value["mutants"][0]["candidate"]["replacement"] = "forged".into();
-    std::fs::write(&report_path, jsonl_bytes(&value)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&value));
     plan.project = camino::Utf8PathBuf::from("another-project");
     // Act
     let error = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan))
@@ -1229,8 +1228,10 @@ async fn common_reader_rejects_report_identity_before_review_project_checks() {
 async fn review_rejects_valid_identity_from_another_project() {
     // Arrange
     let (_dir, path, report_path) = report_fixture().await;
-    let mut plan = super::input::load_plan(&path).unwrap();
-    plan.project = camino::Utf8PathBuf::from("another-project");
+    let plan = super::input::load_plan(&path).unwrap();
+    let mut report = report_view(&read_saved(&report_path));
+    report["run"]["normalized_config"]["selection"]["root"] = "another-project".into();
+    write_saved(&report_path, jsonl_bytes(&report));
     // Act
     let error = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan))
         .err()
@@ -1240,6 +1241,64 @@ async fn review_rejects_valid_identity_from_another_project() {
         error.to_string(),
         "invalid review input: report belongs to another project"
     );
+}
+
+#[tokio::test]
+async fn review_record_treats_external_test_argv_as_data() {
+    // Arrange.
+    let (directory, plan_path, report_path) = report_fixture().await;
+    let plan = super::input::load_plan(&plan_path).unwrap();
+    let marker = directory.path().join("ran-reported-command");
+    let repository = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let python = repository.join(if cfg!(windows) {
+        ".venv/Scripts/python.exe"
+    } else {
+        ".venv/bin/python"
+    });
+    let script = format!(
+        "from pathlib import Path; Path({:?}).touch()",
+        marker.to_str().unwrap()
+    );
+    let recorded_command = [python.to_str().unwrap(), "-c", &script].map(|arg| {
+        #[cfg(unix)]
+        let native = hoimin_core::CommandArg::Unix(arg.as_bytes().to_vec());
+        #[cfg(windows)]
+        let native = hoimin_core::CommandArg::Windows(arg.encode_utf16().collect());
+        native
+    });
+    let mut report = report_view(&read_saved(&report_path));
+    report["run"]["normalized_config"]["test_argv"] =
+        serde_json::to_value(recorded_command).unwrap();
+    write_saved(&report_path, jsonl_bytes(&report));
+    let store = directory.path().join("reviews.sqlite3");
+    let args = [
+        "hoimin",
+        "review",
+        "record",
+        plan_path.to_str().unwrap(),
+        "--store",
+        store.to_str().unwrap(),
+        "--report",
+        report_path.to_str().unwrap(),
+        "--candidate",
+        &plan.manifest.candidates[0].id,
+        "--assessment",
+        "actionable",
+        "--reason",
+        "recorded observation",
+        "--expected-revision",
+        "0",
+    ]
+    .map(str::to_owned)
+    .to_vec();
+
+    // Act.
+    let (code, _, diagnostics) = run_review_cli(args).await;
+
+    // Assert.
+    assert_eq!(code, 0, "{diagnostics}");
+    assert!(store.is_file());
+    assert!(!marker.exists());
 }
 
 #[tokio::test]
@@ -1329,14 +1388,14 @@ async fn issue_1087_stale_candidate_preserves_complete_metadata_and_sequence_zer
 async fn checked_report_rejects_duplicate_candidate_lifecycle() {
     let (_dir, path, report_path) = report_fixture().await;
     let plan = super::input::load_plan(&path).unwrap();
-    let mut value: serde_json::Value = report_view(&std::fs::read(&report_path).unwrap());
+    let mut value: serde_json::Value = report_view(&read_saved(&report_path));
     value["mutants"][0]["candidate"]["id"] = "forged".into();
     let mut duplicate = value["mutants"][0].clone();
     duplicate["sequence"] = 6.into();
     value["mutants"].as_array_mut().unwrap().push(duplicate);
     value["summary"]["counts"]["killed"] = 2.into();
     value["summary"]["sequence"] = 7.into();
-    std::fs::write(&report_path, jsonl_bytes(&value)).unwrap();
+    write_saved(&report_path, jsonl_bytes(&value));
     let error = super::input::load_report(&report_path, &plan, &super::input::index_plan(&plan))
         .err()
         .unwrap();
@@ -1763,10 +1822,10 @@ async fn recording_report_preserves_reference_when_showing_history() {
     assert_eq!(recorded_row["review"]["revision"], 1);
     assert_eq!(recorded_row["review"]["draft"]["reason"], "missing check");
     let report_bytes = std::fs::read(&report_path).unwrap();
-    let report_input: serde_json::Value = report_view(&report_bytes);
+    let report_input: serde_json::Value = report_view(&read_saved(&report_path));
     let expected = ReportReference {
         artifact: ArtifactReference {
-            path: std::fs::canonicalize(&report_path).unwrap(),
+            path: std::path::absolute(&report_path).unwrap(),
             content_hash: blake3::hash(&report_bytes).to_hex().to_string(),
         },
         run_id: report_input["run"]["run_id"].as_str().unwrap().into(),

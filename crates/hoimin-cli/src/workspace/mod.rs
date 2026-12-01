@@ -14,7 +14,8 @@ mod reset;
 mod root;
 #[cfg(windows)]
 pub(crate) use root::windows::{
-    file_identity_io, remove_entry_io_checked_with_guard, rename_regular_file_noreplace,
+    file_identity_io, install_archive_noreplace, remove_entry_io_checked_with_guard,
+    rename_regular_file_noreplace,
 };
 mod stream;
 #[cfg(all(test, unix))]
@@ -58,7 +59,7 @@ use operation::{WorkerOperationOutcome, create_worker, reset_worker};
 pub(crate) use owned::cleanup_marker_authorized;
 pub(crate) use owned::{
     CleanupDisposition, CleanupEvidence, CleanupRecord, ManagedChild, ManagedRootCoordinator,
-    ManagedRunRoot, OwnerKind, ReclaimReport, truncate_diagnostic_detail,
+    ManagedRunRoot, OwnerKind, ReclaimReport, create_owned_directory, truncate_diagnostic_detail,
 };
 use root::WorkerRoot;
 

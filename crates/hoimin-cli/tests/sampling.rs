@@ -216,7 +216,7 @@ async fn sample_execution_matches_preview_and_preserves_sample_scope() {
         assert_eq!(first, second);
     }
     let report_path = path.with_file_name("report.json");
-    std::fs::write(&report_path, jsonl_report::to_vec(&report)).unwrap();
+    jsonl_report::write_saved(&report_path, jsonl_report::to_vec(&report));
     let (code, progress, err) = cli(vec![
         "hoimin".into(),
         "progress".into(),
@@ -406,7 +406,7 @@ async fn different_samples_keep_progress_candidate_set_checks() {
         let (code, report, err) = cli(verify_args(&path, 3, seed)).await;
         assert_eq!(code, 0, "{err}");
         let report_path = path.with_file_name(format!("report-{seed}.json"));
-        std::fs::write(&report_path, jsonl_report::to_vec(&report)).unwrap();
+        jsonl_report::write_saved(&report_path, jsonl_report::to_vec(&report));
         paths.push(report_path.into_os_string());
     }
     let mut args = vec!["hoimin".into(), "progress".into()];

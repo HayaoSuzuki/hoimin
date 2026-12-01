@@ -1,0 +1,164 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "0"
+        },
+        "line": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Parsing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "0"
+        },
+        "line": {
+          "#bigint": "1"
+        },
+        "result": {
+          "tag": "Parsing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "0"
+        },
+        "line": {
+          "#bigint": "3"
+        },
+        "result": {
+          "tag": "Parsing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "1"
+        },
+        "line": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Parsing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "1"
+        },
+        "line": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Parsing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retained": {
+          "#bigint": "3"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReportJsonlBudget::ReportJsonlBudgetModel::s": {
+        "depth": {
+          "#bigint": "0"
+        },
+        "identities": {
+          "#bigint": "1"
+        },
+        "line": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Rejected",
+          "value": {
+            "tag": "InvalidReport",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "retained": {
+          "#bigint": "3"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReportJsonlBudget::ReportJsonlBudgetModel::s"
+  ]
+}

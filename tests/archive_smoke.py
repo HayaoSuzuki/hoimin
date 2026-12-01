@@ -23,6 +23,7 @@ def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
         "README.md",
         "LICENSE",
         "vendor/ruff_python_parser/LICENSE",
+        "licenses/zstandard.txt",
     }
     if archive.suffix == ".zip":
         with zipfile.ZipFile(archive) as zipped:

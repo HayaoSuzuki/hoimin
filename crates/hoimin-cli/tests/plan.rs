@@ -3661,7 +3661,7 @@ async fn fixed_batch_real_cli_reports_disjoint_ids_and_repeated_progress() {
                 .unwrap()
                 .to_owned(),
         );
-        std::fs::write(coordinator.path().join(filename), output.stdout).unwrap();
+        jsonl_report::write_saved(coordinator.path().join(filename), output.stdout);
     }
     assert_eq!(
         ids,

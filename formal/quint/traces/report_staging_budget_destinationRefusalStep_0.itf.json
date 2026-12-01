@@ -1,0 +1,113 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "NoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportStagingBudget::ReportStagingBudgetModel::s": {
+        "decoded": {
+          "#bigint": "0"
+        },
+        "error": {
+          "tag": "DestinationReserve",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pending": {
+          "bytes": {
+            "#bigint": "0"
+          },
+          "sample": {
+            "destinationFree": {
+              "#bigint": "4"
+            },
+            "destinationKnown": true,
+            "destinationPending": {
+              "#bigint": "0"
+            },
+            "otherOwned": {
+              "#bigint": "2"
+            },
+            "otherPending": {
+              "#bigint": "0"
+            },
+            "workspaceFree": {
+              "#bigint": "6"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReportStagingBudget::ReportStagingBudgetModel::s"
+  ]
+}

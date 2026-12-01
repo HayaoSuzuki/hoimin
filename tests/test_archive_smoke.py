@@ -10,6 +10,7 @@ import tarfile
 import venv
 import zipfile
 from collections.abc import Callable
+from compression import zstd
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import create_autospec
@@ -25,7 +26,27 @@ ARCHIVE_MEMBERS = {
     "README.md": b"notice",
     "LICENSE": b"notice",
     "vendor/ruff_python_parser/LICENSE": b"notice",
+    "licenses/zstandard.txt": b"notice",
 }
+
+
+def run_smoke_commands(version: str) -> Callable[..., subprocess.CompletedProcess[str]]:
+    def run(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        if argv[1] == "--version":
+            return subprocess.CompletedProcess(argv, 0, f"hoimin {version}\n", "")
+        if argv[1] == "--help":
+            return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
+        output = (
+            '{"kind":"run_started"}\n'
+            '{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
+            '"output_state":"complete"}}}\n'
+            '{"kind":"run_finished","complete":true,"exit_code":0}\n'
+        )
+        report = Path(argv[argv.index("--report-out") + 1])
+        report.write_bytes(zstd.compress(output.encode("utf-8")))
+        return subprocess.CompletedProcess(argv, 0, output, "")
+
+    return run
 
 
 def write_zip(archive: Path) -> None:
@@ -115,16 +136,7 @@ def test_preview_version_matches_python_metadata_spelling(
 ) -> None:
     mocker.patch(
         "wheel_smoke.run",
-        side_effect=[
-            subprocess.CompletedProcess([], 0, "hoimin 0.3.0-dev.123\n", ""),
-            subprocess.CompletedProcess([], 0, "Usage: hoimin", ""),
-            subprocess.CompletedProcess(
-                [],
-                0,
-                '{"kind":"run_started"}\n{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},"output_state":"complete"}}}\n{"kind":"run_finished","complete":true,"exit_code":0}\n',
-                "",
-            ),
-        ],
+        side_effect=run_smoke_commands("0.3.0-dev.123"),
     )
 
     exercise_cli(
@@ -140,6 +152,7 @@ def test_zip_symlink_is_not_executed(tmp_path: Path) -> None:
             ("README.md", 0o100644),
             ("LICENSE", 0o100644),
             ("vendor/ruff_python_parser/LICENSE", 0o100644),
+            ("licenses/zstandard.txt", 0o100644),
         ]:
             info = zipfile.ZipInfo(name)
             info.create_system = 3
@@ -162,16 +175,7 @@ def test_venv_interpreter_symlink_keeps_its_environment(
 
     command = mocker.patch(
         "wheel_smoke.run",
-        side_effect=[
-            subprocess.CompletedProcess([], 0, "hoimin 0.3.0", ""),
-            subprocess.CompletedProcess([], 0, "Usage: hoimin", ""),
-            subprocess.CompletedProcess(
-                [],
-                0,
-                '{"kind":"run_started"}\n{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},"output_state":"complete"}}}\n{"kind":"run_finished","complete":true,"exit_code":0}\n',
-                "",
-            ),
-        ],
+        side_effect=run_smoke_commands("0.3.0"),
     )
 
     exercise_cli(Path(sys.executable), python, tmp_path / "fixture", "0.3.0")

@@ -1,0 +1,473 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Plain",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CleanEof",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "4096"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "0"
+        },
+        "observedBytes": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CorruptFrame",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "1400"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "0"
+        },
+        "observedBytes": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Available",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CorruptFrame",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "1400"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "0"
+        },
+        "observedBytes": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CorruptFrame",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "1400"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "0"
+        },
+        "observedBytes": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "DecodingFrame",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CorruptFrame",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "1400"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "1"
+        },
+        "observedBytes": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReportArchive::ReportArchiveModel::s": {
+        "archive": {
+          "encoding": {
+            "tag": "Zstd",
+            "value": {
+              "#tup": []
+            }
+          },
+          "encodingVariant": {
+            "#bigint": "0"
+          },
+          "end": {
+            "tag": "CorruptFrame",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frames": [
+            {
+              "outputBytes": {
+                "#bigint": "4096"
+              },
+              "window": {
+                "#bigint": "4096"
+              }
+            }
+          ],
+          "jsonl": {
+            "#bigint": "1"
+          },
+          "regular": true,
+          "report": {
+            "tag": "Usable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "reviewConfigValid": true,
+          "storedSize": {
+            "#bigint": "1400"
+          }
+        },
+        "exportStatus": {
+          "tag": "External",
+          "value": {
+            "#tup": []
+          }
+        },
+        "nextFrame": {
+          "#bigint": "1"
+        },
+        "observedBytes": {
+          "#bigint": "4096"
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reader": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Rejected",
+          "value": {
+            "tag": "BadEnd",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReportArchive::ReportArchiveModel::s"
+  ]
+}

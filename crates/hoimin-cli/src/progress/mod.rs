@@ -6,6 +6,7 @@ mod render;
 
 use std::io::Write;
 
+use crate::artifacts::report_archive::{MAX_PROGRESS_INPUTS, ProgressBudget};
 use crate::cli::ProgressArgs;
 use compare::ProgressAccumulator;
 pub use compare::{Comparison, ProgressResult, ProgressState, compare_reports};
@@ -15,6 +16,8 @@ pub use input::{InputReport, ReportReadError, UnusableReason, UsableReport, read
 
 #[derive(Debug, thiserror::Error)]
 pub enum ProgressError {
+    #[error("progress accepts at most {MAX_PROGRESS_INPUTS} report paths")]
+    TooManyInputs,
     #[error(transparent)]
     Input(#[from] ReportReadError),
     #[error("could not serialize progress output: {source}")]
@@ -49,6 +52,10 @@ where
         details,
         details_limit,
     } = args;
+    if reports.len() > MAX_PROGRESS_INPUTS {
+        return Err(ProgressError::TooManyInputs);
+    }
+    let required = ProgressBudget::required();
     let mut inputs = Vec::with_capacity(reports.len());
     let mut eligibilities = Vec::with_capacity(reports.len().saturating_sub(1));
     let mut accumulator = ProgressAccumulator::new(patience);
@@ -57,7 +64,7 @@ where
     let final_index = reports.len().saturating_sub(1);
     let mut final_details = None;
     for (index, path) in reports.into_iter().enumerate() {
-        let (current, fingerprint) = read_report_with_fingerprint(&path)?;
+        let (current, fingerprint) = read_report_with_fingerprint(&path, &required)?;
         let mut disposition = InputDisposition::from(&current);
         disposition.duplicate = duplicates.observe(&path, fingerprint, &inputs);
         inputs.push(disposition);

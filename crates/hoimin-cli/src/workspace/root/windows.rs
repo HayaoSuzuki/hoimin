@@ -444,6 +444,26 @@ pub(crate) fn rename_regular_file_noreplace(
     )
 }
 
+pub(crate) fn install_archive_noreplace(
+    source_parent: &(impl AsRawHandle + ?Sized),
+    verified: &File,
+    source: &OsStr,
+    parent: &(impl AsRawHandle + ?Sized),
+    destination: &OsStr,
+    before_rename: &dyn Fn() -> io::Result<()>,
+) -> io::Result<()> {
+    let identity = file_identity_io(verified)?;
+    let file = open_regular_file_for_delete_pinned(source_parent, source)?;
+    rename_open_entry_relative(
+        parent,
+        &file,
+        destination,
+        identity,
+        &|| Ok(()),
+        before_rename,
+    )
+}
+
 pub(crate) fn file_identity_io(file: &(impl AsRawHandle + ?Sized)) -> io::Result<(u64, u64)> {
     let volume_serial = supported_volume_serial(file)?;
     // SAFETY: information is writable and file owns a live handle.

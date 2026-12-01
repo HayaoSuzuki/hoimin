@@ -11,9 +11,11 @@ import tomllib
 import venv
 import zipfile
 from collections.abc import Collection, Mapping
+from compression import zstd
 from dataclasses import dataclass
 from email.parser import Parser
 from pathlib import Path
+from typing import BinaryIO
 
 from packaging.tags import Tag, sys_tags
 from packaging.utils import (
@@ -25,6 +27,8 @@ from packaging.version import Version
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 COMMAND_TIMEOUT_SECONDS = 120
+REPORT_BYTE_LIMIT = 256 * 1024 * 1024
+REPORT_CHUNK_BYTES = 64 * 1024
 
 
 @dataclass(frozen=True)
@@ -120,6 +124,43 @@ def assert_mutation_result(output: str) -> None:
     assert any(_has_conclusive_outcome(mutant["outcome"]) for mutant in mutants), (
         f"mutation run had no killed or survived mutant: {mutants!r}"
     )
+
+
+def assert_saved_report(stream: BinaryIO, stdout: bytes) -> None:
+    """Check one frame produced by the CLI against the captured stdout."""
+    assert len(stdout) <= REPORT_BYTE_LIMIT, "saved report stdout exceeds the limit"
+    decoder = zstd.ZstdDecompressor(
+        options={zstd.DecompressionParameter.window_log_max: 23},
+    )
+    data = stream.read(4)
+    assert data == b"\x28\xb5\x2f\xfd", "saved report has no Zstandard frame"
+    stored = len(data)
+    offset = 0
+    while True:
+        try:
+            chunk = decoder.decompress(
+                data, min(REPORT_CHUNK_BYTES, len(stdout) - offset + 1)
+            )
+        except zstd.ZstdError as error:
+            msg = "saved report has an invalid Zstandard frame"
+            raise AssertionError(msg) from error
+        assert chunk == stdout[offset : offset + len(chunk)], (
+            "saved report differs from stdout"
+        )
+        offset += len(chunk)
+        if decoder.eof:
+            assert not decoder.unused_data, "saved report has trailing bytes"
+            assert not stream.read(1), "saved report has trailing bytes"
+            assert offset == len(stdout), "saved report ends before stdout"
+            return
+        data = b""
+        if decoder.needs_input:
+            data = stream.read(min(REPORT_CHUNK_BYTES, REPORT_BYTE_LIMIT - stored + 1))
+            assert data, "saved report has a truncated frame"
+            stored += len(data)
+            assert stored <= REPORT_BYTE_LIMIT, "saved report exceeds the stored limit"
+        else:
+            assert chunk, "saved report decoder did not make progress"
 
 
 def is_compatible_wheel(
@@ -326,6 +367,7 @@ def exercise_cli(
     assert_help_hides_python_option(help_result)
     target = write_fixture(fixture)
     original = hashlib.sha256(target.read_bytes()).digest()
+    report = fixture / "run.jsonl.zst"
     completed = run(
         [
             str(executable),
@@ -343,6 +385,8 @@ def exercise_cli(
             "--total-timeout",
             "60s",
             "--allow-best-effort-memory",
+            "--report-out",
+            str(report),
             "--",
             str(python),
             "-m",
@@ -354,6 +398,8 @@ def exercise_cli(
     )
     assert "--python" not in completed.stdout
     assert_mutation_result(completed.stdout)
+    with report.open("rb") as stream:
+        assert_saved_report(stream, completed.stdout.encode("utf-8"))
     assert hashlib.sha256(target.read_bytes()).digest() == original
     assert "PYTHONPATH" not in environment
 

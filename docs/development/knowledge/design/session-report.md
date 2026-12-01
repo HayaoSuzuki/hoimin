@@ -5,6 +5,21 @@ description: 保存・復旧の権限、スキーマ移行、結果の生成側�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: zstandard-contract
+  resource: ../../../../formal/quint/README.md
+  revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
+  working_tree: clean
+  sha256: aebdec878253ce7357d6b2bf2eff7b68eb27c9eb123865785ae5584de1460949
+- id: zstandard-reader
+  resource: ../../../../crates/hoimin-cli/src/artifacts/report_archive.rs
+  revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
+  working_tree: clean
+  sha256: 479bcff3efb3884df89222393143c8ac31c33aa8816b3fa628aca93245c5e162
+- id: zstandard-writer
+  resource: ../../../../crates/hoimin-cli/src/report/archive.rs
+  revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
+  working_tree: clean
+  sha256: def353f294cf042894182aa3e47fe88427774403537f175f15d392fc9a54efa9
 - id: local-exit-implementation
   resource: ../../../../crates/hoimin-core/src/report.rs
   revision: 1d192acf04de8983697c76ba2e4344965bb359a3
@@ -549,22 +564,34 @@ sources:
 
 # Current report, reader and diagnostic boundaries
 
-The current working tree makes JSONL the only execution-report format for `run`
-and `verify`. Both reject `--format`. Progress and review accept only these
-JSONL execution streams; aggregate JSON execution documents are unsupported.
-Plan, verify dry-run, progress, review and metrics each retain a single JSON
-document. The historical issue sections below describe their recorded revisions,
-including removed aggregate JSON and human report behavior.
-[^current-run-render][^current-output-contract]
+`run` and executing `verify` emit schema-10 JSONL to stdout. With `--report-out`,
+they also save those bytes in a Zstandard file. Hoimin verifies the staged file
+through the progress reader before installing it at a vacant destination. A
+save failure can affect the CLI exit code independently of the run's summary.
+Plan, verify dry-run, progress, review and metrics produce single JSON
+documents.[^zstandard-contract][^zstandard-writer][^current-output-contract]
+
+Progress and `review --report` admit Zstandard regular files by frame magic.
+The shared reader validates through EOF and enforces limits on stored bytes,
+decoded bytes, frame count and each frame's effective window. The JSONL parser
+also limits physical line length, nesting, retained bytes and identity count.
+Progress bounds required reads and optional duplicate comparisons separately.
+Optional budget exhaustion leaves a comparison unconfirmed, while required
+processing continues.[^zstandard-contract][^zstandard-reader]
 
 The artifact decoder owns typed/projected JSONL event decoding and structural checks:
 closed payloads, schema versions, event sequencing, candidate identity and
 summary coherence. It returns `DecodedReport<C>` or neutral `ReportReadError`
 without resolving project paths or deciding a command's usability policy.
-Progress classifies missing/failed baselines and incomplete runs and owns its
-output serialization/write errors. Review resolves project identity and requires
-a complete run with a passing baseline after structural validation. These are
-consumer rules, not compatibility repairs.[^current-report-boundary][^current-progress-input][^current-progress-errors][^current-review-input]
+Progress classifies missing or failed baselines and incomplete runs. Review
+checks the report's project claim lexically against the selected plan and
+requires a complete run with a passing baseline. Both treat recorded commands and
+mutations as data. Execution uses caller-selected trusted project settings or a
+trusted plan plus locally checked candidates.[^zstandard-contract][^current-report-boundary][^current-progress-errors]
+
+[^zstandard-contract]: [Zstandard report format, budgets and authority](../../../../formal/quint/README.md#zstandard-execution-report-migration).
+[^zstandard-reader]: [Streaming archive reader](../../../../crates/hoimin-cli/src/artifacts/report_archive.rs).
+[^zstandard-writer]: [Staged archive writer and installation](../../../../crates/hoimin-cli/src/report/archive.rs).
 
 Tracing is opt-in through `RUST_LOG` and emits JSON Lines to stderr for terminals
 and redirected streams. Default-level and module/target-level directives support
@@ -697,12 +724,12 @@ JSON Schemaは結果の構造を定める元資料として保持する。ただ
 
 # progressのレポート入力スキーマ
 
-Progress and review read JSONL streams matching `REPORT_SCHEMA_VERSION`
-(10). They reject aggregate JSON documents and older or unsupported future
+Progress and review read JSONL streams from Zstandard files. Events must match
+`REPORT_SCHEMA_VERSION` (10). Both readers reject older or unsupported future
 versions without a legacy decoder or conversion. Both consumers reject
 unknown fields in schema-closed event payloads and descendants; progress retains
 open outer configuration fields while checking recognized closed children.
-[^issue-1027-report][^issue-1027-reader]
+[^zstandard-contract][^issue-1027-report][^issue-1027-reader]
 
 スキーマ限定後も、候補ID・run ID・sequence・summary・単一結果の検証を維持する。JSONLの一行ずつの読取り、設定を不透明なJSONとして扱うprogressの方針も維持する。旧レポートは生成元バイナリで読むか、意図する版で実行し直す。planの再生成だけでは過去のreportは復元されない。手順と互換性通知は[利用方法](../../../user/guides/usage.md)と[互換性方針](../../../user/reference/compatibility.md)を参照する。[^reader]
 

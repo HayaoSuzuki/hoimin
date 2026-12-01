@@ -363,7 +363,7 @@ fn write_reports(fixture: &tempfile::TempDir, item: &OracleCase) -> Vec<PathBuf>
                     json!(format!("hash-role-{}", mutant.candidate_id));
                 candidate_identity::assign_id(&mut event["candidate"]);
             }
-            std::fs::write(&path, jsonl_report::to_vec(&document)).unwrap();
+            jsonl_report::write_saved(&path, jsonl_report::to_vec(&document));
             path
         })
         .collect()
@@ -407,7 +407,7 @@ async fn public_output_from(
     let mut reports = write_reports(&fixture, item);
     if malformed_suffix {
         let path = fixture.path().join("malformed.json");
-        std::fs::write(&path, "{").map_err(|error| error.to_string())?;
+        std::fs::write(&path, jsonl_report::saved_bytes("{")).map_err(|error| error.to_string())?;
         reports.push(path);
     }
     let mut command = tokio::process::Command::new(executable);
