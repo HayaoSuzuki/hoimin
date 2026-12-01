@@ -4,7 +4,7 @@ exclude = ["vendor/ruff_python_parser", "vendor/rstest_macros"]
 resolver = "3"
 
 [workspace.dependencies]
-rstest = { version = "0.28", default-features = false }
+rstest = { version = "0.29", default-features = false }
 ruff_python_parser = { path = "vendor/ruff_python_parser", features = ["stacker"] }
 ruff_python_ast = "=0.0.22"
 ruff_text_size = "=0.0.22"
