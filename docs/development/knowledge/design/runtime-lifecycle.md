@@ -43,15 +43,15 @@ sources:
   working_tree: clean
 - id: reduce-trial-preparation-wait
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
-  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  revision: 78e5edd79b9a28361558860ed82a8a3853788f67
   working_tree: clean
 - id: reduce-trial-preparation-replay
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_tests.rs
-  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  revision: 78e5edd79b9a28361558860ed82a8a3853788f67
   working_tree: clean
 - id: reduce-trial-preparation-model
   resource: ../../../../formal/quint/README.md#reduce-trial-preparation-ownership
-  revision: 9c166b369f3be3f58c15d19a531c86d5f27ce6db
+  revision: 78e5edd79b9a28361558860ed82a8a3853788f67
   working_tree: clean
 - id: reduce-output-directory-admission
   resource: ../../../../crates/hoimin-cli/src/reduce/artifacts.rs
@@ -1626,13 +1626,18 @@ Trial preparation temporarily takes exclusive ownership of the managed worker.
 Dropping the wait aborts the queued reset or signals an active worker at its
 next checkpoint. An already admitted edit may finish. The runner retains the
 task's join handle. Final artifact admission and root cleanup require the join
-to complete.[^reduce-trial-preparation-wait][^reduce-trial-preparation-replay]
+to complete. A worker panic releases its managed handles and may leave part of
+an edit inside the execution root. The runner can reclaim that root after
+observing the join. An attached wait reports the preparation failure if it
+observes the panic before a stop.[^reduce-trial-preparation-wait][^reduce-trial-preparation-replay]
 
 Quint checks the reset and edit checkpoints for a two-edit workload. Lean
 proves that dropping the wait preserves the modeled owner and closes new
-admission. Native replays hold the blocking queue or the first edit and observe
-settlement before joining. The replay scope ends at finalization of the
-abandoned trial.[^reduce-trial-preparation-model][^reduce-trial-preparation-replay]
+admission. Both distinguish a worker that has panicked from a worker whose
+failed join has been observed. Native replays inject a panic during the first
+edit with the wait attached or dropped. They check that the trial stays
+unlaunched and that root cleanup and final report delivery can proceed after
+the join.[^reduce-trial-preparation-model][^reduce-trial-preparation-replay]
 
 [^reduce-trial-preparation-wait]: [Trial preparation wait and owned join](../../../../crates/hoimin-cli/src/reduce/runner_trial.rs).
 [^reduce-trial-preparation-replay]: [Native trial preparation replays](../../../../crates/hoimin-cli/src/reduce/runner_tests.rs).
