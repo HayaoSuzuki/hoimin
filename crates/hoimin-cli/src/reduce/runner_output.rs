@@ -636,6 +636,36 @@ fn permit_trial_output_check(permit: oneshot::Sender<()>, deadline: Instant) -> 
     Ok(())
 }
 
+#[cfg(test)]
+#[tokio::test]
+async fn quint_trial_output_dropped_copy_request_denies_permit() {
+    use std::time::Duration;
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_trial_output_permits_droppedBeforeCopyStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert!(history.iter().any(|row| {
+        row["s"]["worker"]["tag"] == "CopyRequest" && row["s"]["waiter"]["tag"] == "Abandoned"
+    }));
+    let (request, requested) = oneshot::channel();
+    let worker = tokio::task::spawn_blocking(move || wait_for_trial_output_check(request));
+    let permit = tokio::time::timeout(Duration::from_secs(2), requested)
+        .await
+        .unwrap()
+        .unwrap();
+    drop(permit);
+    let result = tokio::time::timeout(Duration::from_secs(2), worker)
+        .await
+        .expect("dropping the unanswered permit must release the worker")
+        .unwrap();
+    assert_eq!(result.is_ok(), expected["copyPermitted"]);
+    assert_eq!(
+        result.unwrap_err().to_string(),
+        "trial output check was abandoned"
+    );
+}
+
 fn check_capacity(
     meter: &DiskMeter<SystemAvailableSpace>,
     policy: DiskPolicy,

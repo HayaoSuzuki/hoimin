@@ -72,3 +72,43 @@ example : waitForScan 10 10 .reading ≠ observe 10 10 false false .reading := b
 example : refused .deadline ≠ mayReclaim .deadline .reading true := by decide
 
 end HoiminOracle.ReduceOutputCapacityScan
+
+namespace HoiminOracle.ReduceTrialOutputPermits
+
+inductive Permit
+  | copy | postCopyScan
+
+def grant (permit : Permit) (attached : Bool) (cutoff tick : Nat)
+    (preflightFits copied liveSamplePassed : Bool) : Bool :=
+  attached && decide (tick < cutoff) &&
+    match permit with
+    | .copy => preflightFits
+    | .postCopyScan => copied && liveSamplePassed
+
+theorem an_abandoned_wait_grants_neither_permit (permit : Permit) (cutoff tick : Nat)
+    (preflightFits copied liveSamplePassed : Bool) :
+    grant permit false cutoff tick preflightFits copied liveSamplePassed = false := rfl
+
+theorem a_permit_requires_time_remaining (permit : Permit) (cutoff tick : Nat)
+    (attached preflightFits copied liveSamplePassed : Bool)
+    (expired : cutoff ≤ tick) :
+    grant permit attached cutoff tick preflightFits copied liveSamplePassed = false := by
+  simp [grant, Nat.not_lt.mpr expired]
+
+theorem copy_requires_a_passing_preflight (cutoff tick : Nat)
+    (attached preflightFits copied liveSamplePassed : Bool)
+    (granted : grant .copy attached cutoff tick preflightFits copied liveSamplePassed = true) :
+    preflightFits = true := by
+  simp [grant, Bool.and_eq_true, and_assoc] at granted
+  exact granted.2.2
+
+theorem post_copy_scan_requires_a_complete_copy_and_live_sample (cutoff tick : Nat)
+    (attached preflightFits copied liveSamplePassed : Bool)
+    (granted : grant .postCopyScan attached cutoff tick preflightFits copied liveSamplePassed = true) :
+    copied = true ∧ liveSamplePassed = true := by
+  simp [grant, Bool.and_eq_true, and_assoc] at granted
+  exact granted.2.2
+
+example : grant .postCopyScan true 10 3 true true false = false := by decide
+
+end HoiminOracle.ReduceTrialOutputPermits

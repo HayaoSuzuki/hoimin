@@ -1268,6 +1268,18 @@ and an unconfirmed worker or discard blocks cleanup and final artifact admission
 Late samples cannot authorize publication. The `waitsForScanStep` and
 `reclaimsBeforeJoinStep` simulation variants violate these constraints.
 
+`reduce_trial_output_permits.qnt` connects both worker scans through their
+one-shot permits. The pre-copy scan requests copy admission. After copying, a
+fresh monitor sample must pass before the waiter grants the post-copy scan.
+An abandoned wait closes the permit, and a late sample cannot reopen it.
+A sample request can race the cutoff. The grant still checks the deadline when
+it makes its admission decision.
+The model tracks handoff of verified staging and root reclamation after a joined
+discard. Reclamation waits for the modeled monitor sample to settle and assumes
+other owners have already settled. A refused worker can discard its own file
+before joining. A ready receipt requires a separate discard. Broken variants
+bypass the live sample or grant the second permit after abandonment.
+
 Lean's `ReduceOutputPublicationModel` proves that publication requires a
 complete copy and a successful check, that a destination created before the
 commit is preserved, and that a published copy retains its observation if
@@ -1275,11 +1287,16 @@ spool cleanup fails.
 `ReduceOutputCapacityScanModel` proves timely acceptance and the join and
 discard requirements for reclamation. The held-scan replays check both capacity
 scans and verify that the spool and staging work settle before cleanup.
+The permit proofs show that both grants require an attached waiter and time
+remaining. A native channel replay drops the unanswered pre-copy permit. A
+runner replay drops the real staging wait with a post-copy monitor sample held
+and checks that the worker discards the staging file before the monitor replies.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_output_publication_tracks_only_verified_copies
 cargo test --locked -p hoimin-cli --lib reduce_trial_output_samples_obey_run_stop
 cargo test --locked -p hoimin-cli --lib quint_reduce_trial_output_stops_while_capacity_scan_is_held
+cargo test --locked -p hoimin-cli --lib quint_trial_output_dropped
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputPublicationModel:o')
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceOutputCapacityScanModel:o')
 ```

@@ -1,0 +1,249 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "PreReading",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Waiting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Settled",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": false,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s": {
+        "copyComplete": false,
+        "copyPermitted": false,
+        "copyStarted": false,
+        "expired": false,
+        "handedOff": false,
+        "permitAfterStop": false,
+        "postPermitted": false,
+        "reclaimed": true,
+        "sample": {
+          "tag": "NotSampled",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": false,
+        "waiter": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceTrialOutputPermits::ReduceTrialOutputPermitsModel::s"
+  ]
+}

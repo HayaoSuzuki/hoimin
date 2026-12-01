@@ -115,6 +115,14 @@ sources:
   revision: faf122d3e98d9c16d81380b9ae802ca4088f457e
   working_tree: modified
   sha256: 2a4d952867f5425f8a3bc01786264b87247a53582dbb5515df743cb7b9f27ca5
+- id: reduce-trial-output-permits
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
+  revision: be98c277a761c45b8c00fc8c46b22792cdf328b8
+  working_tree: clean
+- id: reduce-trial-output-permit-model
+  resource: ../../../../formal/quint/README.md#reduce-execution-output-publication
+  revision: be98c277a761c45b8c00fc8c46b22792cdf328b8
+  working_tree: clean
 - id: windows-workspace-repair
   resource: ../../work/reports/2026-11-20-windows-workspace-failures.md
   revision: e389cce9beb208c53e832277be4970d0969abc43
@@ -1632,6 +1640,12 @@ shutdown joins them. Unconfirmed work blocks final artifact admission and
 workspace reclamation. An already started filesystem operation can outlive the
 waiter.[^reduce-trial-output-scans]
 
+The worker requests a permit before copying and another before its post-copy
+scan. The second permit requires a successful live monitor sample. Dropping
+the wait closes an unanswered permit. The post-copy worker can then discard
+its staged file while the monitor is still measuring. Root reclamation waits
+for both owners to settle.[^reduce-trial-output-permits][^reduce-trial-output-permit-model]
+
 The Quint capacity-scan model covers stop precedence, late replies, and cleanup
 admission. Lean proves acceptance and reclamation conditions for the model.
 Rust replays hold filesystem scans before and after copying and observe the
@@ -1647,6 +1661,8 @@ hold an unlink under a deadline and interrupt.[^reduce-trial-output-scans][^redu
 
 [^reduce-trial-output-scans]: [Trial output worker, admission, and discard](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
 [^reduce-trial-output-models]: [Execution-output publication model and replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).
+[^reduce-trial-output-permits]: [Trial output permit handoff](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
+[^reduce-trial-output-permit-model]: [Permit model and native replay scope](../../../../formal/quint/README.md#reduce-execution-output-publication).
 
 ## Reduce trial publication after a stop
 
