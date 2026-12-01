@@ -130,6 +130,364 @@ u64 ID exhaustion with small-number exhaustion. Unbounded histories, fairness,
 liveness and OS process effects are outside these models. TLC success alone does
 not establish Rust correspondence; ITF replay remains a separate required check.
 
+## Zstandard execution report migration
+
+`run` and executing `verify` accept an optional `--report-out PATH` in the
+migration design. The path is relative to the invocation directory unless
+absolute. Its parent must exist. The option requires a vacant destination
+entry and rejects aliases of other caller-selected artifacts, including
+metrics and session files and their reserved companion names. Reject a path
+reserved by the plan or another protected execution input. Admission precedes
+execution and artifact writes. Keep the invocation's private staging entries
+out of discovery, fingerprint inputs and workspace copies. Any exclusion
+inside the project uses those exact entries. `verify --dry-run` rejects the flag.
+The output path is invocation state, independent of the plan, session and
+execution fingerprints. A resumed run writes its own emitted stream to a
+new archive. Publication never appends to an existing report.
+
+Live stdout remains schema-versioned JSONL. Named output wraps those exact
+bytes in a streaming Zstandard frame, with the encoder's effective window
+limited to 8 MiB and the content checksum enabled. Serialize each stdout event
+once and feed the same bytes to the encoder through bounded buffers. Keep
+diagnostic records in stderr. A live output error follows the existing report
+delivery error path and prevents publication. An archive-only error disables
+the archive branch while stdout remains usable. The report schema, plan and
+review JSON, SQLite session, metrics formats, internal spools and Quint ITF
+JSON are independent of this storage envelope.
+
+`ReportArchive` specifies the saved bytes accepted by `progress` and by
+`review list/show/record --report`. Both decode Zstandard regular files and
+apply the current JSONL validation and command-specific usability rules.
+The encoder's `ExportSaved` state represents frame closure. Named publication
+uses the additional `ReportPublication` checks. A valid stream can contain
+multiple frames. Readers check the whole input through EOF, including decoder
+errors, advertised content size or checksum when present, and the existing
+file size snapshot check. A valid `run_finished` in a prefix cannot make a
+broken or truncated stream usable. Frame rules follow the [Zstandard format
+specification](https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1).
+
+Compressed inputs have three independent limits. The reader checks the stored
+size of the opened file before starting the decoder. Each frame must request
+at most an 8 MiB effective window before decoding starts, including later
+frames and single-segment frames. The decoder counts bytes actually emitted
+across all frames and rejects on the first byte beyond the limit, before that
+byte reaches the JSONL parser. The reader uses bounded buffers for decoded
+output and for skipping skippable frames, regardless of declared sizes. These
+limits apply to duplicate confirmation reads too.
+
+| Reader | Stored size limit | Total decoded size limit | Frame window limit |
+| --- | --- | --- | --- |
+| `review --report` with Zstandard | 64 MiB | 64 MiB | 8 MiB |
+| `progress` with Zstandard | 256 MiB | 256 MiB | 8 MiB |
+
+Progress compares exact decoded JSONL bytes for content duplicates and
+preserves the same-path duplicate rule. A review reference uses the stored
+file's bytes, so different Zstandard representations of the same JSONL have
+distinct artifact identities.
+
+TLC checks the finite storage and reader transitions. One negative control
+accepts the decoded prefix before verifying the input end. A simulated negative
+control enters the decoder for a later frame whose requested window exceeds the
+limit. Fixed traces include expansion across multiple frames and refusal of a
+later frame before decoding. The model treats JSONL validation, byte identities,
+and decoder outcomes as inputs. Tests cover both limits and byte identity
+across encodings. The actual decoder's allocations and output buffering
+require implementation tests.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/report_archive_test.qnt \
+  --main=ReportArchiveTest --backend=typescript --seed=1172 --max-samples=250
+```
+
+`ReportArchiveInput` specifies admission for files supplied to `progress` or
+`review --report`, including files produced by hoimin and later reopened.
+Open once and establish regular-file status from the obtained descriptor.
+Opening a FIFO must not wait for a writer. Input symlinks may resolve to
+regular files. The reader examines the leading bytes of the opened file. A
+Zstandard data or skippable magic selects the compressed reader. Other bytes, including
+plain JSONL, cause input rejection. The suffix and producer claim are advisory.
+A compressed read failure is terminal. Probing, validation, and hashing refer
+to the same open file, even if the path is replaced during the read.
+
+The compressed reader allows at most 4,096 frames. Empty and skippable frames
+count, even though they emit no JSONL. The reader skips skippable payloads
+without interpreting them and requires JSONL data before accepting a report.
+Frames that require a dictionary fail. Input cannot trigger a dictionary lookup
+on disk or over the network. These checks are additional to the byte and window
+limits in `ReportArchive`. Each decoder iteration consumes input, emits output,
+advances to the next charged frame, or terminates. A request for more input
+must obtain new bytes within the stored-byte budget or resolve EOF before
+calling the decoder again.
+
+An accepted report has passed format and content checks. A schema-conforming
+report made elsewhere can still contain fabricated results. Neither a producer
+claim nor the content hash proves who ran the tests. A workflow that requires
+producer authenticity needs a separately trusted reference or signature.
+
+TLC uses three frame credits to explore mixed frame sequences, exact fit, and
+overflow. The Quint tests also check the production boundary at 4,096. The
+negative control reopens a substituted path after probing and must violate the
+file-binding invariant. The model abstracts decoder and JSONL validation as
+inputs. Real file replacement, malformed headers, and parser resource use
+require implementation tests.
+
+`ReportJsonlBudget` specifies parser limits for reports read from compressed
+inputs. It counts bytes per physical JSONL line, including whitespace and
+opaque fields, up to but excluding LF. It admits each object or array opening
+only within the nesting limit. Brackets inside strings contribute only to
+line length. The reader checks these limits before forwarding the excess
+byte or token to the parser. A final line can end at EOF.
+
+Sequence validation charges each new candidate identity before insertion.
+Each event that contributes retained state is conservatively charged its
+full physical line size before retention. The limits on retained bytes and
+identities both apply, including identities whose results have finished.
+An input that exceeds any parser limit is rejected. A report is available
+only after complete JSONL validation and successful archive EOF checks.
+
+`ProgressReadBudget` specifies command-wide consumption by required archive
+reads and by optional duplicate confirmation. Check the input count before
+opening files or allocating per-input result state.
+Each budget independently counts stored bytes, decoded bytes, and attempts.
+An attempt is charged before starting its work. A duplicate comparison
+charges both streams to the optional budget. Attempts and bytes consumed by
+failed comparisons remain charged.
+Nonterminal reads and forwarding to the parser stay within the remaining
+budgets. Any extra byte needed to distinguish EOF from excess is a bounded
+probe and is never forwarded.
+
+Exhausting the required budget fails the command before comparison results
+are published. Exhausting the optional budget ends further duplicate
+comparisons in the command. The current comparison remains unconfirmed and
+required processing continues. An incomplete comparison, a digest match alone,
+or a read error never supplies byte-equality evidence. The existing same-path
+diagnostic can be reported without an optional content comparison.
+
+`ReportArchiveProfile` defines the initial numeric limits. Each reader admits
+up to 16 MiB per physical line, depth 64, and 100,000 candidate identities per
+report. The retained-byte limits are 128 MiB for progress and 64 MiB for
+review. Progress admits at most 128 input paths and 2 GiB each of stored and
+decoded required reads. Optional duplicate confirmation gets 64 pairs and
+512 MiB each of stored and decoded reads across both streams. Progress retains
+only the current and preceding decoded report needed for adjacent comparisons,
+plus bounded per-input metadata and rendered details. Frame and parser
+accounting also applies to the export readback. The values are initial
+implementation targets and need real resource measurements using large
+producer reports. TLC explores small finite budgets. Its scenarios cover
+limits reached across inputs and continuation after optional exhaustion.
+Negative controls bypass the nesting guard or let optional exhaustion abort
+the required command. Logical retained bytes are an accounting rule. Real
+allocations, decoder calls and tokenizer behavior require Rust tests.
+
+`ReportUse` specifies how `progress` and all `review --report` routes consume
+the checks above. Admission, decoding, resource limits, JSONL validation, and
+end of input each contribute a successful check for the same command-local
+read and opened file. The reader issues these observations internally.
+Evidence for a different read cannot qualify a report,
+even if the file descriptor is reused. The report is handed to a consumer
+only after all checks succeed. A failure on either input of the modeled
+progress pair prevents publication. The comparison model covers one pair of
+reports and uses the command-wide publication rule from `ProgressReadBudget`.
+
+Review authorizes effects only after checking the qualified report against
+the caller's plan, including a complete run with a passing baseline and the
+existing candidate descriptor checks. This authorization belongs to that
+report and the exact plan. Plans for the same project can have different
+candidate sets. Compare the report's project claim as a path value with the
+canonical project root or the spelling from the selected plan. Interpret
+relative spellings against the invocation directory and normalize path
+components lexically without resolving symlinks or collapsing `..`. All
+filesystem traversal uses the project root and candidate paths authorized by
+the plan. Rejecting the report or plan compatibility leaves the review store
+untouched. List and show publish a view. Record additionally requires the
+selected candidate to occur in the report, the current plan source to match,
+and the existing store revision checks to pass.
+
+A committed report reference hashes the complete stored byte sequence from
+the read that qualified the report. The path labels that input. Anyone opening
+it later must check the bytes again, since the path can name a different file
+after that read.
+
+Report consumers keep recorded replacement text and test arguments as data.
+Even a report that passed every check and matched the review plan cannot
+authorize applying a mutation or launching a process. The separate `verify`
+command takes a trusted local plan chosen for execution, reanalyzes the
+selected sources, and compares full candidate descriptors. Its test command
+comes from the trusted plan. The report-consumer model checks the separation
+of these authorities. It makes no claim about isolation of independently
+authorized Python and test processes.
+
+For optional content-duplicate confirmation, both rereads must finish their
+end checks within budget, match one another exactly in decoded JSONL bytes,
+and each match its own initially validated decoded content. Two changed files
+that happen to match each other leave the original pair unconfirmed. A
+failed reread, a matching prefix, and budget exhaustion also leave the pair
+unconfirmed. The same-path diagnostic is independent of this content check.
+The model uses abstract byte identities. Recomputing a digest to bind a
+reread to its first read relies on the digest's collision resistance. The
+model preserves the identities of the bytes actually consumed. Its guarantee
+does not extend to an atomic filesystem snapshot during concurrent in-place
+edits or to authentication of the report producer.
+
+TLC checks the consumer transitions. One negative control hands a report
+off before end-of-input validation. A second confirms substituted rereads
+by checking equality alone. Fixed histories cover both successful and refused
+review authorization, matching decoded bytes, and changed reread content.
+An additional test grants execution authority to a verified report as a
+negative control and detects the resulting violation.
+
+`ExecutionAuthority` specifies the complementary execution contract. A caller
+selecting local execution supplies the trust assumption. For `run`, it covers
+the project, test command and execution settings provided in the invocation.
+For `verify` and `reduce`, it additionally covers the exact saved plan selected
+for execution. The approval in the model represents this caller choice. Its
+source is the invocation, independent of artifact contents, producer claims,
+matching reports, and checksums. It describes the caller's precondition for
+using the command.
+
+| Route | Source of settings and candidate data | Execution allowed |
+| --- | --- | --- |
+| `progress`, `review --report` | Report checked as data | No test process or patch |
+| `verify --dry-run` | Caller-selected saved plan and project checked for preview | No test process or patch |
+| `run` | Caller settings and locally discovered candidates | After invocation admission |
+| `verify`, `reduce` | Caller-selected saved plan and locally checked candidates | After plan preflight |
+
+The model requires the caller choice before entering project preflight. A
+successful preflight requires the current source and fingerprint inputs to
+match and checks each selected candidate against the locally rediscovered full
+descriptor.
+An unchanged candidate ID cannot substitute for that comparison. The selected
+settings stay bound to baseline and mutant launches. Mutation application uses
+the analyzer result and requires the worker target still to match. The model
+covers the shared authorization and selected mutation boundary for `reduce`.
+Its test-reduction transitions are specified separately.
+
+TLC checks that a readable report, a plan opened for review, and a preview
+cannot obtain an execution permit. It also checks that issued effects use the
+authorized settings and candidate. Separate negative controls treat a report
+as a plan and accept a changed descriptor by candidate ID alone. Project and
+test trust remain caller premises. The finite model abstracts source checks,
+candidate derivation and operating-system effects, including process isolation.
+
+`ReportPublication` specifies named compressed output requested from `run` or
+`verify`. The writer pins the caller-selected destination directory and
+exclusively creates the staged file in a private staging directory on the same
+filesystem. It finishes the Zstandard frame, flushes and syncs the staged file,
+and checks that exact file with the same-version `progress` per-file reader.
+The decoded JSONL must match the emitted report bytes and include the final
+event. The writer can compare byte counts and streaming BLAKE3 digests from
+serialization and readback, with the same collision-resistance assumption as
+duplicate confirmation. The guarantee covers input validation for one file.
+`review` retains its own usability rules and `progress` retains its command-wide
+budget for a collection of inputs. A structurally valid report can record an
+incomplete run and still be saved.
+
+`ReportStagingBudget` specifies admission of writes to the private archive.
+The encoder counts JSONL bytes before accepting them. Before each write,
+including frame headers and final encoder output, the writer reserves the
+compressed bytes against the reader's per-file stored size limit, the shared
+`--max-workspace-size` ledger, and `--min-free-space` on the destination
+filesystem. The staged file contributes to the run-owned total even when its
+parent is outside the workspace. The ledger also includes pending writes on
+that filesystem. A missing measurement refuses the write. The file admission
+check and the space observation describe hoimin's cooperative reservations.
+Other processes can still change free space before the write completes.
+
+After a partial write, the writer releases unused reservation bytes and
+accounts for the bytes actually stored. Cancellation retains the reservation
+until the write settles. Failed staging stays charged until deletion is
+confirmed. Frame closure waits for all writes to settle. Publication transfers
+the staged bytes to the caller's ownership without crediting them as
+reclaimed filesystem space. The staging model takes that confirmation from
+the publication model.
+
+Publication is one atomic operation that refuses an occupied destination.
+An entry present at the start or created concurrently retains its identity.
+A readback result for a different staged file grants no publication authority.
+Writing, frame closure, sync, readback and definite installation failures
+leave the final name untouched. Use an exclusive install of the verified
+staged file using the pinned directories. Each native install attempt needs
+its own stop check, including a fallback from exclusive rename to a hard link.
+The hard link publishes the same file. Failure to remove the staging alias
+produces a cleanup diagnostic and preserves the successful installation.
+It also preserves the transfer of byte accounting. Cleanup touches only the
+private staging entries still owned by this writer. A process exit can leave
+private staging behind. File sync and atomic installation cover ordinary
+completion and error behavior. Power-loss durability of the directory entry
+requires separate guarantees.
+
+Successful publication preserves the run's exit status. A requested save
+failure is an infrastructure error with exit `2`, except that interruption
+uses `130` and a save deadline uses `4` if the run had no infrastructure error.
+An archive-only failure after execution begins stops archive output and records
+a separate structured archive diagnostic on stderr. Ordinary run controls
+govern remaining tests. The live `run_finished` carries the run outcome, so a
+successful test run can report `0` there while the command returns `2` for the
+failed requested archive. The command waits for the run outcome before
+returning. This contract applies to named output managed by hoimin. An external
+writer of the stdout stream owns its own file publication.
+
+`ReportExport` joins the staging ledger and the named publication model. Final
+encoder output needs a reservation and successful settlement before the
+archive can be sealed. Sync, readback and installation own the staged file
+while their blocking operations are in flight. A stop before installation
+admission prevents any later installation. A late sync or readback result
+cannot authorize work after that stop. The worker holds the stage until the
+operation settles.
+
+An already admitted installation can complete after the wait cutoff. If the
+command reaches that cutoff without a receipt, it returns exit `2`, or `130`
+on interruption, and reports the installation as unconfirmed. The worker
+retains the staged bytes and ownership while the result is unknown. A
+successful receipt subsequently transfers the bytes to the caller. A
+definite rejection permits staging cleanup. The command never removes a
+destination that may have been installed, and a retry with the same path
+still requires that path to be vacant.
+
+For archive failures after the run starts, stderr uses the existing
+`diagnostic` record with codes `report.archive.save_failed`,
+`report.archive.install_unconfirmed` and `report.archive.cleanup_failed` for
+the corresponding outcomes. The message describes the phase and reason.
+These records use the existing stderr delivery deadline and carry no
+untrusted report payloads. Admission errors before the run starts follow
+normal CLI error handling.
+
+TLC checks both readability and preservation of occupied destinations. One
+negative control publishes after sync and before readback. Another overwrites
+a late destination entry. Fixed traces cover incomplete-run publication,
+readback rejection, the destination race and a run continuing after a save
+failure. Staging traces cover a full destination filesystem and an interrupted
+partial write. The composed model covers footer refusal, an interruption
+during readback, and installation confirmed after the cutoff. Negative
+controls also substitute the wrong filesystem sample, rewrite the live
+summary with the save error, and release the stage charge before receiving
+an installation receipt.
+
+### Implementation acceptance
+
+| Contract | Model evidence | Rust acceptance |
+| --- | --- | --- |
+| Saved bytes are Zstandard containing current JSONL. | `ReportArchive`, `ReportArchiveInput` | Cover plain-file rejection, concatenated frames, checksum and size mismatch, full EOF, regular-file admission, and path replacement after opening. Use actual decoder bytes. |
+| Reader work is bounded before allocation or retention. | `ReportArchiveProfile`, `ReportArchive`, `ReportArchiveInput`, `ReportJsonlBudget`, `ProgressReadBudget` | Check limits at exact fit and one unit over. Measure actual memory and CPU on large valid producer reports and bounded malformed inputs. Cover later or single-segment large windows, expansion, frame count, and parser limits. Check optional exhaustion still permits required results. |
+| Report data grants no execution authority. | `ReportUse`, `ExecutionAuthority` | Exercise progress and all review routes with report-provided paths, replacements and recorded arguments. Check that reads use only the selected plan's source boundary, and that rejected reports produce no review revision. Check verify and reduce use the selected trusted plan and locally verified descriptors. |
+| A named archive is a readable copy of the stdout stream. | `ReportPublication`, `ReportStagingBudget`, `ReportExport` | Compare stdout and the decoded result byte-for-byte for run, resume and verify. Exercise a destination inside the project and protected artifact conflicts. Replay archive-only failures, stdout errors, partial writes, stop during readback or install, alias cleanup failure and a competing destination. Check the exit, stderr diagnostic, output file and ledger together. |
+
+In the same rollout, update CLI help, the usage and compatibility guides
+and command examples in the hoimin skill. Examples that feed a saved report
+to progress or review use named Zstandard output.
+
+```sh
+hoimin verify plan.json --top 100 --report-out before.jsonl.zst
+hoimin verify plan.json --top 100 --report-out after.jsonl.zst
+hoimin progress before.jsonl.zst after.jsonl.zst
+```
+
+Document the plain JSONL input cutover, the difference between a valid report
+and trustworthy results, and the requirement to choose trusted projects,
+tests and plans for execution. The models check finite histories. The Rust
+acceptance checks establish correspondence with the codec, filesystem and
+CLI before shipping the migration.
+
 ## Cleanup and ownership extension
 
 The cleanup and ownership extension adds five finite configurations to the four above:

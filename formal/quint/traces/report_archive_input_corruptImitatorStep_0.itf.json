@@ -1,0 +1,380 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "Unselected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "0"
+        },
+        "opened": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "1"
+          },
+          "prefix": {
+            "tag": "PlainBytes",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "1"
+          },
+          "prefix": {
+            "tag": "PlainBytes",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": false
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "Unselected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "0"
+        },
+        "opened": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "1"
+          },
+          "prefix": {
+            "tag": "PlainBytes",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "phase": {
+          "tag": "Selected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "Unselected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "0"
+        },
+        "opened": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "phase": {
+          "tag": "Opened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "CompressedJsonl",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "0"
+        },
+        "opened": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "CompressedJsonl",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "1"
+        },
+        "opened": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "checkedFile": {
+          "#bigint": "3"
+        },
+        "checkedOk": false,
+        "format": {
+          "tag": "CompressedJsonl",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "1"
+        },
+        "opened": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "outcome": {
+          "tag": "Rejected",
+          "value": {
+            "tag": "InvalidArchive",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "path": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": true
+      }
+    }
+  ],
+  "vars": [
+    "ReportArchiveInput::ReportArchiveInputModel::s"
+  ]
+}

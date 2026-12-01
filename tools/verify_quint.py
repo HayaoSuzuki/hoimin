@@ -33,6 +33,7 @@ class Model:
     verification_step: str = "step"
     simulation_only: bool = False
     simulation_mutant_step: str | None = None
+    test_suite: tuple[str, str] | None = None
 
 
 MODELS = (
@@ -2206,6 +2207,115 @@ MODELS = (
         scenario_steps=8,
         simulation_mutant_step="keepsConsumedHandleStep",
     ),
+    Model(
+        "report_archive.qnt",
+        "ReportArchive",
+        "report_archive",
+        "ReportArchiveAcceptsValidPrefix",
+        (
+            "savedExportStep",
+            "interruptedExportStep",
+            "reviewBoundaryStep",
+            "reviewExpansionStep",
+            "corruptTailStep",
+            "progressExpansionStep",
+            "laterLargeWindowStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="allowLargeWindowStep",
+        test_suite=("report_archive_test.qnt", "ReportArchiveTest"),
+    ),
+    Model(
+        "report_archive_input.qnt",
+        "ReportArchiveInput",
+        "report_archive_input",
+        scenarios=(
+            "boundFileStep",
+            "frameLimitStep",
+            "dictionaryStep",
+            "corruptImitatorStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="reopenPathStep",
+        test_suite=("report_archive_input_test.qnt", "ReportArchiveInputTest"),
+    ),
+    Model(
+        "report_input_budget.qnt",
+        "ReportJsonlBudget",
+        "report_jsonl_budget",
+        scenarios=("depthStep", "retainedStep"),
+        scenario_steps=8,
+        simulation_mutant_step="ignoreDepthStep",
+        test_suite=("report_input_budget_test.qnt", "ReportJsonlBudgetTest"),
+    ),
+    Model(
+        "report_input_budget.qnt",
+        "ProgressReadBudget",
+        "progress_read_budget",
+        scenarios=("aggregateLimitStep", "optionalExhaustionStep"),
+        scenario_steps=14,
+        simulation_mutant_step="abortOnOptionalStep",
+        test_suite=("report_input_budget_test.qnt", "ProgressReadBudgetTest"),
+    ),
+    Model(
+        "report_use.qnt",
+        "ReportUse",
+        "report_use",
+        "ReportUseSkipsEnd",
+        (
+            "verifiedDuplicateStep",
+            "changedRereadStep",
+            "authorizedReviewStep",
+            "foreignReviewStep",
+            "refuseReportExecutionStep",
+        ),
+        scenario_steps=20,
+        simulation_mutant_step="acceptChangedRereadStep",
+        test_suite=("report_use_test.qnt", "ReportUseTest"),
+    ),
+    Model(
+        "execution_authority.qnt",
+        "ExecutionAuthority",
+        "execution_authority",
+        "ExecutionAuthorityAcceptsReport",
+        ("trustedVerifyStep", "reportAsPlanStep", "changedDescriptorStep"),
+        scenario_steps=8,
+        simulation_mutant_step="idOnlyStep",
+        test_suite=("execution_authority_test.qnt", "ExecutionAuthorityTest"),
+    ),
+    Model(
+        "report_publication.qnt",
+        "ReportPublication",
+        "report_publication",
+        "ReportPublicationSkipsReadback",
+        (
+            "savedIncompleteStep",
+            "unreadableArchiveStep",
+            "lateCollisionStep",
+            "saveFailureWhileRunningStep",
+        ),
+        scenario_steps=10,
+        simulation_mutant_step="overwriteCollisionStep",
+        test_suite=("report_publication_test.qnt", "ReportPublicationTest"),
+    ),
+    Model(
+        "report_staging_budget.qnt",
+        "ReportStagingBudget",
+        "report_staging_budget",
+        scenarios=("destinationRefusalStep", "cancelledWriteStep"),
+        scenario_steps=6,
+        simulation_mutant_step="useWorkspaceFreeStep",
+        test_suite=("report_staging_budget_test.qnt", "ReportStagingBudgetTest"),
+    ),
+    Model(
+        "report_export.qnt",
+        "ReportExport",
+        "report_export",
+        "ReportExportReleasesEarly",
+        ("lateReceiptStep", "footerRefusalStep", "stoppedReadBackStep"),
+        scenario_steps=14,
+        test_suite=("report_export_test.qnt", "ReportExportTest"),
+    ),
 )
 
 
@@ -2293,6 +2403,21 @@ def verify_model(
         ["typecheck", model], build, f"{specification.main}-typecheck"
     )
     validate_result(code, output, counterexample=False)
+    if specification.test_suite is not None:
+        source, main = specification.test_suite
+        code, output = guarded(
+            [
+                "test",
+                str(FORMAL / source),
+                "--backend=typescript",
+                f"--main={main}",
+                "--seed=1172",
+                "--max-samples=250",
+            ],
+            build,
+            f"{main}-test",
+        )
+        validate_result(code, output, counterexample=False)
     if specification.simulation_mutant_step is not None:
         check_simulation_mutant(
             specification, build, model, specification.simulation_mutant_step

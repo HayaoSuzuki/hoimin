@@ -1,0 +1,292 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ExecutionAuthority::ExecutionAuthorityModel::s": {
+        "baseline": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "caller": {
+          "tag": "NoAuthority",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "candidate": {
+            "edit": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            }
+          },
+          "claimsTrusted": true,
+          "origin": {
+            "tag": "Report",
+            "value": {
+              "#tup": []
+            }
+          },
+          "plan": {
+            "#bigint": "1"
+          },
+          "settings": {
+            "policy": {
+              "#bigint": "1"
+            },
+            "project": {
+              "#bigint": "1"
+            },
+            "testArgv": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "mutant": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "operation": {
+          "tag": "Progress",
+          "value": {
+            "#tup": []
+          }
+        },
+        "patch": {
+          "tag": "NoPatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "permit": {
+          "tag": "NoAuthority",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourcesMatch": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ExecutionAuthority::ExecutionAuthorityModel::s": {
+        "baseline": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "caller": {
+          "tag": "Approved",
+          "value": {
+            "operation": {
+              "tag": "Verify",
+              "value": {
+                "#tup": []
+              }
+            },
+            "plan": {
+              "#bigint": "1"
+            },
+            "settings": {
+              "policy": {
+                "#bigint": "1"
+              },
+              "project": {
+                "#bigint": "1"
+              },
+              "testArgv": {
+                "#bigint": "1"
+              }
+            }
+          }
+        },
+        "input": {
+          "candidate": {
+            "edit": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            }
+          },
+          "claimsTrusted": true,
+          "origin": {
+            "tag": "Report",
+            "value": {
+              "#tup": []
+            }
+          },
+          "plan": {
+            "#bigint": "1"
+          },
+          "settings": {
+            "policy": {
+              "#bigint": "1"
+            },
+            "project": {
+              "#bigint": "1"
+            },
+            "testArgv": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "mutant": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "operation": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "patch": {
+          "tag": "NoPatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "permit": {
+          "tag": "NoAuthority",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Supplied",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourcesMatch": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ExecutionAuthority::ExecutionAuthorityModel::s": {
+        "baseline": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "caller": {
+          "tag": "Approved",
+          "value": {
+            "operation": {
+              "tag": "Verify",
+              "value": {
+                "#tup": []
+              }
+            },
+            "plan": {
+              "#bigint": "1"
+            },
+            "settings": {
+              "policy": {
+                "#bigint": "1"
+              },
+              "project": {
+                "#bigint": "1"
+              },
+              "testArgv": {
+                "#bigint": "1"
+              }
+            }
+          }
+        },
+        "input": {
+          "candidate": {
+            "edit": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            }
+          },
+          "claimsTrusted": true,
+          "origin": {
+            "tag": "Report",
+            "value": {
+              "#tup": []
+            }
+          },
+          "plan": {
+            "#bigint": "1"
+          },
+          "settings": {
+            "policy": {
+              "#bigint": "1"
+            },
+            "project": {
+              "#bigint": "1"
+            },
+            "testArgv": {
+              "#bigint": "1"
+            }
+          }
+        },
+        "mutant": {
+          "tag": "NotStarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "operation": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "patch": {
+          "tag": "NoPatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "permit": {
+          "tag": "NoAuthority",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Refused",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sourcesMatch": false
+      }
+    }
+  ],
+  "vars": [
+    "ExecutionAuthority::ExecutionAuthorityModel::s"
+  ]
+}
