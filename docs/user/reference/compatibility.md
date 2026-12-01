@@ -180,8 +180,8 @@ mutation-score or regression gates are outside the intended product scope.
 
 ## Zstandard report files
 
-Save reports with `hoimin run --report-out PATH` or
-`hoimin verify PLAN --report-out PATH`. Progress and `review --report` now require
+Starting with 0.16.0, save reports with `hoimin run --report-out PATH` or
+`hoimin verify PLAN --report-out PATH`. Progress and `review --report` require
 Zstandard files containing current-schema JSONL. Generate new reports when
 upgrading from uncompressed files. Live execution output on stdout is
 schema-10 JSONL.

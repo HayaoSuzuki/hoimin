@@ -552,7 +552,7 @@ checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
 
 [[package]]
 name = "hoimin-budget-math"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "creusot-std",
  "proptest",
@@ -563,7 +563,7 @@ dependencies = [
 
 [[package]]
 name = "hoimin-cli"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "blake3",
  "camino",
@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "hoimin-core"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "blake3",
  "camino",
@@ -613,7 +613,7 @@ dependencies = [
 
 [[package]]
 name = "hoimin-python"
-version = "0.15.0"
+version = "0.16.0"
 dependencies = [
  "blake3",
  "camino",

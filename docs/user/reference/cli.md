@@ -209,8 +209,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-Operator examples, applicability and limits for released hoimin 0.15.0:
-  https://github.com/HayaoSuzuki/hoimin/blob/v0.15.0/docs/user/guides/usage.md#mutation-operators
+Operator examples, applicability and limits for released hoimin 0.16.0:
+  https://github.com/HayaoSuzuki/hoimin/blob/v0.16.0/docs/user/guides/usage.md#mutation-operators
   Source builds: read docs/user/reference/operators.md in the same checkout.
 
 Default runtime IDs:
@@ -585,8 +585,8 @@ Options:
   -h, --help
           Print help (see a summary with '-h')
 
-Operator examples, applicability and limits for released hoimin 0.15.0:
-  https://github.com/HayaoSuzuki/hoimin/blob/v0.15.0/docs/user/guides/usage.md#mutation-operators
+Operator examples, applicability and limits for released hoimin 0.16.0:
+  https://github.com/HayaoSuzuki/hoimin/blob/v0.16.0/docs/user/guides/usage.md#mutation-operators
   Source builds: read docs/user/reference/operators.md in the same checkout.
 
 Default runtime IDs:
