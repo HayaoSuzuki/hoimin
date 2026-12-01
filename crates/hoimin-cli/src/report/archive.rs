@@ -408,7 +408,7 @@ impl Stage {
             crate::workspace::install_archive_noreplace(
                 source,
                 self.file(),
-                STAGED_FILE,
+                std::ffi::OsStr::new(STAGED_FILE),
                 output.parent.as_ref(),
                 &output.name,
                 &|| gate.begin_install(),
