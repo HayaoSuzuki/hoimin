@@ -1,0 +1,179 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": false,
+        "retriedFailure": false,
+        "timedOut": false,
+        "work": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": false,
+        "retriedFailure": false,
+        "timedOut": false,
+        "work": {
+          "tag": "Settling",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": false,
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": false,
+        "retriedFailure": false,
+        "timedOut": true,
+        "work": {
+          "tag": "Settling",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": false,
+        "outcome": {
+          "tag": "CleanReceipt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": false,
+        "retriedFailure": false,
+        "timedOut": true,
+        "work": {
+          "tag": "Settling",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": true,
+        "outcome": {
+          "tag": "CleanReceipt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": false,
+        "retriedFailure": false,
+        "timedOut": true,
+        "work": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": true,
+        "outcome": {
+          "tag": "CleanReceipt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": false,
+        "reported": true,
+        "retriedFailure": false,
+        "timedOut": true,
+        "work": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s": {
+        "consumed": true,
+        "outcome": {
+          "tag": "CleanReceipt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reclaimed": true,
+        "reported": true,
+        "retriedFailure": false,
+        "timedOut": true,
+        "work": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceStagingConfirmation::ReduceStagingConfirmationModel::s"
+  ]
+}

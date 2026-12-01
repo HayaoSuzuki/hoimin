@@ -2190,6 +2190,20 @@ MODELS = (
         scenario_steps=14,
         simulation_mutant_step="permitsAfterDropStep",
     ),
+    Model(
+        "reduce_staging_confirmation.qnt",
+        "ReduceStagingConfirmation",
+        "reduce_staging_confirmation",
+        "ReduceStagingClearsLostWorker",
+        scenarios=(
+            "workerPanicStep",
+            "discardFailedStep",
+            "settlementPanicStep",
+            "timeoutThenJoinStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="keepsConsumedHandleStep",
+    ),
 )
 
 

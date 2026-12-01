@@ -3002,6 +3002,28 @@ cargo test --locked -p hoimin-cli --lib quint_reduce_final_artifact_staging_drop
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactStagingModel:o')
 ```
 
+### Staging confirmation after failure
+
+`reduce_staging_confirmation.qnt` follows staging attempts that never hand an
+artifact to the publisher. A resolved staging failure or a successful
+settlement confirms cleanup. That evidence allows later artifact admission
+and root reclamation once other owners have settled. A discard error or a lost
+task result leaves the work unresolved. A timeout before completion preserves
+the handle for a later join.
+`ReduceStagingClearsLostWorker` treats a lost result as cleanup confirmation, and
+`keepsConsumedHandleStep` keeps a terminal handle on the retry path. Both
+violate the invariant.
+
+The Rust replays inject a worker panic with a failed unlink and an ordinary
+discard error. They exercise the real report and root cleanup gates. Two
+runner fixtures check repeating a terminal failure and joining after an
+earlier timeout. Lean models the confirmation state shared by the gates.
+
+```sh
+cargo test --locked -p hoimin-cli --lib quint_unconfirmed_staging
+(cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceFinalArtifactStagingModel:o')
+```
+
 ## Reduce final artifacts
 
 `reduce_final_artifacts.qnt` starts after execution and cleanup establish the

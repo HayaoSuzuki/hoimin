@@ -85,3 +85,39 @@ theorem publishing_a_returned_receipt_requires_the_live_runtime_and_admission
     simp [routeReceipt, canCommit] at published ⊢ <;> exact published
 
 end HoiminOracle.ReduceFinalArtifactStaging
+
+namespace HoiminOracle.ReduceStagingConfirmation
+
+inductive Work
+  | staging | settling | confirmed | unresolved
+  deriving DecidableEq
+
+inductive Completion
+  | cleanReceipt | discardFailed | joinFailed
+
+def observe (work : Work) (completion : Option Completion) : Work :=
+  match work with
+  | .staging | .settling =>
+    match completion with
+    | none => work
+    | some .cleanReceipt => .confirmed
+    | some .discardFailed | some .joinFailed => .unresolved
+  | .confirmed | .unresolved => work
+
+def mayAdvance (work : Work) : Bool := decide (work = .confirmed)
+
+theorem absent_receipt_blocks_report_and_reclamation :
+    mayAdvance (observe .staging (some .joinFailed)) = false := rfl
+
+theorem a_terminal_settlement_failure_stays_unresolved (later : Option Completion) :
+    observe (observe .settling (some .joinFailed)) later = .unresolved := rfl
+
+theorem an_expired_wait_leaves_the_handle_joinable :
+    observe .settling none = .settling ∧
+      observe (observe .settling none) (some .cleanReceipt) = .confirmed := by
+  exact ⟨rfl, rfl⟩
+
+theorem failed_discard_blocks_report_and_reclamation :
+    mayAdvance (observe .staging (some .discardFailed)) = false := rfl
+
+end HoiminOracle.ReduceStagingConfirmation
