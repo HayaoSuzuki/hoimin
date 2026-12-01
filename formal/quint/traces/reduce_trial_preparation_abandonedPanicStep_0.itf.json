@@ -1,0 +1,308 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Queued",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Resetting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "BetweenEdits",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Running",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Editing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Editing",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Panicked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "JoinedAfterPanic",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": true,
+        "published": false,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "JoinedAfterPanic",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": true,
+        "published": true,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "JoinedAfterPanic",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": false,
+        "launched": false,
+        "marked": true,
+        "published": true,
+        "stop": {
+          "tag": "Abandoned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "JoinedAfterPanic",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "ReduceTrialPreparation::ReduceTrialPreparationModel::s"
+  ]
+}

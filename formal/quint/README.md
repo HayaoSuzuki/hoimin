@@ -1445,7 +1445,11 @@ worker through cancellation, process admission, or cleanup. The waiter can
 report the deadline or interrupt while restoration or a write still owns the
 worker. Dropping the wait closes admission for a queued reset and for the next
 edit while the runner retains the task. An already admitted edit can finish.
-Cleanup needs evidence that the preparation task joined.
+Cleanup and publication need evidence that the preparation task joined. A
+panic releases the managed worker's handles while leaving the join to be
+observed. Observing the panic prevents process dispatch and allows finalization
+once its other gates pass. An attached wait reports the failure unless an
+earlier stop has already won.
 `prematureCleanupStep` marks the root before the task joins.
 `ReduceTrialPreparationLateAdmission` admits work after the wait was dropped.
 The model bounds preparation to two edits and checks all reachable states with
@@ -1460,14 +1464,21 @@ checks for cancellation between the reset, edits, and mutation.
 The abandonment replays hold the blocking queue or the first file edit while
 dropping the wait. They observe worker settlement before joining, check that no
 next edit ran, and confirm root cleanup can proceed after the join.
+The panic replays inject an unwind at the first write's reserve check with the
+wait attached or abandoned. The interrupted edit can leave an empty file in
+the managed root. The replays check that the next edit and child process never
+start, reject report admission after an abandoned worker has panicked but
+before its join, and confirm root removal and report delivery after the join.
 Lean's `ReduceTrialPreparationModel` checks the stop at exact equality, the
 cleanup cutoff, the effect of a dropped wait on admission, and the ownership
-requirements for dispatch, cleanup, and publication.
+requirements for dispatch, cleanup, and publication before and after a panic
+is observed.
 
 ```sh
 cargo test --locked -p hoimin-cli --lib quint_reduce_trial_stop_outlives_held_preparation
 cargo test --locked -p hoimin-cli --lib dropped_trial_preparation
 cargo test --locked -p hoimin-cli --lib dropped_queued_trial_preparation
+cargo test --locked -p hoimin-cli --lib quint_reduce_trial_preparation_panic_requires_join
 (cd formal/HoiminOracle && lake build '+HoiminOracle.ReduceTrialPreparationModel:o')
 ```
 

@@ -16,6 +16,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -42,6 +43,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -68,6 +70,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -94,14 +97,15 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
-          "tag": "Interrupted",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
         },
         "worker": {
-          "tag": "Resetting",
+          "tag": "BetweenEdits",
           "value": {
             "#tup": []
           }
@@ -117,9 +121,10 @@
         "edits": {
           "#bigint": "0"
         },
-        "graceExpired": true,
+        "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Interrupted",
           "value": {
@@ -127,7 +132,7 @@
           }
         },
         "worker": {
-          "tag": "Resetting",
+          "tag": "BetweenEdits",
           "value": {
             "#tup": []
           }
@@ -146,6 +151,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Interrupted",
           "value": {
@@ -153,7 +159,7 @@
           }
         },
         "worker": {
-          "tag": "Settled",
+          "tag": "BetweenEdits",
           "value": {
             "#tup": []
           }
@@ -172,6 +178,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Interrupted",
           "value": {
@@ -179,7 +186,7 @@
           }
         },
         "worker": {
-          "tag": "Joined",
+          "tag": "Settled",
           "value": {
             "#tup": []
           }
@@ -197,7 +204,62 @@
         },
         "graceExpired": true,
         "launched": false,
+        "marked": false,
+        "published": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": true,
+        "launched": false,
         "marked": true,
+        "published": false,
+        "stop": {
+          "tag": "Interrupted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "worker": {
+          "tag": "Joined",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "ReduceTrialPreparation::ReduceTrialPreparationModel::s": {
+        "admittedAfterStop": false,
+        "edits": {
+          "#bigint": "0"
+        },
+        "graceExpired": true,
+        "launched": false,
+        "marked": true,
+        "published": true,
         "stop": {
           "tag": "Interrupted",
           "value": {

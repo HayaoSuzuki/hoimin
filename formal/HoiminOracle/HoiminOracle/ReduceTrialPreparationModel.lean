@@ -2,8 +2,16 @@ namespace HoiminOracle.ReduceTrialPreparation
 
 inductive OwnerState where
   | active
+  | terminatedByPanic
   | joined
+  | joinedAfterPanic
   deriving DecidableEq
+
+def OwnerState.joinObserved (owner : OwnerState) : Prop :=
+  owner = .joined ∨ owner = .joinedAfterPanic
+
+instance (owner : OwnerState) : Decidable owner.joinObserved :=
+  inferInstanceAs (Decidable (owner = .joined ∨ owner = .joinedAfterPanic))
 
 inductive TrialWait where
   | prepared (tick : Nat)
@@ -19,10 +27,10 @@ def canDispatch (stop : Option Nat) (owner : OwnerState) : Bool :=
   decide (stop = none ∧ owner = .joined)
 
 def canAuthorizeCleanup (owner : OwnerState) (monitorJoined processQuiescent : Bool) : Bool :=
-  decide (owner = .joined ∧ monitorJoined = true ∧ processQuiescent = true)
+  decide (owner.joinObserved ∧ monitorJoined = true ∧ processQuiescent = true)
 
 def canPublish (owner : OwnerState) (withinDiskLimits : Bool) : Bool :=
-  decide (owner = .joined ∧ withinDiskLimits = true)
+  decide (owner.joinObserved ∧ withinDiskLimits = true)
 
 def waitForCleanup (cutoff : Nat) (join : Option Nat) : Option Nat :=
   join.filter (· ≤ cutoff)
@@ -41,7 +49,7 @@ theorem stopping_before_completion_precludes_dispatch (stop : Nat) (owner : Owne
 theorem cleanup_authorization_requires_every_owner
     (owner : OwnerState) (monitorJoined processQuiescent : Bool)
     (authorized : canAuthorizeCleanup owner monitorJoined processQuiescent = true) :
-    owner = .joined ∧ monitorJoined = true ∧ processQuiescent = true := by
+    owner.joinObserved ∧ monitorJoined = true ∧ processQuiescent = true := by
   simpa [canAuthorizeCleanup] using authorized
 
 theorem cleanup_wait_uses_the_established_cutoff (cutoff joined : Nat)
@@ -52,7 +60,19 @@ theorem cleanup_wait_uses_the_established_cutoff (cutoff joined : Nat)
 
 theorem a_capacity_sample_cannot_authorize_publication_while_preparing (reading : Bool) :
     canPublish .active reading = false := by
-  simp [canPublish]
+  simp [canPublish, OwnerState.joinObserved]
+
+theorem unobserved_panic_cannot_authorize_finalization :
+    canAuthorizeCleanup .terminatedByPanic true true = false ∧
+      canPublish .terminatedByPanic true = false := by decide
+
+theorem joined_panic_allows_finalization_with_the_other_gates_met :
+    canAuthorizeCleanup .joinedAfterPanic true true = true ∧
+      canPublish .joinedAfterPanic true = true := by decide
+
+theorem joined_panic_cannot_authorize_dispatch (stop : Option Nat) :
+    canDispatch stop .joinedAfterPanic = false := by
+  simp [canDispatch]
 
 structure Preparation where
   owner : OwnerState
@@ -77,7 +97,7 @@ theorem abandoning_the_wait_preserves_admitted_io_and_ownership (preparation : P
 theorem abandoning_an_active_wait_does_not_authorize_cleanup
     (preparation : Preparation) (active : preparation.owner = .active) :
     canAuthorizeCleanup (abandonWait preparation).owner true true = false := by
-  simp [abandonWait, canAuthorizeCleanup, active]
+  simp [abandonWait, canAuthorizeCleanup, OwnerState.joinObserved, active]
 
 example : canAuthorizeCleanup .active true true = false := by decide
 
