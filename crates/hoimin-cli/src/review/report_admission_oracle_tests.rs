@@ -199,9 +199,9 @@ fn write_report(
             .unwrap()
             .set_len(READ_ONLY_ARTIFACT_LIMIT + 1)
             .unwrap(),
-        Artifact::InvalidJson => fs::write(path, b"not a JSONL event\n").unwrap(),
+        Artifact::InvalidJson => crate::test_report::write_saved(path, b"not a JSONL event\n"),
         Artifact::InvalidConfig | Artifact::WrongSchema | Artifact::Jsonl => {
-            fs::write(path, render_report(case, template, roots, pool)).unwrap();
+            crate::test_report::write_saved(path, render_report(case, template, roots, pool));
         }
     }
 }
@@ -212,7 +212,9 @@ fn invalid_reason(message: &str, path: &Path, id: &str) -> Failure {
         "review requires a complete report with a passing baseline" => Failure::Unusable,
         "report belongs to another project" => Failure::ProjectMismatch,
         "report candidate descriptor differs from plan" => Failure::Descriptor,
-        _ if message == format!("input exceeds size limit or is not a file: {path}") => {
+        _ if message
+            == format!("could not read report {path}: stored report byte limit exceeded") =>
+        {
             Failure::Size
         }
         _ if message.starts_with(&format!("could not parse report {path}: ")) => Failure::Parse,
@@ -241,14 +243,12 @@ fn observe(
     case: &Case,
     report_path: &Path,
     plan: &crate::plan::ReadOnlyPlan,
-    roots: &Roots,
     template: &Value,
     pool: &[MutationCandidate; 3],
 ) -> Outcome {
     match input::load_report(report_path, plan, &input::index_plan(plan)) {
         Ok((report, reference)) => {
             let id = &case.id;
-            assert_eq!(report.project, plan.project, "{id}");
             assert_eq!(
                 Some(report.run_id.as_str()),
                 template["run"]["run_id"].as_str(),
@@ -257,7 +257,7 @@ fn observe(
             assert_eq!(reference.run_id, report.run_id, "{id}");
             assert_eq!(
                 reference.artifact.path,
-                fs::canonicalize(report_path).unwrap(),
+                std::path::absolute(report_path).unwrap(),
                 "{id}"
             );
             let fingerprint = blake3::hash(&fs::read(report_path).unwrap()).to_hex();
@@ -280,16 +280,6 @@ fn observe(
         Err(error) => {
             let failure = match error {
                 ReviewError::Io(error) if error.kind() == ErrorKind::NotFound => Failure::Read,
-                ReviewError::ReportProject {
-                    report,
-                    project,
-                    source,
-                } => {
-                    assert_eq!(report, report_path, "{}", case.id);
-                    assert_eq!(project, roots.missing, "{}", case.id);
-                    assert_eq!(source.kind(), ErrorKind::NotFound, "{}", case.id);
-                    Failure::ProjectResolution
-                }
                 ReviewError::Invalid(message) => invalid_reason(&message, report_path, &case.id),
                 error => panic!("{}: unexpected error {error:?}", case.id),
             };
@@ -313,7 +303,7 @@ async fn review_report_admission_matches_lean() {
         fs::canonicalize(&roots.alias).unwrap(),
         plan.project.as_std_path()
     );
-    let template = report_view(&fs::read(base_path).unwrap());
+    let template = report_view(&crate::test_report::read_saved(base_path));
     let known = &plan.manifest.candidates[0].candidate;
     let pool = [
         known.clone(),
@@ -321,6 +311,7 @@ async fn review_report_admission_matches_lean() {
         extra_candidate(known, "67890"),
     ];
     let mut ids = BTreeSet::new();
+    let ordinary_root = plan.manifest.normalized_config.selection.root.clone();
     for (index, line) in corpus.lines().enumerate() {
         let case: Case = serde_json::from_str(line).unwrap();
         assert_eq!(case.schema, 1, "{}", case.id);
@@ -330,11 +321,29 @@ async fn review_report_admission_matches_lean() {
         write_report(&case, &report_path, &template, &roots, &pool);
         JOIN_WORK.with_borrow_mut(|work| *work = JoinWork::default());
 
-        let actual = observe(&case, &report_path, &plan, &roots, &template, &pool);
+        plan.manifest.normalized_config.selection.root = if matches!(case.project, Project::Alias) {
+            camino::Utf8PathBuf::from_path_buf(roots.alias.clone()).unwrap()
+        } else {
+            ordinary_root.clone()
+        };
+        let actual = observe(&case, &report_path, &plan, &template, &pool);
 
         let probes = JOIN_WORK.with_borrow(|work| work.plan_probes);
         assert_eq!(probes, case.plan_probes, "{}", case.id);
-        assert_eq!(actual, case.outcome, "{}", case.id);
+        // Older inputs attempted filesystem resolution using the report claim.
+        let expected = match case.outcome {
+            Outcome::Rejected {
+                failure: Failure::ProjectResolution,
+            } => Outcome::Rejected {
+                failure: if case.complete && matches!(case.baseline, Baseline::Passed) {
+                    Failure::ProjectMismatch
+                } else {
+                    Failure::Unusable
+                },
+            },
+            outcome => outcome,
+        };
+        assert_eq!(actual, expected, "{}", case.id);
         if !matches!(case.artifact, Artifact::Missing) {
             fs::remove_file(report_path).unwrap();
         }

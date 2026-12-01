@@ -250,5 +250,5 @@ def test_execution_examples_use_jsonl_without_format_selection(name: str) -> Non
     )
 
     assert "--format" not in verify
-    assert "$temp_dir/verify-001.jsonl" in body
+    assert '--report-out "$temp_dir/verify-001.jsonl.zst"' in body
     assert "schema-10 JSONL" in body

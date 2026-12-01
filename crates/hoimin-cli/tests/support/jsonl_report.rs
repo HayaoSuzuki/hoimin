@@ -1,4 +1,20 @@
 //! Test-only projection so report content assertions can address named sections.
+
+#[allow(dead_code)]
+pub fn saved_bytes(jsonl: impl AsRef<[u8]>) -> Vec<u8> {
+    zstd::stream::encode_all(jsonl.as_ref(), 3).unwrap()
+}
+
+#[allow(dead_code)]
+pub fn write_saved(path: impl AsRef<std::path::Path>, jsonl: impl AsRef<[u8]>) {
+    std::fs::write(path, saved_bytes(jsonl)).unwrap();
+}
+
+#[allow(dead_code)]
+pub fn read_saved(path: impl AsRef<std::path::Path>) -> Vec<u8> {
+    zstd::stream::decode_all(std::fs::File::open(path).unwrap()).unwrap()
+}
+
 #[allow(dead_code)]
 pub fn from_slice<T: serde::de::DeserializeOwned>(bytes: &[u8]) -> serde_json::Result<T> {
     if bytes.is_empty() {

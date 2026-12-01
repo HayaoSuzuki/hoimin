@@ -4,7 +4,6 @@ mod cases;
 use super::{jsonl_events, run_progress, valid_report};
 use cases::{Mode, Reason, paths, read_cases};
 use serde_json::{Value, json};
-use std::fs;
 
 fn encode_report(document: &Value) -> String {
     jsonl_events(document)
@@ -37,7 +36,7 @@ async fn progress_duplicate_warnings_and_comparisons_match_lean() {
         let directory = tempfile::tempdir().unwrap();
         let paths = paths(&directory, &case);
         for (path, content) in paths.iter().zip(case.initial) {
-            fs::write(path, &documents[usize::from(content.unwrap())]).unwrap();
+            super::jsonl_report::write_saved(path, &documents[usize::from(content.unwrap())]);
         }
         let reports: Vec<_> = case
             .actions

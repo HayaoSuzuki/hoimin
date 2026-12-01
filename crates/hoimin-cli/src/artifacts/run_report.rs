@@ -5,7 +5,6 @@
 //! duplicate handling and command output.
 
 use std::collections::BTreeMap;
-use std::fs::File;
 use std::io::{self, BufReader, Read};
 
 use std::path::{Path, PathBuf};
@@ -16,6 +15,8 @@ use hoimin_core::{
 };
 use serde::Deserialize;
 use thiserror::Error;
+
+use super::report_archive::{ArchiveReader, PROGRESS_BYTES, ProgressBudget, REVIEW_BYTES};
 
 mod jsonl;
 
@@ -30,11 +31,25 @@ pub(crate) struct DecodedReport<C> {
 }
 
 /// Decode bounded JSONL bytes with the complete typed configuration.
+#[cfg(test)]
 pub(crate) fn read_typed_jsonl(
     path: &Path,
     bytes: &[u8],
 ) -> Result<DecodedReport<hoimin_core::RunConfig>, ReportReadError> {
-    read_stream(path, bytes)
+    read_stream(path, bytes, jsonl::REVIEW_RETAINED_BYTES)
+}
+
+pub(crate) fn read_typed_report(
+    path: &Path,
+) -> Result<(DecodedReport<hoimin_core::RunConfig>, blake3::Hash), ReportReadError> {
+    let mut reader =
+        ArchiveReader::open(path, REVIEW_BYTES, None).map_err(|source| read_error(path, source))?;
+    let report = read_stream(
+        path,
+        BufReader::new(&mut reader),
+        jsonl::REVIEW_RETAINED_BYTES,
+    )?;
+    Ok((report, reader.stored_fingerprint()))
 }
 
 #[derive(Debug, Error)]
@@ -194,7 +209,7 @@ struct ReportPayloads<C> {
 
 /// Reads and validates one mutation run report.
 ///
-/// Accepts only current-schema JSONL reports.
+/// Accepts current-schema JSONL in a Zstandard report file.
 /// Returns structurally checked data without applying consumer usability policy.
 /// This reader does not apply review's byte limit or resolve the project root.
 ///
@@ -204,50 +219,46 @@ struct ReportPayloads<C> {
 pub(crate) fn read_report(
     path: &Path,
 ) -> Result<DecodedReport<ReportConfigProjection>, ReportReadError> {
-    let reader = report_reader(path)?;
-    read_stream(path, BufReader::new(reader))
+    read_report_with_fingerprint(path, None).map(|(report, _)| report)
 }
 
 /// Read with the same acceptance rules as `read_report`, hashing the bytes read.
 /// The fingerprint describes this read; callers own subsequent duplicate checks.
 pub(crate) fn read_report_with_fingerprint(
     path: &Path,
+    work: Option<&ProgressBudget>,
 ) -> Result<(DecodedReport<ReportConfigProjection>, blake3::Hash), ReportReadError> {
-    let reader = report_reader(path)?;
+    let reader = ArchiveReader::open(path, PROGRESS_BYTES, work)
+        .map_err(|source| read_error(path, source))?;
+    read_progress_archive(path, reader)
+}
+
+pub(crate) fn read_progress_archive(
+    path: &Path,
+    reader: impl Read,
+) -> Result<(DecodedReport<ReportConfigProjection>, blake3::Hash), ReportReadError> {
     let mut reader = FingerprintReader::new(reader);
-    let report = read_stream(path, BufReader::new(&mut reader))?;
+    let report = read_stream(
+        path,
+        BufReader::new(&mut reader),
+        jsonl::PROGRESS_RETAINED_BYTES,
+    )?;
     Ok((report, reader.fingerprint()))
 }
 
-fn open_report(path: &Path) -> Result<File, ReportReadError> {
-    crate::artifacts::open_regular_file(path)
-        .and_then(|file| {
-            file.ok_or_else(|| {
-                io::Error::new(io::ErrorKind::InvalidInput, "input is not a regular file")
-            })
-        })
-        .map_err(|source| ReportReadError::Read {
-            path: path.to_path_buf(),
-            source,
-        })
-}
-
-// Bound the streaming pass to the descriptor's initial size. SnapshotReader
-// rejects growth and truncation rather than accepting a valid report prefix.
-fn report_reader(path: &Path) -> Result<crate::finite_file::SnapshotReader, ReportReadError> {
-    crate::finite_file::SnapshotReader::new(open_report(path)?).map_err(|source| {
-        ReportReadError::Read {
-            path: path.to_path_buf(),
-            source,
-        }
-    })
+pub(crate) fn read_error(path: &Path, source: io::Error) -> ReportReadError {
+    ReportReadError::Read {
+        path: path.to_path_buf(),
+        source,
+    }
 }
 
 fn read_stream<C: serde::de::DeserializeOwned>(
     path: &Path,
     reader: impl std::io::BufRead,
+    retained: usize,
 ) -> Result<DecodedReport<C>, ReportReadError> {
-    let payloads = jsonl::read_payloads(path, reader)?;
+    let payloads = jsonl::read_payloads(path, reader, retained)?;
     validate_structure(path, &payloads)?;
     Ok(DecodedReport {
         run_id: payloads.run.run_id().to_owned(),
@@ -263,7 +274,7 @@ fn read_buffered_report(
     path: &Path,
     bytes: &[u8],
 ) -> Result<DecodedReport<ReportConfigProjection>, ReportReadError> {
-    read_stream(path, bytes)
+    read_stream(path, bytes, jsonl::PROGRESS_RETAINED_BYTES)
 }
 
 fn check_schema(path: &Path, found: u32) -> Result<(), ReportReadError> {
@@ -399,20 +410,20 @@ fn invalid_structure(path: &Path, message: &'static str) -> ReportReadError {
     }
 }
 
-struct FingerprintReader<R> {
+pub(crate) struct FingerprintReader<R> {
     inner: R,
     hasher: blake3::Hasher,
 }
 
 impl<R> FingerprintReader<R> {
-    fn new(inner: R) -> Self {
+    pub(crate) fn new(inner: R) -> Self {
         Self {
             inner,
             hasher: blake3::Hasher::new(),
         }
     }
 
-    fn fingerprint(&self) -> blake3::Hash {
+    pub(crate) fn fingerprint(&self) -> blake3::Hash {
         self.hasher.finalize()
     }
 }
@@ -499,7 +510,7 @@ mod tests {
                 }
                 let dir = tempfile::tempdir().unwrap();
                 let path = dir.path().join("report.json");
-                std::fs::write(&path, jsonl_bytes(&document)).unwrap();
+                crate::test_report::write_saved(&path, jsonl_bytes(&document));
                 // Act.
                 let result = super::read_report(&path);
                 // Assert.
@@ -821,8 +832,8 @@ mod tests {
         // More than one BufReader buffer, including a final blank line.
         let bytes = format!("\n{}{}\n", input.trim_end(), " ".repeat(32 * 1024));
         let path = directory.path().join("report");
-        std::fs::write(&path, &bytes).unwrap();
-        let (_, fingerprint) = read_report_with_fingerprint(&path).unwrap();
+        crate::test_report::write_saved(&path, &bytes);
+        let (_, fingerprint) = read_report_with_fingerprint(&path, None).unwrap();
 
         assert_eq!(fingerprint, blake3::hash(bytes.as_bytes()));
     }
@@ -843,16 +854,15 @@ mod tests {
         .unwrap();
 
         let path = directory.path().join("report");
-        std::fs::write(&path, &input).unwrap();
-        let reader = report_reader(&path).unwrap();
+        crate::test_report::write_saved(&path, &input);
+        let reader = ArchiveReader::open(&path, PROGRESS_BYTES, None).unwrap();
         let mut appended = std::fs::OpenOptions::new()
             .append(true)
             .open(&path)
             .unwrap();
         appended.write_all(&vec![b' '; 32 * 1024]).unwrap();
 
-        let error =
-            read_stream::<ReportConfigProjection>(&path, BufReader::new(reader)).unwrap_err();
+        let error = read_progress_archive(&path, reader).unwrap_err();
 
         assert!(
             error.to_string().contains("grew while being read"),

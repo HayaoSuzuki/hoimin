@@ -115,12 +115,12 @@ python3 -c 'import shutil, sys; limit = 10 * 1024**3; sys.exit(0 if all(shutil.d
 
 ```console
 hoimin verify "$plan_path" --candidate '<ID_FROM_PLAN_JSON>' \
-  > "$temp_dir/verify-001.jsonl"
+  --report-out "$temp_dir/verify-001.jsonl.zst"
 ```
 
 Execution writes JSONL events without a format selector. Read candidate results
 from `mutant_finished` and the final counts/completeness from `run_finished`.
-Keep the event stream unchanged for progress or review input.
+Use the saved Zstandard report as progress or review input. Choose trusted projects, tests and plans when executing.
 
 2. If it survives, read its original expression, replacement, symbol, and line.
    Investigate the contract first. Only for a justified test gap, add or strengthen

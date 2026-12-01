@@ -61,6 +61,24 @@ pub(crate) fn validate_metrics_destination(
     }
 }
 
+pub(crate) fn open_archive_destination(
+    config: &RunConfig,
+    protected_inputs: &[PathBuf],
+    output: &Path,
+) -> io::Result<MetricsOutput> {
+    let mut protected = protected_inputs.to_vec();
+    if let Some(metrics) = &config.output.metrics {
+        protected.push(metrics.as_std_path().to_owned());
+    }
+    match inspect(config, &[], &protected, output)? {
+        Ok(entry) => Ok(entry),
+        Err(conflict) => Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("report destination conflicts with {}", conflict.display()),
+        )),
+    }
+}
+
 fn directory_only_syntax(path: &Path, windows_separators: bool) -> bool {
     // Inspect raw syntax before Path::components/absolute removes terminal `.`.
     // Stripping a directory requirement could allow persist to replace its symlink.

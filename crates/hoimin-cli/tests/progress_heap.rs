@@ -28,7 +28,7 @@ fn progress_heap_peak_is_independent_of_history_length() {
     ] {
         let document = large_report(mutants);
         assert_eq!(document["mutants"].as_array().unwrap().len(), mutants);
-        std::fs::write(&path, jsonl_report::to_vec(&document)).unwrap();
+        jsonl_report::write_saved(&path, jsonl_report::to_vec(&document));
         drop(document);
         let bytes = std::fs::metadata(&path).unwrap().len();
         assert!(bytes > previous_bytes);

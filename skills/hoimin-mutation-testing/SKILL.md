@@ -121,12 +121,12 @@ Read `candidates[].id` from `PLAN.json`; choose one ID and pass that exact ID to
 
 ```console
 hoimin verify "$plan_path" --candidate '<ID_FROM_PLAN_JSON>' \
-  > "$temp_dir/verify-001.jsonl"
+  --report-out "$temp_dir/verify-001.jsonl.zst"
 ```
 
 Execution writes JSONL events without a format selector. Read candidate results
 from `mutant_finished` and the final counts/completeness from `run_finished`.
-Keep the event stream unchanged for progress or review input.
+Use the saved Zstandard report as progress or review input. Choose trusted projects, tests and plans when executing.
 
 Everything after `--` in `plan` remains the normal test command's native argv; do not turn it
 into a shell command string. `plan` runs no baseline, test command, worker copy, or session.

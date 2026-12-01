@@ -289,10 +289,10 @@ fn ensure_outer_finalization_budget(
 }
 
 async fn finish_with_interrupt_monitor<T>(
-    _interrupts: crate::interrupt::InterruptMonitor,
-    finalization: impl Future<Output = T>,
+    mut interrupts: crate::interrupt::InterruptMonitor,
+    finalization: impl AsyncFnOnce(&mut crate::interrupt::InterruptMonitor) -> T,
 ) -> T {
-    finalization.await
+    finalization(&mut interrupts).await
 }
 
 // Owned tests schedule real cancellation at existing preparation boundaries.
@@ -914,6 +914,7 @@ enum BlockingEffect {
         config: Box<RunConfig>,
         copied_at_start: BTreeSet<Utf8PathBuf>,
         metrics_protected_inputs: Vec<std::path::PathBuf>,
+        archive_exclusion: Option<crate::workspace::LiteralExclusion>,
         targets: Vec<TargetSlice>,
         resource_mode: ResourceMode,
     },
@@ -999,6 +1000,7 @@ impl BlockingEffect {
                 config,
                 copied_at_start,
                 metrics_protected_inputs,
+                archive_exclusion,
                 targets,
                 resource_mode,
             } => {
@@ -1013,8 +1015,9 @@ impl BlockingEffect {
                 let preflight = validation.and_then(|()| {
                     prepare_session_artifacts(&config)
                         .map_err(|error| EffectFailed::other(id, "session.path", error))
-                        .and_then(|(exclusions, session_path)| {
+                        .and_then(|(mut exclusions, session_path)| {
                             resolved_session_path = session_path;
+                            exclusions.extend(archive_exclusion);
                             workspace.set_literal_exclusions(exclusions);
                             workspace.handle_preflight_validated(request, |root, manifest| {
                                 recheck_fingerprint_inputs(
@@ -1176,6 +1179,7 @@ fn prepare_blocking_effect(
                 config: Box::new(context.config.clone()),
                 copied_at_start: context.fingerprint_copy_inputs.clone(),
                 metrics_protected_inputs: context.metrics_protected_inputs.clone(),
+                archive_exclusion: context.archive_exclusion.clone(),
                 targets,
                 resource_mode: context.process.mode(),
             });
@@ -1393,6 +1397,7 @@ struct PreparedShellSetup {
     process: Arc<ProcessHandler>,
     spool_dir: Arc<ManagedShellRoots>,
     config: RunConfig,
+    disk_budget: Arc<DiskWriteBudget>,
     // Keep this last so every handler/root clone is dropped before an armed rollback.
     rollback: SetupRollback,
 }
@@ -1687,7 +1692,7 @@ fn prepare_shell_setup_controlled(
         config.profile,
         config.limits.max_candidates,
     )
-    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool), disk_budget)
+    .with_managed_candidate_spool_owner(Arc::clone(&execution_spool), Arc::clone(&disk_budget))
     .with_exception_project(&config);
     boundary(ShellSetupBoundary::AnalyzerCreated);
     preparation_check(timing)?;
@@ -1706,6 +1711,7 @@ fn prepare_shell_setup_controlled(
         process,
         spool_dir,
         config,
+        disk_budget,
         rollback,
     })
 }
@@ -2355,6 +2361,8 @@ pub struct ShellContext {
     blocking_secondary_errors: Vec<String>,
     metrics_destination: MetricsDestination,
     metrics_protected_inputs: Vec<std::path::PathBuf>,
+    archive_exclusion: Option<crate::workspace::LiteralExclusion>,
+    archive_requested: bool,
     // Keep this last so every handler/root clone is dropped before an armed rollback.
     setup_rollback: Option<SetupRollback>,
 }
@@ -2385,6 +2393,7 @@ impl ShellContext {
             process,
             spool_dir,
             config,
+            disk_budget: _,
             rollback,
         } = prepared;
         let session_path = config.session.config().map(|value| value.path.clone());
@@ -2415,6 +2424,8 @@ impl ShellContext {
             blocking_secondary_errors: Vec::new(),
             metrics_destination: MetricsDestination::Disabled,
             metrics_protected_inputs: Vec::new(),
+            archive_exclusion: None,
+            archive_requested: false,
             setup_rollback: Some(rollback),
         }
     }
@@ -2422,6 +2433,15 @@ impl ShellContext {
     fn commit_setup(&mut self) {
         if let Some(mut rollback) = self.setup_rollback.take() {
             rollback.disarm();
+        }
+    }
+
+    fn attach_archive(&mut self, archive: Option<PreparedArchive>) {
+        if let Some(archive) = archive {
+            self.metrics_protected_inputs.push(archive.destination);
+            self.archive_exclusion = archive.exclusion;
+            self.archive_requested = true;
+            self.report.set_archive(archive.output);
         }
     }
 
@@ -2926,6 +2946,19 @@ where
     run_loop_with_control(config, stdout, stderr, RunControl::new()).await
 }
 
+pub(crate) async fn run_loop_with_report<Stdout, Stderr>(
+    config: RunConfig<hoimin_core::EnvironmentRequest>,
+    stdout: Stdout,
+    stderr: Stderr,
+    report_out: Option<std::path::PathBuf>,
+) -> Result<i32, String>
+where
+    Stdout: Write + Send + 'static,
+    Stderr: Write + Send + 'static,
+{
+    run_loop_with_report_control(config, stdout, stderr, RunControl::new(), report_out).await
+}
+
 /// Runs with caller-controlled cancellation and owned output writers.
 ///
 /// # Errors
@@ -2937,6 +2970,20 @@ pub async fn run_loop_with_control<Stdout, Stderr>(
     stdout: Stdout,
     stderr: Stderr,
     control: RunControl,
+) -> Result<i32, String>
+where
+    Stdout: Write + Send + 'static,
+    Stderr: Write + Send + 'static,
+{
+    run_loop_with_report_control(config, stdout, stderr, control, None).await
+}
+
+async fn run_loop_with_report_control<Stdout, Stderr>(
+    config: RunConfig<hoimin_core::EnvironmentRequest>,
+    stdout: Stdout,
+    stderr: Stderr,
+    control: RunControl,
+    report_out: Option<std::path::PathBuf>,
 ) -> Result<i32, String>
 where
     Stdout: Write + Send + 'static,
@@ -3020,6 +3067,7 @@ where
         control,
         hoimin_core::RunSelection::all(),
         None,
+        report_out,
         timing,
         interrupts,
     ))
@@ -3030,6 +3078,19 @@ pub(crate) async fn run_verified<Stdout, Stderr>(
     verified: crate::plan::VerifiedPlan,
     stdout: Stdout,
     stderr: Stderr,
+) -> Result<i32, String>
+where
+    Stdout: Write + Send + 'static,
+    Stderr: Write + Send + 'static,
+{
+    run_verified_with_report(verified, stdout, stderr, None).await
+}
+
+pub(crate) async fn run_verified_with_report<Stdout, Stderr>(
+    verified: crate::plan::VerifiedPlan,
+    stdout: Stdout,
+    stderr: Stderr,
+    report_out: Option<std::path::PathBuf>,
 ) -> Result<i32, String>
 where
     Stdout: Write + Send + 'static,
@@ -3062,6 +3123,18 @@ where
     let control = RunControl::new();
     let timing = PreparationToken::new(verified.config.limits.total_timeout.get(), control.clone());
     let mut interrupts = crate::interrupt::InterruptMonitor::spawn();
+    let archive = match inspect_named_archive(
+        report_out,
+        &verified.config,
+        &verified.manifest_inputs,
+        &timing,
+        &mut interrupts,
+    )
+    .await
+    {
+        Ok(archive) => archive,
+        Err(error) => return timing.report(error, stderr).await,
+    };
     let context = match Box::pin(prepare_loop_context(
         &verified.config,
         &control,
@@ -3079,8 +3152,13 @@ where
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
+    let archive = match archive.map(|request| request.bind(&prepared)).transpose() {
+        Ok(archive) => archive,
+        Err(error) => return timing.report(error, stderr).await,
+    };
     let mut context = ShellContext::from_prepared(prepared, stdout, stderr);
     context.metrics_protected_inputs = verified.manifest_inputs;
+    context.attach_archive(archive);
     Box::pin(run_loop_context(
         verified.config,
         context,
@@ -3116,6 +3194,7 @@ where
         control,
         candidate_selection,
         fingerprint_copy_inputs,
+        None,
         timing,
         interrupts,
     ))
@@ -3133,7 +3212,7 @@ async fn run_loop_prepared_timed<Stdout, Stderr>(
     control: RunControl,
     candidate_selection: hoimin_core::RunSelection,
     fingerprint_copy_inputs: Option<BTreeSet<Utf8PathBuf>>,
-
+    report_out: Option<std::path::PathBuf>,
     timing: PreparationToken,
     mut interrupts: crate::interrupt::InterruptMonitor,
 ) -> Result<i32, String>
@@ -3141,6 +3220,11 @@ where
     Stdout: Write + Send + 'static,
     Stderr: Write + Send + 'static,
 {
+    let archive =
+        match inspect_named_archive(report_out, &config, &[], &timing, &mut interrupts).await {
+            Ok(archive) => archive,
+            Err(error) => return timing.report(error, stderr).await,
+        };
     let context = match Box::pin(prepare_loop_context(
         &config,
         &control,
@@ -3158,7 +3242,12 @@ where
         Err(error) => return timing.report(error, stderr).await,
     };
     let (prepared, monitor) = context;
-    let context = ShellContext::from_prepared(prepared, stdout, stderr);
+    let archive = match archive.map(|request| request.bind(&prepared)).transpose() {
+        Ok(archive) => archive,
+        Err(error) => return timing.report(error, stderr).await,
+    };
+    let mut context = ShellContext::from_prepared(prepared, stdout, stderr);
+    context.attach_archive(archive);
     Box::pin(run_loop_context(
         config,
         context,
@@ -3170,6 +3259,92 @@ where
         monitor,
     ))
     .await
+}
+
+struct PreparedArchive {
+    output: Box<crate::report::archive::ArchiveOutput>,
+    destination: std::path::PathBuf,
+    exclusion: Option<crate::workspace::LiteralExclusion>,
+}
+
+struct ArchiveRequest {
+    destination: crate::report::archive::Destination,
+    project: std::path::PathBuf,
+}
+
+impl ArchiveRequest {
+    fn bind(self, setup: &PreparedShellSetup) -> Result<PreparedArchive, PreparationError> {
+        let path = self.destination.path().to_owned();
+        let roots = [
+            &setup.spool_dir.execution_root,
+            &setup.spool_dir.delivery_root,
+        ];
+        if roots.iter().any(|root| {
+            crate::workspace::relative_inside(&path, root.path().as_std_path()).is_some()
+        }) {
+            return Err(PreparationError::Failed(
+                "report destination is inside the managed workspace".to_owned(),
+            ));
+        }
+        let output = Box::new(crate::report::archive::ArchiveOutput::start(
+            self.destination,
+            Arc::clone(&setup.disk_budget),
+        ));
+        let exclusion = crate::workspace::relative_inside(output.staging_path(), &self.project)
+            .map(|relative| {
+                let relative = relative.to_str().ok_or_else(|| {
+                    PreparationError::Failed("report staging exclusion is not UTF-8".to_owned())
+                })?;
+                let portable = crate::portable_path::from_native(relative)
+                    .map_err(|error| PreparationError::Failed(error.to_string()))?;
+                Ok::<_, PreparationError>(crate::workspace::LiteralExclusion::Tree(
+                    Utf8PathBuf::from(portable.into_owned()),
+                ))
+            })
+            .transpose()?;
+        Ok(PreparedArchive {
+            output,
+            destination: path,
+            exclusion,
+        })
+    }
+}
+
+async fn inspect_named_archive(
+    requested: Option<std::path::PathBuf>,
+    config: &RunConfig,
+    protected: &[std::path::PathBuf],
+    timing: &PreparationToken,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+) -> Result<Option<ArchiveRequest>, PreparationError> {
+    let Some(requested) = requested else {
+        return Ok(None);
+    };
+    let config = config.clone();
+    let protected = protected.to_vec();
+    let check = timing.clone();
+    timing
+        .run(interrupts, move || {
+            check.check()?;
+            let destination =
+                crate::report::archive::Destination::open(&config, &protected, &requested)
+                    .map_err(|error| {
+                        PreparationError::Failed(format!(
+                            "report destination {}: {error}",
+                            requested.display()
+                        ))
+                    })?;
+            check.check()?;
+            let project = std::fs::canonicalize(&config.selection.root).map_err(|error| {
+                PreparationError::Failed(format!("report project root: {error}"))
+            })?;
+            check.check()?;
+            Ok(Some(ArchiveRequest {
+                destination,
+                project,
+            }))
+        })
+        .await
 }
 
 fn reconcile_target_completion(
@@ -4962,7 +5137,7 @@ async fn run_loop_context(
         Ok((state.exit_code(), state.run_id().to_owned()))
     }
     .await;
-    let outer_finalization = async {
+    let outer_finalization = async |interrupts: &mut crate::interrupt::InterruptMonitor| {
         let mut post_report_output = false;
         ensure_outer_finalization_budget(
             &mut shutdown_budget,
@@ -5032,6 +5207,43 @@ async fn run_loop_context(
                 Err(_) => finalization_errors.push(budget.expiry_error(0, 1)),
             }
         }
+        let archive_exit = if context.archive_requested {
+            let cutoff = if tokio::time::Instant::now() < deadline {
+                deadline.min(budget.deadline())
+            } else {
+                budget.deadline()
+            };
+            let settled = settle_named_archive(
+                context.report.take_archive(),
+                cutoff,
+                &control,
+                interrupts,
+                budget.cause() == ShutdownCause::Cancellation,
+            )
+            .await;
+            for (code, message) in settled.diagnostics {
+                if !context.report.is_quiescent()
+                    || tokio::time::Instant::now() >= budget.deadline()
+                {
+                    break;
+                }
+                let _ = budget
+                    .wait(context.report.handle(EmitOutput {
+                        id: EffectId(u64::MAX),
+                        event: OutputEvent::Diagnostic(Diagnostic::new(
+                            &diagnostic_run_id,
+                            u64::MAX,
+                            "error",
+                            code,
+                            message,
+                        )),
+                    }))
+                    .await;
+            }
+            settled.exit
+        } else {
+            None
+        };
         let close = close_context_resources(
             &mut context,
             shutdown_budget
@@ -5442,9 +5654,114 @@ async fn run_loop_context(
         {
             let _ = budget.wait(context.report.flush()).await;
         }
-        result
+        match (result, archive_exit) {
+            (_, Some(130)) | (Ok(130), _) => Ok(130),
+            (Ok(2), _) => Ok(2),
+            (Ok(_), Some(code)) => Ok(code),
+            (result, _) => result,
+        }
     };
     finish_with_interrupt_monitor(interrupts, outer_finalization).await
+}
+
+#[derive(Default)]
+struct ArchiveFinalization {
+    exit: Option<i32>,
+    diagnostics: Vec<(&'static str, String)>,
+}
+
+impl ArchiveFinalization {
+    fn failed(code: i32, message: impl Into<String>) -> Self {
+        Self {
+            exit: Some(code),
+            diagnostics: vec![("report.archive.save_failed", message.into())],
+        }
+    }
+}
+
+struct ArchiveWait(Arc<crate::report::archive::CommitGate>);
+
+impl Drop for ArchiveWait {
+    fn drop(&mut self) {
+        self.0.stop();
+    }
+}
+
+async fn settle_named_archive(
+    archive: Option<Box<crate::report::archive::ArchiveOutput>>,
+    cutoff: tokio::time::Instant,
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    mut interrupted: bool,
+) -> ArchiveFinalization {
+    let Some(archive) = archive else {
+        return ArchiveFinalization::failed(
+            if interrupted { 130 } else { 2 },
+            "live output did not settle before archive finalization",
+        );
+    };
+    let wait = ArchiveWait(Arc::new(crate::report::archive::CommitGate::new(cutoff)));
+    interrupted |= control.is_cancelled();
+    if interrupted {
+        wait.0.stop();
+    }
+    let gate = Arc::clone(&wait.0);
+    let mut work = tokio::task::spawn_blocking(move || archive.finish(&gate));
+    let mut wait_until = cutoff;
+    let shortened = || {
+        tokio::time::Instant::now()
+            .checked_add(control.shutdown_grace())
+            .map_or(cutoff, |stop| cutoff.min(stop))
+    };
+    loop {
+        tokio::select! {
+            biased;
+            signal = interrupts.first(), if !interrupted => {
+                wait.0.stop();
+                if let Err(error) = signal {
+                    return ArchiveFinalization::failed(2, error);
+                }
+                interrupted = true;
+                wait_until = shortened();
+            }
+            () = control.cancelled(), if !interrupted => {
+                wait.0.stop();
+                interrupted = true;
+                wait_until = shortened();
+            }
+            receipt = &mut work => {
+                let receipt = match receipt {
+                    Ok(receipt) => receipt,
+                    Err(error) => return ArchiveFinalization::failed(
+                        if interrupted { 130 } else { 2 }, error.to_string(),
+                    ),
+                };
+                let mut result = match receipt.save {
+                    Ok(()) => ArchiveFinalization::default(),
+                    Err(error) => ArchiveFinalization::failed(
+                        if interrupted { 130 } else if error.is_timeout() { 4 } else { 2 },
+                        error.to_string(),
+                    ),
+                };
+                if let Err(error) = receipt.cleanup {
+                    result.diagnostics.push(("report.archive.cleanup_failed", error.to_string()));
+                }
+                return result;
+            }
+            () = tokio::time::sleep_until(wait_until) => {
+                let attempting = wait.0.stop();
+                work.abort();
+                return if attempting {
+                    ArchiveFinalization {
+                        exit: Some(if interrupted { 130 } else { 2 }),
+                        diagnostics: vec![("report.archive.install_unconfirmed", "report installation did not return a receipt before cutoff".to_owned())],
+                    }
+                } else {
+                    ArchiveFinalization::failed(if interrupted { 130 } else { 4 }, "report save cutoff reached")
+                };
+            }
+        }
+    }
 }
 
 fn track_diagnostic_run_id(diagnostic_run_id: &mut String, state: &RunState) {
@@ -12194,7 +12511,7 @@ mod tests {
             let _ = forced_tx.send(code);
         });
         let (release_tx, release_rx) = tokio::sync::oneshot::channel();
-        let finalization = finish_with_interrupt_monitor(monitor, async move {
+        let finalization = finish_with_interrupt_monitor(monitor, async move |_| {
             let _ = release_rx.await;
         });
         tokio::pin!(finalization);

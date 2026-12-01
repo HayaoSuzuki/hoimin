@@ -264,6 +264,10 @@ impl MetricsOutput {
         Ok(Self { parent, name, path })
     }
 
+    pub(crate) fn into_entry(self) -> (Arc<Dir>, std::ffi::OsString, PathBuf) {
+        (self.parent, self.name, self.path)
+    }
+
     #[cfg(test)]
     pub(crate) fn open(path: &Path) -> std::io::Result<Self> {
         let parent = Dir::open_ambient_dir(destination_parent(path), cap_std::ambient_authority())?;

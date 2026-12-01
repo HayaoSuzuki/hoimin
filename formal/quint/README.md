@@ -488,6 +488,14 @@ tests and plans for execution. The models check finite histories. The Rust
 acceptance checks establish correspondence with the codec, filesystem and
 CLI before shipping the migration.
 
+`report_archive_connect.qnt` projects `ReportArchive` outcomes onto calls
+to the public Rust progress reader. The driver materializes each selected
+fixture as a file and checks its result against the generated trace. The
+schedules exercise concatenated frames, a damaged tail and a later oversized
+window. Generated seeds also sample the other fixture classes. A skipped
+reader call is a negative control. Run the bridge with
+`python tools/verify_quint_connect.py`.
+
 ## Cleanup and ownership extension
 
 The cleanup and ownership extension adds five finite configurations to the four above:

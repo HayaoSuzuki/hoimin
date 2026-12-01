@@ -162,8 +162,8 @@ async fn observe_cli_encoding_from(
 ) -> Result<CliObservation, String> {
     let fixture = fixture.map_err(|error| error.to_string())?;
     let path = fixture.path().join(format!("{}.report", case.id));
-    std::fs::write(&path, encode_report(&report_json_from_lean_case(case)))
-        .map_err(|error| error.to_string())?;
+    let report = encode_report(&report_json_from_lean_case(case));
+    std::fs::write(&path, jsonl_report::saved_bytes(report)).map_err(|error| error.to_string())?;
     let mut command = tokio::process::Command::new(executable);
     command
         .args(["progress", "--patience", "1"])

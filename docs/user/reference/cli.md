@@ -197,6 +197,9 @@ Options:
       --metrics <PATH>
           Write performance metrics to PATH
 
+      --report-out <PATH>
+          Save the execution report to a new Zstandard file
+
       --session <PATH>
           `SQLite` session path; no database is created unless specified
 
@@ -408,6 +411,10 @@ Argument constraints:
   repeatable: false
   default: false
 --metrics
+  required: false
+  arity: 1
+  repeatable: false
+--report-out
   required: false
   arity: 1
   repeatable: false
@@ -835,6 +842,9 @@ Options:
       --metrics <PATH>
           Write execution metrics to PATH, relative to the invocation directory
 
+      --report-out <PATH>
+          Save the execution report to a new Zstandard file
+
   -h, --help
           Print help (see a summary with '-h')
 
@@ -882,8 +892,12 @@ manifest
   arity: 0
   repeatable: false
   default: false
-  conflicts: --metrics
+  conflicts: --metrics, --report-out
 --metrics
+  required: false
+  arity: 1
+  repeatable: false
+--report-out
   required: false
   arity: 1
   repeatable: false
@@ -903,7 +917,7 @@ Usage: hoimin progress [OPTIONS] <REPORT> <REPORT>...
 
 Arguments:
   <REPORT> <REPORT>...
-          Ordered run report files to compare
+          Ordered Zstandard execution report files to compare
 
 Options:
       --patience <PATIENCE>
@@ -994,7 +1008,7 @@ Options:
 
 
       --report <REPORT>
-
+          Optional execution report saved in Zstandard
 
       --stale
           Include stored candidates absent from the current plan in a separate list
@@ -1045,7 +1059,7 @@ Options:
 
 
       --report <REPORT>
-
+          Optional execution report saved in Zstandard
 
       --candidate <CANDIDATE>
 
@@ -1095,7 +1109,7 @@ Options:
 
 
       --report <REPORT>
-
+          Optional execution report saved in Zstandard
 
       --candidate <CANDIDATE>
 

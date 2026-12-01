@@ -140,3 +140,6 @@ mod disk_observation;
 
 #[cfg(test)]
 mod budget;
+
+#[cfg(test)]
+mod report_archive;

@@ -74,7 +74,8 @@ where
     Stderr: std::io::Write + Send + 'static,
 {
     match command {
-        Ok(cli::ParsedCommand::Run(args)) => {
+        Ok(cli::ParsedCommand::Run(mut args)) => {
+            let report_out = args.report_out.take();
             let config = match cli::run_config_from_args(args) {
                 Ok(config) => config,
                 Err(error) => {
@@ -82,7 +83,9 @@ where
                     return 2;
                 }
             };
-            shell::run_loop(config, stdout, stderr).await.unwrap_or(2)
+            shell::run_loop_with_report(config, stdout, stderr, report_out)
+                .await
+                .unwrap_or(2)
         }
         Ok(cli::ParsedCommand::Progress(args)) => command_result(
             progress::run(args, &mut stdout, &mut stderr).map(|()| 0),
@@ -127,11 +130,14 @@ where
                             return 2;
                         }
                     };
-                verified
-                    .with_metrics(args.metrics)
-                    .execute(stdout, stderr)
-                    .await
-                    .unwrap_or(2)
+                shell::run_verified_with_report(
+                    verified.with_metrics(args.metrics),
+                    stdout,
+                    stderr,
+                    args.report_out,
+                )
+                .await
+                .unwrap_or(2)
             }
         }
         Err(cli::CliError::Clap(mut error)) => {

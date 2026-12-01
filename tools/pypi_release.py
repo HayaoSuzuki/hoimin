@@ -18,7 +18,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORM_PATTERNS = tuple(
     re.escape(platform.published_wheel_tag) for platform in RELEASE_PLATFORMS
 )
-LICENSE_FILES = ("LICENSE", "vendor/ruff_python_parser/LICENSE")
+LICENSE_FILES = (
+    "LICENSE",
+    "vendor/ruff_python_parser/LICENSE",
+    "licenses/zstandard.txt",
+)
 
 
 def validate_wheel(wheel: Path, version: str) -> None:

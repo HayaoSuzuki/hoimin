@@ -4,6 +4,7 @@ use std::fs::File;
 use std::io::Read;
 use std::path::{Path, PathBuf};
 
+pub(crate) mod report_archive;
 pub(crate) mod run_report;
 
 pub(crate) const READ_ONLY_ARTIFACT_LIMIT: u64 = 64 * 1024 * 1024;

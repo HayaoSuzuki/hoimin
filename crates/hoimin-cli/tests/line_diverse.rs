@@ -178,7 +178,7 @@ async fn line_diverse_execution_matches_preview_order_and_preserves_report_scope
     let _: hoimin_core::VerificationSelection =
         serde_json::from_value(report["run"]["verification_selection"].clone()).unwrap();
     let report_path = path.with_file_name("report.json");
-    std::fs::write(&report_path, jsonl_report::to_vec(&report)).unwrap();
+    jsonl_report::write_saved(&report_path, jsonl_report::to_vec(&report));
     let (code, progress, err) = cli(vec![
         "hoimin".into(),
         "progress".into(),

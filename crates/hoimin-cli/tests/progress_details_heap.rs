@@ -82,7 +82,7 @@ fn detail_allocations_do_not_scale_with_candidate_body_size(#[case] size: usize)
         doc["summary"]["counts"]["survived"] = json!(survived);
         doc["summary"]["counts"]["score"] = json!(score);
         doc["summary"]["exit_code"] = json!(0);
-        std::fs::write(path, jsonl_report::to_vec(&doc)).unwrap();
+        jsonl_report::write_saved(path, jsonl_report::to_vec(&doc));
     }
     let measure = |details, expected_transitions| {
         let args = ProgressArgs {

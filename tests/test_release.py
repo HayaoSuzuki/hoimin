@@ -702,6 +702,7 @@ def package_inputs(
     notices = {
         "LICENSE": b"project license terms\n",
         "vendor/ruff_python_parser/LICENSE": b"third-party license terms\n",
+        "licenses/zstandard.txt": b"Zstandard license terms\n",
     }
     for name, content in notices.items():
         path = tmp_path / name

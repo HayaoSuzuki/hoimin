@@ -156,7 +156,7 @@ fn input_dispatch_preserves_reordered_jsonl_headers(#[case] rotation: usize) {
         .collect::<Vec<_>>()
         .join("\n");
     let path = fixture.path().join("reordered.jsonl");
-    std::fs::write(&path, format!("{{{header}}}\n{rest}\n")).unwrap();
+    jsonl_report::write_saved(&path, format!("{{{header}}}\n{rest}\n"));
     let InputReport::Usable(actual) = read_report(&path).unwrap() else {
         panic!("usable JSONL")
     };
@@ -189,7 +189,7 @@ fn input_dispatch_never_accepts_a_valid_prefix_with_an_invalid_suffix(
     let fixture = tempfile::tempdir().unwrap();
     let bytes = invalid_report_prefix(format, defect);
     let path = fixture.path().join("invalid.report");
-    std::fs::write(&path, bytes).unwrap();
+    jsonl_report::write_saved(&path, bytes);
 
     let result = read_report(&path);
 
@@ -246,7 +246,7 @@ fn current_report_requires_disk_summary() {
     let path = temp.path().join("missing-disk.json");
     let mut report = valid_report();
     report["summary"].as_object_mut().unwrap().remove("disk");
-    std::fs::write(&path, jsonl_report::to_vec(&report)).unwrap();
+    jsonl_report::write_saved(&path, jsonl_report::to_vec(&report));
 
     let error = read_report(&path).unwrap_err();
     assert!(matches!(error, ReportReadError::Parse { .. }));
@@ -311,8 +311,8 @@ async fn real_run_reports_expose_exact_regression_through_progress() {
 
     let before = project.path().join("before.json");
     let after = project.path().join("after.json");
-    std::fs::write(&before, &before_output.stdout).unwrap();
-    std::fs::write(&after, &after_output.stdout).unwrap();
+    jsonl_report::write_saved(&before, &before_output.stdout);
+    jsonl_report::write_saved(&after, &after_output.stdout);
 
     let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
     command.arg("progress").arg(&before).arg(&after);
@@ -375,7 +375,7 @@ async fn real_run_shifted_ids_preserve_content_fallback_in_jsonl() {
                 String::from_utf8_lossy(&output.stderr)
             );
             let path = project.path().join(format!("{phase}.jsonl"));
-            std::fs::write(&path, output.stdout).unwrap();
+            jsonl_report::write_saved(&path, output.stdout);
             reports.push(path);
         }
         let [InputReport::Usable(before), InputReport::Usable(after)] = [
@@ -832,7 +832,7 @@ fn input_rejects_unsupported_nested_event_schema() {
 fn input_rejects_malformed_json() {
     let fixture = tempfile::tempdir().unwrap();
     let report = fixture.path().join("malformed.json");
-    std::fs::write(&report, b"{ not json").unwrap();
+    jsonl_report::write_saved(&report, b"{ not json");
 
     assert!(read_report(&report).is_err());
 }
@@ -1478,10 +1478,10 @@ async fn duplicate_detection_ignores_equivalent_line_ending_encodings() {
     let original = valid_report();
     let first = write_json(&fixture, "first.json", &original);
     let jsonl = write_jsonl(&fixture, &jsonl_events(&original));
-    let wire = std::fs::read_to_string(&jsonl)
+    let wire = String::from_utf8(jsonl_report::read_saved(&jsonl))
         .unwrap()
         .replace('\n', "\r\n");
-    std::fs::write(&jsonl, wire).unwrap();
+    jsonl_report::write_saved(&jsonl, wire);
 
     let (exit, _, stderr) = run_progress(&[first, jsonl]).await;
 
@@ -1533,7 +1533,7 @@ async fn duplicate_input_warnings_wait_for_all_input_validation() {
         first,
     ];
     let invalid = fixture.path().join("invalid.json");
-    std::fs::write(&invalid, "{").unwrap();
+    jsonl_report::write_saved(&invalid, "{");
     let mut reports = reports;
     reports.push(invalid);
     let (exit, stdout, stderr) = run_progress(&reports).await;
@@ -1790,7 +1790,7 @@ async fn documented_progress_invocation_accepts_ordered_reports() {
 async fn output_malformed_json_returns_exit_two() {
     let fixture = tempfile::tempdir().unwrap();
     let malformed = fixture.path().join("malformed.json");
-    std::fs::write(&malformed, b"{ not json").unwrap();
+    jsonl_report::write_saved(&malformed, b"{ not json");
     let valid = write_json(&fixture, "valid.json", &valid_report());
 
     let (code, stdout, stderr) = run_progress(&[malformed, valid]).await;
@@ -1813,7 +1813,7 @@ async fn output_late_malformed_report_emits_no_earlier_warnings_or_output() {
     incomplete["summary"]["exit_code"] = json!(4);
     let incomplete = write_json(&fixture, "incomplete.json", &incomplete);
     let malformed = fixture.path().join("malformed.json");
-    std::fs::write(&malformed, b"{ not json").unwrap();
+    jsonl_report::write_saved(&malformed, b"{ not json");
 
     let (code, stdout, stderr) =
         run_progress(&[valid.clone(), incomplete.clone(), malformed.clone()]).await;
@@ -2422,14 +2422,13 @@ fn write_json(fixture: &tempfile::TempDir, name: &str, document: &Value) -> Path
     if document["schema_version"] != REPORT_SCHEMA_VERSION {
         events[0]["schema_version"] = document["schema_version"].clone();
     }
-    std::fs::write(
+    jsonl_report::write_saved(
         &report,
         events
             .iter()
             .map(|event| event.to_string() + "\n")
             .collect::<String>(),
-    )
-    .unwrap();
+    );
     report
 }
 
@@ -3360,9 +3359,9 @@ fn jsonl_rejects_invalid_status_fields(#[case] defect: &str, #[case] expected: &
     let document = valid_report();
     let path = write_jsonl(&fixture, &jsonl_events(&document));
     assert!(matches!(read_report(&path), Ok(InputReport::Usable(_))));
-    let wire = std::fs::read_to_string(&path).unwrap();
+    let wire = String::from_utf8(jsonl_report::read_saved(&path)).unwrap();
     let changed = changed_status_wire(&document, wire, defect);
-    std::fs::write(&path, changed).unwrap();
+    jsonl_report::write_saved(&path, changed);
 
     let error = read_report(&path).unwrap_err();
 
@@ -3377,7 +3376,7 @@ fn write_jsonl(fixture: &tempfile::TempDir, events: &[Value]) -> PathBuf {
         .collect::<Vec<_>>()
         .join("\n");
     text.push('\n');
-    std::fs::write(&path, text).unwrap();
+    jsonl_report::write_saved(&path, text);
     path
 }
 
@@ -3479,9 +3478,9 @@ fn jsonl_rejects_corrupt_lifecycles_and_results(#[case] defect: &str) {
 fn jsonl_rejects_a_truncated_event_after_a_valid_stream() {
     let fixture = tempfile::tempdir().unwrap();
     let path = write_jsonl(&fixture, &jsonl_events(&valid_report()));
-    let mut text = std::fs::read_to_string(&path).unwrap();
+    let mut text = String::from_utf8(jsonl_report::read_saved(&path)).unwrap();
     text.push_str("{\"kind\":");
-    std::fs::write(&path, text).unwrap();
+    jsonl_report::write_saved(&path, text);
 
     let result = read_report(&path);
 
@@ -3535,12 +3534,11 @@ fn jsonl_preserves_opaque_config_layout_and_unusable_reasons(
     let document = opaque_config_document(reason);
     let events = jsonl_events(&document);
     let path = write_jsonl(&fixture, &events);
-    let text = std::fs::read_to_string(&path).unwrap();
-    std::fs::write(
+    let text = String::from_utf8(jsonl_report::read_saved(&path)).unwrap();
+    jsonl_report::write_saved(
         &path,
         format!("\r\n {}", text.trim_end().replace('\n', "\r\n\r\n")),
-    )
-    .unwrap();
+    );
     let actual = read_report(&path).unwrap();
     let json_path = write_json(&fixture, "same.json", &document);
     let expected = read_report(&json_path).unwrap();
@@ -3647,11 +3645,11 @@ fn raw_opaque_config_preserves_jsonl_classification(
     let mut document = opaque_config_document(reason);
     document["run"]["normalized_config"] = Value::Null;
     let report = writer(&fixture, "opaque.json", &document);
-    let original = std::fs::read_to_string(&report).unwrap();
+    let original = String::from_utf8(jsonl_report::read_saved(&report)).unwrap();
     let field = r#""normalized_config":null"#;
     assert_eq!(original.matches(field).count(), 1);
     let raw = original.replacen(field, &format!(r#""normalized_config":{config}"#), 1);
-    std::fs::write(&report, raw).unwrap();
+    jsonl_report::write_saved(&report, raw);
 
     let result = read_report(&report).unwrap();
 
@@ -3689,7 +3687,7 @@ async fn jsonl_real_run_output_supports_history_comparison() {
             output.stderr
         );
         let path = project.path().join(format!("{phase}.report"));
-        std::fs::write(&path, output.stdout).unwrap();
+        jsonl_report::write_saved(&path, output.stdout);
         assert!(matches!(
             read_report(&path).unwrap(),
             InputReport::Usable(_)
@@ -3762,8 +3760,8 @@ fn jsonl_validates_discarded_diagnostics(
 fn jsonl_rejects_non_json_control_whitespace() {
     let fixture = tempfile::tempdir().unwrap();
     let path = write_jsonl(&fixture, &jsonl_events(&valid_report()));
-    let text = std::fs::read(&path).unwrap();
-    std::fs::write(&path, [b"\x0b\n".as_slice(), &text].concat()).unwrap();
+    let text = jsonl_report::read_saved(&path);
+    jsonl_report::write_saved(&path, [b"\x0b\n".as_slice(), &text].concat());
 
     let result = read_report(&path);
 
@@ -3785,7 +3783,7 @@ async fn jsonl_real_failed_baseline_is_unusable() {
             .unwrap();
         assert_eq!(output.status.code(), Some(3), "jsonl: {:?}", output.stderr);
         let path = project.path().join("jsonl.report");
-        std::fs::write(&path, output.stdout).unwrap();
+        jsonl_report::write_saved(&path, output.stdout);
         assert!(matches!(
             read_report(&path).unwrap(),
             InputReport::Unusable {
@@ -4287,7 +4285,7 @@ async fn details_schema_jsonl_and_quoted_locations_are_consistent() {
             .iter()
             .map(|event| serde_json::to_string(event).unwrap() + "\n")
             .collect::<String>();
-        std::fs::write(&path, text).unwrap();
+        jsonl_report::write_saved(&path, text);
         paths.push(path);
     }
 
@@ -4521,7 +4519,7 @@ async fn progress_rejects_trailing_invalid_input_before_output() {
         &detail_report(&[("a", MutationStatus::Survived)]),
     );
     let invalid = fixture.path().join("invalid.json");
-    std::fs::write(&invalid, "{").unwrap();
+    jsonl_report::write_saved(&invalid, "{");
     let (status, out, err) = progress_output(
         &[
             killed.clone(),
@@ -4621,7 +4619,11 @@ fn progress_accepts_current_golden_event_stream() {
         "crates/hoimin-cli/tests/golden/events/schema-v{REPORT_SCHEMA_VERSION}-current.jsonl"
     ));
 
-    let result = read_report(&source);
+    let fixture = tempfile::tempdir().unwrap();
+    let archive = fixture.path().join("current.zst");
+    jsonl_report::write_saved(&archive, std::fs::read(source).unwrap());
+
+    let result = read_report(&archive);
 
     assert!(matches!(result, Ok(InputReport::Usable(_))));
 }
@@ -4815,7 +4817,7 @@ proptest! {
         }).collect::<Vec<_>>().join(",");
         let rest = events.iter().skip(1).map(Value::to_string).collect::<Vec<_>>().join("\n");
         let path = fixture.path().join("permuted.jsonl");
-        std::fs::write(&path, format!("{{{header}}}\n{rest}\n")).unwrap();
+        jsonl_report::write_saved(&path, format!("{{{header}}}\n{rest}\n"));
 
         let actual = read_report(&path);
 

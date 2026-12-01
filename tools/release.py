@@ -252,6 +252,7 @@ def package(
         "README.md": root / "README.md",
         "LICENSE": root / "LICENSE",
         "vendor/ruff_python_parser/LICENSE": root / "vendor/ruff_python_parser/LICENSE",
+        "licenses/zstandard.txt": root / "licenses/zstandard.txt",
     }
     if platform.startswith("windows"):
         with zipfile.ZipFile(

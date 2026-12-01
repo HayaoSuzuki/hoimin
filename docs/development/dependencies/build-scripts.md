@@ -1,18 +1,17 @@
 # Build script inventory
 
-Observed 2026-10-23 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-01 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
-Issues #1096–#1098 remove fs2, crc32fast and clap_complete from the main graph.
-The winapi 0.3 package and its two architecture packages also disappear because
-only fs2 needed them. No retained package versions change. The removed build
-scripts are crc32fast and those three winapi packages; no scripts are added.
-The fuzz graph and lockfile are unchanged.
+Zstandard adds two build scripts to the main graph. `zstd-safe` selects the
+`std` configuration on specific targets. `zstd-sys` compiles the bundled
+Zstandard C library in the standard build. The report archive change leaves
+the fuzz graph unchanged.
 
 ## main workspace
 
-Graph packages: 217. Normal, build and dev dependencies included.
+Graph packages: 210. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -30,23 +29,24 @@ Graph packages: 217. Normal, build and dev dependencies included.
 | io-lifetimes | 2.0.4 |
 | io-lifetimes | 3.0.1 |
 | libc | 0.2.191 |
-| libsqlite3-sys | 0.38.2 |
+| libsqlite3-sys | 0.40.0 |
 | num-traits | 0.2.19 |
 | object | 0.39.1 |
 | proc-macro2 | 1.0.107 |
 | psm | 0.1.32 |
 | quote | 1.0.47 |
-| rustix | 1.1.5 |
+| rstest_macros | 0.28.0 |
+| ruff_unicode_names2 | 0.0.22 |
+| rustix | 1.1.6 |
 | rustversion | 1.0.23 |
 | serde | 1.0.229 |
 | serde_core | 1.0.229 |
 | serde_json | 1.0.154 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
-| unicode_names2 | 1.3.0 |
 | valuable | 0.1.1 |
-| wasm-bindgen | 0.2.129 |
-| wasm-bindgen-shared | 0.2.129 |
+| wasm-bindgen | 0.2.130 |
+| wasm-bindgen-shared | 0.2.130 |
 | windows_aarch64_gnullvm | 0.52.6 |
 | windows_aarch64_gnullvm | 0.53.1 |
 | windows_aarch64_msvc | 0.52.6 |
@@ -63,12 +63,13 @@ Graph packages: 217. Normal, build and dev dependencies included.
 | windows_x86_64_gnullvm | 0.53.1 |
 | windows_x86_64_msvc | 0.52.6 |
 | windows_x86_64_msvc | 0.53.1 |
-| zerocopy | 0.8.63 |
 | zmij | 1.0.23 |
+| zstd-safe | 8.4.0 |
+| zstd-sys | 2.2.0+zstd.1.6.0 |
 
 ## fuzz workspace
 
-Graph packages: 111. Normal, build and dev dependencies included.
+Graph packages: 108. Normal, build and dev dependencies included.
 
 | Package | Version |
 | --- | --- |
@@ -82,14 +83,13 @@ Graph packages: 111. Normal, build and dev dependencies included.
 | proc-macro2 | 1.0.107 |
 | psm | 0.1.32 |
 | quote | 1.0.47 |
+| ruff_unicode_names2 | 0.0.22 |
 | rustversion | 1.0.23 |
 | serde | 1.0.229 |
 | serde_core | 1.0.229 |
 | serde_json | 1.0.154 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
-| unicode_names2 | 1.3.0 |
-| wasm-bindgen | 0.2.129 |
-| wasm-bindgen-shared | 0.2.129 |
-| zerocopy | 0.8.63 |
+| wasm-bindgen | 0.2.130 |
+| wasm-bindgen-shared | 0.2.130 |
 | zmij | 1.0.23 |

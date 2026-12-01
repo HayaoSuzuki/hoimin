@@ -31,9 +31,10 @@ def write_wheel(path: Path, *, license_expression: str = "Elastic-2.0") -> None:
             "Requires-Python: >=3.14,<3.16\n"
             f"License-Expression: {license_expression}\n"
             "License-File: LICENSE\n"
-            "License-File: vendor/ruff_python_parser/LICENSE\n\nDescription\n",
+            "License-File: vendor/ruff_python_parser/LICENSE\n"
+            "License-File: licenses/zstandard.txt\n\nDescription\n",
         )
-        for name in ("LICENSE", "vendor/ruff_python_parser/LICENSE"):
+        for name in pypi_release.LICENSE_FILES:
             archive.writestr(prefix + "licenses/" + name, (ROOT / name).read_bytes())
 
 
@@ -153,7 +154,7 @@ def test_accepts_license_line_endings_without_changing_wheel_bytes(
     wheel = release_assets / "hoimin-1.2.3-py3-none-win_amd64.whl"
     with zipfile.ZipFile(wheel) as archive:
         files = {name: archive.read(name) for name in archive.namelist()}
-    for name in ("LICENSE", "vendor/ruff_python_parser/LICENSE"):
+    for name in pypi_release.LICENSE_FILES:
         member = "hoimin-1.2.3.dist-info/licenses/" + name
         files[member] = (
             files[member].replace(b"\r\n", b"\n").replace(b"\n", line_ending)
@@ -169,9 +170,7 @@ def test_accepts_license_line_endings_without_changing_wheel_bytes(
     assert (release_assets.parent / "dist" / wheel.name).read_bytes() == original
 
 
-@pytest.mark.parametrize(
-    "license_name", ["LICENSE", "vendor/ruff_python_parser/LICENSE"]
-)
+@pytest.mark.parametrize("license_name", pypi_release.LICENSE_FILES)
 @pytest.mark.parametrize(
     ("old", "new"),
     [(b"License", b"Modified"), (b" ", b"  ")],

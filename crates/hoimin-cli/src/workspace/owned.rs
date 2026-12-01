@@ -3706,7 +3706,7 @@ enum OwnedFileAccess {
 }
 
 #[cfg(unix)]
-fn create_owned_directory(
+pub(crate) fn create_owned_directory(
     parent: &cap_std::fs::Dir,
     name: &str,
 ) -> std::io::Result<cap_std::fs::Dir> {
@@ -3925,7 +3925,7 @@ fn error_after_unpublished_directory_failure(
 }
 
 #[cfg(windows)]
-fn create_owned_directory(
+pub(crate) fn create_owned_directory(
     parent: &cap_std::fs::Dir,
     name: &str,
 ) -> std::io::Result<cap_std::fs::Dir> {
