@@ -5,6 +5,11 @@ description: Current formats, usage changes and release versioning.
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: zstandard-cutover
+  resource: ../../user/reference/compatibility.md
+  revision: 3227a61630959aa6f2a6f65bb185bb2607135e6f
+  working_tree: clean
+  sha256: 82b740b805b6e613ba9cf85a84c23901b31fd6d0077ce16658c76d7598ee017a
 - id: current-jsonl-contract
   resource: ../../user/reference/compatibility.md
   working_tree: modified
@@ -116,28 +121,32 @@ results. No saved-artifact regeneration is required.[^crate-feature-scope]
 
 # Current execution reports
 
-`run` and `verify` emit JSONL execution events and reject `--format`. Progress
-and review accept only JSONL execution reports. Aggregate JSON execution reports
-are removed without an alias or conversion fallback. Plan, verify dry-run,
-progress, review and metrics retain single JSON documents. Existing session and
-execution-safety behavior is preserved.[^current-jsonl-contract]
+`run` and `verify` emit JSONL execution events to stdout and reject `--format`.
+Starting in 0.16.0, use `--report-out` to save those bytes as a Zstandard file.
+Progress and `review --report` require current-schema JSONL inside Zstandard files.
+Rerun to replace uncompressed reports. See the [report contract](design/session-report.md#current-report-reader-and-diagnostic-boundaries) for the reader limits and execution authority.[^zstandard-cutover]
+
+Plan, verify dry-run, progress, review and metrics produce single JSON
+documents.[^current-jsonl-contract]
 
 [^current-jsonl-contract]: [Current CLI and output policy](../../user/reference/compatibility.md#agent-oriented-output-11001103).
+[^zstandard-cutover]: [Zstandard report format and version](../../user/reference/compatibility.md#zstandard-report-files).
 
 # Current saved formats and release floor
 
-The package floor remains 0.14.0. Progress output uses schema 3 in both details
+The 0.16.0 package floor accompanies the Zstandard cutover.[^zstandard-cutover]
+Progress output uses schema 3 in both details
 modes, with required null details when not requested and a details
 object when requested, including unavailable comparisons. The canonical schema
 defines that one current output format. Existing plan/session formats remain unchanged.[^issue-1028-compatibility]
 
-Report/event schema 10 adds required nullable `resolved_mutant_timeout` to
+The earlier report/event schema 10 change added required nullable `resolved_mutant_timeout` to
 the final summary: exact integer `secs` and `nanos` from the mutant process
 request, or null if no such request was constructed. Human output displays the
 same cap or labels it unresolved. This is distinct from measured elapsed time
 and the run-wide deadline; timeout arithmetic and classification remain
-unchanged. Current readers require schema 10; rerun older reports as needed.
-No saved-plan migration or release-floor change is required.[^issue-1012-compatibility]
+unchanged at that revision. This earlier change did not require a saved-plan
+migration or a release-floor increase.[^issue-1012-compatibility]
 
 Schema 10 retains the schema-9 requirement for nullable
 `disk.janitor` instead of `disk.stale_roots_reclaimed`, and requires derived
