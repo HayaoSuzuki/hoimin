@@ -1,16 +1,18 @@
 module ReduceTrialPreparationModel {
   const DROPPED_WAIT_KEEPS_ADMITTING: bool
 
-  type Stop = Running | Deadline | Interrupted | Abandoned
-  type Worker = Idle | Queued | Resetting | BetweenEdits | Editing | Settled | Joined
+  type Stop = Running | Deadline | Interrupted | Abandoned | PreparationFailed
+  type Worker = Idle | Queued | Resetting | BetweenEdits | Editing | Settled | Panicked
+    | Joined | JoinedAfterPanic
   type State = { worker: Worker, launched: bool, marked: bool, stop: Stop,
-    graceExpired: bool, edits: int, admittedAfterStop: bool }
+    graceExpired: bool, edits: int, admittedAfterStop: bool, published: bool }
   var s: State
 
   action init = s' = { worker: Idle, launched: false, marked: false, stop: Running,
-    graceExpired: false, edits: 0, admittedAfterStop: false }
+    graceExpired: false, edits: 0, admittedAfterStop: false, published: false }
 
   val mayAdmit = s.stop == Running or (s.stop == Abandoned and DROPPED_WAIT_KEEPS_ADMITTING)
+  val joined = s.worker.in(Set(Joined, JoinedAfterPanic))
 
   action begin = all {
     s.worker == Idle,
@@ -32,6 +34,10 @@ module ReduceTrialPreparationModel {
     s.worker == Editing,
     s' = { ...s, worker: BetweenEdits, edits: s.edits + 1 },
   }
+  action panic = all {
+    s.worker.in(Set(Resetting, Editing)),
+    s' = { ...s, worker: Panicked },
+  }
   action settle = all {
     (s.worker == BetweenEdits and s.edits == 2)
       or (s.stop != Running and s.worker.in(Set(Queued, Resetting, BetweenEdits))),
@@ -50,12 +56,18 @@ module ReduceTrialPreparationModel {
     s' = { ...s, graceExpired: true },
   }
   action join = all {
-    s.worker == Settled,
-    s' = { ...s, worker: Joined },
+    s.worker.in(Set(Settled, Panicked)),
+    s' = if (s.worker == Panicked) { ...s, worker: JoinedAfterPanic,
+      stop: if (s.stop == Running) PreparationFailed else s.stop }
+      else { ...s, worker: Joined },
   }
   action mark(ignoreOwner: bool): bool = all {
-    (s.stop != Running or s.launched) and not(s.marked) and (s.worker == Joined or ignoreOwner),
+    (s.stop != Running or s.launched) and not(s.marked) and (joined or ignoreOwner),
     s' = { ...s, marked: true },
+  }
+  action publish = all {
+    (s.stop != Running or s.launched) and joined and not(s.published),
+    s' = { ...s, published: true },
   }
 
   action held(cause: Stop, beyondGrace: bool, ignoreOwner: bool): bool =
@@ -86,15 +98,31 @@ module ReduceTrialPreparationModel {
     | _ => s' = s
   }
 
+  action panicScenario(abandoned: bool): bool = match s.worker {
+    | Idle => begin
+    | Queued => admitReset
+    | Resetting => completeReset
+    | BetweenEdits => admitEdit
+    | Editing => if (abandoned and s.stop == Running) stop(Abandoned) else panic
+    | Panicked => join
+    | JoinedAfterPanic => if (not(s.marked)) mark(false)
+      else if (not(s.published)) publish else s' = s
+    | _ => s' = s
+  }
+  action attachedPanicStep = panicScenario(false)
+  action abandonedPanicStep = panicScenario(true)
+
   action step = any {
     begin, admitReset, completeReset, admitEdit, completeEdit, settle,
-    stop(Deadline), stop(Interrupted), stop(Abandoned), launch, exhaust, join, mark(false),
+    stop(Deadline), stop(Interrupted), stop(Abandoned), launch, exhaust, panic, join, mark(false),
+    publish,
   }
 
   val Safety = all {
     not(s.admittedAfterStop),
     s.launched implies (s.worker == Joined and s.stop == Running and s.edits == 2),
-    s.marked implies s.worker == Joined,
+    (s.marked or s.published) implies (s.worker == Joined or s.worker == JoinedAfterPanic),
+    s.worker == JoinedAfterPanic implies (s.stop != Running and not(s.launched)),
   }
 }
 

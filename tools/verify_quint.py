@@ -600,6 +600,8 @@ MODELS = (
             "interruptRetainedStep",
             "droppedQueuedStep",
             "droppedEditStep",
+            "attachedPanicStep",
+            "abandonedPanicStep",
         ),
         scenario_steps=10,
         simulation_mutant_step="prematureCleanupStep",

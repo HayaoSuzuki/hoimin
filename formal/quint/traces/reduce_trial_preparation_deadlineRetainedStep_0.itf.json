@@ -16,6 +16,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -42,6 +43,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -68,6 +70,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -94,6 +97,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -120,6 +124,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Running",
           "value": {
@@ -146,6 +151,7 @@
         "graceExpired": false,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {
@@ -172,6 +178,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {
@@ -198,6 +205,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {
@@ -224,6 +232,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {
@@ -250,6 +259,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {
@@ -276,6 +286,7 @@
         "graceExpired": true,
         "launched": false,
         "marked": false,
+        "published": false,
         "stop": {
           "tag": "Deadline",
           "value": {

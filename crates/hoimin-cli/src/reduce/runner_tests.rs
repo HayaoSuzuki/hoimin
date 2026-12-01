@@ -1078,6 +1078,97 @@ fn quint_reduce_dropped_queued_trial_preparation_admits_no_reset() {
     });
 }
 
+#[rstest::rstest]
+#[case::attached(include_str!("../../../../formal/quint/traces/reduce_trial_preparation_attachedPanicStep_0.itf.json"))]
+#[case::abandoned(include_str!("../../../../formal/quint/traces/reduce_trial_preparation_abandonedPanicStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_reduce_trial_preparation_panic_requires_join(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    let panicked = history
+        .iter()
+        .map(|event| &event["s"])
+        .find(|state| state["worker"]["tag"] == "Panicked")
+        .unwrap();
+    assert_eq!(panicked["published"], false);
+    assert_eq!(panicked["marked"], false);
+    let abandoned = expected["stop"]["tag"] == "Abandoned";
+    let expected_code = if abandoned {
+        0
+    } else {
+        assert_eq!(expected["stop"]["tag"], "PreparationFailed");
+        3
+    };
+    let marker_parent = tempfile::tempdir().unwrap();
+    let marker = marker_parent.path().join("child-ran");
+    let python = std::env::var_os("PYTHON")
+        .unwrap_or_else(|| if cfg!(windows) { "python" } else { "python3" }.into());
+    let (_project, _output, mut runner) = runner_with_command(vec![
+        python,
+        "-c".into(),
+        "from pathlib import Path; import sys; Path(sys.argv[1]).touch()".into(),
+        marker.as_os_str().to_owned(),
+    ])
+    .await;
+    let root = runner.root.path().to_owned();
+    let worker = runner.workspace.worker(0).unwrap().root().to_owned();
+    let subject = worker.join("subject.py");
+    let original = std::fs::read(&subject).unwrap();
+    let (entered, started) = tokio::sync::oneshot::channel();
+    let (release, hold) = std::sync::mpsc::channel();
+    arm_trial_fault(&mut runner, "worker.reserve.measure", move || {
+        entered.send(()).unwrap();
+        hold.recv_timeout(Duration::from_secs(5)).unwrap();
+        panic!("trial preparation test panic");
+    });
+    let files = Arc::new(vec![
+        ("checks.py".into(), b"partial edit".to_vec()),
+        ("subject.py".into(), b"unadmitted edit".to_vec()),
+    ]);
+    let mut execution = Box::pin(runner.execute(0, files, None, Duration::from_secs(5)));
+    tokio::select! {
+        result = &mut execution => panic!("trial returned before its panic was released: {result:?}"),
+        entered = tokio::time::timeout(Duration::from_secs(3), started) => entered.unwrap().unwrap(),
+    }
+    let stop = if abandoned {
+        drop(execution);
+        release.send(()).unwrap();
+        await_retained_trial_preparation(&runner).await;
+        assert_trial_report_blocked(&mut runner).await;
+        None
+    } else {
+        release.send(()).unwrap();
+        let stop = tokio::time::timeout(Duration::from_secs(3), execution)
+            .await
+            .unwrap()
+            .unwrap_err();
+        assert_eq!(stop.exit_code, expected_code);
+        assert!(stop.reason.contains("trial preparation test panic"));
+        Some(stop)
+    };
+    assert!(runner.observations.is_empty());
+    assert_eq!(std::fs::read(worker.join("checks.py")).unwrap(), b"");
+    assert_eq!(std::fs::read(&subject).unwrap(), original);
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    assert!(runner.workspace.worker(0).is_none());
+
+    let stops = finish_runner(&mut runner, FinalizationStops::new(stop)).await;
+    assert!(stops.secondary.is_empty());
+    assert_eq!(marker.exists(), expected["launched"]);
+    assert!(runner.trial_preparation.is_none());
+    assert_eq!(!root.exists(), expected["marked"]);
+    let exit = publish_final_artifacts(&mut runner, None, stops.primary, |context, check| {
+        encode_report(&serde_json::json!({ "stop": context.stop }), check)
+    })
+    .await
+    .unwrap();
+    assert_eq!(exit, expected_code);
+    assert_eq!(
+        runner.output.join("report.json").exists(),
+        expected["published"]
+    );
+}
+
 async fn await_retained_trial_preparation(runner: &Runner) {
     // Joining also signals cancellation. Observe settlement before joining the receipt.
     let preparation = runner

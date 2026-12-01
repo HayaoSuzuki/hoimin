@@ -191,6 +191,8 @@ impl Runner {
         let result = tokio::time::timeout_at(deadline, &mut preparation.task)
             .await
             .map_err(|_| Stop::infrastructure("trial preparation did not stop"))?;
+        // If the task ended without returning a worker, its handles are already
+        // closed. Root cleanup still owns any files left by partial edits.
         self.trial_preparation = None;
         if let Ok(Some((reset, _))) = result {
             self.workspace
