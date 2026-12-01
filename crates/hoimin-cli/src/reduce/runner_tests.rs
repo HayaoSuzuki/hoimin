@@ -2373,6 +2373,121 @@ async fn quint_reduce_final_artifact_staging_drop_retains_worker_receipt(#[case]
 }
 
 #[rstest::rstest]
+#[case::worker_panic(include_str!("../../../../formal/quint/traces/reduce_staging_confirmation_workerPanicStep_0.itf.json"))]
+#[case::discard_error(include_str!("../../../../formal/quint/traces/reduce_staging_confirmation_discardFailedStep_0.itf.json"))]
+#[tokio::test]
+async fn quint_unconfirmed_staging_blocks_cleanup_and_reporting(#[case] trace: &str) {
+    let history = crate::quint_itf::states(trace);
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(expected["work"]["tag"], "Unresolved");
+    let worker_panics = expected["outcome"]["tag"] == "JoinFailed";
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    let root = runner.root.path().to_owned();
+    let source = runner.spool.as_ref().unwrap().path().join("staged-output");
+    std::fs::write(&source, b"complete").unwrap();
+    let name = "execution-0.bin";
+    runner.output_copy_fault = Some((
+        "reduce.trial_output.after_capacity",
+        Box::new(move || {
+            // The outer worker fault guard clears this slot at worker exit.
+            std::mem::forget(crate::io_faults::arm("reduce.artifact.discard"));
+            assert!(!worker_panics, "injected staging worker panic");
+            Err(std::io::Error::other("injected post-copy capacity error"))
+        }),
+    ));
+
+    let Err(failed) = runner
+        .stage_trial_output(name, source.as_std_path(), 8)
+        .await
+    else {
+        panic!("trial staging accepted an unconfirmed artifact");
+    };
+    if worker_panics {
+        assert!(failed.reason.contains("injected staging worker panic"));
+        assert!(has_child_with_prefix(&runner.output, ARTIFACT_STAGE_PREFIX));
+    } else {
+        assert!(failed.reason.contains("discard staged execution-0.bin"));
+    }
+    assert!(!runner.output.join(name).exists());
+    runner.finish_execution(Some(&failed)).await.unwrap();
+    let closed = runner.close().await;
+    let report = runner.publish("report.json", b"{}".to_vec()).await;
+    assert_eq!(closed.is_ok(), expected["reclaimed"], "{closed:?}");
+    assert_eq!(report.is_ok(), expected["reported"], "{report:?}");
+    assert_eq!(closed.unwrap_err().reason, failed.reason);
+    assert_eq!(
+        report.unwrap_err().reason,
+        "artifact admission requires joined artifact work"
+    );
+    assert_eq!(!root.exists(), expected["reclaimed"]);
+    assert!(source.exists());
+    assert!(!crate::workspace::cleanup_marker_authorized(&root));
+    assert!(!runner.output.join("report.json").exists());
+}
+
+#[tokio::test]
+async fn quint_unconfirmed_staging_settlement_panic_is_sticky() {
+    use super::output_copy::ArtifactWork;
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_staging_confirmation_settlementPanicStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(expected["retriedFailure"], true);
+    assert_eq!(expected["work"]["tag"], "Unresolved");
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    runner.artifact_work = Some(ArtifactWork::Settling(tokio::spawn(async {
+        panic!("injected staging settlement panic");
+    })));
+    let cutoff = Instant::now() + Duration::from_secs(2);
+    let first = runner.join_artifact_work(cutoff).await.unwrap_err();
+    assert!(first.reason.contains("injected staging settlement panic"));
+
+    let second = tokio::spawn(async move { runner.join_artifact_work(cutoff).await })
+        .await
+        .expect("a subsequent join must not poll the consumed handle again")
+        .unwrap_err();
+    assert_eq!(
+        (second.exit_code, second.reason),
+        (first.exit_code, first.reason)
+    );
+}
+
+#[tokio::test]
+async fn quint_unconfirmed_staging_timeout_can_join_later() {
+    use super::output_copy::ArtifactWork;
+
+    let history = crate::quint_itf::states(include_str!(
+        "../../../../formal/quint/traces/reduce_staging_confirmation_timeoutThenJoinStep_0.itf.json"
+    ));
+    let expected = &history.last().unwrap()["s"];
+    assert_eq!(expected["timedOut"], true);
+    let (_project, _parent, mut runner) = runner_fixture().await;
+    let (finish, release) = tokio::sync::oneshot::channel();
+    runner.artifact_work = Some(ArtifactWork::Settling(tokio::spawn(async move {
+        release.await.map_err(Stop::infrastructure)
+    })));
+
+    let timed_out = runner.join_artifact_work(Instant::now()).await.unwrap_err();
+    assert_eq!(timed_out.reason, "artifact work did not stop");
+    assert_report_blocked_by_artifact_work(&mut runner).await;
+    finish.send(()).unwrap();
+    runner
+        .join_artifact_work(Instant::now() + Duration::from_secs(2))
+        .await
+        .unwrap();
+    let root = runner.root.path().to_owned();
+    runner.finish_execution(None).await.unwrap();
+    runner.close().await.unwrap();
+    assert_eq!(!root.exists(), expected["reclaimed"]);
+    runner.publish("report.json", b"{}".to_vec()).await.unwrap();
+    assert_eq!(
+        runner.output.join("report.json").exists(),
+        expected["reported"]
+    );
+}
+
+#[rstest::rstest]
 #[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_beforeInspectionStep_0.itf.json"))]
 #[case(include_str!("../../../../formal/quint/traces/reduce_diff_rollback_afterInspectionStep_0.itf.json"))]
 #[tokio::test]

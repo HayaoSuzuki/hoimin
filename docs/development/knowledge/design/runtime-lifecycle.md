@@ -5,6 +5,18 @@ description: OS別の資源制限と、プロセス終了・一時ファイル�
 status: draft
 catalog_revision: 6e9f34cf4ef6c3930ebca53b96034e446a0c992b
 sources:
+- id: reduce-staging-confirmation
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner_output.rs
+  revision: c238fdeb27ace693f727859d61701325871a0b02
+  working_tree: clean
+- id: reduce-staging-confirmation-gates
+  resource: ../../../../crates/hoimin-cli/src/reduce/runner.rs
+  revision: c238fdeb27ace693f727859d61701325871a0b02
+  working_tree: clean
+- id: reduce-staging-confirmation-model
+  resource: ../../../../formal/quint/README.md#staging-confirmation-after-failure
+  revision: c238fdeb27ace693f727859d61701325871a0b02
+  working_tree: clean
 - id: reduce-candidate-preparation-wait
   resource: ../../../../crates/hoimin-cli/src/reduce/runner_trial.rs
   revision: 07de45d218781e0c68120eca1a589121a50f87e3
@@ -1718,6 +1730,24 @@ live process and use a working filesystem.[^reduce-final-staging-model][^reduce-
 [^reduce-final-staging-receipt]: [Staging receipt and cleanup worker](../../../../crates/hoimin-cli/src/reduce/artifacts.rs).
 [^reduce-final-staging-wait]: [Final staging wait and native replays](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
 [^reduce-final-staging-model]: [Quint and Lean staging model scope](../../../../formal/quint/README.md#reduce-final-artifact-staging).
+
+### Confirmation after a staging failure
+
+A discard error or a lost staging task result leaves the runner with
+unresolved artifact work. Final artifact admission and root reclamation both
+require that work to settle with confirmed cleanup. Repeating a join after a
+terminal failure returns the stored diagnostic. An observation timeout leaves
+the pending handle available for a later join.[^reduce-staging-confirmation][^reduce-staging-confirmation-gates]
+
+The staging confirmation models assume other root owners have settled. Rust
+replays exercise the report and reclamation gates, including a worker panic
+that leaves an actual staging file after an injected unlink failure. The
+timeout replay gives the join helper a fresh cutoff for its second
+attempt.[^reduce-staging-confirmation-model]
+
+[^reduce-staging-confirmation]: [Staging and settlement evidence](../../../../crates/hoimin-cli/src/reduce/runner_output.rs).
+[^reduce-staging-confirmation-gates]: [Root reclamation and final artifact admission](../../../../crates/hoimin-cli/src/reduce/runner.rs).
+[^reduce-staging-confirmation-model]: [Staging confirmation model and replays](../../../../formal/quint/README.md#staging-confirmation-after-failure).
 
 ## Reduce final publication after a stop
 

@@ -106,6 +106,16 @@ impl From<Stop> for StageFailure {
     }
 }
 
+impl From<tokio::task::JoinError> for StageFailure {
+    fn from(error: tokio::task::JoinError) -> Self {
+        // Cleanup remains unconfirmed when the worker cannot return a receipt.
+        Self {
+            stop: Stop::infrastructure(error),
+            unresolved: true,
+        }
+    }
+}
+
 pub(in crate::reduce) struct StageTask {
     completion: Option<JoinHandle<Result<StagingReceipt, StageFailure>>>,
     cancelled: Arc<AtomicBool>,
@@ -548,16 +558,18 @@ impl Runner {
             }
             Ok(result) => {
                 self.artifact_work = None;
-                let staged = match result {
-                    Ok(Err(failure)) => {
+                let staged = match result
+                    .map_err(StageFailure::from)
+                    .and_then(std::convert::identity)
+                {
+                    Err(failure) => {
                         if failure.unresolved {
                             self.artifact_work =
                                 Some(ArtifactWork::Unresolved(failure.stop.clone()));
                         }
                         Err(failure.stop)
                     }
-                    Ok(Ok(staged)) => Ok(staged),
-                    Err(error) => Err(Stop::infrastructure(error)),
+                    Ok(staged) => Ok(staged),
                 };
                 if Instant::now() >= deadline {
                     self.begin_finalization(true);

@@ -137,10 +137,7 @@ impl Runner {
                 result
             }
             Ok(Err(failure)) => Err(failure),
-            Err(error) => Err(StageFailure {
-                stop: Stop::infrastructure(error),
-                unresolved: true,
-            }),
+            Err(error) => Err(StageFailure::from(error)),
         };
         self.artifact_work = result
             .as_ref()
