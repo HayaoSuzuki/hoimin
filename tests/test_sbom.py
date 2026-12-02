@@ -449,9 +449,9 @@ def test_sbom_preserves_registry_ruff_identity(tmp_path: Path, crate_name: str) 
         {
             "type": "library",
             "name": crate_name,
-            "version": "0.0.22",
+            "version": "0.0.23",
             "bom-ref": "ast",
-            "purl": f"pkg:cargo/{crate_name}@0.0.22",
+            "purl": f"pkg:cargo/{crate_name}@0.0.23",
             "properties": [{"name": "captured:source", "value": "crates.io"}],
         }
     )

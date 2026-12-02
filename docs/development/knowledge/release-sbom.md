@@ -4,6 +4,16 @@ title: Release artifact SBOMs
 description: Per-artifact Cargo dependency graphs, provenance and incomplete-release rejection.
 status: draft
 sources:
+- id: ruff-parser-snapshot
+  resource: ../../../vendor/ruff_python_parser/README.hoimin.md
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: modified
+  sha256: 09e7b4903b08c4757a8a78149fc4b7c7ecf9ec19ff75541ff18491b1cd6ea399
+- id: ruff-parser-sbom
+  resource: ../../../tools/sbom.py
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: modified
+  sha256: 712509cedb023e90ed8cb5823b277adddcc276566c0b947c04e770e66c2b17f7
 - id: current-macos-workflow
   resource: ../../../.github/workflows/release.yml
   revision: 873f5296c41787be6c386733a6bdcdcfe1361fcf
@@ -81,7 +91,11 @@ original lockfile is restored before that rejection.[^issues-992-998-sbom-valida
 
 Before generating SHA256SUMS, reject missing required SBOMs, schema violations, metadata mismatches, and inconsistent graph references. PRs changing distribution inputs and manual runs also validate the aggregate artifact.[^ci] Preserve existing protection of published releases and wheel-only PyPI uploads.[^design]
 
-For the vendored Ruff parser, record its upstream package version, Ruff parser crate 0.0.21 VCS revision, and release-commit-pinned path and README. External Ruff crates retain their captured registry identities and metadata. The README describes the parser safety adaptations. A Cargo-derived graph is not a complete binary inventory including OS libraries, and does not claim that build dependencies are shipped in the binary.[^release]
+For the vendored Ruff parser, record upstream version 0.0.23 and its VCS revision,
+plus the vendored path and README pinned to the hoimin release commit. The README
+describes the local parser safety changes. External Ruff crates retain their
+registry identities. The Cargo-derived graph records build dependencies as
+build inputs. OS libraries are outside its scope.[^ruff-parser-snapshot][^ruff-parser-sbom][^release]
 
 # Source distribution build inputs
 
@@ -105,6 +119,8 @@ Recheck the correspondence between build settings and SBOM metadata when updatin
 [^design]: [Issue #741 design](../work/designs/2026-10-10-issue-741-sbom-design.md).
 [^review]: [Issue #741 verification record](../work/reports/2026-10-10-issue-741-sbom.md).
 [^ci]: [CI and preview selection](../ci/index.md).
+[^ruff-parser-snapshot]: [Vendored parser source and patches](../../../vendor/ruff_python_parser/README.hoimin.md).
+[^ruff-parser-sbom]: [Parser identity in the SBOM validator](../../../tools/sbom.py).
 
 [^issues-992-998-sbom-validator]: [tools/sbom.py](../../../tools/sbom.py).
 [^issues-992-998-sbom-capture]: [tools/capture_sbom.py](../../../tools/capture_sbom.py).

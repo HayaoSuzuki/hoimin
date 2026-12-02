@@ -629,7 +629,9 @@ fn io_error_from_ntstatus(status: i32) -> io::Error {
 
 #[allow(dead_code)]
 pub(super) fn rollback_created(file: &(impl AsRawHandle + ?Sized)) -> io::Result<()> {
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO {
+        DeleteFile: true.into(),
+    };
     // SAFETY: file is a live handle and the disposition buffer has FileDispositionInfo's size.
     if unsafe {
         SetFileInformationByHandle(

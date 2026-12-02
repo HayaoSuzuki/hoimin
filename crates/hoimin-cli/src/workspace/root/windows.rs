@@ -394,7 +394,7 @@ fn rename_open_entry_relative(
     let rename = buffer.as_mut_ptr().cast::<FILE_RENAME_INFORMATION>();
     // SAFETY: buffer is suitably aligned and sized for the fixed header and destination name.
     unsafe {
-        (*rename).Anonymous.ReplaceIfExists = false;
+        (*rename).Anonymous.ReplaceIfExists = false.into();
         (*rename).RootDirectory = parent.as_raw_handle() as HANDLE;
         (*rename).FileNameLength = u32::try_from(name_bytes)
             .map_err(|_| io::Error::other("rename destination length overflow"))?;
@@ -883,7 +883,9 @@ fn mark_delete_by_handle(file: &File) -> io::Result<()> {
         return Ok(());
     }
 
-    let legacy = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let legacy = FILE_DISPOSITION_INFO {
+        DeleteFile: true.into(),
+    };
     // SAFETY: this is a handle-only fallback with a correctly sized legacy disposition buffer.
     if unsafe {
         SetFileInformationByHandle(
