@@ -29,13 +29,16 @@ cargo update
 cargo update --manifest-path fuzz/Cargo.toml
 ```
 
-Renovate updates Cargo lockfiles within the declared ranges and performs lockfile
-maintenance. Builds and CI use `--locked` to reproduce the committed dependency
+Renovate groups ordinary updates in one PR and schedules them on Mondays from
+00:00 to 06:00 Japan time. Standalone lockfile maintenance runs in that window on
+the first Monday of each month. GitHub vulnerability alerts can open separate PRs
+at any time. Builds and CI use `--locked` to reproduce the committed dependency
 graph.
 
-The Ruff crate family stays in the vendored parser's 0.6 series because its AST
-types must agree across the parser and analyzer. The vendored package retains
-its upstream dependency requirements. `creusot-std` stays pinned to the verifier
+Update the vendored Ruff parser and its exactly pinned companion crates
+together so that the parser and analyzer share the same AST types. Retain the
+local parser safety changes and update the source revision used in release
+SBOMs. `creusot-std` stays pinned to the verifier
 in `formal/creusot/toolchain.json`; update the proof environment and artifacts
 together when changing that version.
 

@@ -7,34 +7,34 @@ catalog_revision: 79b6bde29b05e9904c8efff59e02d0c45377d7f7
 sources:
 - id: update-rules
   resource: ../../../renovate.json
-  revision: c2ccb34946bd581cac41b1ca924b7491ab0c16ac
-  working_tree: clean
-  sha256: ebb3d6499a848ede376d0c5789fdba307fb33d8ffde2be65d1de4bf54982d2b0
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: modified
+  sha256: fb429fb0f997069640be4bb99316bde65de62fb817172a50ec388f1fa61c3ae7
 - id: python-requirements
   resource: ../../../pyproject.toml
-  revision: c2ccb34946bd581cac41b1ca924b7491ab0c16ac
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
   working_tree: clean
-  sha256: 31b7a78adbd0739a4ffe81019faa4bc3c7cc72bd8311bfef0c713a38eb9dcd83
+  sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: c2ccb34946bd581cac41b1ca924b7491ab0c16ac
-  working_tree: clean
-  sha256: 354b84133c997f5fca425c30a916c69f94fe5cd3ac22a2b19475d55fb28a83e7
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: modified
+  sha256: ca93aa54bed19efb5162cff8845b1b0b62bdbceafdb8b4c54a94bcf60d70f33e
 - id: policy
   resource: ../dependencies/policy.md
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
   working_tree: modified
-  sha256: 7a83b9486d2cb15409898cf1f7fb45e1e7a3da2a6ca245ae5d4738db012deed0
+  sha256: cd0cfb876dd2513acaf890224fdc8ff992e77fa231aae400d58b0f6e3ffda015
 - id: config
   resource: ../../../deny.toml
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
-  working_tree: modified
-  sha256: 6a163126e8cf5ec5667d1d04ad86ea4ef7f7fd63524232f84cdeb123270ce9ec
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: clean
+  sha256: 94da027fcc97a274ae973aeabc51a94f6c2d5b243973ba46828e2ec582760d6d
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
-  revision: c2ccb34946bd581cac41b1ca924b7491ab0c16ac
-  working_tree: clean
-  sha256: 09436fc28383b7188d7c5e7282880962d365ec52984234f75a9f5466d1d481b6
+  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  working_tree: modified
+  sha256: 567173b763911467beae95ab40cb857fd5ead64a3d18b77eb2dd41c477c39fea
 - id: development
   resource: ../guides/contributing.md
   revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
@@ -51,7 +51,7 @@ This includes normal, build, development, and other-OS dependencies; it does not
 
 Reject unapproved licenses and unknown registry/git sources.
 Limit ELv2 to `hoimin-budget-math`, `hoimin-core`, `hoimin-python` and
-`hoimin-cli` versions `>=0.14.0, <0.15.0`,
+`hoimin-cli` versions `>=0.16.0, <0.17.0`,
 plus the `hoimin-fuzz` 0.0.0 harness. NCSA remains limited to libfuzzer-sys 0.4.13.
 Review local paths through repository diffs; passing automated checks does not establish safety or fulfillment of license obligations.[^policy][^config]
 
@@ -74,7 +74,7 @@ dependency. See [typed results and contracts](typed-results-and-contracts.md).[^
 
 # Development update constraints
 
-CI Python updates are limited to the supported 3.14 minor series. Review the
+CI Python updates follow the supported 3.14 and 3.15 minor series. Review the
 Renovate `actions/python-versions` rule alongside package support when changing
 that range.[^update-rules][^python-requirements]
 
@@ -86,18 +86,21 @@ below 1.0. Hypothesis uses matching ranges in the `dev` and `fuzz` groups;
 for updating all groups.[^python-requirements][^development]
 
 General Rust 0.x dependencies use explicit `<1` upper bounds to permit minor
-updates. Ruff remains in the vendored parser's 0.6 series to preserve AST type
-identity, and `creusot-std` remains pinned to the proof toolchain. The
-[dependency update procedure](../dependencies/policy.md#dependency-updates) covers
+updates. The vendored Ruff parser and its exactly pinned companion crates share
+an upstream release to preserve AST type identity. `creusot-std` is pinned to
+the proof toolchain. The [dependency update procedure](../dependencies/policy.md#dependency-updates) covers
 both Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
-Renovate's Cargo and Python managers use `update-lockfile` and enable lockfile
-maintenance. Committed lockfiles determine the versions used by frozen Python
-syncs and locked Cargo builds; range changes define the versions available to
+Renovate groups routine updates in the Monday 00:00–06:00 window in Japan time.
+Standalone lockfile maintenance uses that window on the first Monday of each
+month. GitHub vulnerability alerts can open separate PRs at any time.
+The Cargo and Python managers use `update-lockfile`. Committed lockfiles
+determine the versions used by frozen Python syncs and locked Cargo builds.
+Version ranges define the versions available to
 future updates. Dependency audits remain separate checks.[^update-rules][^policy][^development]
 
-The October 21 inventory records 223 main-workspace packages and 111 fuzz packages
+The December 2 inventory records 192 main-workspace packages and 108 fuzz packages
 from locked, all-feature metadata. Its changed build-script list is review
 input, not a certification of dependency code.[^inventory]
 
@@ -109,7 +112,7 @@ input, not a certification of dependency code.[^inventory]
 
 # Verification-only dependencies
 
-`creusot-std` and `creusot-std-proc` have exact 0.14.0 LGPL-2.1-or-later
+`creusot-std` and `creusot-std-proc` have exact 0.15.0 LGPL-2.1-or-later
 exceptions. Normal target builds exclude their cfg-gated macros and libraries;
 unfiltered lock audits include them. Upgrades require review of upstream source,
 macro output, generated proof artifacts and notices. The

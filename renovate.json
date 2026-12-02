@@ -16,6 +16,18 @@
   ],
   "minimumReleaseAge": "7 days",
   "internalChecksFilter": "strict",
+  "timezone": "Asia/Tokyo",
+  "schedule": [
+    "* 0-5 * * 1"
+  ],
+  "lockFileMaintenance": {
+    "schedule": [
+      "* 0-5 1-7 * 1"
+    ]
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true
+  },
   "cargo": {
     "rangeStrategy": "update-lockfile",
     "lockFileMaintenance": {
@@ -30,44 +42,40 @@
   },
   "packageRules": [
     {
-      "description": "Group production dependencies after 7 days",
+      "description": "Wait 7 days for Rust production dependencies",
       "matchManagers": [
         "cargo"
       ],
       "matchDepTypes": [
         "dependencies"
       ],
-      "groupName": "production dependencies",
       "minimumReleaseAge": "7 days"
     },
     {
-      "description": "Group Rust development dependencies after 3 days",
+      "description": "Wait 3 days for Rust development dependencies",
       "matchManagers": [
         "cargo"
       ],
       "matchDepTypes": [
         "dev-dependencies"
       ],
-      "groupName": "development dependencies",
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Group Python development dependencies after 3 days",
+      "description": "Wait 3 days for Python development dependencies",
       "matchManagers": [
         "pep621"
       ],
       "matchDepTypes": [
         "dependency-groups"
       ],
-      "groupName": "development dependencies",
       "minimumReleaseAge": "3 days"
     },
     {
-      "description": "Group GitHub Actions updates after 3 days",
+      "description": "Wait 3 days for GitHub Actions updates",
       "matchManagers": [
         "github-actions"
       ],
-      "groupName": "development dependencies",
       "minimumReleaseAge": "3 days"
     },
     {
@@ -80,7 +88,6 @@
         "shellcheck-py",
         "zizmor"
       ],
-      "groupName": "workflow linters",
       "minimumReleaseAge": "3 days"
     },
     {
@@ -119,6 +126,15 @@
         "minor"
       ],
       "enabled": false
+    },
+    {
+      "description": "Batch ordinary dependency updates into one weekly PR",
+      "matchPackageNames": [
+        "*"
+      ],
+      "groupName": "weekly dependency updates",
+      "separateMajorMinor": false,
+      "separateMinorPatch": false
     }
   ]
 }

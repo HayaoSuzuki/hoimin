@@ -8,7 +8,7 @@ checks complement the existing Lean and Creusot proofs.
 ## Run
 
 Requirements: Node 22, Java 21, Python 3.14+, and the repository's Rust toolchain.
-The npm lock pins Quint to 0.33.1. The first TLC check downloads Apalache unless
+The npm lock pins Quint to 0.34.0. The first TLC check downloads Apalache unless
 it is installed under `QUINT_HOME` (default: `~/.quint`). CI verifies the archive's
 SHA-256 and installs it before starting the model-checking time budget.
 
@@ -3745,7 +3745,7 @@ the production feature and selects the corresponding invalid-event handling.
 
 ## References
 
-- [Quint CLI](https://github.com/quint-co/quint/blob/v0.33.1/docs/content/docs/quint.md)
+- [Quint CLI](https://github.com/quint-co/quint/blob/v0.34.0/docs/content/docs/quint.md)
 - [TLC](https://github.com/tlaplus/tlaplus/tree/master/tlatools)
 - [Initial ledger design and evidence](../../docs/development/work/quint-budget-ledger/review.md)
 - [Expanded design](../../docs/development/work/quint-state-machines/design.md)

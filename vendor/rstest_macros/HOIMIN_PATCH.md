@@ -1,6 +1,6 @@
 # Local rstest_macros patch
 
-Upstream: rstest_macros 0.28.0, https://github.com/la10736/rstest.
+Upstream: rstest_macros 0.29.1, https://github.com/la10736/rstest.
 The published crate and its MIT/Apache-2.0 licenses are preserved here.
 
 `src/render/apply_arguments.rs` saves the original function body's brace token

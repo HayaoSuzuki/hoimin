@@ -349,7 +349,7 @@ mod should {
         #[test]
         fn some_literals() {
             let args_expressions = literal_expressions_str();
-            let fixture = parse_fixture(&format!("my_fixture({})", args_expressions.join(", ")));
+            let fixture = parse_fixture(format!("my_fixture({})", args_expressions.join(", ")));
             let args = fixture.data.fixtures().next().unwrap().positional.clone();
 
             assert_eq!(to_args!(args_expressions), args.0);
@@ -487,7 +487,10 @@ mod extend {
                 ..Default::default()
             };
 
-            assert!(!format!("{:?}", item_fn).contains("default"));
+            assert_eq!(
+                "fn my_fix(f1: &str, f2: (Vec<u32>, &str)) {}".ast::<ItemFn>(),
+                item_fn
+            );
             assert_eq!(expected, info);
         }
 

@@ -1774,7 +1774,7 @@ comparison and its limits are recorded in the
 
 # Python 3.15の構文と遅延import
 
-Ruff parser crate 0.0.21のparserは安全修正を含むvendorソースを使い、AST・周辺crateは同一コミットから公開されたcrates.io版0.0.21へ揃える。
+Ruff のパーサーには安全修正を加えた同梱ソースを使い、AST と周辺クレートは同じ上流リビジョンから公開された crates.io 版に揃える。現在の版と上流リビジョンは [SBOM の出典](../release-sbom.md#publication-conditions-and-provenance) に記録する。
 遅延importと内包表記・ジェネレーター式のアンパックを解析し、辞書内包表記の省略keyも訪問対象へ反映する。
 既存の深さ128の制限と反復破棄を維持する。[^python315-syntax]
 
