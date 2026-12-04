@@ -7,9 +7,9 @@ catalog_revision: 36aa4cd696f4db28cd4811a0995d85df89b56eb5
 sources:
 - id: guide
   resource: ../releases/pypi-publishing.md
-  revision: 34723ff3f9b19c28140a6efad0651e542e25b8c1
+  revision: b8e839798f0d644171433215b52eb612f884bc09
   working_tree: modified
-  sha256: 3751752a365a7cabde2b7daa7b022ac647b98ed8d26de369701425be33b36576
+  sha256: d93761f99a563b526688bc0379186d53aafee9336db2e7654857cec0f7e8a795
 - id: validator
   resource: ../../../tools/pypi_release.py
   revision: 52e12a30bf40cb8b0040e21e776c8b75bc37ccc6
@@ -32,14 +32,14 @@ sources:
   sha256: be6d7640de77a9a8108c4219cfcaa0766ca5c3df3b2407ad936836f26d51a027
 - id: release-workflow
   resource: ../../../.github/workflows/release.yml
-  revision: afab14d952113004ee999ea279358f16f2a0c6c6
+  revision: b8e839798f0d644171433215b52eb612f884bc09
   working_tree: modified
-  sha256: 76b469c08efcb0563945ce9bb1c49e83ceb7610cc20774063544b90da33e1477
+  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
 - id: ci-tests
   resource: ../../../tests/test_ci_workflow.py
-  revision: 52e12a30bf40cb8b0040e21e776c8b75bc37ccc6
+  revision: b8e839798f0d644171433215b52eb612f884bc09
   working_tree: modified
-  sha256: 30a5e9e68cc2b9c3f15809a75eb74525dfb4c045dd41b8803c666e6d52aabd2d
+  sha256: 909134c940b899fe7fea86b9186df2e07b94aa2c31fc5013ea774c60ee1548aa
 - id: provenance
   resource: ../../../tools/pypi_provenance.py
   revision: afab14d952113004ee999ea279358f16f2a0c6c6
@@ -65,11 +65,21 @@ sources:
   revision: 3dbf6dfdb107cb83c1834fa8d3bf057e95243326
   working_tree: untracked
   sha256: 3d2f452405473746b7dfe837c8ed00f21453e05fc3dc3476565b3d1a19b37883
+- id: ci
+  resource: ../../../.github/workflows/ci.yml
+  revision: b8e839798f0d644171433215b52eb612f884bc09
+  working_tree: modified
+  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
 ---
 
 # Publication scope and procedure
 
-With `PYPI_AUTO_PUBLISH=true`, a merge to main creates a GitHub Release and automatically starts a publication-only `release.yml` run. The same wheels reach PyPI only after TestPyPI publication and retrieval/verification of all three wheels and both attestations succeed. An unset variable disables automatic publication. The [publication guide](../releases/pypi-publishing.md) is canonical for registration values and commands.[^guide]
+The release workflow calls CI for a push to `main` and confirms the SHA belongs
+to a merged PR before publishing a GitHub Release at that SHA. With `PYPI_AUTO_PUBLISH=true`,
+successful GitHub publication dispatches a publication-only `release.yml` run.
+The same wheels reach PyPI only after TestPyPI publication and verification of
+all three wheels and both attestations. The [publication guide](../releases/pypi-publishing.md)
+is canonical for registration values and commands.[^guide][^ci]
 
 Preparation checks tag membership in main, published GitHub Release status, and all three wheel names, hashes, metadata, and license text. Only validated wheels reach publication jobs, which neither check out source nor build it. At the index-publication stage, only the TestPyPI and PyPI upload jobs receive `id-token: write`.[^release-workflow][^validator]
 
@@ -84,7 +94,11 @@ Required environment reviewers make publication wait for approval. For fully aut
 GitHub Release PR preview is selected for distribution-input changes and always for manual runs without a tag. Publication-only manual runs skip builds.
 Preview preparation uses read permissions; only post-merge tag reservation and publication use write permissions.[^release-workflow]
 
-GitHub Release builds use event `github.sha` for PR and manual validation, and `pull_request_target`'s `merge_commit_sha` for post-merge publication. PR-update payloads can contain stale `merge_commit_sha` values, so validation must not use that field to choose its target. Checkout, downstream commit inputs, and concurrency groups use the same selection conditions.[^release-workflow][^ci-tests]
+GitHub Release builds use event `github.sha` for PR and manual validation and
+the original `main` push SHA for post-CI publication. The release compares
+that push SHA against the associated PR's `merge_commit_sha` before reserving
+a tag. The checked-out commit must equal the event source in the build
+attestation.[^ci][^release-workflow][^ci-tests]
 
 Post-build wheel smoke tests check `Elastic-2.0` and the transferred repository's Repository, Issues, and Changelog URLs before isolated installation and CLI execution. Metadata regressions reject the former `MIT` license and former organization's URLs. Update these expectations when changing the license or public URLs.[^wheel-smoke][^wheel-smoke-tests]
 
@@ -107,16 +121,20 @@ Reuse a validated publication without reuploading only when all three existing f
 [^wheel-smoke]: [Wheel smoke tests](../../../tests/wheel_smoke.py).
 [^wheel-smoke-tests]: [Wheel validation regressions](../../../tests/test_wheel_smoke.py).
 [^release-workflow]: [GitHub Release build and publication workflow](../../../.github/workflows/release.yml).
+[^ci]: [Reusable CI workflow](../../../.github/workflows/ci.yml).
 [^ci-tests]: [CI workflow regressions](../../../tests/test_ci_workflow.py).
 
 # Build attestations and publication events
 
 Generate each wheel's SLSA attestation at build time and convert it to PEP 740 without changing the original signed statement.
-PyPI validates both attestations against the uploading Trusted Publisher, so build and publication both use `release.yml`.
-A reusable publication workflow would change OIDC `job_workflow_ref`; define upload jobs directly in the same file.[^provenance][^review]
+PyPI validates both attestations against the uploading Trusted Publisher. The
+build uses `release.yml` as the top-level workflow so the certificate's Build
+Config URI identifies the expected workflow. The upload jobs execute directly
+in a separate `release.yml` run with their registered environments.[^provenance][^review]
 
-The build's `pull_request_target` event cannot publish to PyPI.
-A restricted post-merge job uses `actions: write` to dispatch main, and the publication-only run checks the original tag, source, workflow, and wheel digest.
+After successful GitHub publication, a restricted job uses `actions: write`
+to dispatch `release.yml` directly on `main` for the registered Trusted Publisher.
+The publication-only run checks the original tag, source, workflow, and wheel digest.
 Do not confuse the publication certificate's source revision with the build revision.[^release-workflow][^provenance]
 
 Distinguish recorded real-signature rejection tests from control-flow tests with substituted external services.

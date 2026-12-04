@@ -895,8 +895,10 @@ Run the workflow against the final ref that needs non-Linux evidence:
 gh workflow run non-linux-ci.yml --ref <REF>
 ```
 
-Do not dispatch it for intermediate commits. The merged-PR release workflow
-is separate from this validation policy.
+On `main` pushes, the release workflow calls CI at the same SHA. After CI
+succeeds and the merged PR is confirmed, the release builds and smoke-tests
+distributions for all three platforms.
+See [GitHub Releases](../releases/index.md#github-releases).
 
 ## Pinned workflow actions
 

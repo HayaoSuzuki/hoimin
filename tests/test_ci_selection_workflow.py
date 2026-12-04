@@ -81,6 +81,20 @@ def test_aggregate_waits_for_every_planned_job_even_when_upstream_fails() -> Non
     assert "toJSON(needs)" in str(gate["steps"])
 
 
+def test_main_release_runs_ci_from_the_event_commit_with_read_permissions() -> None:
+    release = yaml.safe_load(
+        (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )
+    main_ci = release["jobs"].get("main-ci")
+
+    assert main_ci == {
+        "name": "Main CI",
+        "if": "github.event_name == 'push' && github.ref == 'refs/heads/main'",
+        "uses": "./.github/workflows/ci.yml",
+        "permissions": {"contents": "read"},
+    }
+
+
 def test_quint_shards_each_verify_models_and_replay_once() -> None:
     workflow = yaml.safe_load(
         (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
@@ -192,7 +206,7 @@ def test_preview_cancellation_and_publication_are_separate() -> None:
 
     assert "github.run_id" in ci["concurrency"]["group"]
     assert (
-        "github.event.pull_request.merge_commit_sha" in release["concurrency"]["group"]
+        "github.event_name == 'push' && github.sha" in release["concurrency"]["group"]
     )
     assert release["jobs"]["changes"].get("permissions", {"contents": "read"}) == {
         "contents": "read"
@@ -221,9 +235,12 @@ def test_fork_checks_use_read_permissions_without_secrets_or_oidc() -> None:
     }
 
     assert write_jobs == {"reserve", "publish"}
-    assert release["jobs"]["reserve"]["if"] == (
-        "github.event_name == 'pull_request_target' && "
-        "github.event.pull_request.merged == true"
+    merged = release["jobs"]["merged-commit"]
+    assert merged["needs"] == "main-ci"
+    assert merged["if"] == (
+        "github.repository == 'HayaoSuzuki/hoimin' && "
+        "github.event_name == 'push' && github.ref == 'refs/heads/main' && "
+        "needs.main-ci.result == 'success'"
     )
 
 

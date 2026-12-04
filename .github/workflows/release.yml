@@ -1,13 +1,10 @@
 name: Build and release
 
-# Closed/merged event; write jobs check out only merge_commit_sha, never PR head.
-on: # zizmor: ignore[dangerous-triggers]
+on:
   pull_request:
     branches: [main]
-  # Only the merged base-branch commit is checked out with write permission.
-  pull_request_target:
+  push:
     branches: [main]
-    types: [closed]
   # An empty tag preserves the package preview. A tag resumes PyPI only.
   workflow_dispatch:
     inputs:
@@ -26,15 +23,15 @@ permissions:
 concurrency:
   # PR previews cancel only older previews of the same PR.
   # The existing per-merge group is retained for publication.
-  group: release-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.run_id }}
+  group: release-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.event_name == 'push' && github.sha || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   changes:
     name: Changes
     if: >-
-      (github.event_name != 'pull_request_target' || github.event.pull_request.merged == true) &&
-      !(github.event_name == 'workflow_dispatch' && inputs.pypi_tag != '')
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'workflow_dispatch' && inputs.pypi_tag == '')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
@@ -51,10 +48,47 @@ jobs:
         id: plan
         run: python tools/ci_selection.py plan
 
+  main-ci:
+    name: Main CI
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    # Keep release.yml as the top-level workflow for PyPI's build identity.
+    # The local call uses the same commit. Pinned actionlint does not parse $/.
+    uses: ./.github/workflows/ci.yml # zizmor: ignore[self-repository]
+    permissions:
+      contents: read # Check out and test the main push commit.
+
+  merged-commit:
+    name: Verify merged main commit
+    needs: main-ci
+    if: >-
+      github.repository == 'HayaoSuzuki/hoimin' &&
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      needs.main-ci.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read # Look up the PR associated with the CI commit.
+    outputs:
+      eligible: ${{ steps.merge.outputs.eligible }}
+    steps:
+      - name: Match merged pull request
+        id: merge
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          COMMIT: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          eligible=$(gh api --paginate --slurp "repos/$GH_REPO/commits/$COMMIT/pulls?per_page=100" |
+            jq -r --arg repo "$GH_REPO" --arg commit "$COMMIT" '
+              any(.[][]; .merged_at != null and .merge_commit_sha == $commit and
+                .base.ref == "main" and .base.repo.full_name == $repo)')
+          echo "eligible=$eligible" >> "$GITHUB_OUTPUT"
+
   reserve:
     name: Reserve release tag
-    needs: changes
-    if: github.event_name == 'pull_request_target' && github.event.pull_request.merged == true
+    needs: merged-commit
+    if: needs.merged-commit.outputs.eligible == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -65,7 +99,7 @@ jobs:
       # Only merged base-branch code is executed with a write token.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.merge_commit_sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           # Required only to push the reserved tag for merged base-branch code.
           persist-credentials: true # zizmor: ignore[artipacked]
@@ -80,7 +114,7 @@ jobs:
       - name: Reserve release tag
         id: tag
         env:
-          COMMIT: ${{ github.event.pull_request.merge_commit_sha }}
+          COMMIT: ${{ github.sha }}
         run: |
           tag=$(uv run --frozen --no-sync python tools/release.py tag --commit "$COMMIT")
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
@@ -89,8 +123,8 @@ jobs:
     name: Prepare packages
     needs: [changes, reserve]
     if: >-
-      always() && !cancelled() && needs.changes.result == 'success' &&
-      ((github.event_name != 'pull_request_target' && needs.changes.outputs.distribution == 'true') ||
+      always() && !cancelled() &&
+      ((needs.changes.result == 'success' && needs.changes.outputs.distribution == 'true') ||
        (needs.reserve.result == 'success' && needs.reserve.outputs.tag != ''))
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -100,11 +134,9 @@ jobs:
       commit: ${{ steps.version.outputs.commit }}
       publish: ${{ steps.version.outputs.publish }}
     steps:
-      # PR payload merge_commit_sha can lag behind a synchronize event.
-      # Only post-merge publication uses it; previews use the event commit.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
@@ -113,8 +145,8 @@ jobs:
       - name: Reserve release tag or choose preview version
         id: version
         env:
-          PUBLISH: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merged == true }}
-          COMMIT: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.merge_commit_sha || github.sha }}
+          PUBLISH: ${{ needs.reserve.outputs.tag != '' }}
+          COMMIT: ${{ github.sha }}
           RESERVED_TAG: ${{ needs.reserve.outputs.tag }}
         run: |
           if [[ "$PUBLISH" == true ]]; then
@@ -606,10 +638,12 @@ jobs:
           SOURCE_SHA: ${{ github.sha }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
           WORKFLOW_REF: ${{ github.workflow_ref }}
+          GH_REPO: ${{ github.repository }}
         run: |
           test "$(git rev-parse HEAD)" = "$COMMIT"
           # Never claim that a different event source is the built release commit.
           test "$SOURCE_SHA" = "$COMMIT"
+          test "$WORKFLOW_REF" = "$GH_REPO/.github/workflows/release.yml@refs/heads/main"
           mkdir provenance
           printf 'version=%s\ncheckout_commit=%s\nsource_sha=%s\nworkflow_sha=%s\nworkflow_ref=%s\n' \
             "$VERSION" "$COMMIT" "$SOURCE_SHA" "$WORKFLOW_SHA" "$WORKFLOW_REF" \
@@ -775,12 +809,12 @@ jobs:
     needs: [prepare, publish]
     if: >-
       !cancelled() && github.repository == 'HayaoSuzuki/hoimin' &&
-      github.ref == 'refs/heads/main' && github.event_name == 'pull_request_target' &&
+      github.ref == 'refs/heads/main' && github.event_name == 'push' &&
       needs.publish.result == 'success' && vars.PYPI_AUTO_PUBLISH == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
-      actions: write # Explicit workflow_dispatch avoids PyPI's forbidden PR-target event.
+      actions: write # Start the direct workflow_dispatch used by the trusted publisher.
     steps:
       - name: Dispatch publication on main
         env:
