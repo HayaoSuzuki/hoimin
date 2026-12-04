@@ -1,9 +1,15 @@
 """Infrastructure failure must never count as detection of a model defect."""
 
+import hashlib
+import io
 import json
+import os
+import tarfile
+import urllib.request
 from pathlib import Path
 
 import pytest
+from pytest_mock import MockerFixture, MockType
 
 from tools import verify_quint
 from tools.verify_quint import canonical_trace, validate_result
@@ -64,29 +70,31 @@ def test_negative_control_accepts_actual_violation() -> None:
 )
 def test_tlc_uses_projected_step_for_positive_and_negative_models(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
     mutant: str | None,
     index: int,
     main: str,
 ) -> None:
     # Arrange.
-    calls: list[list[str]] = []
-
     def tool(arguments: list[str], _directory: Path, _name: str) -> tuple[int, str]:
-        calls.append(arguments)
         if "--main=DiskBadDelivery" in arguments:
             return 1, "[violation] found a counterexample"
         return 0, "[ok]"
 
-    monkeypatch.setattr(verify_quint, "guarded", tool)
-    monkeypatch.setattr(verify_quint, "simulate_model", lambda *_args, **_kwargs: None)
+    guarded = mocker.create_autospec(verify_quint.guarded, side_effect=tool)
+    mocker.patch.object(verify_quint, "guarded", guarded)
+    mocker.patch.object(
+        verify_quint,
+        "simulate_model",
+        mocker.create_autospec(verify_quint.simulate_model, return_value=None),
+    )
     model = verify_quint.Model(
         "disk.qnt", "DiskLifecycle", "disk", mutant, verification_step="verifyStep"
     )
     # Act.
     verify_quint.verify_model(model, tmp_path, update=False, simulate_only=False)
     # Assert.
-    assert calls[index] == [
+    assert guarded.call_args_list[index].args[0] == [
         "verify",
         str(verify_quint.FORMAL / "disk.qnt"),
         "--backend=tlc",
@@ -109,20 +117,23 @@ def test_positive_model_rejects_failed_check(code: int) -> None:
 
 
 @pytest.fixture
-def model_tools(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> tuple[Path, dict[str, int]]:
+def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, int]]:
 
     formal = tmp_path / "formal"
     formal.mkdir()
     executable = formal / "quint"
     executable.touch()
-    monkeypatch.setattr(verify_quint, "FORMAL", formal)
-    monkeypatch.setattr(verify_quint, "QUINT", executable)
-    monkeypatch.setattr(
+    quint_home = tmp_path / "quint-home"
+    apalache_bin = quint_home / "apalache-dist-0.62.4/apalache/bin"
+    apalache_bin.mkdir(parents=True)
+    (apalache_bin / "apalache-mc").touch()
+    (apalache_bin / "apalache-mc.bat").touch()
+    mocker.patch.dict(os.environ, {"QUINT_HOME": str(quint_home)})
+    mocker.patch.multiple(
         verify_quint,
-        "MODELS",
-        (
+        FORMAL=formal,
+        QUINT=executable,
+        MODELS=(
             verify_quint.Model("first.qnt", "First", "first", "FirstMutant"),
             verify_quint.Model(
                 "second.qnt", "Second", "second", scenarios=("targetStep",)
@@ -162,8 +173,76 @@ def model_tools(
                 )
         return 0, ""
 
-    monkeypatch.setattr(verify_quint, "guarded", tool)
+    guarded = mocker.create_autospec(verify_quint.guarded, side_effect=tool)
+    mocker.patch.object(verify_quint, "guarded", guarded)
     return formal, controls
+
+
+@pytest.fixture
+def cold_apalache_download(
+    model_tools: tuple[Path, dict[str, int]], mocker: MockerFixture
+) -> tuple[Path, MockType]:
+    formal, _ = model_tools
+    quint_home = formal.parent / "cold-quint-home"
+    mocker.patch.dict(os.environ, {"QUINT_HOME": str(quint_home)})
+    archive_bytes = io.BytesIO()
+    payload = b"Apalache launcher"
+    with tarfile.open(fileobj=archive_bytes, mode="w:gz") as archive:
+        for name in ("apalache-mc", "apalache-mc.bat"):
+            launcher = tarfile.TarInfo(f"apalache/bin/{name}")
+            launcher.size = len(payload)
+            launcher.mode = 0o755
+            archive.addfile(launcher, io.BytesIO(payload))
+    contents = archive_bytes.getvalue()
+    mocker.patch.object(
+        verify_quint, "APALACHE_SHA256", hashlib.sha256(contents).hexdigest()
+    )
+    download = mocker.create_autospec(
+        urllib.request.urlopen, return_value=io.BytesIO(contents)
+    )
+    mocker.patch.object(urllib.request, "urlopen", download)
+    return quint_home / "apalache-dist-0.62.4/apalache", download
+
+
+def test_cold_tlc_installs_apalache_with_matching_digest(
+    cold_apalache_download: tuple[Path, MockType],
+) -> None:
+    installed, download = cold_apalache_download
+
+    verify_quint.verify(update=True)
+
+    assert (installed / "bin/apalache-mc").read_bytes() == b"Apalache launcher"
+    download.assert_called_once()
+    assert download.call_args.args == (
+        "https://github.com/apalache-mc/apalache/releases/download/v0.62.4/apalache.tgz",
+    )
+    assert download.call_args.kwargs["timeout"] > 0
+
+
+def test_cold_tlc_rejects_apalache_with_mismatched_digest(
+    cold_apalache_download: tuple[Path, MockType], mocker: MockerFixture
+) -> None:
+    installed, download = cold_apalache_download
+    mocker.patch.object(verify_quint, "APALACHE_SHA256", "0" * 64)
+
+    with pytest.raises(RuntimeError, match="SHA-256"):
+        verify_quint.verify(update=True)
+
+    download.assert_called_once()
+    assert not installed.exists()
+
+
+@pytest.mark.usefixtures("model_tools")
+def test_tlc_reuses_cached_apalache(mocker: MockerFixture) -> None:
+    download = mocker.create_autospec(
+        urllib.request.urlopen,
+        side_effect=AssertionError("unexpected Apalache download"),
+    )
+    mocker.patch.object(urllib.request, "urlopen", download)
+
+    verify_quint.verify(update=True)
+
+    download.assert_not_called()
 
 
 @pytest.mark.parametrize(
@@ -195,8 +274,10 @@ def test_rejects_stale_oracle_in_later_model(
         verify_quint.verify(update=False)
 
 
-@pytest.mark.parametrize(("index", "prefix"), [(1, "first"), (2, "second")])
-def test_shard_verifies_only_its_models(
+@pytest.mark.parametrize(
+    ("index", "prefix"), [(1, "first"), (2, "second")], ids=["first", "second"]
+)
+def test_shard_publishes_only_its_models(
     model_tools: tuple[Path, dict[str, int]], index: int, prefix: str
 ) -> None:
     formal, _ = model_tools
@@ -206,6 +287,18 @@ def test_shard_verifies_only_its_models(
     traces = list((formal / "traces").glob("*.itf.json"))
     assert traces
     assert all(path.name.startswith(prefix + "_") for path in traces)
+
+
+@pytest.mark.parametrize(
+    ("index", "unselected"), [(1, "second"), (2, "first")], ids=["first", "second"]
+)
+def test_shard_ignores_stale_oracle_from_unselected_model(
+    model_tools: tuple[Path, dict[str, int]], index: int, unselected: str
+) -> None:
+    formal, _ = model_tools
+    verify_quint.verify(update=True)
+    (formal / f"traces/{unselected}_0.itf.json").write_text("{}")
+
     verify_quint.verify(update=False, shard=(index, 2))
 
 
@@ -231,15 +324,20 @@ def test_negative_tool_failure_stops_model_pipeline(
 
 def test_simulate_only_publishes_without_tlc(
     model_tools: tuple[Path, dict[str, int]],
+    tmp_path: Path,
+    mocker: MockerFixture,
 ) -> None:
     # Arrange.
 
     formal, controls = model_tools
     controls["forbid_tlc"] = 1
+    quint_home = tmp_path / "cold-quint-home"
+    mocker.patch.dict(os.environ, {"QUINT_HOME": str(quint_home)})
     # Act.
     verify_quint.verify(update=True, simulate_only=True)
     # Assert.
     assert (formal / "traces/second_3.itf.json").is_file()
+    assert not quint_home.exists()
 
 
 def test_simulation_only_model_publishes_without_tlc(
@@ -257,33 +355,17 @@ def test_simulation_only_model_publishes_without_tlc(
     assert (formal / "traces/first_3.itf.json").is_file()
 
 
-@pytest.mark.parametrize(
-    ("code", "output", "detected"),
-    [
-        (1, "[violation] Found an issue\nerror: Invariant violated", True),
-        (1, "[violation] Found an issue\nerror: unsupported expression", False),
-        (1, "error: Invariant violated", False),
-        (0, "[ok] No violation found", False),
-        (125, "[violation] Found an issue\nerror: Invariant violated", False),
-    ],
-)
-def test_model_requires_a_semantic_simulation_violation(
-    monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
-    code: int,
-    output: str,
-    *,
-    detected: bool,
-) -> None:
-    # Arrange.
-    calls: list[list[str]] = []
-
-    def tool(arguments: list[str], _directory: Path, _name: str) -> tuple[int, str]:
-        calls.append(arguments)
-        return (0, "") if arguments[0] == "typecheck" else (code, output)
-
-    monkeypatch.setattr(verify_quint, "guarded", tool)
-    monkeypatch.setattr(verify_quint, "simulate_model", lambda *_args, **_kwargs: None)
+@pytest.fixture
+def simulation_mutant(
+    mocker: MockerFixture,
+) -> tuple[verify_quint.Model, MockType]:
+    guarded = mocker.create_autospec(verify_quint.guarded)
+    mocker.patch.object(verify_quint, "guarded", guarded)
+    mocker.patch.object(
+        verify_quint,
+        "simulate_model",
+        mocker.create_autospec(verify_quint.simulate_model, return_value=None),
+    )
     model = verify_quint.Model(
         "first.qnt",
         "First",
@@ -291,15 +373,60 @@ def test_model_requires_a_semantic_simulation_violation(
         simulation_only=True,
         simulation_mutant_step="brokenStep",
     )
-    # Act / Assert.
-    if detected:
-        verify_quint.verify_model(model, tmp_path, update=False, simulate_only=True)
-    else:
-        with pytest.raises(RuntimeError, match="semantic simulation violation"):
-            verify_quint.verify_model(model, tmp_path, update=False, simulate_only=True)
+    return model, guarded
+
+
+def assert_simulation_mutant_was_checked(guarded: MockType) -> None:
+    calls = [call.args[0] for call in guarded.call_args_list]
     assert [call[0] for call in calls] == ["typecheck", "run"]
     assert "--step=brokenStep" in calls[1]
     assert "--invariant=Safety" in calls[1]
+
+
+def test_model_accepts_a_semantic_simulation_violation(
+    simulation_mutant: tuple[verify_quint.Model, MockType], tmp_path: Path
+) -> None:
+    model, guarded = simulation_mutant
+    guarded.side_effect = [
+        (0, ""),
+        (1, "[violation] Found an issue\nerror: Invariant violated"),
+    ]
+
+    verify_quint.verify_model(model, tmp_path, update=False, simulate_only=True)
+
+    assert_simulation_mutant_was_checked(guarded)
+
+
+@pytest.mark.parametrize(
+    ("code", "output"),
+    [
+        pytest.param(
+            1,
+            "[violation] Found an issue\nerror: unsupported expression",
+            id="unsupported-expression",
+        ),
+        pytest.param(1, "error: Invariant violated", id="missing-violation-marker"),
+        pytest.param(0, "[ok] No violation found", id="no-violation"),
+        pytest.param(
+            125,
+            "[violation] Found an issue\nerror: Invariant violated",
+            id="resource-limit",
+        ),
+    ],
+)
+def test_model_rejects_simulation_without_a_semantic_violation(
+    simulation_mutant: tuple[verify_quint.Model, MockType],
+    tmp_path: Path,
+    code: int,
+    output: str,
+) -> None:
+    model, guarded = simulation_mutant
+    guarded.side_effect = [(0, ""), (code, output)]
+
+    with pytest.raises(RuntimeError, match="semantic simulation violation"):
+        verify_quint.verify_model(model, tmp_path, update=False, simulate_only=True)
+
+    assert_simulation_mutant_was_checked(guarded)
 
 
 def test_publishes_targeted_model_schedule(

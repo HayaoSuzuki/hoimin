@@ -7,10 +7,14 @@ Only an explicit semantic violation counts as a successful negative control.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tarfile
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +23,9 @@ ROOT = Path(__file__).resolve().parents[1]
 FORMAL = ROOT / "formal/quint"
 GUARD = ROOT / "formal/HoiminOracle/tools/lean_resource_guard.py"
 QUINT = FORMAL / "node_modules/.bin/quint"
+# Match the verified TLA toolchain pinned in .github/workflows/ci.yml.
+APALACHE_VERSION = "0.62.4"
+APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
 
 
 @dataclass(frozen=True)
@@ -2329,8 +2336,55 @@ def validate_result(code: int, output: str, *, counterexample: bool) -> None:
         raise RuntimeError(msg)
 
 
+def quint_home() -> Path:
+    configured = os.environ.get("QUINT_HOME")
+    directory = Path(configured) if configured is not None else Path.home() / ".quint"
+    return directory.resolve()
+
+
+def install_apalache() -> None:
+    """Preinstall the pinned archive before Quint's TLC command starts."""
+    distribution = quint_home() / f"apalache-dist-{APALACHE_VERSION}"
+    destination = distribution / "apalache"
+    launcher = "apalache-mc.bat" if os.name == "nt" else "apalache-mc"
+    executable = destination / "bin" / launcher
+    if executable.is_file():
+        return
+    distribution.mkdir(parents=True, exist_ok=True)
+    url = (
+        "https://github.com/apalache-mc/apalache/releases/download/"
+        f"v{APALACHE_VERSION}/apalache.tgz"
+    )
+    with TemporaryDirectory(dir=distribution) as temporary:
+        staging = Path(temporary)
+        download = staging / "apalache.tgz"
+        with (
+            urllib.request.urlopen(url, timeout=120) as response,  # noqa: S310 -- pinned HTTPS release
+            download.open("wb") as output,
+        ):
+            shutil.copyfileobj(response, output)
+        with download.open("rb") as archive_file:
+            digest = hashlib.file_digest(archive_file, "sha256").hexdigest()
+        if digest != APALACHE_SHA256:
+            msg = f"Apalache {APALACHE_VERSION} archive SHA-256 mismatch: {digest}"
+            raise RuntimeError(msg)
+        with tarfile.open(download, "r:gz") as archive:
+            archive.extractall(staging, filter="data")
+        # Another verifier may publish the complete distribution first.
+        try:
+            (staging / "apalache").rename(destination)
+        except OSError:
+            if not executable.is_file():
+                raise
+
+
 def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]:
-    env = {**os.environ, "NO_COLOR": "1", "JAVA_TOOL_OPTIONS": "-Xmx1G"}
+    env = {
+        **os.environ,
+        "NO_COLOR": "1",
+        "JAVA_TOOL_OPTIONS": "-Xmx1G",
+        "QUINT_HOME": str(quint_home()),
+    }
     result = subprocess.run(  # noqa: S603 -- repository-owned executable and argv, no shell
         [
             sys.executable,
@@ -2432,7 +2486,7 @@ def verify_model(
                     "verify",
                     model,
                     "--backend=tlc",
-                    "--apalache-version=0.62.4",
+                    f"--apalache-version={APALACHE_VERSION}",
                     f"--tlc-config={FORMAL / 'tlc.json'}",
                     f"--main={module}",
                     f"--step={specification.verification_step}",
@@ -2510,7 +2564,10 @@ def verify(
         raise RuntimeError(msg)
     build = FORMAL / "_build"
     build.mkdir(exist_ok=True)
-    for specification in MODELS[index - 1 :: count]:
+    models = MODELS[index - 1 :: count]
+    if not simulate_only and any(not model.simulation_only for model in models):
+        install_apalache()
+    for specification in models:
         print(f"Verifying {specification.main}", flush=True)  # noqa: T201
         verify_model(specification, build, update=update, simulate_only=simulate_only)
 
