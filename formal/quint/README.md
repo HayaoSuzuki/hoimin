@@ -7,10 +7,10 @@ checks complement the existing Lean and Creusot proofs.
 
 ## Run
 
-Requirements: Node 22, Java 21, Python 3.14+, and the repository's Rust toolchain.
-The npm lock pins Quint to 0.34.0. The first TLC check downloads Apalache unless
-it is installed under `QUINT_HOME` (default: `~/.quint`). CI verifies the archive's
-SHA-256 and installs it before starting the model-checking time budget.
+Use Node 26, Java 21, Python 3.14+, and the repository's Rust toolchain.
+The npm lock pins Quint to 0.34.0. Before the first TLC check, `verify_quint.py`
+downloads Apalache, checks the archive's SHA-256, and installs it under `QUINT_HOME`
+(default `~/.quint`). Later runs reuse the installed distribution.
 
 ```sh
 npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund

@@ -4,6 +4,11 @@
   },
   "name": "hoimin-formal-quint",
   "private": true,
+  "overrides": {
+    "@informalsystems/quint": {
+      "tar": "8.1.2"
+    }
+  },
   "engines": {
     "node": "26.x"
   }
