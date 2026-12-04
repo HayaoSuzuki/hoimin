@@ -7,9 +7,9 @@ status: draft
 sources:
 - id: workflow
   resource: ../../../.github/workflows/release.yml
-  revision: e9acbf4e5da6d749a789405522feab6b6ac8ecc0
-  working_tree: clean
-  sha256: eb7bf9a5256861b6ef699965be89c0b3d79f33acb7fdf3f62228acec622a1489
+  revision: b8e839798f0d644171433215b52eb612f884bc09
+  working_tree: modified
+  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
 - id: validator
   resource: ../../../tools/release.py
   revision: e9acbf4e5da6d749a789405522feab6b6ac8ecc0
@@ -17,9 +17,9 @@ sources:
   sha256: 2a5ff1d47bdb4f0147db9458d0bccc559d0f7b582d7f78f9542cf1d9d62fec82
 - id: guide
   resource: ../releases/index.md
-  revision: 34723ff3f9b19c28140a6efad0651e542e25b8c1
+  revision: b8e839798f0d644171433215b52eb612f884bc09
   working_tree: modified
-  sha256: b5d4af1c031b438b9741ac8fb76f1518a676860d1d27f20f033169aaefeffedf
+  sha256: 15062501d0d4dd33d7588c6ea6e9ad730c657eab9b109b5d97d1800ffcfe5674
 - id: review
   resource: ../work/reviews/2026-10-10-issue-750-release-provenance.md
   revision: c08574663a363228fed310fbf75157831b4a5669
@@ -30,6 +30,11 @@ sources:
   revision: c08574663a363228fed310fbf75157831b4a5669
   working_tree: untracked
   sha256: ae58498410a4d1d5ce6918244e4af5b78667d82daba568e5c3502ed4943a9c8f
+- id: ci
+  resource: ../../../.github/workflows/ci.yml
+  revision: b8e839798f0d644171433215b52eb612f884bc09
+  working_tree: modified
+  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
 ---
 
 # Attested files and publication gates
@@ -48,6 +53,11 @@ For PyPI, the same build job also registers a single-subject attestation for eac
 # Source and workflow identity
 
 Require the prepared commit, checkout HEAD, and event source SHA to match.
+On a push to `main`, `release.yml` calls CI at the push SHA. The read-only
+eligibility job matches that SHA to an exact PR merge commit after CI succeeds
+and before tag reservation. Signing requires `release.yml` to be the top-level
+workflow so its Build Config URI matches the PyPI Trusted Publisher. GitHub
+attestation verification also identifies `release.yml` as the signer.[^ci][^workflow]
 Source SHA and workflow SHA have different meanings; compare them separately using `--source-digest` and `--signer-digest`.
 Also constrain the workflow path and repository to the consumer's expected values.
 Do not assume a checkout operation changes OIDC source identity.[^workflow][^guide]
@@ -66,6 +76,7 @@ Certificate attributes and digests are stored in the [hosted evidence JSON](../w
 Recheck when changing triggers, permissions, official Actions, GH CLI, artifact retrieval, or the distribution inventory.[^guide][^review]
 
 [^workflow]: [Release workflow](../../../.github/workflows/release.yml).
+[^ci]: [Reusable CI workflow](../../../.github/workflows/ci.yml).
 [^validator]: [Checksum and SBOM validation](../../../tools/release.py).
 [^guide]: [Consumer verification and reruns](../releases/index.md#github-build-provenance).
 [^review]: [Issue #750 verification record](../work/reviews/2026-10-10-issue-750-release-provenance.md).

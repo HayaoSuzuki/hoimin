@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import os
 import re
 import shlex
@@ -523,7 +524,7 @@ def assert_github_release(workflow: str) -> None:
     assert decoded["permissions"] == {"contents": "read"}
     assert decoded[True] == {
         "pull_request": {"branches": ["main"]},
-        "pull_request_target": {"branches": ["main"], "types": ["closed"]},
+        "push": {"branches": ["main"]},
         "workflow_dispatch": {
             "inputs": {
                 "pypi_tag": {
@@ -547,14 +548,15 @@ def assert_github_release(workflow: str) -> None:
             "release-${{ github.event_name }}-"
             "${{ github.event_name == 'pull_request' && "
             "github.event.pull_request.number || "
-            "github.event_name == 'pull_request_target' && "
-            "github.event.pull_request.merge_commit_sha || github.run_id }}"
+            "github.event_name == 'push' && github.sha || github.run_id }}"
         ),
         "cancel-in-progress": "${{ github.event_name == 'pull_request' }}",
     }
     jobs = workflow_jobs(decoded)
     assert set(jobs) == {
         "changes",
+        "main-ci",
+        "merged-commit",
         "reserve",
         "prepare",
         "windows-wheel",
@@ -576,6 +578,7 @@ def assert_github_release(workflow: str) -> None:
     }
     # GitHub Releases does not need PyPI credentials or publishing commands.
     assert "secrets" not in workflow
+    assert_release_entry_gates(jobs)
     assert_release_provenance(jobs)
     assert "uv publish" not in workflow
     maturin_versions = set()
@@ -634,23 +637,7 @@ def assert_github_release(workflow: str) -> None:
         }
     assert len(maturin_versions) == 1
     prepare = jobs["prepare"]
-    assert "permissions" not in prepare
-    assert prepare["needs"] == ["changes", "reserve"]
-    assert "needs.changes.outputs.distribution == 'true'" in string(prepare["if"])
     reserve = jobs["reserve"]
-    assert reserve["permissions"] == {"contents": "write"}
-    assert reserve["if"] == (
-        "github.event_name == 'pull_request_target' && "
-        "github.event.pull_request.merged == true"
-    )
-    assert named_step(reserve, "Reserve release tag")["env"] == {
-        "COMMIT": "${{ github.event.pull_request.merge_commit_sha }}"
-    }
-    assert mapping(job_steps(reserve)[0]["with"]) == {
-        "ref": "${{ github.event.pull_request.merge_commit_sha }}",
-        "fetch-depth": 0,
-        "persist-credentials": True,
-    }
     publish = jobs["publish"]
     assert publish["permissions"] == {"contents": "write"}
     assert publish["needs"] == ["prepare", "validate", "attest"]
@@ -697,6 +684,56 @@ def assert_github_release(workflow: str) -> None:
                     "actions/download-artifact",
                     SETUP_UV_ACTION,
                 }
+
+
+def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
+    preview = jobs["changes"]
+    assert preview["if"] == (
+        "github.event_name == 'pull_request' || "
+        "(github.event_name == 'workflow_dispatch' && inputs.pypi_tag == '')"
+    )
+    prepare = jobs["prepare"]
+    assert "permissions" not in prepare
+    assert prepare["needs"] == ["changes", "reserve"]
+    assert " ".join(string(prepare["if"]).split()) == (
+        "always() && !cancelled() && "
+        "((needs.changes.result == 'success' && "
+        "needs.changes.outputs.distribution == 'true') || "
+        "(needs.reserve.result == 'success' && needs.reserve.outputs.tag != ''))"
+    )
+    merged = jobs["merged-commit"]
+    assert merged["permissions"] == {"pull-requests": "read"}
+    assert merged["needs"] == "main-ci"
+    assert merged["outputs"] == {"eligible": "${{ steps.merge.outputs.eligible }}"}
+    assert named_step(merged, "Match merged pull request")["env"] == {
+        "GH_TOKEN": "${{ github.token }}",
+        "GH_REPO": "${{ github.repository }}",
+        "COMMIT": "${{ github.sha }}",
+    }
+    reserve = jobs["reserve"]
+    assert reserve["permissions"] == {"contents": "write"}
+    assert reserve["needs"] == "merged-commit"
+    assert reserve["if"] == "needs.merged-commit.outputs.eligible == 'true'"
+    assert named_step(reserve, "Reserve release tag")["env"] == {
+        "COMMIT": "${{ github.sha }}"
+    }
+    assert mapping(job_steps(reserve)[0]["with"]) == {
+        "ref": "${{ github.sha }}",
+        "fetch-depth": 0,
+        "persist-credentials": True,
+    }
+    dispatch = jobs["dispatch-pypi"]
+    assert dispatch["needs"] == ["prepare", "publish"]
+    assert dispatch["permissions"] == {"actions": "write"}
+    assert dispatch["if"] == (
+        "!cancelled() && github.repository == 'HayaoSuzuki/hoimin' && "
+        "github.ref == 'refs/heads/main' && github.event_name == 'push' && "
+        "needs.publish.result == 'success' && vars.PYPI_AUTO_PUBLISH == 'true'"
+    )
+    assert named_step(dispatch, "Dispatch publication on main")["run"] == (
+        'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
+        "-f pypi_production=true"
+    )
 
 
 def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
@@ -833,6 +870,48 @@ def test_release_provenance_rejects_missing_source_gate() -> None:
 
     with pytest.raises(AssertionError):
         assert_release_provenance(jobs)
+
+
+@pytest.mark.parametrize(
+    ("workflow", "status"),
+    [
+        pytest.param("release.yml", 0, id="trusted-release-workflow"),
+        pytest.param("ci.yml", 1, id="ci-caller-cannot-sign-release"),
+    ],
+)
+def test_release_provenance_checks_the_pypi_build_config_identity(
+    tmp_path: Path, workflow: str, status: int
+) -> None:
+    document = workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
+    identity = named_step(
+        workflow_jobs(document)["attest"], "Record source and workflow identities"
+    )
+    commit = "a" * 40
+    repo = "HayaoSuzuki/hoimin"
+    environment = {
+        **os.environ,
+        "COMMIT": commit,
+        "SOURCE_SHA": commit,
+        "VERSION": "0.16.4",
+        "WORKFLOW_SHA": commit,
+        "WORKFLOW_REF": f"{repo}/.github/workflows/{workflow}@refs/heads/main",
+        "GH_REPO": repo,
+        "GITHUB_STEP_SUMMARY": git_bash_path(tmp_path / "summary"),
+    }
+
+    completed = subprocess.run(  # noqa: S603 -- controlled workflow and fake git
+        [bash_executable(), "-e", "-o", "pipefail"],
+        input='git() { printf "%s\\n" "$COMMIT"; }\n' + string(identity["run"]),
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+
+    assert completed.returncode == status, completed.stderr
+    assert (tmp_path / "provenance/identity.txt").is_file() is (status == 0)
 
 
 def test_release_provenance_rejects_missing_signature_policy() -> None:
@@ -1972,7 +2051,7 @@ def test_automatic_ci_hosted_matrices_are_linux_only() -> None:
 
     assert trigger_events(workflow) == {
         "pull_request",
-        "push",
+        "workflow_call",
         "merge_group",
         "workflow_dispatch",
     }
@@ -2581,8 +2660,12 @@ jobs:
 
 def test_every_job_event_condition_is_reachable_from_a_workflow_trigger() -> None:
     workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    release = RELEASE_WORKFLOW.read_text(encoding="utf-8")
+    direct = trigger_events(workflow) - {"workflow_call"}
+    # Main CI inherits the push from its caller.
+    inherited = trigger_events(release) & {"push"}
 
-    assert job_event_conditions(workflow) <= trigger_events(workflow)
+    assert job_event_conditions(workflow) <= direct | inherited
 
 
 def test_delegated_cgroup_job_remains_main_only_opted_in_and_fail_closed() -> None:
@@ -2766,20 +2849,107 @@ def test_merged_prs_publish_only_to_github_releases() -> None:
     assert_github_release(workflow)
 
 
-def test_release_uses_event_commit_except_after_merging_to_base() -> None:
+def run_main_release_gate(
+    tmp_path: Path, pages: list[list[dict[str, object]]], *, api_status: int = 0
+) -> subprocess.CompletedProcess[str]:
+    workflow = workflow_document(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
+    job = workflow_jobs(workflow).get("merged-commit")
+    assert job is not None, "A read-only job must verify the merged commit"
+    step = named_step(job, "Match merged pull request")
+    double = """\
+gh() {
+  endpoint="repos/$GH_REPO/commits/$COMMIT/pulls?per_page=100"
+  test "$*" = "api --paginate --slurp $endpoint" || return 97
+  printf '%s\\n' "$RESPONSE"
+  return "$API_STATUS"
+}
+"""
+    return subprocess.run(  # noqa: S603 -- trusted workflow script and fake gh
+        [bash_executable(), "-e", "-o", "pipefail"],
+        input=double + string(step["run"]),
+        cwd=tmp_path,
+        env={
+            **os.environ,
+            "GH_REPO": "HayaoSuzuki/hoimin",
+            "COMMIT": "a" * 40,
+            "GITHUB_OUTPUT": git_bash_path(tmp_path / "output"),
+            "RESPONSE": json.dumps(pages),
+            "API_STATUS": str(api_status),
+        },
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=10,
+    )
+
+
+@pytest.fixture
+def merged_release_pr() -> dict[str, object]:
+    return {
+        "merged_at": "2026-12-04T03:32:04Z",
+        "merge_commit_sha": "a" * 40,
+        "base": {"ref": "main", "repo": {"full_name": "HayaoSuzuki/hoimin"}},
+    }
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="release runner uses jq")
+def test_main_release_gate_accepts_exact_merge_on_a_later_page(
+    tmp_path: Path, merged_release_pr: dict[str, object]
+) -> None:
+    completed = run_main_release_gate(tmp_path, [[], [merged_release_pr]])
+
+    assert completed.returncode == 0, completed.stderr
+    assert (tmp_path / "output").read_text() == "eligible=true\n"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="release runner uses jq")
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        pytest.param({"merged_at": None}, id="open-pr"),
+        pytest.param({"merge_commit_sha": "b" * 40}, id="different-merge-commit"),
+        pytest.param(
+            {"base": {"ref": "other", "repo": {"full_name": "HayaoSuzuki/hoimin"}}},
+            id="different-base-branch",
+        ),
+        pytest.param(
+            {"base": {"ref": "main", "repo": {"full_name": "fork/hoimin"}}},
+            id="different-repository",
+        ),
+    ],
+)
+def test_main_release_gate_rejects_an_ineligible_associated_pr(
+    tmp_path: Path, merged_release_pr: dict[str, object], overrides: dict[str, object]
+) -> None:
+    completed = run_main_release_gate(tmp_path, [[merged_release_pr | overrides]])
+
+    assert completed.returncode == 0, completed.stderr
+    assert (tmp_path / "output").read_text() == "eligible=false\n"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="release runner uses jq")
+def test_main_release_gate_rejects_a_push_without_a_pr(tmp_path: Path) -> None:
+    completed = run_main_release_gate(tmp_path, [[]])
+
+    assert completed.returncode == 0, completed.stderr
+    assert (tmp_path / "output").read_text() == "eligible=false\n"
+
+
+@pytest.mark.skipif(shutil.which("jq") is None, reason="release runner uses jq")
+def test_main_release_gate_does_not_authorize_an_api_failure(
+    tmp_path: Path, merged_release_pr: dict[str, object]
+) -> None:
+    completed = run_main_release_gate(tmp_path, [[merged_release_pr]], api_status=23)
+
+    assert completed.returncode == 23, completed.stderr
+    assert not (tmp_path / "output").exists()
+
+
+def test_release_uses_event_commit_for_preview_and_publication() -> None:
     workflow = workflow_document(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
     jobs = workflow_jobs(workflow)
     prepare = jobs["prepare"]
-    # A synchronize payload may still carry the previous merge_commit_sha.
-    # Previews use the event merge commit; publication uses the merged base commit.
-    trusted_ref = (
-        "${{ github.event_name == 'pull_request_target' && "
-        "github.event.pull_request.merge_commit_sha || github.sha }}"
-    )
-    publish_condition = (
-        "${{ github.event_name == 'pull_request_target' && "
-        "github.event.pull_request.merged == true }}"
-    )
+    trusted_ref = "${{ github.sha }}"
 
     assert mapping(job_steps(prepare)[0]["with"]) == {
         "ref": trusted_ref,
@@ -2789,7 +2959,7 @@ def test_release_uses_event_commit_except_after_merging_to_base() -> None:
     version = named_step(prepare, "Reserve release tag or choose preview version")
 
     assert version["env"] == {
-        "PUBLISH": publish_condition,
+        "PUBLISH": "${{ needs.reserve.outputs.tag != '' }}",
         "COMMIT": trusted_ref,
         "RESERVED_TAG": "${{ needs.reserve.outputs.tag }}",
     }

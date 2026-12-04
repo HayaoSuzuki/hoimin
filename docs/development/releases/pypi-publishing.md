@@ -12,13 +12,17 @@ The previous `publish-pypi.yml` manual entry point is retired.
 
 ## Publication order
 
-1. A PR merged into `main` builds, validates and publishes the GitHub Release.
+1. On a `main` push, `release.yml` calls CI from the same commit. It verifies
+   that the SHA is the merge commit of a merged PR, then builds, validates and
+   publishes the GitHub Release.
    `release.yml` signs the existing complete asset inventory and separately signs
    each of the three wheels with a single-subject SLSA statement.
+   Keeping `release.yml` as the top-level workflow gives the certificates the
+   Build Config URI expected for the registered PyPI publisher.
 2. When the repository variable `PYPI_AUTO_PUBLISH` equals `true`, an
    `actions: write` job dispatches a publication-only run of `release.yml` on
-   `main`. It executes no checked-out code. This explicit dispatch is necessary:
-   PyPI rejects upload tokens from `pull_request_target` events.
+   `main`. It executes no checked-out code. The direct dispatch runs the index
+   uploads under the registered Trusted Publisher and its environments.
 3. The publication run downloads the public release wheels and checksums,
    verifies metadata/licenses and original build signatures, and converts the
    original bundles to PEP 740 without changing their signed statement bytes.

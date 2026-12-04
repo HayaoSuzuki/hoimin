@@ -35,8 +35,10 @@ Windows Job Object tests run on Windows and Linux hard-limit tests require a del
 
 ## GitHub Releases
 
-Merging a pull request into `main` starts `.github/workflows/release.yml`.
-It reserves a `vMAJOR.MINOR.PATCH` tag on the merged commit, builds and checks
+A push to `main` starts `release.yml`, which calls CI from the same commit.
+After CI succeeds, a read-only job verifies that the SHA matches the merge
+commit of a merged pull request targeting `main` in this repository. The workflow
+then reserves a `vMAJOR.MINOR.PATCH` tag on that commit, builds and checks
 all three platforms, then publishes a [GitHub Release](https://github.com/HayaoSuzuki/hoimin/releases)
 with generated release notes and `SHA256SUMS`:
 
@@ -114,7 +116,7 @@ enable these GitHub rules.
 All concurrent automated reservations must use this protocol; manually created
 tags or runs of an older workflow do not participate in its shared lease.
 
-PRs that change distribution inputs and all manual runs build preview packages
+PRs that change distribution inputs and manual runs without a tag build preview packages
 (`-dev.<RUN_ID>`) and retain them
 as Actions artifacts. They do not create tags or releases. Older previews of the
 same PR are cancelled. The preview preparation job has read-only permissions;
@@ -126,8 +128,9 @@ For a manual check:
 gh workflow run release.yml --ref <BRANCH>
 ```
 
-If a merged-PR run fails, rerun that Actions run. It reuses the tag for the
-same commit, resumes a draft release, and leaves an already published release
+If CI or release fails on `main`, rerun the failed jobs of that **Build and
+release** run. The release reuses the tag for the same commit, resumes a draft
+release, and leaves an already published release
 unchanged. All three builds and wheel smoke tests must succeed before
 publication. Manually pushing a tag does not trigger this workflow.
 Publication explicitly uses GitHub's `make_latest=legacy` selection by version
@@ -171,15 +174,15 @@ The workflow distinguishes these identities:
 | --- | --- |
 | `prepare.commit` / `checkout_commit` | The reserved tag's merged commit, checked against `git rev-parse HEAD` and every SBOM's source metadata |
 | `source_sha` | The event source (`github.sha`), required to equal the checkout commit; checked against the attestation certificate with `--source-digest` |
-| `workflow_sha` | The revision of the executing workflow (`github.workflow_sha`); checked separately with `--signer-digest` |
-| `workflow_ref` | The executing workflow path/ref, recorded for investigation; verification requires this repository's `.github/workflows/release.yml` |
+| `workflow_sha` | The revision of `release.yml` (`github.workflow_sha`), checked separately with `--signer-digest`. |
+| `workflow_ref` | The workflow expects `release.yml@refs/heads/main` in this repository. PyPI uses the top-level workflow for the certificate's Build Config URI. Signature verification also requires `release.yml` as the signer. |
 
 The builder adjusts manifests and lockfiles to `prepare.version` after checkout,
 as before. Provenance identifies the source commit and workflow, including that
 version-adjustment procedure; it does not claim an unmodified working tree.
-Checking out a commit alone does not change the event's OIDC identity. If those
-source identities differ under `pull_request_target`, the job stops rather than
-publishing a release with an unrelated source identity.
+The reusable CI workflow inherits the source SHA of the `main` push.
+The attestation job requires both the same checkout SHA and the top-level
+`release.yml` identity before signing.
 
 ### Verify downloaded files
 
@@ -229,21 +232,22 @@ an additional trusted authority; verification must still enforce the policy.
 
 If source identity, attestation generation, any positive or negative verification,
 or evidence upload fails, the dependent publication job does not run.
-Rerun the same merged-PR run after resolving the failure. It reuses the reserved
-tag, regenerates proof for the files from that attempt, resumes a draft, and
+Rerun the failed jobs of the same **Build and release** run after resolving the
+failure. The release reuses the reserved tag, regenerates proof for the files
+from that attempt, resumes a draft, and
 retains the existing guard that leaves public Release assets unchanged.
 A rerun can register another proof for rebuilt bytes, but cannot replace an
 already public Release with them. Verify the actually downloaded public bytes;
 do not assume the newest run's artifact matches an older publication.
 
-For the first merged-PR run after changing this workflow,
+For the first release after changing this workflow,
 inspect `provenance-evidence/identity.txt` and the thirteen verification results,
 then download that public Release and verify every file with the trusted SHAs.
 Compare its files byte-for-byte with that attempt's `verified-release`, and
 confirm the six SBOM artifact hashes match their associated archives/wheels.
 Local tests cover the Python validator and workflow control flow; they do not
-issue a GitHub OIDC certificate or establish the observed identity of a merged
-`pull_request_target` run. Record those actual results before claiming hosted
+issue a GitHub OIDC certificate or establish the observed identity of the
+new `main` push release. Record those actual results before claiming hosted
 verification is complete.
 
 The first hosted integration completed for

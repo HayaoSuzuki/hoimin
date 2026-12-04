@@ -38,8 +38,12 @@ Live cgroup validation is selected only for pushes to main with a delegated runn
 A required job with a `failure`, `cancelled`, or `skipped` result, or a missing result, fails the aggregate check.
 Only jobs that were not selected may be skipped.
 Only superseded PR CI and preview runs are cancelled.
-Preview intentionally skips tag reservation, so downstream build, validation, and publication jobs explicitly use status functions to prevent an ancestor's skipped result from propagating through the implicit `success()` condition.
-Each job still requires its direct dependencies to succeed; failures and cancellations are not accepted.
+On a `main` push, the [release workflow](../releases/index.md#github-releases)
+calls the same-SHA CI workflow as `Main CI`. In `HayaoSuzuki/hoimin`, the
+release checks the exact merged PR after `Main CI` succeeds and before the
+write-capable tag reservation. Preview preparation requires successful change selection for
+distribution inputs. Publication preparation requires a successful reservation
+that returned a tag.
 
 ## Configuring required checks
 

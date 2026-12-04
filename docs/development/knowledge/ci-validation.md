@@ -7,9 +7,9 @@ catalog_revision: 00893465e0328204453e5008dc3884035b85c7bd
 sources:
 - id: guide
   resource: ../ci/index.md
-  revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
+  revision: b8e839798f0d644171433215b52eb612f884bc09
   working_tree: modified
-  sha256: 7831a2ed572d10500415e680b6d9f77e682d39638234184a54fe835cfe1c6397
+  sha256: 0ab7a8337951a7b461c44162b7b104daaa6ab0d3375d69ee27b51ae5cf07926e
 - id: planner
   resource: ../../../tools/ci_selection.py
   revision: c08fef10e847f1ee2d0354776d1706f36e3af85c
@@ -17,14 +17,14 @@ sources:
   sha256: a2b7371601d078fd19b543f6acb5b3514f54392643fcc6784524518082cd4ff5
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: c9f17e694863aa512312bb570a61b9297073dc52
-  working_tree: clean
-  sha256: 259330a6453b89098cdb013a26b8ea0de65ae2327e53741af386857b63eb73da
+  revision: b8e839798f0d644171433215b52eb612f884bc09
+  working_tree: modified
+  sha256: d720035fc74cf7cfd529b42da1cf1d0ab2901faeb3d59d1818b4007891cd4ac0
 - id: release
   resource: ../../../.github/workflows/release.yml
-  revision: 16d4d5ca955dff6ab5470e70481798bc96eed194
-  working_tree: clean
-  sha256: 6b83317d06d13441652b5780036254fea6991fd6e21c860bcb67d0b5a0293df6
+  revision: b8e839798f0d644171433215b52eb612f884bc09
+  working_tree: modified
+  sha256: d57c5d8c491c39928713f27832386aad219713d16bc666333e7f765c1cff15f1
 - id: non-linux-ci
   resource: ../../../.github/workflows/non-linux-ci.yml
   revision: c9f17e694863aa512312bb570a61b9297073dc52
@@ -52,7 +52,11 @@ driver.[^planner][^ci]
 # Publication and checking operations
 
 Only superseded PR validation and preview runs are cancelled.
-Preview is selected for distribution-input changes and manual runs; post-merge tag reservation and publication use separate jobs with write permissions.
+Preview is selected for distribution-input changes and manual runs.
+On a `main` push, the release workflow runs CI from the same commit using read
+permissions. Successful CI precedes a read-only merged PR lookup in the
+canonical repository. Tag reservation has its own write permission.
+Publication is gated by release asset validation and attestation.[^ci][^release]
 Provenance jobs with write permissions are also limited to post-merge execution, and publication requires successful attestation and verification.
 See [release provenance](release-provenance.md) for scope and hosted validation.
 Jobs with write permissions do not execute PR head code.[^release]
