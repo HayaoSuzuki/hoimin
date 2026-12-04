@@ -2315,7 +2315,7 @@ mod tests {
         let deleting = format!("{}{}", super::DELETING_PREFIX, root.run_id);
         root.claim_with_handle_handoff(&coordinator.dir, &active, &deleting, &|| Ok(()))
             .unwrap();
-        super::remove_one_claimed_entry(
+        let slice = super::remove_one_claimed_entry(
             &coordinator.dir,
             &deleting,
             Some(super::directory_identity(&root.dir).unwrap()),
@@ -2325,7 +2325,19 @@ mod tests {
         )
         .unwrap();
 
+        assert_eq!(slice.removed, 1);
         assert!(root.dir.symlink_metadata(super::LEASE_FILE).is_ok());
+        // Model the lease description a parallel fork retains until exec.
+        let _inherited_lease = root
+            .lease
+            .lock()
+            .unwrap()
+            .as_deref()
+            .unwrap()
+            .try_clone()
+            .unwrap();
+        // Establish an abandoned root even while the copied descriptor stays open.
+        root.unlock_fixture_lease();
         drop(root);
 
         let report = ManagedRunRoot::reclaim_abandoned(&coordinator, std::time::SystemTime::now());
