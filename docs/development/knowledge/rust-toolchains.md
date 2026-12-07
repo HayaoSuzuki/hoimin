@@ -6,24 +6,24 @@ status: draft
 sources:
 - id: development
   resource: ../guides/contributing.md
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
   working_tree: modified
-  sha256: a5b1c8b6cae3837fa2cfdc9c311a9ccd2183d13104dd581ac99475d59eeca3d3
+  sha256: 376b49621046f48e452dfaf7f6e87ca25a366bd39c515909286d81630e8fc4cb
 - id: pin
   resource: ../../../rust-toolchain.toml
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
-  working_tree: clean
-  sha256: b2c19d86958ed6810741488db5cd352856f303c53bcf0ea774e72f94ee4d201e
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  working_tree: modified
+  sha256: a28f5dcc5cbeb3fe45425efaf10a4bb1a46cd22b50af04328f394b39a3fd1636
 - id: manifest
   resource: ../../../Cargo.toml
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
-  working_tree: clean
-  sha256: 3868155634f7ccdea55fb7b84ae8a783a0647121fbb9dff1a622b8cd25b0c560
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  working_tree: modified
+  sha256: 9fca6b23d4f8f6d2e7e70f0c6242d757a82b862d0c5276c4b6f7989fb6319d87
 - id: ci
   resource: ../../../.github/workflows/ci.yml
-  revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee
-  working_tree: clean
-  sha256: 865f1adb4e81c7f848cb8eb06e0f0f3d0cd223d736e44b181784700b38a91968
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  working_tree: modified
+  sha256: f5ee2f3ee0d144927ed1edc33577432f73479a5da78146ce608b78c40a1373ba
 - id: fuzz
   resource: ../../../tools/ci_fuzz.py
   revision: ddd80e12837632f49b7df2640b64535e33ef16db
@@ -36,9 +36,9 @@ sources:
   sha256: d789699a2ce636f18705bfd33d03be887cde4a6a73d2d4dd2813be58ab2e60a9
 - id: renovate
   resource: ../../../renovate.json
-  revision: ddd80e12837632f49b7df2640b64535e33ef16db
-  working_tree: clean
-  sha256: 76c3a8f9641ecffcbd61ff8c9c7f768e9f05060a0cec73ebd4f58048fd8789d4
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  working_tree: modified
+  sha256: 58b33d337cf9fb63b8b65719f98b32c5c50623a59f1744a808cf349e6caa75f3
 - id: rules
   resource: ../../../infra/github/Pulumi.yaml
   revision: ddd80e12837632f49b7df2640b64535e33ef16db
@@ -54,7 +54,7 @@ Workflow contract tests check equality of the pin and minimum version. The dedic
 
 # Update procedure
 
-Check the official release list and update the pin and minimum version in the same PR. Renovate's rust-toolchain manager detects pin updates, but do not assume it also updates Cargo's minimum version; the maintainer must align them. Ordinary updates use the existing Renovate seven-day post-release waiting period.[^development][^renovate]
+Check the official release list and update the pin and minimum version in the same PR. Renovate's rust-toolchain manager detects pin updates, but do not assume it also updates Cargo's minimum version; the maintainer must align them. Ordinary updates use Renovate's three-day post-release waiting period.[^development][^renovate]
 
 Run formatting, Clippy, all workspace tests, contract-enabled tests, and Python quality checks. Use the release workflow's PR preview for each OS's wheel build and smoke tests, and run non-Linux CI once against the final ref. The development guide is canonical for exact commands.[^development]
 
@@ -66,11 +66,10 @@ The historical `infra/github/Pulumi.yaml` required-check configuration targets `
 
 # Verification scope
 
-The current stable pin and minimum source-build version are Rust 1.100.0.
-The update also adapts optional collection defaults and annotation-transfer
-eligibility expressions to its Clippy checks without changing analyzer behavior.
-The pin and manifest remain the authoritative version sources; historical
-measurement records retain the compiler versions used for those measurements.
+The current stable pin and minimum source-build version are Rust 1.100.1.
+The 1.100.0 update adapted optional collection defaults and annotation-transfer
+eligibility expressions to its Clippy checks. Historical measurement records
+retain the compiler versions used for those measurements.
 
 This page records the update policy adopted in Issue #739. It does not guarantee execution success for a particular Rust version or OS. Record results and unverified conditions in each update PR. Retain historical MSRV designs as past decisions; use this page and the development guide for current procedures.
 

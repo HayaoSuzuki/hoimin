@@ -1,12 +1,10 @@
 from __future__ import annotations
 
 import json
-import tomllib
 from pathlib import Path
 
 import pytest
 import yaml
-from packaging.requirements import Requirement
 
 from tools.ci_selection import CATEGORIES, selected_jobs
 
@@ -244,19 +242,11 @@ def test_fork_checks_use_read_permissions_without_secrets_or_oidc() -> None:
     )
 
 
-def test_workflow_tools_are_managed_by_renovate() -> None:
-    manifest = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    requirements = manifest["dependency-groups"]["workflow"]
-
-    names = {Requirement(requirement).name for requirement in requirements}
+def test_renovate_uses_the_same_three_day_wait_for_all_dependency_types() -> None:
     renovate = json.loads((ROOT / "renovate.json").read_text(encoding="utf-8"))
 
-    assert len(requirements) == 3
-    assert any(
-        set(rule.get("matchPackageNames", [])) == names
-        and rule["matchManagers"] == ["pep621"]
-        for rule in renovate["packageRules"]
-    )
+    assert renovate["minimumReleaseAge"] == "3 days"
+    assert all("minimumReleaseAge" not in rule for rule in renovate["packageRules"])
 
 
 @pytest.mark.parametrize("name", ["windows-wheel", "linux-wheel", "macos-wheel"])

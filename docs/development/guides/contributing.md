@@ -964,13 +964,11 @@ For each stable update:
    merging. Do not publish a release merely to test the toolchain update.
 
 Renovate's [rust-toolchain manager](https://docs.renovatebot.com/modules/manager/rust-toolchain/)
-detects exact stable pins. The existing repository-wide `minimumReleaseAge` of
-seven days applies to these update PRs. Maintain that waiting period for routine
-updates; an urgent manual update still requires the checks above. A toolchain
-update PR is not assumed to update Cargo's minimum version: update `rust-version`
-on the same branch before merging. The equality contract prevents accepting a
-one-sided update. Nightly dates in scripts and YAML remain a coordinated manual
-update rather than a daily floating-channel upgrade.
+detects exact stable pins. The repository-wide three-day `minimumReleaseAge`
+applies to these update PRs. An urgent manual update still requires the checks
+above. Set Cargo's `rust-version` alongside the toolchain pin on the same
+branch before merging. The equality contract enforces this. Update nightly
+dates in scripts and YAML together.
 
 Install the smoke script's dependencies with `uv sync --frozen --no-install-project`,
 then use `uv run --frozen --no-sync` to run it. This avoids rebuilding hoimin or

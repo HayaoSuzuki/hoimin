@@ -7,9 +7,9 @@ catalog_revision: 79b6bde29b05e9904c8efff59e02d0c45377d7f7
 sources:
 - id: update-rules
   resource: ../../../renovate.json
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
   working_tree: modified
-  sha256: fb429fb0f997069640be4bb99316bde65de62fb817172a50ec388f1fa61c3ae7
+  sha256: 58b33d337cf9fb63b8b65719f98b32c5c50623a59f1744a808cf349e6caa75f3
 - id: python-requirements
   resource: ../../../pyproject.toml
   revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
@@ -17,9 +17,9 @@ sources:
   sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
   working_tree: modified
-  sha256: ca93aa54bed19efb5162cff8845b1b0b62bdbceafdb8b4c54a94bcf60d70f33e
+  sha256: fdf5481fe82d753e8760a75b5ddef85c8f33152296aef8de703ae7ad34496137
 - id: policy
   resource: ../dependencies/policy.md
   revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
@@ -32,14 +32,14 @@ sources:
   sha256: 94da027fcc97a274ae973aeabc51a94f6c2d5b243973ba46828e2ec582760d6d
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
   working_tree: modified
-  sha256: 567173b763911467beae95ab40cb857fd5ead64a3d18b77eb2dd41c477c39fea
+  sha256: b311c462f78fe76c287729d370b499a41cd627fd6b334cd36c0c64c5d9e3c74f
 - id: development
   resource: ../guides/contributing.md
-  revision: 462f97b26749ea0caa3b83879c94bdd3cdce0f50
+  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
   working_tree: modified
-  sha256: eb6e66876840d9a00154dfb75311bbb34620a2bf43d885e4a59b5717f91475d7
+  sha256: 376b49621046f48e452dfaf7f6e87ca25a366bd39c515909286d81630e8fc4cb
 ---
 
 # Check scope
@@ -92,7 +92,9 @@ the proof toolchain. The [dependency update procedure](../dependencies/policy.md
 both Cargo workspaces and the source-review conditions for license exceptions.
 [^policy]
 
-Renovate groups routine updates in the Monday 00:00–06:00 window in Japan time.
+Renovate applies a three-day minimum release age to routine updates for both
+production and development dependencies. It groups routine updates in the
+Monday 00:00–06:00 window in Japan time.
 Standalone lockfile maintenance uses that window on the first Monday of each
 month. GitHub vulnerability alerts can open separate PRs at any time.
 The Cargo and Python managers use `update-lockfile`. Committed lockfiles
@@ -100,7 +102,7 @@ determine the versions used by frozen Python syncs and locked Cargo builds.
 Version ranges define the versions available to
 future updates. Dependency audits remain separate checks.[^update-rules][^policy][^development]
 
-The December 2 inventory records 192 main-workspace packages and 108 fuzz packages
+The December 7 inventory records 192 main-workspace packages and 108 fuzz packages
 from locked, all-feature metadata. Its changed build-script list is review
 input, not a certification of dependency code.[^inventory]
 
