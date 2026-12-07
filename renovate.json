@@ -14,7 +14,7 @@
     "**/__fixtures__/**",
     "docs/**"
   ],
-  "minimumReleaseAge": "7 days",
+  "minimumReleaseAge": "3 days",
   "internalChecksFilter": "strict",
   "timezone": "Asia/Tokyo",
   "schedule": [
@@ -41,55 +41,6 @@
     }
   },
   "packageRules": [
-    {
-      "description": "Wait 7 days for Rust production dependencies",
-      "matchManagers": [
-        "cargo"
-      ],
-      "matchDepTypes": [
-        "dependencies"
-      ],
-      "minimumReleaseAge": "7 days"
-    },
-    {
-      "description": "Wait 3 days for Rust development dependencies",
-      "matchManagers": [
-        "cargo"
-      ],
-      "matchDepTypes": [
-        "dev-dependencies"
-      ],
-      "minimumReleaseAge": "3 days"
-    },
-    {
-      "description": "Wait 3 days for Python development dependencies",
-      "matchManagers": [
-        "pep621"
-      ],
-      "matchDepTypes": [
-        "dependency-groups"
-      ],
-      "minimumReleaseAge": "3 days"
-    },
-    {
-      "description": "Wait 3 days for GitHub Actions updates",
-      "matchManagers": [
-        "github-actions"
-      ],
-      "minimumReleaseAge": "3 days"
-    },
-    {
-      "description": "Update workflow linters and their lockfile together",
-      "matchManagers": [
-        "pep621"
-      ],
-      "matchPackageNames": [
-        "actionlint-py",
-        "shellcheck-py",
-        "zizmor"
-      ],
-      "minimumReleaseAge": "3 days"
-    },
     {
       "description": "Keep release runners on Ubuntu 22.04 to preserve the standalone binary glibc baseline; review OS upgrades manually",
       "matchManagers": [
