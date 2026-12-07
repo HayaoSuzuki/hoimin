@@ -22,14 +22,14 @@ sources:
   sha256: fdf5481fe82d753e8760a75b5ddef85c8f33152296aef8de703ae7ad34496137
 - id: policy
   resource: ../dependencies/policy.md
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
+  revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
   working_tree: modified
-  sha256: cd0cfb876dd2513acaf890224fdc8ff992e77fa231aae400d58b0f6e3ffda015
+  sha256: 89ef73aa88321050c397688cb297d7b8de090bec713a5514ef0305126000cac5
 - id: config
   resource: ../../../deny.toml
-  revision: 4b8be796f12f6b252e0e82acc9c33410d7d7515c
-  working_tree: clean
-  sha256: 94da027fcc97a274ae973aeabc51a94f6c2d5b243973ba46828e2ec582760d6d
+  revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
+  working_tree: modified
+  sha256: 2760ce59a174f361a9f407ec887e38265fb7bc3a1d265b43402fea3a916689b5
 - id: workflow
   resource: ../../../.github/workflows/dependency-audit.yml
   revision: 1705035bcadfc247a80702862ed98f01fdb9024c
@@ -114,7 +114,7 @@ input, not a certification of dependency code.[^inventory]
 
 # Verification-only dependencies
 
-`creusot-std` and `creusot-std-proc` have exact 0.15.0 LGPL-2.1-or-later
+`creusot-std` and `creusot-std-proc` have exact 0.16.0 LGPL-2.1-or-later
 exceptions. Normal target builds exclude their cfg-gated macros and libraries;
 unfiltered lock audits include them. Upgrades require review of upstream source,
 macro output, generated proof artifacts and notices. The

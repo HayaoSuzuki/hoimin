@@ -85,8 +85,8 @@ This page records the update policy adopted in Issue #739. It does not guarantee
 
 # Creusot compiler pin
 
-Production budget verification uses Creusot v0.14.0 with
-`nightly-2026-08-03` inside its pinned Linux image. It shares the actual
+Production budget verification uses Creusot v0.16.0 with
+`nightly-2026-10-26` inside its pinned Linux image. It shares the actual
 production math implementation with stable builds. Keep this proof compiler
 separate from stable 1.99.0 and the fuzz/random-order nightly. A tool update
 requires all three target proofs, cold/warm measurements and source/license
