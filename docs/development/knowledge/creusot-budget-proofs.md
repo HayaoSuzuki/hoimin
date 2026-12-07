@@ -6,9 +6,9 @@ status: draft
 sources:
 - id: guide
   resource: ../../../formal/creusot/README.md
-  revision: fb89c55c1ab6b851302f36d0fef7fd9f7697655a
+  revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
   working_tree: modified
-  sha256: fbdccf3726ffd7ce38625c8cee398071155cbc0564a578e648f6d75321873dd4
+  sha256: e141cdd4b897fa78a168ecd39eec8585904e19835e476b4ce6847236158dbebe
 - id: manifest
   resource: ../../../formal/creusot/obligations.json
   revision: 5033e1bb74c4b01c66dc86c3c9f70fc1b8bf11ee

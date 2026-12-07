@@ -185,7 +185,7 @@ CPU-derived parallelism argument to Why3find. Both Why3 configurations include
 `running_provers_max = 2` and `memlimit = 2048`; the configuration used by
 cargo-creusot's WHY3CONFIG override includes exact Z3/CVC5 versions. Other solvers
 are neither installed nor selected. See the pinned upstream
-[cargo-creusot wrapper](https://github.com/creusot-rs/creusot/blob/fd4d85b2c237ef93147e99f6a0c04acfc89a6a17/cargo-creusot/src/why3find_wrapper.rs).
+[cargo-creusot wrapper](https://github.com/creusot-rs/creusot/blob/bd2a1c60706e73bbf0ab720f2399467d5d22ec8c/cargo-creusot/src/why3find_wrapper.rs).
 
 Why3find's `time` is a calibrated reference time. Its final attempts can be
 multiplied and its process monitor allows additional wall time. Therefore the
@@ -268,8 +268,8 @@ observed image interpreter is Python 3.12.3.
 The verified package is `hoimin-budget-math`, the same package used by the
 application. Proof imports, logical models and contracts use `cfg(creusot)`;
 production types and function bodies are common to stable Rust and Creusot.
-`creusot-std = "=0.15.0"` is a target-cfg dependency, so normal builds and
-all-features builds do not compile it. The root and fuzz lockfiles still record
+`creusot-std = "=0.16.0"` is a target-cfg dependency, so normal builds and
+all-features builds do not compile it. The root, fuzz and Quint Connect lockfiles record
 its resolved source checksums. Its upstream license declarations remain part of
 the dependency audit even though it is excluded from ordinary target builds.
 The verified crate denies `creusot::trusted_code`; it contains no owned external
