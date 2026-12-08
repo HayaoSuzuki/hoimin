@@ -1669,6 +1669,18 @@ cargo test --locked -p hoimin-cli --test report_archive footer_capacity_failure_
 cargo test --locked -p hoimin-cli --test report_archive archive_write_failure_at_run_start_keeps_running_tests
 ```
 
+The session integration test runs one of two mutants with a mutant-count
+limit, then resumes with room for both. If a competing destination blocks
+the first archive, the command exits `2` while its run summary reports the
+incomplete run with exit `4`. SQLite retains the completed mutant result.
+The resumed invocation uses the same run ID, executes only the remaining
+mutant after its baseline, and stores both results in the same session run.
+The resumed archive decodes to that invocation's full stdout.
+
+```sh
+cargo test --locked -p hoimin-cli --test report_archive resume_saves_the_invocations_complete_emitted_stream
+```
+
 `ReportExport` joins the staging ledger and the named publication model. Final
 encoder output needs a reservation and successful settlement before the
 archive can be sealed. Sync, readback and installation own the staged file
