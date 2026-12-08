@@ -67,6 +67,9 @@ import HoiminOracle.MultipleHandlerJoinCases
 import HoiminOracle.ReportSequenceModel
 import HoiminOracle.ReportSequenceProofs
 import HoiminOracle.ReportSequenceCases
+import HoiminOracle.ReportArchiveFrameModel
+import HoiminOracle.ReportArchiveByteModel
+import HoiminOracle.ReportArchiveStoredModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs
 import HoiminOracle.CompoundPatternGuardCases

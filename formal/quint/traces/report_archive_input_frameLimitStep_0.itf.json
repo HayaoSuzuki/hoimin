@@ -9,10 +9,10 @@
         "index": 0
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -22,6 +22,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -70,10 +71,10 @@
         "index": 1
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -83,6 +84,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -131,10 +133,10 @@
         "index": 2
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -144,6 +146,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -192,10 +195,10 @@
         "index": 3
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -205,6 +208,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -253,10 +257,10 @@
         "index": 4
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -266,6 +270,7 @@
         "framesSeen": {
           "#bigint": "1"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -314,10 +319,10 @@
         "index": 5
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -327,6 +332,7 @@
         "framesSeen": {
           "#bigint": "2"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -375,10 +381,10 @@
         "index": 6
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -388,6 +394,7 @@
         "framesSeen": {
           "#bigint": "3"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -436,10 +443,10 @@
         "index": 7
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -449,6 +456,7 @@
         "framesSeen": {
           "#bigint": "3"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {

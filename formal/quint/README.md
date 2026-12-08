@@ -210,8 +210,11 @@ A compressed read failure is terminal. Probing, validation, and hashing refer
 to the same open file, even if the path is replaced during the read.
 
 The compressed reader allows at most 4,096 frames. Empty and skippable frames
-count, even though they emit no JSONL. The reader skips skippable payloads
-without interpreting them and requires JSONL data before accepting a report.
+count, even though they emit no JSONL. EOF spends no frame credit. An empty
+Zstandard data frame satisfies the envelope's requirement for a data frame.
+An archive containing that frame alone reaches decoder EOF, where JSONL
+validation rejects the empty report. A skippable-only archive fails at the
+envelope boundary.
 Frames that require a dictionary fail. Input cannot trigger a dictionary lookup
 on disk or over the network. These checks are additional to the byte and window
 limits in `ReportArchive`. Each decoder iteration consumes input, emits output,
@@ -228,8 +231,73 @@ TLC uses three frame credits to explore mixed frame sequences, exact fit, and
 overflow. The Quint tests also check the production boundary at 4,096. The
 negative control reopens a substituted path after probing and must violate the
 file-binding invariant. The model abstracts decoder and JSONL validation as
-inputs. Real file replacement, malformed headers, and parser resource use
-require implementation tests.
+inputs. The empty-report trace reaches clean decoder EOF and then fails JSONL
+validation. A malformed header after decoded bytes can fail the archive read.
+A malformed JSONL line can also stop parsing before the reader inspects a
+later frame.
+
+[The Lean frame model](../HoiminOracle/HoiminOracle/ReportArchiveFrameModel.lean)
+proves the frame bound for arbitrary event sequences and the precedence of
+frame exhaustion over header inspection. It also proves that terminal states
+absorb later events and only EOF can complete an active read. The model
+assumes room in the byte and window budgets and abstracts each successfully
+decoded frame to its output size.
+
+The generated corpus covers empty and skippable inputs, mixed frame types,
+the production limit, dictionary rejection, and invalid magic after decoded
+bytes. These are internal fixtures. The Rust test supplies compressed bytes
+to the real archive reader and checks the error or EOF, attempted frame count,
+data-frame recognition, bytes delivered, and the next read. Sensitivity checks
+detect acceptance of a decoded prefix, failure to charge a skippable frame,
+and failure to recognize an empty data frame.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_report_archive_frame -- --check corpus/report-archive-frame.jsonl)
+(cd formal/HoiminOracle && lake exe generate_report_archive_frame -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib artifacts::report_archive::oracle_tests
+```
+
+[The Lean decoded-byte model](../HoiminOracle/HoiminOracle/ReportArchiveByteModel.lean)
+tracks the per-file and optional aggregate credits. It proves that the
+initial credit for each limit equals its remaining credit plus the bytes
+forwarded over any sequence of reads. At zero credit, EOF succeeds, a decoder
+error propagates, and an extra decoded byte is withheld. When both credits
+are exhausted, the per-file diagnostic takes precedence.
+
+The Rust oracle replays nine small fixtures through the real decoder. They
+check exact EOF, one byte of excess, an empty output buffer, and an invalid
+header following a frame that uses the last byte of credit. Each fixture
+checks the result of every read and the remaining decoded credits. Stored
+byte credits are covered by the stored-read model below.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_report_archive_byte -- --check corpus/report-archive-byte.jsonl)
+(cd formal/HoiminOracle && lake exe generate_report_archive_byte -- --sensitivity)
+```
+
+`ReportStoredRead` models an aggregate allowance on top of the opened
+descriptor's length check. At zero aggregate credit, the reader still tries
+one byte. If the descriptor has also reached its length and the underlying
+read returns a byte, the descriptor reports growth before updating the hash.
+If the byte belongs to the original descriptor length, the reader hashes it
+and returns the aggregate-limit error without forwarding it. A premature
+underlying EOF preserves the shrink diagnostic. A true EOF spends no credit.
+
+[The Lean stored-byte model](../HoiminOracle/HoiminOracle/ReportArchiveStoredModel.lean)
+reuses the descriptor-length model. It proves that forwarded bytes reduce
+aggregate credit by the same amount. A drain that stops at its first terminal
+result can consume at most one byte beyond the descriptor length or its initial
+aggregate credit. The proof permits retries after interrupted calls.
+The Rust internal fixtures compare request size, physical reads, the digest,
+forwarded bytes, remaining credit, and the typed diagnostic through the actual
+reader. They script replies from the underlying descriptor and exclude same-length
+rewrites and buffering by the decoder.
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --check corpus/report-archive-stored.jsonl)
+(cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --sensitivity)
+cargo test --locked -p hoimin-cli --lib artifacts::report_archive::stored_oracle_tests
+```
 
 `ReportJsonlBudget` specifies parser limits for reports read from compressed
 inputs. It counts bytes per physical JSONL line, including whitespace and

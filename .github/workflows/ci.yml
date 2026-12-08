@@ -431,6 +431,13 @@ jobs:
           }
 
           modules=(
+            HoiminOracle.ReportArchiveFrameModel
+            HoiminOracle.ReportArchiveByteModel
+            HoiminOracle.SnapshotReadModel
+            HoiminOracle.ReportArchiveStoredModel
+            ReportArchiveFrameAuditMain
+            ReportArchiveByteAuditMain
+            ReportArchiveStoredAuditMain
             HoiminOracle.ReduceConfirmationReserveModel
             HoiminOracle.ReduceShutdownCleanupModel
             HoiminOracle.ReduceRootCleanupIoModel
@@ -683,7 +690,6 @@ jobs:
             ShutdownAuditMain
             HoiminOracle.ResourceSizeModel
             HoiminOracle.ResourceSizeCases
-            HoiminOracle.SnapshotReadModel
             HoiminOracle.ReduceArtifactCopyModel
             HoiminOracle.ReduceOutputPublicationModel
             HoiminOracle.ReduceTrialPublicationModel
@@ -947,6 +953,9 @@ jobs:
             'generate_nested_match_exits|corpus/nested-match-exits.jsonl|sensitivity'
             'generate_multiple_handler_joins|corpus/multiple-handler-joins.jsonl|sensitivity'
             'generate_report_sequence|corpus/report-sequence.jsonl|sensitivity'
+            'generate_report_archive_frame|corpus/report-archive-frame.jsonl|sensitivity'
+            'generate_report_archive_byte|corpus/report-archive-byte.jsonl|sensitivity'
+            'generate_report_archive_stored|corpus/report-archive-stored.jsonl|sensitivity'
             'generate_compound_pattern_guards|corpus/compound-pattern-guards.jsonl|sensitivity'
             'generate_except_star_flow|corpus/except-star-flow.jsonl|sensitivity'
             'generate_bounded_candidate_discovery|corpus/bounded-candidate-discovery.jsonl|sensitivity'

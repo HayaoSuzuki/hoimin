@@ -100,6 +100,9 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_nested_match_exits": "corpus/nested-match-exits.jsonl",
     "generate_multiple_handler_joins": "corpus/multiple-handler-joins.jsonl",
     "generate_report_sequence": "corpus/report-sequence.jsonl",
+    "generate_report_archive_frame": "corpus/report-archive-frame.jsonl",
+    "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
+    "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (

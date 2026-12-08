@@ -2,7 +2,7 @@ use std::io::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
-use hoimin_cli::progress::read_report;
+use hoimin_cli::progress::{ReportReadError, read_report};
 use proptest::prelude::*;
 
 const JSONL: &[u8] = include_bytes!("golden/events/schema-v10-current.jsonl");
@@ -67,6 +67,21 @@ fn progress_requires_clean_end_after_all_frames() {
 
     // Assert.
     assert!(result.is_err(), "{result:?}");
+}
+
+#[test]
+fn progress_rejects_a_malformed_line_before_reading_a_later_header() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut archive = raw_frame(b"x\n");
+    archive.extend_from_slice(&[0; 4]);
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let error = read_report(&path).unwrap_err();
+
+    // Assert.
+    assert!(matches!(error, ReportReadError::Parse { .. }), "{error:?}");
 }
 
 #[test]

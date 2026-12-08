@@ -1,0 +1,9 @@
+{"aggregate":null,"aggregate_remaining":null,"bad_tail":false,"file":256,"file_remaining":0,"id":"file_exact","mode":"internal-fixture","payload":256,"reads":[256,0],"requests":[512,512],"schema":1}
+{"aggregate":null,"aggregate_remaining":null,"bad_tail":false,"file":256,"file_remaining":0,"id":"file_over","mode":"internal-fixture","payload":257,"reads":[256,"file_limit"],"requests":[512,512],"schema":1}
+{"aggregate":256,"aggregate_remaining":0,"bad_tail":false,"file":300,"file_remaining":44,"id":"aggregate_over","mode":"internal-fixture","payload":257,"reads":[256,"aggregate_limit"],"requests":[512,512],"schema":1}
+{"aggregate":256,"aggregate_remaining":0,"bad_tail":false,"file":256,"file_remaining":0,"id":"tie_over","mode":"internal-fixture","payload":257,"reads":[256,"file_limit"],"requests":[512,512],"schema":1}
+{"aggregate":256,"aggregate_remaining":0,"bad_tail":false,"file":256,"file_remaining":0,"id":"tie_exact","mode":"internal-fixture","payload":256,"reads":[1,255,0],"requests":[1,255,512],"schema":1}
+{"aggregate":0,"aggregate_remaining":0,"bad_tail":false,"file":256,"file_remaining":256,"id":"zero_aggregate_empty","mode":"internal-fixture","payload":0,"reads":[0],"requests":[512],"schema":1}
+{"aggregate":0,"aggregate_remaining":0,"bad_tail":false,"file":256,"file_remaining":256,"id":"zero_aggregate_output","mode":"internal-fixture","payload":1,"reads":["aggregate_limit"],"requests":[512],"schema":1}
+{"aggregate":0,"aggregate_remaining":0,"bad_tail":false,"file":256,"file_remaining":256,"id":"zero_buffer_skips_probe","mode":"internal-fixture","payload":1,"reads":[0,"aggregate_limit"],"requests":[0,512],"schema":1}
+{"aggregate":256,"aggregate_remaining":0,"bad_tail":true,"file":256,"file_remaining":0,"id":"bad_tail_after_tie","mode":"internal-fixture","payload":256,"reads":[256,"source_error"],"requests":[512,512],"schema":1}

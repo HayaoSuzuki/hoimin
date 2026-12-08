@@ -95,6 +95,18 @@ name = "generate_report_sequence"
 root = "ReportSequenceAuditMain"
 
 [[lean_exe]]
+name = "generate_report_archive_frame"
+root = "ReportArchiveFrameAuditMain"
+
+[[lean_exe]]
+name = "generate_report_archive_byte"
+root = "ReportArchiveByteAuditMain"
+
+[[lean_exe]]
+name = "generate_report_archive_stored"
+root = "ReportArchiveStoredAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 

@@ -9,10 +9,10 @@
         "index": 0
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -22,6 +22,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -70,10 +71,10 @@
         "index": 1
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -83,6 +84,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -104,18 +106,18 @@
           }
         },
         "path": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
         },
         "phase": {
           "tag": "Selected",
@@ -131,10 +133,10 @@
         "index": 2
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -144,19 +146,20 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
         },
         "outcome": {
           "tag": "Pending",
@@ -165,18 +168,18 @@
           }
         },
         "path": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
         },
         "phase": {
           "tag": "Opened",
@@ -192,10 +195,10 @@
         "index": 3
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -205,19 +208,20 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
         },
         "outcome": {
           "tag": "Pending",
@@ -253,10 +257,10 @@
         "index": 4
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -266,19 +270,20 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
         },
         "outcome": {
           "tag": "Pending",
@@ -314,10 +319,10 @@
         "index": 5
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
-        "checkedOk": true,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -325,26 +330,89 @@
           }
         },
         "framesSeen": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": true,
+          "claimsHoimin": false,
           "id": {
-            "#bigint": "3"
+            "#bigint": "4"
           },
           "prefix": {
-            "tag": "ZstdMagic",
+            "tag": "SkippableMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": true
+          "zstdSuffix": false
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "1"
+          },
+          "prefix": {
+            "tag": "PlainBytes",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": false
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
+        "checkedFile": {
+          "#bigint": "0"
+        },
+        "format": {
+          "tag": "CompressedJsonl",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "1"
+        },
+        "hasDecodedBytes": false,
+        "opened": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "4"
+          },
+          "prefix": {
+            "tag": "SkippableMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": false
         },
         "outcome": {
           "tag": "Rejected",
           "value": {
-            "tag": "InvalidArchive",
+            "tag": "NoDataFrame",
             "value": {
               "#tup": []
             }

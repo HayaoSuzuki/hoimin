@@ -11,6 +11,11 @@ use zstd::stream::raw::{DParameter, Decoder, Operation};
 use super::run_report::FingerprintReader;
 use crate::finite_file::SnapshotReader;
 
+#[cfg(test)]
+mod oracle_tests;
+#[cfg(test)]
+mod stored_oracle_tests;
+
 const MIB: u64 = 1024 * 1024;
 pub(crate) const PROGRESS_BYTES: u64 = 256 * MIB;
 pub(crate) const REVIEW_BYTES: u64 = 64 * MIB;

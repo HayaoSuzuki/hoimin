@@ -6,12 +6,15 @@ module ReportArchiveInputModel {
   type Prefix = PlainBytes | ZstdMagic | SkippableMagic
   type Format = Unselected | CompressedJsonl
   type Entry = { id: int, regular: bool, prefix: Prefix, zstdSuffix: bool, claimsHoimin: bool }
-  type Frame = Data | Empty | Skippable | DictionaryRequired | Broken
-  type Phase = Initial | Selected | Opened | Reading | Finished
-  type Error = NonRegular | UnsupportedFormat | TooManyFrames | UnsupportedDictionary | InvalidArchive
+  // BrokenHeader is a refused boundary before the decoder admits a data frame.
+  type Frame = Data | Empty | Skippable | DictionaryRequired | BrokenHeader
+  type Phase = Initial | Selected | Opened | Reading | Validating | Finished
+  type Error = NonRegular | UnsupportedFormat | TooManyFrames | UnsupportedDictionary |
+    InvalidArchive | NoDataFrame | InvalidJsonl
   type Outcome = Pending | Rejected(Error) | Accepted
   type State = { phase: Phase, path: Entry, opened: Entry, format: Format,
-    checkedFile: int, checkedOk: bool, framesSeen: int, sawData: bool, outcome: Outcome }
+    checkedFile: int, framesSeen: int, sawData: bool, hasDecodedBytes: bool,
+    archiveComplete: bool, outcome: Outcome }
 
   var s: State
 
@@ -28,7 +31,8 @@ module ReportArchiveInputModel {
   pure val nonRegular = { ...imitator, id: 6, regular: false }
 
   action init = s' = { phase: Initial, path: plain, opened: plain, format: Unselected,
-    checkedFile: 0, checkedOk: false, framesSeen: 0, sawData: false, outcome: Pending }
+    checkedFile: 0, framesSeen: 0, sawData: false, hasDecodedBytes: false,
+    archiveComplete: false, outcome: Pending }
 
   action selectInput(entry: Entry): bool = all {
     s.phase == Initial,
@@ -51,51 +55,67 @@ module ReportArchiveInputModel {
   // One alternate route suffices to check that a path substitution cannot
   // change the handle used for the probe or the validation pass.
   action replacePath = all {
-    s.phase.in(Set(Opened, Reading)) and s.path.id == s.opened.id,
+    s.phase.in(Set(Opened, Reading, Validating)) and s.path.id == s.opened.id,
     s' = { ...s, path: if (s.opened.id == plain.id) external else plain },
   }
 
   pure def firstFrameMatches(prefix: Prefix, frame: Frame): bool =
-    if (prefix == SkippableMagic) frame == Skippable or frame == Broken
+    if (prefix == SkippableMagic) frame == Skippable or frame == BrokenHeader
     else frame != Skippable
 
   action nextFrame(frame: Frame): bool = all {
     s.phase == Reading and s.format == CompressedJsonl,
     s.framesSeen > 0 or firstFrameMatches(s.opened.prefix, frame),
+    val charged = { ...s, framesSeen: s.framesSeen + 1 }
     s' = if (not(hasFrameCredit(s.framesSeen, FRAME_LIMIT)))
       { ...s, phase: Finished, outcome: Rejected(TooManyFrames) }
     else if (frame == DictionaryRequired)
-      { ...s, phase: Finished, outcome: Rejected(UnsupportedDictionary) }
-    else if (frame == Broken)
-      { ...s, phase: Finished, outcome: Rejected(InvalidArchive) }
-    else { ...s, framesSeen: s.framesSeen + 1, sawData: s.sawData or frame == Data },
+      { ...charged, phase: Finished, outcome: Rejected(UnsupportedDictionary) }
+    else if (frame == BrokenHeader)
+      { ...charged, phase: Finished, outcome: Rejected(InvalidArchive) }
+    else { ...charged, sawData: s.sawData or frame.in(Set(Data, Empty)),
+      hasDecodedBytes: s.hasDecodedBytes or frame == Data },
   }
 
-  // checkedOk summarizes the archive reader's full EOF, decoder, and JSONL
-  // validation. A package marker and a producer claim confer no authority.
-  action finish(checkedOk: bool, reopenPath: bool): bool = all {
-    s.phase == Reading,
-    s' = { ...s, phase: Finished, checkedOk: checkedOk,
+  // EOF consumes no frame credit. An empty data frame can reach clean EOF.
+  action finishArchive: bool = all {
+    s.phase == Reading and s.framesSeen > 0,
+    s' = if (s.sawData) { ...s, phase: Validating, archiveComplete: true }
+      else { ...s, phase: Finished, outcome: Rejected(NoDataFrame) },
+  }
+
+  // Parsing a complete malformed line can stop the read before archive EOF.
+  action rejectJsonlBeforeEof: bool = all {
+    s.phase == Reading and s.hasDecodedBytes,
+    s' = { ...s, phase: Finished, checkedFile: s.opened.id, outcome: Rejected(InvalidJsonl) },
+  }
+
+  // Successful validation requires report bytes. Content validity itself
+  // depends on the JSONL consumer and is supplied to this model.
+  action validateJsonl(valid: bool, reopenPath: bool): bool = all {
+    s.phase == Validating,
+    s' = { ...s, phase: Finished,
       checkedFile: if (reopenPath) s.path.id else s.opened.id,
-      outcome: if (checkedOk and s.sawData) Accepted
-        else Rejected(InvalidArchive) },
+      outcome: if (valid and s.hasDecodedBytes) Accepted
+        else Rejected(InvalidJsonl) },
   }
 
   pure val entries = Set(plain, external, imitator, leadingSkippable, mislabeledPlain, nonRegular)
-  pure val frames = Set(Data, Empty, Skippable, DictionaryRequired, Broken)
+  pure val frames = Set(Data, Empty, Skippable, DictionaryRequired, BrokenHeader)
 
   action step = {
     nondet entry = entries.oneOf()
     nondet frame = frames.oneOf()
     any { selectInput(entry), open, probe, replacePath, nextFrame(frame),
-      finish(true, false), finish(false, false) }
+      finishArchive, rejectJsonlBeforeEof, validateJsonl(true, false), validateJsonl(false, false) }
   }
 
   action substituteAfterProbe(reopenPath: bool): bool = any {
     selectInput(imitator), open, probe,
     all { s.phase == Reading, replacePath },
     all { s.path.id != s.opened.id and not(s.sawData), nextFrame(Data) },
-    all { s.path.id != s.opened.id and s.sawData, finish(true, reopenPath) },
+    all { s.path.id != s.opened.id and s.sawData, finishArchive },
+    all { s.path.id != s.opened.id, validateJsonl(true, reopenPath) },
   }
 
   action boundFileStep = substituteAfterProbe(false)
@@ -112,7 +132,19 @@ module ReportArchiveInputModel {
   action corruptImitatorStep = any {
     selectInput(imitator), open, probe,
     all { not(s.sawData), nextFrame(Data) },
-    all { s.sawData, finish(false, false) },
+    all { s.sawData, nextFrame(BrokenHeader) },
+  }
+
+  action malformedLineStep = any {
+    selectInput(external), open, probe,
+    all { not(s.hasDecodedBytes), nextFrame(Data) },
+    rejectJsonlBeforeEof,
+  }
+
+  action emptyReportStep = any {
+    selectInput(external), open, probe,
+    all { s.framesSeen == 0, nextFrame(Empty) },
+    finishArchive, validateJsonl(true, false),
   }
 
   val rejectsImitator = s.opened.claimsHoimin and s.outcome == Rejected(InvalidArchive)
@@ -126,10 +158,15 @@ module ReportArchiveInputModel {
     s.framesSeen >= 0 and s.framesSeen <= FRAME_LIMIT,
     (s.format == CompressedJsonl) implies (s.opened.regular and s.opened.prefix != PlainBytes),
     (s.checkedFile != 0) implies s.checkedFile == s.opened.id,
+    (s.checkedFile != 0) implies (s.phase == Finished and s.format == CompressedJsonl),
+    (s.outcome == Rejected(InvalidJsonl)) implies (s.archiveComplete or s.hasDecodedBytes),
+    s.hasDecodedBytes implies s.sawData,
+    s.archiveComplete implies (s.phase.in(Set(Validating, Finished)) and s.sawData),
+    (s.outcome == Rejected(NoDataFrame)) implies (not(s.sawData) and not(s.archiveComplete)),
     (s.outcome == Rejected(TooManyFrames)) implies s.framesSeen == FRAME_LIMIT,
     (s.outcome == Accepted) implies all {
-      s.checkedOk, s.checkedFile == s.opened.id,
-      s.format == CompressedJsonl, s.sawData,
+      s.archiveComplete, s.checkedFile == s.opened.id,
+      s.format == CompressedJsonl, s.hasDecodedBytes,
     },
   }
 }
