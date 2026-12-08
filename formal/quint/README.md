@@ -1594,6 +1594,31 @@ commands also read a small control archive with different decoded bytes.
 python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --file-byte-limits
 ```
 
+The `--jsonl-byte-limits` mode adds indentation to the events of a complete
+four-candidate report from `verify`. Both readers accept a 16 MiB first line
+and return the four candidate results. Adding one byte to that line returns
+the JSONL line byte limit error. For the `progress` retained-byte check, the
+probe spreads indentation across the retained event lines. Each line stays
+below its own limit. The 128 MiB total is accepted, and one extra byte returns
+the retained report byte limit error. Each refusal exits `2` with empty stdout.
+
+These single observations used the same macOS release build. Sizes exclude
+line terminators. The `progress` commands read the original report as the
+first input.
+
+| Reader | JSONL boundary | Total | Wall (ms) | CPU (ms) | Peak RSS (MiB) |
+| --- | --- | --- | ---: | ---: | ---: |
+| `progress` | Physical line | 16 MiB | 18.8 | 15.8 | 9.0 |
+| `progress` | Physical line | 16 MiB + 1 byte | 21.3 | 18.2 | 8.9 |
+| `review list` | Physical line | 16 MiB | 12.6 | 9.5 | 9.3 |
+| `review list` | Physical line | 16 MiB + 1 byte | 13.8 | 11.7 | 8.9 |
+| `progress` | Retained event bytes | 128 MiB | 105.1 | 102.5 | 9.0 |
+| `progress` | Retained event bytes | 128 MiB + 1 byte | 111.9 | 110.1 | 9.0 |
+
+```sh
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --jsonl-byte-limits
+```
+
 `ReportUse` specifies how `progress` and all `review --report` routes consume
 the checks above. Admission, decoding, resource limits, JSONL validation, and
 end of input each contribute a successful check for the same command-local

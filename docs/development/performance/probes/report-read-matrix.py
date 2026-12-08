@@ -21,7 +21,8 @@ OPTIONAL_BYTES = 512 * 1024**2
 REQUIRED_BYTES = 2 * 1024**3
 PROGRESS_FILE_BYTES = 256 * 1024**2
 REVIEW_FILE_BYTES = 64 * 1024**2
-BLANK_LINE_BYTES = 16 * 1024**2
+JSONL_LINE_BYTES = 16 * 1024**2
+PROGRESS_RETAINED_BYTES = 128 * 1024**2
 CANDIDATE_LIMIT = 100_000
 SAMPLES = 5
 
@@ -211,7 +212,7 @@ def archive_at_length(report, decoded_bytes, unit, length):
         with plain.open("ab") as stream:
             remaining = length - decoded_bytes
             while remaining:
-                line_bytes = min(remaining, BLANK_LINE_BYTES)
+                line_bytes = min(remaining, JSONL_LINE_BYTES)
                 stream.write(b" " * (line_bytes - 1))
                 stream.write(b"\n")
                 remaining -= line_bytes
@@ -316,6 +317,88 @@ def measure_file_byte_limits(binary):
         return observations
 
 
+def measure_jsonl_byte_limits(binary):
+    with tempfile.TemporaryDirectory(prefix="hoimin-report-jsonl-budget-") as scratch:
+        directory = Path(scratch)
+        root, plan, report, _ = generate(binary, directory, 4, 20)
+        lines = (directory / "live.jsonl").read_bytes().splitlines()
+        retained = [
+            index
+            for index, line in enumerate(lines)
+            if json.loads(line)["kind"] != "diagnostic"
+        ]
+        progress = ["progress", report]
+        store = directory / "reviews.sqlite3"
+        review = ["review", "list", plan, "--store", store, "--report"]
+        observations = []
+        for limit in ("line", "retained"):
+            archives = []
+            for excess in (0, 1):
+                sizes = [len(line) for line in lines]
+                if limit == "line":
+                    sizes[0] = JSONL_LINE_BYTES + excess
+                    assert sum(sizes[index] for index in retained) < REVIEW_FILE_BYTES
+                else:
+                    allowance = PROGRESS_RETAINED_BYTES + excess
+                    padding = allowance - sum(sizes[index] for index in retained)
+                    per_line, remainder = divmod(padding, len(retained))
+                    for ordinal, index in enumerate(retained):
+                        sizes[index] += per_line + (ordinal < remainder)
+                    assert max(sizes) < JSONL_LINE_BYTES
+                    assert sum(sizes[index] for index in retained) == allowance
+                plain = directory / "indented.jsonl"
+                with plain.open("wb") as output:
+                    for line, size in zip(lines, sizes, strict=True):
+                        output.write(b" " * (size - len(line)))
+                        output.write(line)
+                        output.write(b"\n")
+                assert plain.stat().st_size == sum(sizes) + len(lines)
+                assert plain.stat().st_size < (
+                    REVIEW_FILE_BYTES if limit == "line" else PROGRESS_FILE_BYTES
+                )
+                archive = directory / f"{limit}-{excess}.zst"
+                invoke(["zstd", "-q", "-c", plain], root, archive, 20)
+                archives.append(archive)
+
+            for reader, args in (("progress", progress), ("review", review)):
+                if reader == "review" and limit == "retained":
+                    continue
+                exact, over = archives
+                result = directory / "consumer.json"
+                accepted, _ = invoke([binary, *args, exact], root, result, 20)
+                value = json.loads(result.read_bytes())
+                if reader == "progress":
+                    assert len(value["inputs"]) == 2
+                    assert all(row["usable"] for row in value["inputs"])
+                    assert value["comparisons"][0]["common"] == 4
+                else:
+                    assert len(value["candidates"]) == 4
+                    assert all(
+                        row["execution"]["status"] == "survived"
+                        for row in value["candidates"]
+                    )
+
+                refused, diagnostics = invoke(
+                    [binary, *args, over], root, result, 20, expected_exit=2
+                )
+                expected = (
+                    "JSONL line byte limit exceeded"
+                    if limit == "line"
+                    else "retained report byte limit exceeded"
+                )
+                assert str(over) in diagnostics and expected in diagnostics
+                assert not result.stat().st_size and not store.exists()
+                observations.append(
+                    {
+                        "reader": reader,
+                        "limit": limit,
+                        "exact": accepted,
+                        "one_over": refused,
+                    }
+                )
+        return observations
+
+
 def write_candidate_fixture(path, seed, candidates, count):
     started = seed["run_started"].copy()
     started.pop("verification_selection", None)
@@ -365,7 +448,7 @@ def measure_candidate_limit(binary):
             plain = directory / "candidate-fixture.jsonl"
             write_candidate_fixture(plain, seed, candidates, count)
             decoded = plain.stat().st_size
-            assert decoded < 128 * 1024**2
+            assert decoded < PROGRESS_RETAINED_BYTES
             archive = directory / f"candidates-{count}.zst"
             invoke(["zstd", "-q", "-c", plain], root, archive, 20)
             archives.append((archive, decoded))
@@ -426,18 +509,28 @@ def main():
         action="store_true",
         help="check progress and review per-file byte limits",
     )
+    mode.add_argument(
+        "--jsonl-byte-limits",
+        action="store_true",
+        help="check JSONL physical-line and retained-event byte limits",
+    )
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("this probe uses macOS wait4 resource measurements in bytes")
     binary = args.binary.resolve(strict=True)
     if (
-        args.required_byte_limits or args.file_byte_limits or args.candidate_limit
+        args.required_byte_limits
+        or args.file_byte_limits
+        or args.jsonl_byte_limits
+        or args.candidate_limit
     ) and not shutil.which("zstd"):
         parser.error("the boundary probes need zstd on PATH")
     if args.required_byte_limits:
         observations = measure_required_byte_limits(binary)
     elif args.file_byte_limits:
         observations = measure_file_byte_limits(binary)
+    elif args.jsonl_byte_limits:
+        observations = measure_jsonl_byte_limits(binary)
     elif args.candidate_limit:
         observations = [measure_candidate_limit(binary)]
     elif args.aggregate:
