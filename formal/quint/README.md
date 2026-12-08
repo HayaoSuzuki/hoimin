@@ -290,11 +290,20 @@ follows the completed prefix and that its recorded size equals the bytes
 written for ZIP and exceeds them for TAR. A TAR hard-link entry needs no
 payload read, so a fault that only affects reading its data cannot stop it.
 
-The 50 generated cases exercise the real packager and decode its outputs.
+If EOF arrives before the original file size, ZIP stores the bytes returned
+and continues writing later entries. TAR requires each read to return the
+requested amount and reports an error after a short read. Lean proves that
+the modeled TAR retains the complete 16 KiB chunks that precede premature
+EOF. ZIP checks for EOF after it has copied all the data, including for an
+empty file. An error on that read stops packaging with a readable ZIP entry
+containing the full payload. TAR stops reading at the size in the header.
+
+The 60 generated cases exercise the real packager and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
-and the bytes left after failures. Read faults are injected at chunk boundaries
-before any bytes or after 32 KiB has been copied. Close faults are injected
-after the library finishes writing the archive or closing the gzip stream.
+and the bytes left after failures. Read errors before EOF are injected at
+chunk boundaries. Premature EOF also exercises short reads within a chunk.
+Close faults are injected after the library finishes writing the archive
+or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,
 a nonzero inode, and a link count greater than one during an attempt.
 

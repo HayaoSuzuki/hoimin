@@ -16,9 +16,12 @@ private def withSharedSource (attempt : Attempt) (first : Member) (others : List
     inputs := fun member => if others.contains member then attempt.inputs first else attempt.inputs member
     layout := fun member => if others.contains member then attempt.layout first else attempt.layout member }
 
-private def withReadFault (attempt : Attempt) (member : Member) (written remainingAfterFirst : Nat) : Attempt :=
+private def withReadEnding (attempt : Attempt) (member : Member) (fault : ReadFault) : Attempt :=
   { attempt with
-    readFaults := fun key => if key = member then some ⟨written, remainingAfterFirst⟩ else attempt.readFaults key }
+    readFaults := fun key => if key = member then some fault else attempt.readFaults key }
+
+private def withReadFault (attempt : Attempt) (member : Member) (written additionalUnread : Nat) : Attempt :=
+  withReadEnding attempt member (.duringRead written additionalUnread)
 
 private def fixtures : List Fixture := [
   ⟨"windows_normal_inventory", windows, false⟩,
@@ -77,7 +80,27 @@ private def fixtures : List Fixture := [
   ⟨"tar_link_to_earlier_data_avoids_payload_read", withReadFault (withSharedSource linux .readme [.license])
     .license 0 10, false⟩,
   ⟨"zip_hardlinked_input_still_reads_payload", withReadFault (withSharedSource windows .readme [.license])
-    .license 0 10, false⟩
+    .license 0 10, false⟩,
+  ⟨"zip_early_eof_keeps_short_chunk_and_finishes_archive", withReadEnding windows .license
+    (.prematureEOF 32771 15228), false⟩,
+  ⟨"tar_early_eof_discards_short_chunk_and_keeps_declared_size", withReadEnding linux .license
+    (.prematureEOF 32771 15228), true⟩,
+  ⟨"zip_early_eof_before_first_byte_finishes_with_empty_entry", withReadEnding windows .license
+    (.prematureEOF 0 10), false⟩,
+  ⟨"tar_early_eof_in_final_read_discards_partial_payload", withReadEnding linux .license
+    (.prematureEOF 8 2), false⟩,
+  ⟨"zip_eof_probe_error_retains_all_current_bytes", withReadEnding windows .license
+    (.eofProbeError 32771), true⟩,
+  ⟨"tar_does_not_probe_eof_after_declared_size", withReadEnding linux .license
+    (.eofProbeError 32771), false⟩,
+  ⟨"zip_probes_eof_even_for_empty_file", withReadEnding (withSource windows .license .empty)
+    .license (.eofProbeError 0), false⟩,
+  ⟨"tar_does_not_read_a_declared_empty_file", withReadEnding (withSource linux .license .empty)
+    .license (.eofProbeError 0), false⟩,
+  ⟨"gzip_exit_error_masks_premature_eof", withReadEnding { linux with gzipCloseOK := false }
+    .license (.prematureEOF 32771 15228), false⟩,
+  ⟨"zip_short_entry_survives_later_member_failure", withSource
+    (withReadEnding windows .license (.prematureEOF 32771 15228)) .zstdLicense .missing, false⟩
 ]
 
 private def platformName : Platform → String
@@ -106,7 +129,8 @@ private def issueName : Issue → String
   | .mkdirFailed => "mkdir_failed" | .openFailed => "open_failed"
   | .missingMember member => "missing_member:" ++ memberName member
   | .directoryMember member => "directory_member:" ++ memberName member
-  | .readFailed member => "read_failed:" ++ memberName member
+  | .readFailed member .ioError => "read_failed:" ++ memberName member
+  | .readFailed member .prematureEOF => "unexpected_eof:" ++ memberName member
   | .closeFailed => "close_failed"
   | .gzipCloseFailed => "gzip_close_failed"
 
@@ -119,14 +143,15 @@ private def archiveName (format : Format) (member : Member) : String :=
 private def entryJson (format : Format) (entry : Entry) : Lean.Json :=
   let name := archiveName format entry.member
   let (actualName, kind) := match entry.kind with
-    | .file => (name, "file") | .emptyFile => (name, "empty")
+    | .file => (name, "file") | .emptyFile => (name, "empty") | .shortFile _ => (name, "short_file")
     | .directory => (name ++ "/", "directory") | .link => (name, "link")
     | .hardLink _ => (name, "hardlink")
-  let target := match entry.kind with
+  let details := match entry.kind with
     | .hardLink anchor => [("target", Lean.Json.str (memberName anchor))]
+    | .shortFile written => [("written", Lean.toJson written)]
     | _ => []
   Lean.Json.mkObj ([("name", .str actualName), ("kind", .str kind),
-    ("forced_executable_mode", Lean.toJson entry.forcedExecutableMode)] ++ target)
+    ("forced_executable_mode", Lean.toJson entry.forcedExecutableMode)] ++ details)
 
 private def outputJson : Output → Lean.Json
   | .absent => Lean.Json.mkObj [("kind", .str "absent")]
@@ -149,8 +174,12 @@ private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
 private def attemptJson (attempt : Attempt) : Lean.Json :=
   let links := sharedPaths attempt.layout
   let faults := inventory.filterMap fun member => (attempt.readFaults member).map fun fault =>
-    (memberName member, Lean.Json.mkObj [("written", Lean.toJson fault.written),
-      ("bytes", Lean.toJson fault.sourceSize)])
+    let ending := match fault with
+      | .duringRead .. => []
+      | .prematureEOF .. => [("ending", Lean.Json.str "premature_eof")]
+      | .eofProbeError .. => [("ending", Lean.Json.str "eof_probe_error")]
+    (memberName member, Lean.Json.mkObj ([("written", Lean.toJson fault.written),
+      ("bytes", Lean.toJson fault.sourceSize)] ++ ending))
   Lean.Json.mkObj ([("version_ok", Lean.toJson attempt.versionOK), ("platform", .str (platformName attempt.platform)),
     ("binary_probe", .str (probeName attempt.binary)), ("mkdir_ok", Lean.toJson attempt.mkdirOK),
     ("initial_output", outputJson attempt.output),
@@ -188,6 +217,26 @@ private def variants : List (String × (Attempt → Observation)) := [
   ("ignore_gzip_close_error", fun attempt => package { attempt with gzipCloseOK := true }),
   ("ignore_shared_input_identity", fun attempt => package { attempt with layout := id }),
   ("ignore_member_read_fault", fun attempt => package { attempt with readFaults := fun _ => none }),
+  ("skip_zip_eof_probe", fun attempt =>
+    let faults member := match attempt.readFaults member with
+      | some (.eofProbeError _) => none
+      | other => other
+    package { attempt with readFaults := faults }),
+  ("reject_premature_zip_eof", fun attempt =>
+    let faults member := match attempt.readFaults member with
+      | some (.prematureEOF written unread) => some (.duringRead written unread)
+      | other => other
+    if attempt.platform = .windows then package { attempt with readFaults := faults }
+    else package attempt),
+  ("keep_incomplete_tar_read", fun attempt =>
+    let actual := package attempt
+    match actual.output with
+    | .archive .tarGz entries sealed (some interrupted) =>
+      match attempt.readFaults interrupted.member with
+      | some (.prematureEOF available _) =>
+        { actual with output := .archive .tarGz entries sealed (some { interrupted with written := available }) }
+      | _ => actual
+    | _ => actual),
   ("discard_interrupted_member", fun attempt =>
     let actual := package attempt
     match actual.output with

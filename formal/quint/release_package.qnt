@@ -5,18 +5,20 @@ module ReleasePackage {
   type Platform = Windows | Linux | Macos | Other
   type Member = Executable | Readme | License | RuffLicense | ZstdLicense
   type Source = File | Empty | Directory | LinkToFile | LinkToEmpty | Missing
-  type Stored = StoredFile | EmptyFile | StoredDirectory | StoredLink | StoredHardLink(Member)
+  type Stored = StoredFile | EmptyFile | ShortFile(int) | StoredDirectory | StoredLink | StoredHardLink(Member)
   // Shared layouts represent distinct hard-linked paths with observable file identity.
   type Layout = Distinct | SharedLicenses | ExecutableReadme | LicenseAndRuff
   type Target = NoTarget | Earlier(Member)
   type Probe = Present | EmptyExecutable | MissingExecutable
   type Destination = Absent | Previous | DirectoryAtPath
   type ReadFault = ReadsNormally | ReadFailsAfter({ written: int, size: int })
+    | EndsEarly({ available: int, size: int }) | EofProbeFails(int)
   type Interruption = NoInterruption | InterruptedMember({ member: Member, written: int, declaredSize: int })
   type Phase = Idle | Start | Writing | Closing | Done
   type Result = Pending | Packaged | InvalidVersion | UnknownPlatform | BinaryMissing |
     BinaryEmpty | MkdirFailed | OpenFailed | MissingMember | DirectoryMember | MemberReadFailed |
-    CloseFailed | GzipCloseFailed
+    UnexpectedEof | CloseFailed | GzipCloseFailed
+  type Copy = { kind: Stored, error: Result, interrupted: Interruption }
   type Scenario = CanonicalZip | CanonicalLinux | CanonicalMacos | MissingZipLicense | MissingTarLicense |
     ZipDirectory | TarDirectory | ZipBinaryDirectory | TarBinaryDirectory | ZipLink | ZipEmptyLink |
     TarLink | TarBinaryLink | LateEmptyBinary | ZipCloseFailure |
@@ -27,10 +29,14 @@ module ReleasePackage {
     ZipPartialRead | TarPartialRead | ZipFirstReadError | TarFirstReadError | ZipFinalReadError |
     ZipPartialReadWithCloseFault | TarPartialReadWithCloseFault | TarPartialReadWithGzipFault |
     TarHardLinkSkipsRead | ZipHardLinkedReadError |
+    ZipEarlyEof | TarEarlyEof | ZipFirstReadEof | TarShortFinalRead |
+    ZipEofProbeError | TarExactSize | ZipEmptyEofProbeError | TarDeclaredEmpty |
+    TarEarlyEofWithGzipFault | ZipEarlyEofThenMissingMember |
     BadVersion | BadPlatform | NoBinary | ZeroBinary | CannotMakeDirectory | CannotOpenArchive
   type Inputs = { versionOK: bool, platform: Platform, probe: Probe, mkdirOK: bool,
     prior: Destination, specialMember: Member, specialSource: Source,
-    readmeEmpty: bool, closeOK: bool, gzipCloseOK: bool, layout: Layout, readFault: ReadFault }
+    readmeEmpty: bool, closeOK: bool, gzipCloseOK: bool, layout: Layout, readFault: ReadFault,
+    readFaultMember: Member }
   type Entry = { member: Member, kind: Stored, forcedMode: bool }
   type State = { scenario: Scenario, phase: Phase, opened: bool, entries: List[Entry],
     error: Result, sealed: bool, result: Result, interrupted: Interruption }
@@ -39,9 +45,10 @@ module ReleasePackage {
   pure val inventory = [Executable, Readme, License, RuffLicense, ZstdLicense]
   pure val regular: Inputs = { versionOK: true, platform: Linux, probe: Present, mkdirOK: true,
     prior: Previous, specialMember: License, specialSource: File, readmeEmpty: false,
-    closeOK: true, gzipCloseOK: true, layout: Distinct, readFault: ReadsNormally }
+    closeOK: true, gzipCloseOK: true, layout: Distinct, readFault: ReadsNormally, readFaultMember: License }
   pure val partialRead = ReadFailsAfter({ written: 32768, size: 48000 })
   pure val firstRead = ReadFailsAfter({ written: 0, size: 11 })
+  pure val shortRead = EndsEarly({ available: 32771, size: 48000 })
 
   pure def inputs(scenario: Scenario): Inputs = match scenario {
     | CanonicalZip => { ...regular, platform: Windows }
@@ -72,14 +79,25 @@ module ReleasePackage {
     | TarHardLinkInFailedPrefix => { ...regular, layout: SharedLicenses, specialMember: ZstdLicense, specialSource: Missing }
     | ZipPartialRead => { ...regular, platform: Windows, readFault: partialRead }
     | TarPartialRead => { ...regular, readFault: partialRead }
-    | ZipFirstReadError => { ...regular, platform: Windows, specialMember: Executable, readFault: firstRead }
-    | TarFirstReadError => { ...regular, specialMember: Executable, readFault: firstRead }
-    | ZipFinalReadError => { ...regular, platform: Windows, specialMember: ZstdLicense, readFault: partialRead }
+    | ZipFirstReadError => { ...regular, platform: Windows, readFaultMember: Executable, readFault: firstRead }
+    | TarFirstReadError => { ...regular, readFaultMember: Executable, readFault: firstRead }
+    | ZipFinalReadError => { ...regular, platform: Windows, readFaultMember: ZstdLicense, readFault: partialRead }
     | ZipPartialReadWithCloseFault => { ...regular, platform: Windows, closeOK: false, readFault: partialRead }
     | TarPartialReadWithCloseFault => { ...regular, closeOK: false, readFault: partialRead }
     | TarPartialReadWithGzipFault => { ...regular, gzipCloseOK: false, readFault: partialRead }
     | TarHardLinkSkipsRead => { ...regular, layout: SharedLicenses, readFault: firstRead }
     | ZipHardLinkedReadError => { ...regular, platform: Windows, layout: SharedLicenses, readFault: firstRead }
+    | ZipEarlyEof => { ...regular, platform: Windows, readFault: shortRead }
+    | TarEarlyEof => { ...regular, readFault: shortRead }
+    | ZipFirstReadEof => { ...regular, platform: Windows, readFault: EndsEarly({ available: 0, size: 11 }) }
+    | TarShortFinalRead => { ...regular, readFault: EndsEarly({ available: 8, size: 11 }) }
+    | ZipEofProbeError => { ...regular, platform: Windows, readFault: EofProbeFails(32771) }
+    | TarExactSize => { ...regular, readFault: EofProbeFails(32771) }
+    | ZipEmptyEofProbeError => { ...regular, platform: Windows, specialSource: Empty, readFault: EofProbeFails(0) }
+    | TarDeclaredEmpty => { ...regular, specialSource: Empty, readFault: EofProbeFails(0) }
+    | TarEarlyEofWithGzipFault => { ...regular, gzipCloseOK: false, readFault: shortRead }
+    | ZipEarlyEofThenMissingMember => { ...regular, platform: Windows, specialMember: ZstdLicense,
+        specialSource: Missing, readFault: shortRead }
     | BadVersion => { ...regular, versionOK: false, platform: Other, probe: MissingExecutable }
     | BadPlatform => { ...regular, platform: Other, probe: MissingExecutable }
     | NoBinary => { ...regular, probe: MissingExecutable }
@@ -152,13 +170,28 @@ module ReleasePackage {
     | Missing => StoredFile
   }
 
-  pure def interruption(i: Inputs, format: Format, entry: Entry): Interruption =
-    if (entry.kind != StoredFile or entry.member != i.specialMember) NoInterruption
+  pure val tarCopyChunkSize = 16384
+
+  pure def failedCopy(entry: Entry, error: Result, written: int, declaredSize: int): Copy = {
+    kind: entry.kind, error: error,
+    interrupted: InterruptedMember({ member: entry.member, written: written, declaredSize: declaredSize })
+  }
+
+  pure def copyMember(i: Inputs, format: Format, entry: Entry): Copy = {
+    val copied = { kind: entry.kind, error: Pending, interrupted: NoInterruption }
+    if (entry.member != i.readFaultMember) copied
     else match i.readFault {
-      | ReadsNormally => NoInterruption
-      | ReadFailsAfter(bytes) => InterruptedMember({ member: entry.member, written: bytes.written,
-          declaredSize: if (format == Zip) bytes.written else bytes.size })
+      | ReadsNormally => copied
+      | ReadFailsAfter(bytes) => if (entry.kind == StoredFile)
+        failedCopy(entry, MemberReadFailed, bytes.written, if (format == Zip) bytes.written else bytes.size)
+        else copied
+      | EndsEarly(bytes) => if (entry.kind != StoredFile) copied
+        else if (format == Zip) { ...copied, kind: ShortFile(bytes.available) }
+        else failedCopy(entry, UnexpectedEof, bytes.available - bytes.available % tarCopyChunkSize, bytes.size)
+      | EofProbeFails(count) => if (format == Zip and (entry.kind == StoredFile or (entry.kind == EmptyFile and count == 0)))
+        failedCopy(entry, MemberReadFailed, count, count) else copied
     }
+  }
 
   action writeNext = all {
     s.phase == Writing,
@@ -169,11 +202,11 @@ module ReleasePackage {
     val target = firstData(spec.layout, member, s.entries)
     val entry = { member: member, kind: stored(source, format, target),
       forcedMode: member == Executable and format == TarGz }
-    val interrupted = interruption(spec, format, entry)
+    val copied = copyMember(spec, format, entry)
     s' = if (outcome != Pending) { ...s, phase: Closing, error: outcome }
-      else if (interrupted != NoInterruption) { ...s, phase: Closing, error: MemberReadFailed,
-        interrupted: interrupted }
-      else { ...s, entries: s.entries.append(entry),
+      else if (copied.error != Pending) { ...s, phase: Closing, error: copied.error,
+        interrupted: copied.interrupted }
+      else { ...s, entries: s.entries.append({ ...entry, kind: copied.kind }),
         phase: if (s.entries.length() + 1 == inventory.length()) Closing else Writing },
   }
 
@@ -201,7 +234,9 @@ module ReleasePackage {
     TarHardLinkedEmpty, TarLinkedExecutable, TarSymbolicBeforeHardLink, TarHardLinkInFailedPrefix,
     ZipPartialRead, TarPartialRead, ZipFirstReadError, TarFirstReadError, ZipFinalReadError,
     ZipPartialReadWithCloseFault, TarPartialReadWithCloseFault, TarPartialReadWithGzipFault,
-    TarHardLinkSkipsRead, ZipHardLinkedReadError)
+    TarHardLinkSkipsRead, ZipHardLinkedReadError, ZipEarlyEof, TarEarlyEof, ZipFirstReadEof, TarShortFinalRead,
+    ZipEofProbeError, TarExactSize, ZipEmptyEofProbeError, TarDeclaredEmpty, TarEarlyEofWithGzipFault,
+    ZipEarlyEofThenMissingMember)
 
   action step = if (s.phase == Idle) {
     nondet scenario = cases.oneOf()
@@ -222,6 +257,10 @@ module ReleasePackage {
   action tarHardLinkInPrefixStep = scenarioStep(TarHardLinkInFailedPrefix)
   action zipPartialReadStep = scenarioStep(ZipPartialRead)
   action tarPartialReadStep = scenarioStep(TarPartialRead)
+  action zipEarlyEofStep = scenarioStep(ZipEarlyEof)
+  action tarEarlyEofStep = scenarioStep(TarEarlyEof)
+  action zipEofProbeErrorStep = scenarioStep(ZipEofProbeError)
+  action tarExactSizeStep = scenarioStep(TarExactSize)
   action acceptsPartialPackageStep = if (s.phase == Idle) begin(MissingZipLicense) else advance(true)
 
   val Safety = all {
@@ -234,6 +273,7 @@ module ReleasePackage {
           j < i and earlier.member == target and regularEntry(earlier)
             and sameSource(spec.layout, entry.member, target)
         })
+        | ShortFile(written) => format == Zip and written >= 0 and entry.member == spec.readFaultMember
         | _ => true
       }
       entry.member == inventory.nth(i) and targetOk
@@ -242,12 +282,13 @@ module ReleasePackage {
     (s.phase == Done) iff s.result != Pending,
     not(s.opened) implies (s.entries == [] and s.interrupted == NoInterruption and not(s.sealed)),
     match s.interrupted {
-      | NoInterruption => s.error != MemberReadFailed
+      | NoInterruption => not(s.error.in(Set(MemberReadFailed, UnexpectedEof)))
       | InterruptedMember(entry) =>
-        s.opened and s.phase.in(Set(Closing, Done)) and s.error == MemberReadFailed
+        s.opened and s.phase.in(Set(Closing, Done)) and s.error.in(Set(MemberReadFailed, UnexpectedEof))
         and s.entries.length() < inventory.length()
         and entry.member == inventory.nth(s.entries.length()) and entry.written >= 0
         and (if (format == Zip) entry.declaredSize == entry.written else entry.declaredSize > entry.written)
+        and (s.error == UnexpectedEof implies format == TarGz and entry.written % tarCopyChunkSize == 0)
     },
     (s.phase == Done and not(s.opened)) implies s.result == preflight(spec),
     (s.result == Packaged) implies (s.opened and s.sealed and s.entries.length() == inventory.length()

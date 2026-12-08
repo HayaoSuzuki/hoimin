@@ -76,7 +76,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -116,7 +116,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -133,7 +133,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -172,7 +172,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -189,7 +189,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -243,7 +243,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -260,7 +260,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -290,7 +290,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -329,7 +329,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -346,7 +346,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -376,7 +376,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -430,7 +430,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -447,7 +447,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -477,7 +477,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -546,7 +546,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -563,7 +563,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -593,7 +593,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -662,7 +662,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -679,7 +679,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -709,7 +709,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -778,7 +778,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -795,7 +795,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -825,7 +825,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -894,7 +894,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -911,7 +911,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -941,7 +941,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1010,7 +1010,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1027,7 +1027,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1057,7 +1057,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1126,7 +1126,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1143,7 +1143,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1173,7 +1173,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1242,7 +1242,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1259,7 +1259,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1289,7 +1289,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1358,7 +1358,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1375,7 +1375,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1405,7 +1405,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1474,7 +1474,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1491,7 +1491,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1521,7 +1521,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1590,7 +1590,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1607,7 +1607,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1637,7 +1637,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1706,7 +1706,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1723,7 +1723,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1753,7 +1753,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1822,7 +1822,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1839,7 +1839,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1869,7 +1869,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -1938,7 +1938,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -1955,7 +1955,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1985,7 +1985,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -2054,7 +2054,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -2071,7 +2071,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2101,7 +2101,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -2170,7 +2170,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -2187,7 +2187,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2217,7 +2217,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -2286,7 +2286,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -2303,7 +2303,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2333,7 +2333,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -2402,7 +2402,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }
@@ -2419,7 +2419,7 @@
           {
             "forcedMode": true,
             "kind": {
-              "tag": "EmptyFile",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2449,7 +2449,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "EmptyFile",
               "value": {
                 "#tup": []
               }
@@ -2518,7 +2518,7 @@
           }
         },
         "scenario": {
-          "tag": "LateEmptyBinary",
+          "tag": "TarDeclaredEmpty",
           "value": {
             "#tup": []
           }

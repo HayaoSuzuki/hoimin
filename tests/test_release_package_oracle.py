@@ -7,12 +7,13 @@ import json
 import sys
 import tarfile
 import zipfile
+import zlib
 from dataclasses import dataclass, field
 from os import readlink
 from os.path import relpath
 from pathlib import Path
 from struct import Struct
-from typing import IO, Any, NotRequired, TypedDict, override
+from typing import IO, Any, Literal, NotRequired, TypedDict, override
 
 import pytest
 
@@ -28,12 +29,13 @@ MEMBERS = (
 )
 PREVIOUS = b"previous package bytes"
 VERSION = "1.2.3"
-ZIP_LOCAL_HEADER = Struct("<4s2xH6xIII")
+ZIP_LOCAL_HEADER = Struct("<4s2xH6xIIIHH")
 
 
 class ReadFault(TypedDict):
     written: int
     bytes: int
+    ending: NotRequired[Literal["premature_eof", "eof_probe_error"]]
 
 
 class Attempt(TypedDict):
@@ -71,18 +73,27 @@ class MemberReadError(OSError):
 
 
 class InterruptedInput(io.BufferedReader):
-    def __init__(self, path: Path, written: int) -> None:
+    def __init__(self, path: Path, fault: ReadFault, observed: dict[Path, str]) -> None:
         super().__init__(io.FileIO(path, "r"))
-        self.remaining = written
+        self.path = path
+        self.remaining = fault["written"]
+        self.ending = fault.get("ending")
+        self.observed = observed
 
     @override
     def read(self, size: int | None = -1, /) -> bytes:
-        if not self.remaining:
+        assert size is not None
+        assert size > 0
+        if self.ending == "premature_eof":
+            if size > self.remaining:
+                self.observed[self.path] = "premature_eof"
+        elif not self.remaining:
+            self.observed[self.path] = "io_error"
             msg = "injected input read failure"
             raise MemberReadError(errno.EIO, msg, self.name)
-        assert size is not None
-        assert 0 < size <= self.remaining
-        payload = super().read(size)
+        elif self.ending is None:
+            assert size <= self.remaining
+        payload = super().read(min(size, self.remaining))
         self.remaining -= len(payload)
         return payload
 
@@ -155,6 +166,7 @@ class PackageReplay:
     directory: Path = field(init=False)
     output: Path = field(init=False)
     sources: dict[str, Path] = field(init=False)
+    read_endings: dict[Path, str] = field(default_factory=dict, init=False)
     passed_probe: bool = False
 
     def __post_init__(self) -> None:
@@ -237,9 +249,12 @@ class PackageReplay:
                 self.passed_probe = True
                 self.prepare_binary(self.attempt["inputs"]["hoimin"])
                 for role, fault in faults.items():
-                    assert self.attempt["inputs"][role] == "file"
                     size = fault["bytes"]
-                    assert 0 <= fault["written"] < size
+                    assert self.attempt["inputs"][role] == ("file" if size else "empty")
+                    assert 0 <= fault["written"] <= size
+                    assert (fault["written"] == size) == (
+                        fault.get("ending") == "eof_probe_error"
+                    )
                     pattern = role.encode()
                     self.sources[role].write_bytes(
                         (pattern * (size // len(pattern) + 1))[:size]
@@ -256,9 +271,7 @@ class PackageReplay:
     def inject_read_failures(
         self, patch: pytest.MonkeyPatch, faults: dict[str, ReadFault]
     ) -> None:
-        by_path = {
-            self.sources[role]: fault["written"] for role, fault in faults.items()
-        }
+        by_path = {self.sources[role]: fault for role, fault in faults.items()}
         original_open = io.open
 
         def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
@@ -270,7 +283,7 @@ class PackageReplay:
             newline: str | None = None,
         ) -> IO[Any]:
             if mode == "rb" and path in by_path:
-                return InterruptedInput(path, by_path[path])
+                return InterruptedInput(path, by_path[path], self.read_endings)
             return original_open(path, mode, buffering, encoding, errors, newline)
 
         patch.setattr(io, "open", open_for_archive)
@@ -292,22 +305,32 @@ class PackageReplay:
                 if isinstance(error, GzipCloseError)
                 else "close_failed"
             )
+        if error.args == ("unexpected end of data",) and self.format == "tar.gz":
+            (role,) = (
+                role
+                for role, path in self.sources.items()
+                if self.read_endings.get(path) == "premature_eof"
+            )
+            return f"unexpected_eof:{role}"
         if error.filename is not None:
-            path = Path(error.filename)
-            if path == self.directory:
-                return "mkdir_failed"
-            if path == self.output:
-                return "open_failed"
-            roles = {path: role for role, path in self.sources.items()}
-            if path in roles:
-                if isinstance(error, MemberReadError):
-                    return f"read_failed:{roles[path]}"
-                if path.is_dir() and isinstance(
-                    error, (IsADirectoryError, PermissionError)
-                ):
-                    return f"directory_member:{roles[path]}"
-                if isinstance(error, FileNotFoundError):
-                    return self.missing_source(roles[path])
+            return self.classify_path_error(Path(error.filename), error)
+        raise error
+
+    def classify_path_error(self, path: Path, error: OSError) -> str:
+        if path == self.directory:
+            return "mkdir_failed"
+        if path == self.output:
+            return "open_failed"
+        roles = {path: role for role, path in self.sources.items()}
+        if path in roles:
+            if isinstance(error, MemberReadError):
+                return f"read_failed:{roles[path]}"
+            if path.is_dir() and isinstance(
+                error, (IsADirectoryError, PermissionError)
+            ):
+                return f"directory_member:{roles[path]}"
+            if isinstance(error, FileNotFoundError):
+                return self.missing_source(roles[path])
         raise error
 
     def missing_source(self, role: str) -> str:
@@ -343,38 +366,58 @@ class PackageReplay:
                 assert ((info.external_attr >> 16) & 0o777) == (
                     source.stat().st_mode & 0o777
                 )
+                entry: dict[str, object] = {
+                    "name": info.filename,
+                    "forced_executable_mode": False,
+                }
                 if info.is_dir():
-                    kind = "directory"
+                    entry["kind"] = "directory"
                 else:
                     data = archive.read(info)
                     expected = source.read_bytes()
-                    if len(data) < len(expected):
+                    ending = self.read_endings.get(source)
+                    if ending == "io_error":
                         assert index == len(members) - 1
                         assert data == expected[: len(data)]
-                        self.check_zip_local_header(info)
+                        self.check_zip_payload(info, data)
                         return entries, interrupted_entry(
                             info.filename, len(data), info.file_size
                         )
-                    assert data == expected
-                    kind = "file" if data else "empty"
-                entries.append(
-                    {
-                        "name": info.filename,
-                        "kind": kind,
-                        "forced_executable_mode": False,
-                    }
-                )
+                    if len(data) < len(expected):
+                        assert ending == "premature_eof"
+                        assert data == expected[: len(data)]
+                        self.check_zip_payload(info, data)
+                        entry.update(kind="short_file", written=info.file_size)
+                    else:
+                        assert data == expected
+                        entry["kind"] = "file" if data else "empty"
+                entries.append(entry)
         return entries, None
 
-    def check_zip_local_header(self, info: zipfile.ZipInfo) -> None:
+    def check_zip_payload(self, info: zipfile.ZipInfo, data: bytes) -> None:
         with self.output.open("rb") as stream:
             stream.seek(info.header_offset)
             header = stream.read(ZIP_LOCAL_HEADER.size)
-        signature, flags, crc, compressed, size = ZIP_LOCAL_HEADER.unpack(header)
-        assert signature == b"PK\x03\x04"
-        assert flags == info.flag_bits
-        assert flags & 0x08 == 0  # Seekable output stores sizes in the local header.
-        assert (crc, compressed, size) == (info.CRC, info.compress_size, info.file_size)
+            signature, flags, crc, compressed, size, name_size, extra_size = (
+                ZIP_LOCAL_HEADER.unpack(header)
+            )
+            assert signature == b"PK\x03\x04"
+            assert flags == info.flag_bits
+            assert (
+                flags & 0x08 == 0
+            )  # Seekable output stores sizes in the local header.
+            assert (crc, compressed, size) == (
+                info.CRC,
+                info.compress_size,
+                info.file_size,
+            )
+            stream.seek(name_size + extra_size, 1)
+            payload = stream.read(compressed)
+        assert info.compress_type == zipfile.ZIP_DEFLATED
+        inflater = zlib.decompressobj(-zlib.MAX_WBITS)
+        assert inflater.decompress(payload) == data
+        assert inflater.eof
+        assert not inflater.unused_data
 
     def contents(
         self,
@@ -475,6 +518,7 @@ def test_release_package_matches_lean(
     result = replay.execute(monkeypatch)
     assert {"result": result, "output": replay.observe_output()} == fixture["expected"]
     if fixture["retry_expected"] is not None:
+        replay.read_endings.clear()
         for name in MEMBERS:
             prepare_source(
                 replay.sources[name], "file", root=tmp_path, payload=name.encode()

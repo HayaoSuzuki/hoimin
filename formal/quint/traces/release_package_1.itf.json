@@ -76,7 +76,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -116,7 +116,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -131,7 +131,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -172,7 +172,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -187,7 +187,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -243,7 +243,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -258,7 +258,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -290,7 +290,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -329,7 +329,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -344,7 +344,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -376,7 +376,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -430,7 +430,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -445,7 +445,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -477,7 +477,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -546,7 +546,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -561,7 +561,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -593,7 +593,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -662,7 +662,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -677,7 +677,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -709,7 +709,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -778,7 +778,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -793,7 +793,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -825,7 +825,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -894,7 +894,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -909,7 +909,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -941,7 +941,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1010,7 +1010,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1025,7 +1025,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1057,7 +1057,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1126,7 +1126,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1141,7 +1141,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1173,7 +1173,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1242,7 +1242,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1257,7 +1257,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1289,7 +1289,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1358,7 +1358,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1373,7 +1373,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1405,7 +1405,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1474,7 +1474,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1489,7 +1489,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1521,7 +1521,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1590,7 +1590,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1605,7 +1605,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1637,7 +1637,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1706,7 +1706,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1721,7 +1721,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1753,7 +1753,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1822,7 +1822,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1837,7 +1837,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1869,7 +1869,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -1938,7 +1938,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -1953,7 +1953,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1985,7 +1985,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2054,7 +2054,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -2069,7 +2069,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2101,7 +2101,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2170,7 +2170,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -2185,7 +2185,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2217,7 +2217,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2286,7 +2286,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -2301,7 +2301,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2333,7 +2333,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2402,7 +2402,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }
@@ -2417,7 +2417,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": true,
+            "forcedMode": false,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2449,7 +2449,7 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredLink",
+              "tag": "StoredFile",
               "value": {
                 "#tup": []
               }
@@ -2518,7 +2518,7 @@
           }
         },
         "scenario": {
-          "tag": "TarLink",
+          "tag": "ZipLink",
           "value": {
             "#tup": []
           }

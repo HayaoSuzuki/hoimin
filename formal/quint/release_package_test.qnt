@@ -97,4 +97,40 @@ module ReleasePackageTest {
   run zipHardLinkedInputStillReadsPayloadTest = init.then(begin(ZipHardLinkedReadError)).then(missingThird)
     .expect(s.result == MemberReadFailed and s.sealed and s.entries.length() == 2
       and s.interrupted == InterruptedMember({ member: License, written: 0, declaredSize: 0 }) and Safety)
+
+  run zipEarlyEofKeepsShortReadAndContinuesTest = init.then(begin(ZipEarlyEof)).then(complete)
+    .expect(s.result == Packaged and s.sealed and s.entries.length() == inventory.length()
+      and s.entries.nth(2).kind == ShortFile(32771) and Safety)
+
+  run tarEarlyEofDiscardsShortReadTest = init.then(begin(TarEarlyEof)).then(missingThird)
+    .expect(s.result == UnexpectedEof and not(s.sealed) and s.entries.length() == 2
+      and s.interrupted == InterruptedMember({ member: License, written: 32768, declaredSize: 48000 }) and Safety)
+
+  run zipEarlyEofBeforeDataStillWritesMemberTest = init.then(begin(ZipFirstReadEof)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == ShortFile(0) and Safety)
+
+  run tarDiscardsPartialFinalReadTest = init.then(begin(TarShortFinalRead)).then(missingThird)
+    .expect(s.result == UnexpectedEof and not(s.sealed)
+      and s.interrupted == InterruptedMember({ member: License, written: 0, declaredSize: 11 }) and Safety)
+
+  run zipCanFailAfterAllPayloadBytesWereWrittenTest = init.then(begin(ZipEofProbeError)).then(missingThird)
+    .expect(s.result == MemberReadFailed and s.sealed and s.entries.length() == 2
+      and s.interrupted == InterruptedMember({ member: License, written: 32771, declaredSize: 32771 }) and Safety)
+
+  run tarFinishesAfterDeclaredSizeTest = init.then(begin(TarExactSize)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == StoredFile and Safety)
+
+  run zipProbesEofForEmptyFileTest = init.then(begin(ZipEmptyEofProbeError)).then(missingThird)
+    .expect(s.result == MemberReadFailed and s.sealed
+      and s.interrupted == InterruptedMember({ member: License, written: 0, declaredSize: 0 }) and Safety)
+
+  run tarSkipsReadForEmptyFileTest = init.then(begin(TarDeclaredEmpty)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == EmptyFile and Safety)
+
+  run gzipCloseErrorMasksUnexpectedEofTest = init.then(begin(TarEarlyEofWithGzipFault)).then(missingThird)
+    .expect(s.result == GzipCloseFailed and s.error == UnexpectedEof and not(s.sealed) and Safety)
+
+  run zipShortFileSurvivesLaterErrorTest = init.then(begin(ZipEarlyEofThenMissingMember)).then(complete)
+    .expect(s.result == MissingMember and s.sealed and s.entries.nth(2).kind == ShortFile(32771)
+      and s.entries.length() == 4 and Safety)
 }
