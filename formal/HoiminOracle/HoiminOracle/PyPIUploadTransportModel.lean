@@ -54,6 +54,32 @@ def upload (limit : Nat) (files : Files) : List (Nat × List Effect) → Observa
       { later with requests := sent.requests ++ later.requests }
     else sent
 
+/-- The batch sees the distributions at `twine check`, and the sidecars that
+    are present later when `twine upload --attestations` prepares its inputs. -/
+inductive LocalInput
+  | complete | invalidMetadata | invalidDescription | noAttestations | malformedAttestation | publishOnly
+  deriving DecidableEq, Repr
+
+inductive Preparation | checkRejected | uploadRejected | ready
+  deriving DecidableEq, Repr
+
+def prepare (inputs : List LocalInput) : Preparation :=
+  if inputs.any (fun input => input == .invalidMetadata || input == .invalidDescription) then .checkRejected
+  else if inputs.any (fun input => input == .noAttestations || input == .malformedAttestation) then .uploadRejected
+  else .ready
+
+def uploadAfterPreparation (limit : Nat) (files : Files) (inputs : List LocalInput)
+    (plan : List (Nat × List Effect)) : Observation :=
+  if prepare inputs = .ready then upload limit files plan else ⟨files, .requestFailed, []⟩
+
+theorem rejected_preparation_preserves_index (limit : Nat) (files : Files) (inputs : List LocalInput)
+    (plan : List (Nat × List Effect)) (rejected : prepare inputs ≠ .ready) :
+    uploadAfterPreparation limit files inputs plan = ⟨files, .requestFailed, []⟩ := by
+  simp [uploadAfterPreparation, rejected]
+
+theorem publish_only_attestation_permits_local_preparation :
+    prepare [.complete, .complete, .publishOnly] = .ready := by decide
+
 theorem send_respects_attempt_limit (wheel : Nat) (files : Files) (effects : List Effect) (limit : Nat) :
     (send wheel files effects limit).requests.length ≤ limit := by
   induction limit generalizing files effects with

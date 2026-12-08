@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import zipfile
 from collections import deque
 from collections.abc import Mapping
 from email import policy
@@ -19,6 +20,7 @@ from test_pypi_propagation_oracle import NORMAL
 from test_pypi_release import write_wheel
 
 from tools import pypi_provenance
+from tools.ci_selection import object_mapping
 
 ROOT = Path(__file__).resolve().parents[1]
 UPLOAD_URL = "https://test.pypi.org/legacy/"
@@ -26,10 +28,12 @@ TWINE_VERSION = "7.0.0"
 PINNED_PUBLISHER = (
     "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
 )
-ATTESTATIONS = [{"fixture": "original build"}, {"fixture": "publish"}]
+BUILD_ATTESTATION = {"fixture": "original build"}
+PUBLISH_ATTESTATION = {"fixture": "publish"}
 
 
 class Expected(TypedDict):
+    preparation: str
     result: str
     retained: list[int]
     requests: list[list[str | int]]
@@ -41,6 +45,7 @@ class Fixture(TypedDict):
     mode: str
     id: str
     existing: list[int]
+    final_input: str
     replies: list[list[str]]
     expected: Expected
 
@@ -61,8 +66,18 @@ def test_transport_replay_matches_release_publisher_pin() -> None:
             if step.get("uses", "").startswith("pypa/gh-action-pypi-publish@")
         )
         assert publish["uses"] == PINNED_PUBLISHER
-        assert publish["with"].get("skip-existing", False) is False
-        assert publish["with"]["attestations"] is True
+        inputs = publish["with"]
+        assert (
+            str(inputs.get("skip-existing", inputs.get("skip_existing", False))).lower()
+            == "false"
+        )
+        assert (
+            str(
+                inputs.get("verify-metadata", inputs.get("verify_metadata", True))
+            ).lower()
+            == "true"
+        )
+        assert inputs["attestations"] is True
 
 
 class RepositoryReplay:
@@ -70,6 +85,7 @@ class RepositoryReplay:
 
     def __init__(self, paths: dict[str, Path], fixture: Fixture) -> None:
         self.paths = paths
+        self.publish_only = fixture["final_input"] == "publish_only"
         self.replies = dict(zip(NAMES, map(deque, fixture["replies"]), strict=True))
         self.retained = {
             NAMES[index]: paths[NAMES[index]].read_bytes()
@@ -114,7 +130,10 @@ class RepositoryReplay:
         payload = content.get_content()
         assert payload == self.paths[filename].read_bytes()
         proofs = json.loads(parts["attestations"].get_content())
-        assert proofs == ATTESTATIONS
+        expected_proofs = [PUBLISH_ATTESTATION]
+        if filename != NAMES[-1] or not self.publish_only:
+            expected_proofs.append(BUILD_ATTESTATION)
+        assert proofs == expected_proofs
         status, reason, signal = self.accept(filename, payload)
         self.requests.append([NAMES.index(filename), signal])
         response = requests.Response()
@@ -125,6 +144,41 @@ class RepositoryReplay:
         return response
 
 
+def write_wheel_input(path: Path, layout: str) -> None:
+    write_wheel(path)
+    if layout in {"invalid_metadata", "invalid_description"}:
+        with zipfile.ZipFile(path) as archive:
+            contents = {name: archive.read(name) for name in archive.namelist()}
+        name = "hoimin-1.2.3.dist-info/METADATA"
+        if layout == "invalid_metadata":
+            contents[name] = contents[name].replace(
+                b"Metadata-Version: 2.4", b"Metadata-Version: 9.9"
+            )
+        else:
+            contents[name] = contents[name].replace(
+                b"\n\nDescription\n",
+                b"\nDescription-Content-Type: text/x-rst\n\n.. fixture-unknown::\n",
+            )
+        with zipfile.ZipFile(path, "w") as archive:
+            for member, data in contents.items():
+                archive.writestr(member, data)
+    if layout not in {"no_attestations", "publish_only"}:
+        sidecar = path.with_suffix(".whl.slsa.attestation")
+        data = (
+            "{" if layout == "malformed_attestation" else json.dumps(BUILD_ATTESTATION)
+        )
+        sidecar.write_text(data, encoding="utf-8")
+
+
+def add_publish_attestations(paths: dict[str, Path], final_input: str) -> None:
+    # Represent the successful signer output locally after the metadata check.
+    for name, path in paths.items():
+        if name != NAMES[-1] or final_input != "no_attestations":
+            path.with_suffix(".whl.publish.attestation").write_text(
+                json.dumps(PUBLISH_ATTESTATION), encoding="utf-8"
+            )
+
+
 @pytest.mark.parametrize("fixture", cases())
 def test_pinned_twine_batch_matches_lean(
     fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
@@ -132,16 +186,16 @@ def test_pinned_twine_batch_matches_lean(
     twine = pytest.importorskip("twine")
     if twine.__version__ != TWINE_VERSION:
         pytest.skip(f"transport replay requires Twine {TWINE_VERSION}")
+    check = pytest.importorskip("twine.commands.check")
     upload = pytest.importorskip("twine.commands.upload")
+    exceptions = pytest.importorskip("twine.exceptions")
     dist = tmp_path / "dist"
     dist.mkdir()
     paths = {name: dist / name for name in NAMES}
-    for path in paths.values():
-        write_wheel(path)
-        for predicate, value in zip(("build", "publish"), ATTESTATIONS, strict=True):
-            path.with_suffix(f".whl.{predicate}.attestation").write_text(
-                json.dumps(value), encoding="utf-8"
-            )
+    for name, path in paths.items():
+        write_wheel_input(
+            path, fixture["final_input"] if name == NAMES[-1] else "complete"
+        )
     config = tmp_path / "pypirc"
     config.write_text(
         "[distutils]\nindex-servers =\n    pypi\n[pypi]\n", encoding="utf-8"
@@ -163,37 +217,54 @@ def test_pinned_twine_batch_matches_lean(
         return replay.post(headers["Content-Type"], data.read())
 
     monkeypatch.setattr(requests.Session, "request", intercept)
-    result = "completed"
+    preparation = "check_rejected"
+    result = "request_failed"
     try:
-        upload.main(
-            [
-                "--config-file",
-                str(config),
-                "--repository-url",
-                UPLOAD_URL,
-                "--repository",
-                "pypi",
-                "--non-interactive",
-                "--username",
-                "__token__",
-                "--password",
-                "pypi-local-fixture",
-                "--attestations",
-                "--disable-progress-bar",
-                *(str(path) for path in sorted(dist.iterdir())),
-            ]
-        )
+        if not check.main([str(path) for path in sorted(dist.iterdir())]):
+            add_publish_attestations(paths, fixture["final_input"])
+            preparation = "upload_rejected"
+            upload.main(
+                [
+                    "--config-file",
+                    str(config),
+                    "--repository-url",
+                    UPLOAD_URL,
+                    "--repository",
+                    "pypi",
+                    "--non-interactive",
+                    "--username",
+                    "__token__",
+                    "--password",
+                    "pypi-local-fixture",
+                    "--attestations",
+                    "--disable-progress-bar",
+                    *(str(path) for path in sorted(dist.iterdir())),
+                ]
+            )
+            preparation = "ready"
+            result = "completed"
+    except exceptions.InvalidDistribution as error:
+        errors = {
+            "invalid_metadata": "Invalid distribution metadata:",
+            "malformed_attestation": "invalid JSON in attestation:",
+            "no_attestations": "has no associated attestations",
+        }
+        message = errors.get(fixture["final_input"])
+        if message is None or message not in str(error):
+            raise
     except requests.ConnectionError:
-        result = "request_failed"
+        preparation = "ready"
     except requests.HTTPError as error:
         if error.response is None:
             raise
+        preparation = "ready"
         result = (
             "duplicate"
             if error.response.reason == "File already exists"
             else "request_failed"
         )
     expected = fixture["expected"]
+    assert preparation == expected["preparation"]
     assert replay.requests == expected["requests"]
     assert sorted(NAMES.index(name) for name in replay.retained) == expected["retained"]
     assert result == expected["result"]
@@ -216,7 +287,18 @@ def test_fresh_inspection_of_retained_uploads_matches_lean(
     def fetch(url: str) -> dict[str, object]:
         if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json" and not replay.records:
             raise HTTPError(url, 404, "Not Found", Message(), None)
-        return replay.fetch_json(url)
+        response = replay.fetch_json(url)
+        if fixture["final_input"] == "publish_only" and url.endswith(
+            f"/{NAMES[-1]}/provenance"
+        ):
+            bundles = response["attestation_bundles"]
+            assert isinstance(bundles, list)
+            bundle = object_mapping(bundles[0])
+            statements = bundle["attestations"]
+            assert isinstance(statements, list)
+            bundle["attestations"] = statements[1:]
+            response["attestation_bundles"] = [bundle]
+        return response
 
     monkeypatch.setattr(pypi_provenance, "fetch_json", fetch)
     try:
@@ -225,12 +307,22 @@ def test_fresh_inspection_of_retained_uploads_matches_lean(
         )
         actual = "verified" if published else "absent"
     except ValueError as error:
+        message = str(error)
         if (
-            str(error)
-            != "Partial or mismatching index publication; refusing automatic repair"
+            message
+            == "Partial or mismatching index publication; refusing automatic repair"
         ):
+            actual = "incomplete"
+        elif message == "Expected one SLSA and one publish attestation":
+            actual = "invalid_attestations"
+        else:
             raise
-        actual = "incomplete"
     assert actual == expected["next_inspection"]
     downloads = [offset for signal, offset in replay.events if signal == "download"]
-    assert downloads == ([0, 1, 2] if actual == "verified" else [])
+    assert downloads == (
+        [0, 1, 2] if actual in {"verified", "invalid_attestations"} else []
+    )
+    if actual == "invalid_attestations":
+        assert [
+            offset for signal, offset in replay.events if signal == "verify_build"
+        ] == [0, 1]

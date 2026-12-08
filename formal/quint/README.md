@@ -705,7 +705,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt
 uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py tests/test_pypi_publication_oracle.py
 ```
 
-### Retrying wheel upload requests
+### Preparing and retrying wheel uploads
 
 The pinned publication action uses Twine 7.0.0 and leaves `skip-existing`
 disabled. Twine issues up to five upload requests for a wheel when it receives
@@ -720,7 +720,21 @@ so the upload command fails with all three wheels retained. A fresh inspection
 can verify that complete inventory. If only some wheels were retained and are
 already visible, a fresh inspection rejects the incomplete inventory.
 
-Ten fixtures compare request order, multipart wheel bytes and parsed attestations,
+The action runs `twine check` before generating publish attestations. Twine
+then constructs every upload input before the first request. Invalid metadata
+or a description that fails rendering stops the check. Missing or malformed
+attestation files can stop upload preparation after a successful check. Lean
+proves that both failures leave the index contents unchanged in the model.
+[Publisher script](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/twine-upload.sh#L164) · [Twine package preparation](https://github.com/pypa/twine/blob/7.0.0/twine/commands/upload.py#L128).
+
+Twine accepts a wheel with only the publish attestation. A replay supplies all
+three wheels and leaves the last build attestation out of the upload inputs.
+Twine sends all three wheels. When the local index response retains only the
+publish attestation for the last wheel, Hoimin's fresh inspection rejects it.
+The replay supplies publish attestation files at the point where the action
+would write them. [Publisher attestation generation](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/attestations.py#L83) · [Index inspection](../../tools/pypi_provenance.py#L55).
+
+Fifteen fixtures compare request order, multipart wheel bytes and parsed attestations,
 command outcome, and the retained inventory against Twine with its HTTP
 requests intercepted locally. The normal Python suite exercises the real
 inspection of each generated inventory. The Twine command replay runs when the

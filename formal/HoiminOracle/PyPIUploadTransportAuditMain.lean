@@ -11,6 +11,7 @@ private structure Fixture where
   first : List Effect := []
   second : List Effect := []
   third : List Effect := []
+  finalInput : LocalInput := .complete
 
 private def fixtures : List Fixture := [
   { id := "all_wheels_accepted" },
@@ -22,12 +23,27 @@ private def fixtures : List Fixture := [
   { id := "second_wheel_stored_503_then_duplicate_blocks_third", second := [.storedThenUnavailable] },
   { id := "final_wheel_stored_503_then_duplicate_leaves_all_wheels", third := [.storedThenUnavailable] },
   { id := "second_connection_error_before_store_leaves_first_wheel", second := [.lostBeforeStore] },
-  { id := "final_connection_error_after_store_leaves_all_wheels", third := [.lostAfterStore] }
+  { id := "final_connection_error_after_store_leaves_all_wheels", third := [.lostAfterStore] },
+  { id := "last_wheel_invalid_metadata_blocks_all_uploads", finalInput := .invalidMetadata },
+  { id := "last_wheel_invalid_description_blocks_all_uploads", finalInput := .invalidDescription },
+  { id := "last_wheel_without_attestations_blocks_all_uploads", finalInput := .noAttestations },
+  { id := "malformed_last_attestation_preserves_previous_upload", existing := [0], finalInput := .malformedAttestation },
+  { id := "publish_only_sidecar_permits_upload_but_fails_fresh_inspection", finalInput := .publishOnly }
 ]
+
+private def inputs (fixture : Fixture) : List LocalInput := [.complete, .complete, fixture.finalInput]
 
 private def evaluate (fixture : Fixture) (limit := requestLimit) : Observation :=
   let files := fixture.existing.foldl store (fun _ => none)
-  upload limit files [(0, fixture.first), (1, fixture.second), (2, fixture.third)]
+  uploadAfterPreparation limit files (inputs fixture) [(0, fixture.first), (1, fixture.second), (2, fixture.third)]
+
+private def inputName : LocalInput → String
+  | .complete => "complete" | .invalidMetadata => "invalid_metadata" | .invalidDescription => "invalid_description"
+  | .noAttestations => "no_attestations" | .malformedAttestation => "malformed_attestation"
+  | .publishOnly => "publish_only"
+
+private def preparationName : Preparation → String
+  | .checkRejected => "check_rejected" | .uploadRejected => "upload_rejected" | .ready => "ready"
 
 private def effectName : Effect → String
   | .accepted => "accepted" | .refused => "refused" | .unavailable => "unavailable"
@@ -44,22 +60,25 @@ private def resultName : PyPIPublication.Result → String
 private def retained (observed : Observation) : List Nat :=
   [0, 1, 2].filter fun wheel => (observed.files wheel).isSome
 
-private def nextInspection (observed : Observation) : String :=
+private def nextInspection (fixture : Fixture) (observed : Observation) : String :=
   match retained observed with
   | [] => "absent"
-  | [0, 1, 2] => "verified"
+  | [0, 1, 2] => if fixture.finalInput == .publishOnly && !fixture.existing.contains 2 then
+      "invalid_attestations" else "verified"
   | _ => "incomplete"
 
-private def outputJson (observed : Observation) : Json := Json.mkObj [
+private def outputJson (fixture : Fixture) (observed : Observation) : Json := Json.mkObj [
+  ("preparation", .str (preparationName (prepare (inputs fixture)))),
   ("result", .str (resultName observed.result)), ("retained", toJson (retained observed)),
   ("requests", .arr (observed.requests.map (fun (wheel, signal) => Json.arr #[toJson wheel, .str (signalName signal)])).toArray),
-  ("next_inspection", .str (nextInspection observed))]
+  ("next_inspection", .str (nextInspection fixture observed))]
 
 private def corpus : String := String.join <| fixtures.map fun fixture =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("existing", toJson fixture.existing),
+    ("final_input", .str (inputName fixture.finalInput)),
     ("replies", toJson ([fixture.first, fixture.second, fixture.third].map (·.map effectName))),
-    ("expected", outputJson (evaluate fixture))]).compress ++ "\n"
+    ("expected", outputJson fixture (evaluate fixture))]).compress ++ "\n"
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("stop_before_fifth_attempt", fun fixture => evaluate fixture 4),
@@ -71,7 +90,16 @@ private def variants : List (String × (Fixture → Observation)) := [
   ("discard_files_on_failed_batch", fun fixture =>
     let result := evaluate fixture
     if result.result = .completed then result
-    else { result with files := fixture.existing.foldl store (fun _ => none) })
+    else { result with files := fixture.existing.foldl store (fun _ => none) }),
+  ("upload_before_validating_the_last_wheel", fun fixture =>
+    if prepare (inputs fixture) = .ready then evaluate fixture
+    else
+      let files := fixture.existing.foldl store (fun _ => none)
+      let early := upload requestLimit files [(0, fixture.first), (1, fixture.second)]
+      { early with result := .requestFailed }),
+  ("requires_original_build_attestation_at_upload", fun fixture =>
+    if fixture.finalInput = .publishOnly then evaluate { fixture with finalInput := .noAttestations }
+    else evaluate fixture)
 ]
 
 def main (args : List String) : IO UInt32 := do
@@ -86,7 +114,8 @@ def main (args : List String) : IO UInt32 := do
     return 1
   | ["--sensitivity"] =>
     for (name, broken) in variants do
-      let some fixture := fixtures.find? (fun fixture => outputJson (broken fixture) != outputJson (evaluate fixture)) | do
+      let some fixture := fixtures.find? (fun fixture =>
+          outputJson fixture (broken fixture) != outputJson fixture (evaluate fixture)) | do
         IO.eprintln s!"missed PyPI upload transport variant: {name}"
         return 2
       IO.println s!"{name}: {fixture.id}"
