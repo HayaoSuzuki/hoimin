@@ -11,6 +11,7 @@ from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import BinaryIO, NotRequired, TypedDict
 from unittest.mock import patch
 
@@ -213,7 +214,7 @@ class StageReplay:
         else:
             binary.unlink(missing_ok=True)
 
-    def observe_calls(self, mocks: ExitStack) -> None:
+    def observe_calls(self, mocks: ExitStack, *, stage_wheels: bool) -> None:
         glob = Path.glob
         copy = shutil.copyfile
 
@@ -235,6 +236,11 @@ class StageReplay:
             self.attempted.append(source.name)
             if self.plan["sources"][source.name]["kind"] == "absent":
                 source.unlink()
+            if stage_wheels:
+                with TemporaryDirectory(dir=target.parent) as directory:
+                    stage = Path(directory) / target.name
+                    copy(source, stage)
+                    return stage.replace(target)
             return copy(source, target)
 
         mocks.enter_context(
@@ -266,7 +272,7 @@ class StageReplay:
         if self.plan["fail_after"]:
             inject_transfer_failures(mocks, self.plan["fail_after"])
 
-    def execute(self) -> str:
+    def execute(self, *, stage_wheels: bool = False) -> str:
         archive = self.fixture["archive"]
         version = VERSION if archive["valid_version"] else "invalid"
         self.attempted.clear()
@@ -293,7 +299,7 @@ class StageReplay:
                     ],
                 )
             )
-            self.observe_calls(mocks)
+            self.observe_calls(mocks, stage_wheels=stage_wheels)
             self.inject_errors(mocks)
             try:
                 release.main()
@@ -577,3 +583,42 @@ def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
 
     with pytest.raises(zipfile.BadZipFile):
         wheel_metadata(wheel)
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        pytest.param(row, id=row["id"])
+        for row in wheel_stage_rows()
+        if row["id"]
+        in {
+            "copy_error_before_first_byte_leaves_empty_new_wheel",
+            "copy_error_truncates_prior_wheel_to_new_prefix",
+            "error_after_last_byte_retains_full_wheel_but_stops_cli",
+        }
+    ],
+)
+def test_staged_wheel_copy_installs_only_successful_transfers(
+    tmp_path: Path, fixture: Fixture
+) -> None:
+    replay = StageReplay(tmp_path, fixture)
+    prior_wheels = replay.observe_outputs()
+    (failed_wheel,) = fixture["fail_after"]
+
+    result = replay.execute(stage_wheels=True)
+
+    assert result == f"transfer_error:{failed_wheel}"
+    assert replay.attempted == fixture["expected"]["attempted"]
+    assert replay.attempted[-1] == failed_wheel
+    assert replay.observe_archive() == fixture["expected"]["archive"]
+    completed = {name: fixture["sources"][name] for name in replay.attempted[:-1]}
+    assert replay.observe_outputs() == prior_wheels | completed
+
+    replay.plan = {
+        "order": fixture["order"],
+        "sources": fixture["sources"],
+        "fail_after": {},
+    }
+    assert replay.execute(stage_wheels=True) == "ok"
+    assert replay.attempted == fixture["order"]
+    assert replay.observe_outputs() == prior_wheels | fixture["sources"]

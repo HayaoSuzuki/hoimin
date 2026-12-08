@@ -481,12 +481,24 @@ fixture assets. The metadata reader used by the Linux wheel smoke script then
 rejects the staged file as an invalid ZIP. The replay exercises this parser
 locally before installation or executable tests.
 
+The per-wheel staging proposal copies into a temporary directory on the
+destination filesystem and replaces the destination after the copy returns
+successfully. Three CLI replays inject an error before the first byte, after
+four bytes, and after all bytes have been written. With staging, an occupied
+destination retains its exact previous bytes and a vacant destination stays
+vacant. Earlier successful copies remain visible, and each temporary directory
+is removed. A retry with the sources available installs every complete wheel.
+The CLI still builds the standalone archive before scanning the wheels.
+These replays cover each wheel installation individually.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \
   --main=ReleaseWheelStageTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --check corpus/release-wheel-stage.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py
+uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py \
+  -k staged_wheel_copy_installs
 ```
 
 ### SBOM capture
