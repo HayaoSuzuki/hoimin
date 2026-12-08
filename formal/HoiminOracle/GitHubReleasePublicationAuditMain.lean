@@ -10,13 +10,17 @@ private structure Fixture where
   initial : Release assetCount
   jobs : List (Job assetCount)
 
-private def normal : Job assetCount := ⟨.acknowledged, fun _ => .acknowledged, true, .acknowledged⟩
+private def normal : Job assetCount := {
+  create := .acknowledged, upload := fun _ => .acknowledged, lookupId := true, publish := .acknowledged
+}
 
 private def populatedDraft : Release assetCount :=
   .draft ⟨fun name => ([.previous, .starter, .missing] : List Asset)[name.val]?.getD .missing, true⟩
 
 private def fixtures : List Fixture := [
   ⟨"fresh_release", .missing, [normal]⟩,
+  ⟨"asset_changes_after_verification_and_is_published", .missing,
+    [{ normal with changedAfterVerification := fun name => name.val == 0 }, normal]⟩,
   ⟨"create_rejected", .missing, [{ normal with create := .rejected }]⟩,
   ⟨"create_reply_lost", .missing, [{ normal with create := .appliedWithoutReply }, normal]⟩,
   ⟨"clobber_loses_previous_asset", populatedDraft, [
@@ -48,6 +52,7 @@ private def assetName : Asset → String
   | .previous => "previous"
   | .starter => "starter"
   | .verified => "verified"
+  | .changed => "changed"
 
 private def commandName : Command → String
   | .inspect => "inspect"
@@ -59,6 +64,7 @@ private def commandName : Command → String
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
   ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
+  ("changed_assets", Lean.toJson (((List.finRange assetCount).filter job.changedAfterVerification).map Fin.val)),
   ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish))]
 
 private def releaseJson (release : Release assetCount) : Lean.Json :=
@@ -85,6 +91,8 @@ private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Js
   ("expected", .arr (replay run fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
 
 private def variants : List (String × (Release assetCount → Job assetCount → Result assetCount)) := [
+  ("assume_uploaded_bytes_equal_verified_bytes", fun release job =>
+    run release { job with changedAfterVerification := fun _ => false }),
   ("trust_uploaded_bytes", fun release job =>
     let upload name := if (job.upload name) = Upload.storedWithoutReply then
       Upload.acknowledged else job.upload name

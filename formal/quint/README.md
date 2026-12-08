@@ -73,6 +73,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI wheel identity | Replace a source wheel between SHA-256 validation and copying. The direct copy stages bytes that differ from the manifest entry. With a matching build bundle for the copied bytes that passes the commit policy, the outer staging command also succeeds. With only the original bundle available, it rejects the wheel. | `internal-fixture`. Real wheel bytes and subject digests are compared. The fixture supplies successful external signature checks for the replacement. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | Let the first call validate its temporary file, then let a second call write at the same path before the first renames it. The first can publish another document or malformed bytes and return success. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the overwrite and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
+| GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
 | Interrupted local output | A ZIP input that returns EOF early can leave a short member in an archive that was successfully closed. Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The archive input stream supplies the short read and the manifest writer receives a transfer fault. The Python replays inspect the resulting on-disk bytes. [Archive reads](#standalone-release-packaging) · [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
@@ -90,7 +91,8 @@ uv run --frozen --no-sync pytest -q \
   tests/test_pypi_provenance.py tests/test_sbom_finalize_oracle.py \
   tests/test_sbom_assembly_oracle.py tests/test_release_package_oracle.py \
   tests/test_release_manifest_write_oracle.py tests/test_release_version_write_oracle.py \
-  -k 'stage_checks_copied_wheel_against_available_attestation or validated_candidate_replaced_with_invalid_document or companion_asset_replaced_after_validation or verify_accepts_manifest_of_replaced_graph or zip_early_eof_keeps_short_chunk or transfer_failure_before_first_byte or shared_manifest_and_lock_keep_the_last_path_plan'
+  tests/test_release.py \
+  -k 'stage_checks_copied_wheel_against_available_attestation or validated_candidate_replaced_with_invalid_document or companion_asset_replaced_after_validation or verify_accepts_manifest_of_replaced_graph or zip_early_eof_keeps_short_chunk or transfer_failure_before_first_byte or shared_manifest_and_lock_keep_the_last_path_plan or asset_changes_after_verification_and_is_published'
 uv run --frozen --no-sync --with 'twine==7.0.0' pytest -q \
   tests/test_pypi_upload_transport_oracle.py \
   -k 'third_wheel_and_proof_are_missing or orphan_build_proof or publish_only_sidecar or serial_dispatches'
@@ -171,11 +173,23 @@ and its reply is lost, a later successful inspection sees a published release
 and exits before uploading anything. [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload), [GitHub release asset API](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
 
 The [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean)
-proves that a newly published release includes every required verified asset
-and that the job preserves unrelated assets on an existing draft. The nine
-generated cases run the real workflow shell step against a local `gh` double
-and compare command order, exit status and retained release state. The publish
-request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
+proves that newly published releases contain the acknowledged upload bytes.
+Those bytes match the verified assets when the local inputs remain stable
+through upload. The workflow verifies the manifest in one step and later
+passes the directory paths to `gh release upload`. One replay changes a
+standalone archive between those steps. The command double reads the new
+bytes alongside the unchanged manifest, and the workflow requests that the
+draft become public. The same verifier would reject the changed archive if
+run again. The retry leaves the already published release untouched. This
+case supplies the local file change and successful remote replies through the
+test fixture.
+
+The ten generated cases run the real verification CLI and the workflow shell
+against a local `gh` double. The replay compares command order, exit status,
+and release state projected onto the three standalone archives. The upload
+arguments cover the entire validated inventory and `SHA256SUMS`. Quint assumes
+stable inputs while modeling the order of individual asset transfers. The
+publish request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
 [GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
 
 ```sh

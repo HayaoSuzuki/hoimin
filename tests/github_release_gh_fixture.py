@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -23,20 +24,35 @@ class Job(TypedDict):
 
 def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
     assert release["phase"] == "draft"
-    assert arguments == [
-        *(f"dist/asset-{i}.zip" for i in range(len(release["assets"]))),
-        "--clobber",
-    ]
-    for i, (asset, outcome) in enumerate(
-        zip(release["assets"], job["upload"], strict=True)
+    tracked = Path("tracked-assets.txt").read_text().splitlines()
+    verified = {
+        name: digest
+        for digest, name in (
+            row.split("  ", 1)
+            for row in Path("dist/SHA256SUMS").read_text().splitlines()
+        )
+    }
+    assert arguments[-1] == "--clobber"
+    expected = {str(Path("dist") / name) for name in verified.keys() | {"SHA256SUMS"}}
+    assert len(arguments) == len(expected) + 1
+    assert set(arguments[:-1]) == expected
+    observed = {
+        name: hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
+        for name in verified
+    }
+    assert all(
+        observed[name] == verified[name] for name in verified.keys() - set(tracked)
+    )
+    for i, (asset, outcome, name) in enumerate(
+        zip(release["assets"], job["upload"], tracked, strict=True)
     ):
-        assert Path(arguments[i]).read_bytes() == f"asset-{i}".encode()
+        stored = "verified" if observed[name] == verified[name] else "changed"
         release["assets"][i] = {
             "unchanged": asset,
             "removed_then_failed": "missing",
             "left_starter": "starter",
-            "stored_without_reply": "verified",
-            "acknowledged": "verified",
+            "stored_without_reply": stored,
+            "acknowledged": stored,
         }[outcome]
     return all(reply == "acknowledged" for reply in job["upload"])
 

@@ -1012,26 +1012,60 @@ def test_publish_script_matches_draft_publication_model(
     server.write_text(json.dumps(case["initial"]))
     dist = tmp_path / "dist"
     dist.mkdir()
-    for i in range(len(case["initial"]["assets"])):
-        (dist / f"asset-{i}.zip").write_bytes(f"asset-{i}".encode())
-    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
-    step = next(
-        step
-        for step in workflow["jobs"]["publish"]["steps"]
-        if step.get("name") == "Publish complete release"
+    all_assets = release_assets(dist)
+    attach_sboms(all_assets)
+    # The model projects the three standalone archives out of the full upload.
+    tracked = all_assets[: len(case["initial"]["assets"])]
+    (tmp_path / "tracked-assets.txt").write_text(
+        "\n".join(path.name for path in tracked)
     )
+    original = [path.read_bytes() for path in tracked]
+
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    verify, publish = workflow["jobs"]["publish"]["steps"][-2:]
+    assert verify["name"] == "Verify unchanged release assets"
+    assert verify["env"] == {
+        "VERSION": "${{ needs.prepare.outputs.version }}",
+        "COMMIT": "${{ needs.prepare.outputs.commit }}",
+    }
+    args = shlex.split(verify["run"])
+    assert args[:6] == [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "python",
+        "tools/release.py",
+    ]
+    inputs = {"$VERSION": "1.2.3", "$COMMIT": "a" * 40}
+    verification_args = [inputs.get(argument, argument) for argument in args[6:]]
+    assert verification_args[-1] == "--verify"
+    generated = release(tmp_path, *verification_args[:-1])
+    assert generated.returncode == 0, generated.stderr
+    assert publish["name"] == "Publish complete release"
+    assert "if" not in publish
     log = tmp_path / "calls.jsonl"
     for job, expected in zip(case["jobs"], case["expected"], strict=True):
+        for path, prior in zip(tracked, original, strict=True):
+            path.write_bytes(prior)
+        verified = release(tmp_path, *verification_args)
+        assert verified.returncode == 0, verified.stderr
+        for index in job["changed_assets"]:
+            tracked[index].write_bytes(original[index] + b"changed after verification")
         log.write_text("")
         (tmp_path / "job.json").write_text(json.dumps(job))
         result = command(
-            "bash", "-e", "-o", "pipefail", "-c", step["run"], cwd=tmp_path
+            "bash", "-e", "-o", "pipefail", "-c", publish["run"], cwd=tmp_path
         )
         assert (result.returncode == 0) == expected["succeeded"], result.stderr
         assert json.loads(server.read_text()) == expected["release"]
         assert [json.loads(line) for line in log.read_text().splitlines()] == expected[
             "calls"
         ]
+        if job["changed_assets"]:
+            recheck = release(tmp_path, *verification_args)
+            assert recheck.returncode != 0
+            assert "SBOM metadata/artifact mismatch" in recheck.stderr
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
