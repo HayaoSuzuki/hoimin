@@ -18,6 +18,7 @@ AGGREGATE_CANDIDATES = 5632
 MAX_INPUTS = 128
 OPTIONAL_ATTEMPTS = 64
 OPTIONAL_BYTES = 512 * 1024**2
+REQUIRED_BYTES = 2 * 1024**3
 SAMPLES = 5
 
 
@@ -187,23 +188,97 @@ def measure(binary, count, *, aggregate=False):
         }
 
 
+def measure_required_byte_limits(binary):
+    with tempfile.TemporaryDirectory(prefix="hoimin-report-budget-") as scratch:
+        directory = Path(scratch)
+        root, _, report, decoded_bytes = generate(binary, directory, 1, 20)
+        file_bytes = REQUIRED_BYTES // MAX_INPUTS
+        observations = []
+        for unit in ("stored", "decoded"):
+            archives = []
+            for length in (file_bytes, file_bytes + 1):
+                path = directory / f"{unit}-{length}.zst"
+                if unit == "stored":
+                    shutil.copyfile(report, path)
+                    with path.open("r+b") as archive:
+                        payload_bytes = length - archive.seek(0, os.SEEK_END) - 8
+                        # A skippable frame carries padding without producing JSONL.
+                        archive.write(b"\x50\x2a\x4d\x18")
+                        archive.write(payload_bytes.to_bytes(4, "little"))
+                        archive.truncate(length)
+                    assert path.stat().st_size == length
+                else:
+                    plain = directory / "with-blank-line.jsonl"
+                    shutil.copyfile(directory / "live.jsonl", plain)
+                    with plain.open("ab") as stream:
+                        stream.write(b" " * (length - decoded_bytes - 1))
+                        stream.write(b"\n")
+                    assert plain.stat().st_size == length
+                    invoke(["zstd", "-q", "-c", plain], root, path, 20)
+                archives.append(path)
+
+            exact, over = archives
+            other_bytes = decoded_bytes if unit == "stored" else over.stat().st_size
+            assert MAX_INPUTS * other_bytes < REQUIRED_BYTES
+            result = directory / "progress.json"
+            # Both files qualify alone; only their accumulated length can fail.
+            invoke([binary, "progress", exact, over], root, result, 20)
+            control = json.loads(result.read_bytes())
+            assert all(row["usable"] for row in control["inputs"])
+            assert control["comparisons"][0]["common"] == 1
+
+            prefix = [exact] * (MAX_INPUTS - 1)
+            accepted, _ = invoke([binary, "progress", *prefix, exact], root, result, 45)
+            value = json.loads(result.read_bytes())
+            assert len(value["inputs"]) == MAX_INPUTS
+            assert all(row["usable"] for row in value["inputs"])
+            assert [pair["common"] for pair in value["comparisons"]] == [1] * (
+                MAX_INPUTS - 1
+            )
+
+            refused, diagnostic = invoke(
+                [binary, "progress", *prefix, over], root, result, 45, expected_exit=2
+            )
+            assert str(over) in diagnostic
+            assert f"progress {unit} byte budget exceeded" in diagnostic
+            assert not result.stat().st_size
+            observations.append(
+                {
+                    "unit": unit,
+                    "required_limit_bytes": REQUIRED_BYTES,
+                    "exact": accepted,
+                    "one_over": refused,
+                }
+            )
+        return observations
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
         "--aggregate",
         action="store_true",
         help="measure progress with 16 and 128 inputs",
+    )
+    mode.add_argument(
+        "--required-byte-limits",
+        action="store_true",
+        help="check the 2 GiB stored and decoded progress budgets at exact fit and one byte over",
     )
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("this probe uses macOS wait4 resource measurements in bytes")
     binary = args.binary.resolve(strict=True)
-    observations = (
-        [measure(binary, AGGREGATE_CANDIDATES, aggregate=True)]
-        if args.aggregate
-        else [measure(binary, count) for count in SIZES]
-    )
+    if args.required_byte_limits:
+        if not shutil.which("zstd"):
+            parser.error("the required-byte-limits probe needs zstd on PATH")
+        observations = measure_required_byte_limits(binary)
+    elif args.aggregate:
+        observations = [measure(binary, AGGREGATE_CANDIDATES, aggregate=True)]
+    else:
+        observations = [measure(binary, count) for count in SIZES]
     print(
         json.dumps(
             {

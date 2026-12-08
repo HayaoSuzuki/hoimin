@@ -1521,12 +1521,32 @@ returned the input-count error with exit `2` and empty stdout.
 | 16 | 1,174.8 | 1,172.4 | 29.1 | 15 |
 | 128 | 8,819.2 | 8,812.8 | 29.3 | 52 |
 
-This measures the input-count and optional decoded-byte limits. Measurements
-near the production candidate limit and required aggregate byte limits need
-larger workloads.
-
 ```sh
 python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --aggregate
+```
+
+The `--required-byte-limits` mode checks the two 2 GiB required-read budgets
+separately. It starts with a complete one-candidate report from `verify`.
+One case adds a skippable frame to vary stored bytes. The other adds a blank
+JSONL line and compresses it with `zstd` to vary decoded bytes. In each case,
+both files pass the two-input control and the other byte counter stays below
+its aggregate limit. The 128-input run at exactly 2 GiB returns all 127
+comparisons. Adding one byte to the last input reports the corresponding byte
+budget error and exits `2` with empty stdout.
+
+These single observations used the same macOS release build. The probe repeats
+the same path for the first 127 inputs so content confirmation does not
+reread them. Candidate-count measurements at the production limit remain open.
+
+| Required byte counter | Total | Wall (ms) | CPU (ms) | Peak RSS (MiB) |
+| --- | --- | ---: | ---: | ---: |
+| Stored | Exact limit | 1,166.3 | 1,131.9 | 7.1 |
+| Stored | One byte over | 1,057.1 | 1,038.2 | 7.0 |
+| Decoded | Exact limit | 1,813.2 | 1,808.2 | 9.4 |
+| Decoded | One byte over | 1,745.8 | 1,731.6 | 9.3 |
+
+```sh
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --required-byte-limits
 ```
 
 `ReportUse` specifies how `progress` and all `review --report` routes consume
