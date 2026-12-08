@@ -20,10 +20,10 @@ module ReleaseTagReservation {
   pure def larger(a: int, b: int): int = if (a > b) a else b
 
   pure def latestTag(tags: int -> int): int =
-    versions.filter(version => tags.get(version) != 0).fold(0, larger)
+    versions.filter(version => tags.get(version) != 0).fold(0, (best, version) => larger(best, version))
 
   pure def existingTag(tags: int -> int, commit: int): int =
-    versions.filter(version => tags.get(version) == commit).fold(0, larger)
+    versions.filter(version => tags.get(version) == commit).fold(0, (best, version) => larger(best, version))
 
   pure val idleWorker: Worker = { phase: Idle, commit: 0, lease: 0, version: 0, attempts: 0,
     updateFrontier: false, createTag: false }
