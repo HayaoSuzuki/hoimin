@@ -1650,6 +1650,18 @@ failed requested archive. The command waits for the run outcome before
 returning. This contract applies to named output managed by hoimin. An external
 writer of the stdout stream owns its own file publication.
 
+The binary integration test gives `hoimin run` a test command whose comments
+make the serialized report large enough to reach its workspace limit during
+frame closure. With `--report-out`, the command exits `2` and emits
+`report.archive.save_failed` on stderr. Stdout still ends with a complete
+`run_finished` reporting exit `0`, and neither the requested file nor the
+staging directory survives. The same test command with stdout output alone
+exits `0`.
+
+```sh
+cargo test --locked -p hoimin-cli --test report_archive footer_capacity_failure_preserves_the_live_run_summary
+```
+
 `ReportExport` joins the staging ledger and the named publication model. Final
 encoder output needs a reservation and successful settlement before the
 archive can be sealed. Sync, readback and installation own the staged file

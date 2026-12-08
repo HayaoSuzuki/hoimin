@@ -373,6 +373,74 @@ async fn late_save_conflict_preserves_the_completed_run_summary() {
     assert_eq!(std::fs::read(report).unwrap(), b"competing file");
 }
 
+#[rstest::rstest]
+#[case::stdout_only(false, 0)]
+#[case::archive_requested(true, 2)]
+#[tokio::test]
+async fn footer_capacity_failure_preserves_the_live_run_summary(
+    #[case] save: bool,
+    #[case] expected_exit: i32,
+) {
+    use std::fmt::Write as _;
+
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("report.zst");
+    std::fs::write(
+        root.path().join("calc.py"),
+        "def add(a, b):\n    return a + b\n",
+    )
+    .unwrap();
+    let mut script = String::from(
+        "import sys; sys.dont_write_bytecode = True; from calc import add; assert add(2, 3) == 5\n",
+    );
+    // The argument is recorded in the report. Comments grow that record without
+    // adding files to the workspace or changing the test outcome.
+    for index in 0_u32..256 {
+        writeln!(script, "# {}", blake3::hash(&index.to_le_bytes())).unwrap();
+    }
+    let mut command = project_command(root.path(), "run");
+    command.args(["--max-workspace-size", "8KiB"]);
+    if save {
+        command.arg("--report-out").arg(&report);
+    }
+    test_argv(&mut command, &script);
+
+    let output = execute(&mut command).await;
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(expected_exit), "{stderr}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let summary: serde_json::Value = serde_json::from_str(stdout.lines().last().unwrap()).unwrap();
+    assert_eq!(summary["kind"], "run_finished");
+    assert_eq!(summary["complete"], true);
+    assert_eq!(summary["exit_code"], 0);
+    assert_eq!(summary["counts"]["killed"], 1);
+
+    let diagnostic = stderr
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .find(|event| event["code"] == "report.archive.save_failed");
+    if save {
+        let diagnostic = diagnostic.unwrap_or_else(|| panic!("missing save failure: {stderr}"));
+        assert_eq!(diagnostic["run_id"], summary["run_id"]);
+        let message = diagnostic["message"].as_str().unwrap();
+        assert!(
+            message.starts_with("close frame: planned owned workspace reaches "),
+            "{message}"
+        );
+    } else {
+        assert!(diagnostic.is_none(), "{stderr}");
+    }
+    assert!(!report.exists());
+    assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".hoimin-report-")
+    }));
+}
+
 #[tokio::test]
 async fn exhausted_duplicate_attempts_keep_required_comparisons() {
     // Arrange.
