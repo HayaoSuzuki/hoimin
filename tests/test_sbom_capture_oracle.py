@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TypedDict
+from unittest.mock import patch
 
 import pytest
 
@@ -176,7 +178,7 @@ class CaptureFixture:
             return classify_value_error(error)
         raise error
 
-    def execute(self, monkeypatch: pytest.MonkeyPatch) -> str:
+    def execute(self) -> str:
         read_bytes = Path.read_bytes
         write_bytes = Path.write_bytes
         write_text = Path.write_text
@@ -212,11 +214,21 @@ class CaptureFixture:
                 raise CaptureError(WRITE_FAILED)
             return length
 
-        with monkeypatch.context() as patch:
-            patch.setattr(capture_sbom, "run", self.run)
-            patch.setattr(Path, "read_bytes", inspect)
-            patch.setattr(Path, "write_bytes", restore)
-            patch.setattr(Path, "write_text", write_capture)
+        with ExitStack() as mocks:
+            mocks.enter_context(
+                patch.object(capture_sbom, "run", autospec=True, side_effect=self.run)
+            )
+            mocks.enter_context(
+                patch.object(Path, "read_bytes", autospec=True, side_effect=inspect)
+            )
+            mocks.enter_context(
+                patch.object(Path, "write_bytes", autospec=True, side_effect=restore)
+            )
+            mocks.enter_context(
+                patch.object(
+                    Path, "write_text", autospec=True, side_effect=write_capture
+                )
+            )
             try:
                 capture_sbom.capture(self.root, "x86_64-unknown-linux-gnu", self.output)
             except (OSError, ValueError) as error:
@@ -225,15 +237,13 @@ class CaptureFixture:
 
 
 @pytest.mark.parametrize("fixture", capture_cases())
-def test_capture_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
-) -> None:
+def test_capture_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     attempt = CaptureFixture(
         tmp_path.resolve(), fixture["attempt"], fixture["hardlinked"]
     )
-    result = attempt.execute(monkeypatch)
+    result = attempt.execute()
 
     bytes_to_lock = {
         ORIGINAL: "original",

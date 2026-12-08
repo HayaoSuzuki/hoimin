@@ -8,6 +8,7 @@ import sys
 import tarfile
 import zipfile
 import zlib
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from os import readlink
 from os.path import relpath
@@ -15,6 +16,7 @@ from pathlib import Path
 from stat import S_ISREG
 from struct import Struct
 from typing import IO, Any, Literal, NotRequired, TypedDict, override
+from unittest.mock import patch
 
 import pytest
 
@@ -135,7 +137,7 @@ def close_error() -> PackageCloseError:
     return PackageCloseError("archive close reported a late failure")
 
 
-def inject_close_failure(patch: pytest.MonkeyPatch) -> None:
+def inject_close_failure(mocks: ExitStack) -> None:
     close_zip = zipfile.ZipFile.close
     close_tar = tarfile.TarFile.close
 
@@ -149,11 +151,19 @@ def inject_close_failure(patch: pytest.MonkeyPatch) -> None:
         close_tar(archive)
         raise close_error()
 
-    patch.setattr(zipfile.ZipFile, "close", close_zip_with_error)
-    patch.setattr(tarfile.TarFile, "close", close_tar_with_error)
+    mocks.enter_context(
+        patch.object(
+            zipfile.ZipFile, "close", autospec=True, side_effect=close_zip_with_error
+        )
+    )
+    mocks.enter_context(
+        patch.object(
+            tarfile.TarFile, "close", autospec=True, side_effect=close_tar_with_error
+        )
+    )
 
 
-def inject_gzip_close_failure(patch: pytest.MonkeyPatch) -> None:
+def inject_gzip_close_failure(mocks: ExitStack) -> None:
     close_gzip = gzip.GzipFile.close
 
     def close_gzip_with_error(archive: gzip.GzipFile) -> None:
@@ -163,7 +173,11 @@ def inject_gzip_close_failure(patch: pytest.MonkeyPatch) -> None:
             msg = "gzip close reported a late failure"
             raise GzipCloseError(msg)
 
-    patch.setattr(gzip.GzipFile, "close", close_gzip_with_error)
+    mocks.enter_context(
+        patch.object(
+            gzip.GzipFile, "close", autospec=True, side_effect=close_gzip_with_error
+        )
+    )
 
 
 @dataclass
@@ -242,7 +256,7 @@ class PackageReplay:
             path.hardlink_to(source)
             assert path.samefile(source)
 
-    def instrument(self, patch: pytest.MonkeyPatch) -> None:
+    def instrument(self, mocks: ExitStack) -> None:
         mkdir = Path.mkdir
         faults = self.attempt.get("read_faults", {})
         growing = self.attempt.get("growing_inputs", {})
@@ -268,13 +282,15 @@ class PackageReplay:
                 for role, growth in growing.items():
                     self.prepare_sized_input(role, growth["sampled"])
 
-        patch.setattr(Path, "mkdir", mkdir_after_probe)
+        mocks.enter_context(
+            patch.object(Path, "mkdir", autospec=True, side_effect=mkdir_after_probe)
+        )
         if not self.attempt["close_ok"]:
-            inject_close_failure(patch)
+            inject_close_failure(mocks)
         if not self.attempt["gzip_close_ok"]:
-            inject_gzip_close_failure(patch)
+            inject_gzip_close_failure(mocks)
         if faults or growing:
-            self.instrument_reads(patch, faults, growing)
+            self.instrument_reads(mocks, faults, growing)
 
     def prepare_sized_input(self, role: str, size: int) -> None:
         assert self.attempt["inputs"][role] == ("file" if size else "empty")
@@ -283,7 +299,7 @@ class PackageReplay:
 
     def instrument_reads(
         self,
-        patch: pytest.MonkeyPatch,
+        mocks: ExitStack,
         faults: dict[str, ReadFault],
         growing: dict[str, Growth],
     ) -> None:
@@ -294,7 +310,7 @@ class PackageReplay:
         member_paths = set(self.sources.values())
         original_open = io.open
         sampled = (
-            self.observe_growth_samples(patch, growth_by_path) if growing else set()
+            self.observe_growth_samples(mocks, growth_by_path) if growing else set()
         )
 
         def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
@@ -326,8 +342,12 @@ class PackageReplay:
                     )
             return original_open(path, mode, buffering, encoding, errors, newline)
 
-        patch.setattr(io, "open", open_for_archive)
-        patch.setattr(zipfile, "open", open_for_archive, raising=False)
+        mocks.enter_context(
+            patch.object(io, "open", autospec=True, side_effect=open_for_archive)
+        )
+        mocks.enter_context(
+            patch.object(zipfile, "open", new=open_for_archive, create=True)
+        )
 
     def check_earlier_aliases(self, path: Path, before: bytes) -> None:
         for earlier in self.sources.values():
@@ -337,7 +357,7 @@ class PackageReplay:
                 assert self.opened_payloads[earlier] == before
 
     def observe_growth_samples(
-        self, patch: pytest.MonkeyPatch, growth: dict[Path, Growth]
+        self, mocks: ExitStack, growth: dict[Path, Growth]
     ) -> set[Path]:
         sampled: set[Path] = set()
         zip_from_file = zipfile.ZipInfo.from_file
@@ -367,9 +387,15 @@ class PackageReplay:
             return info
 
         if self.format == "zip":
-            patch.setattr(zipfile.ZipInfo, "from_file", classmethod(zip_sample))
+            mocks.enter_context(
+                patch.object(zipfile.ZipInfo, "from_file", new=classmethod(zip_sample))
+            )
         else:
-            patch.setattr(tarfile.TarFile, "gettarinfo", tar_sample)
+            mocks.enter_context(
+                patch.object(
+                    tarfile.TarFile, "gettarinfo", autospec=True, side_effect=tar_sample
+                )
+            )
         return sampled
 
     def opened_payload(self, path: Path) -> bytes:
@@ -428,9 +454,9 @@ class PackageReplay:
             return "missing_executable"
         return f"missing_member:{role}"
 
-    def execute(self, monkeypatch: pytest.MonkeyPatch) -> str:
-        with monkeypatch.context() as patch:
-            self.instrument(patch)
+    def execute(self) -> str:
+        with ExitStack() as mocks:
+            self.instrument(mocks)
             try:
                 self.package()
             except OSError as error:
@@ -619,13 +645,11 @@ def tar_mode(info: tarfile.TarInfo, source: Path) -> int:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_release_package_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
-) -> None:
+def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = PackageReplay(tmp_path, fixture["attempt"])
-    result = replay.execute(monkeypatch)
+    result = replay.execute()
     assert replay.before_growth.keys() == {
         replay.sources[role] for role in fixture["attempt"].get("growing_inputs", {})
     }

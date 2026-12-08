@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import hashlib
 import json
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any, TypedDict
+from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT, attach_sboms
@@ -123,7 +125,7 @@ class AssemblyReplay:
     sampled: dict[Path, str] = field(default_factory=dict)
     late_changes: dict[Path, bytes | None] = field(default_factory=dict)
 
-    def run(self, patch: pytest.MonkeyPatch, *, verify: bool) -> str:
+    def run(self, mocks: ExitStack, *, verify: bool) -> str:
         validate = sbom.validate
         read_text = Path.read_text
         open_file = Path.open
@@ -169,9 +171,19 @@ class AssemblyReplay:
                 materialize(path, self.late_changes.pop(path))
             return open_file(path, mode, buffering, encoding, errors, newline)
 
-        patch.setattr(sbom, "validate", validate_and_replace)
-        patch.setattr(Path, "read_text", sample_and_replace)
-        patch.setattr(Path, "open", open_after_probe)
+        mocks.enter_context(
+            patch.object(
+                sbom, "validate", autospec=True, side_effect=validate_and_replace
+            )
+        )
+        mocks.enter_context(
+            patch.object(
+                Path, "read_text", autospec=True, side_effect=sample_and_replace
+            )
+        )
+        mocks.enter_context(
+            patch.object(Path, "open", autospec=True, side_effect=open_after_probe)
+        )
         try:
             release.checksums(self.directory, VERSION, COMMIT, verify=verify)
         except (ValueError, KeyError, FileNotFoundError) as error:
@@ -256,9 +268,7 @@ def manifest_bytes(files: dict[Path, bytes | None]) -> bytes:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_sbom_assembly_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_sbom_assembly_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     assets = release_assets(tmp_path)
@@ -288,8 +298,8 @@ def test_sbom_assembly_matches_lean(
             assert mode == "write"
             before = ORIGINAL_SUMS
     materialize(manifest, before)
-    with monkeypatch.context() as patch:
-        actual = replay.run(patch, verify=mode != "write")
+    with ExitStack() as mocks:
+        actual = replay.run(mocks, verify=mode != "write")
 
     assert actual == fixture["expected"]
     if actual.startswith("accepted:"):

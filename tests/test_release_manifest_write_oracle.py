@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Buffer, Generator
-from contextlib import AbstractContextManager, contextmanager
+from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
 from typing import IO, Any, BinaryIO, NotRequired, TypedDict
+from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT
@@ -146,9 +147,7 @@ def classify(error: OSError | ValueError, manifest: Path) -> str:
             raise error
 
 
-def run_attempt(
-    path: Path, canonical: bytes, attempt: Attempt, monkeypatch: pytest.MonkeyPatch
-) -> Observed:
+def run_attempt(path: Path, canonical: bytes, attempt: Attempt) -> Observed:
     original_open = Path.open
     accesses: list[str] = []
     fault = attempt["fault"]
@@ -184,8 +183,10 @@ def run_attempt(
 
     verify = attempt["operation"] == "verify"
     status = "verified" if verify else "written"
-    with monkeypatch.context() as patch:
-        patch.setattr(Path, "open", tracked_open)
+    with ExitStack() as mocks:
+        mocks.enter_context(
+            patch.object(Path, "open", autospec=True, side_effect=tracked_open)
+        )
         try:
             release.checksums(path.parent, VERSION, COMMIT, verify=verify)
         except (OSError, ValueError) as error:
@@ -199,9 +200,7 @@ def run_attempt(
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_release_manifest_write_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
-) -> None:
+def test_release_manifest_write_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     directory = tmp_path / "assets"
@@ -214,17 +213,11 @@ def test_release_manifest_write_matches_lean(
     canonical = manifest_bytes(inputs)
     manifest = directory / "SHA256SUMS"
     materialize_manifest(manifest, fixture["before"], canonical)
-    assert (
-        run_attempt(manifest, canonical, fixture["attempt"], monkeypatch)
-        == fixture["expected"]
-    )
+    assert run_attempt(manifest, canonical, fixture["attempt"]) == fixture["expected"]
     if "verify_after" in fixture:
         verify: Attempt = {"operation": "verify", "fault": "none"}
-        assert (
-            run_attempt(manifest, canonical, verify, monkeypatch)
-            == fixture["verify_after"]
-        )
+        assert run_attempt(manifest, canonical, verify) == fixture["verify_after"]
     if "retry" in fixture:
         retry: Attempt = {"operation": "write", "fault": "none"}
-        assert run_attempt(manifest, canonical, retry, monkeypatch) == fixture["retry"]
+        assert run_attempt(manifest, canonical, retry) == fixture["retry"]
     assert {asset: asset.read_bytes() for asset in files} == inputs

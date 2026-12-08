@@ -3,12 +3,13 @@ from __future__ import annotations
 import json
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Condition
 from typing import Literal, TypedDict
+from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT, capture_file, source_tree
@@ -82,7 +83,7 @@ class Replay:
             return self.output.with_name(f".{self.output.name}.{who}.tmp")
         return self.output.with_name(self.output.stem + ".tmp")
 
-    def use_private_candidate_paths(self, patch: pytest.MonkeyPatch) -> None:
+    def use_private_candidate_paths(self, mocks: ExitStack) -> None:
         with_suffix = Path.with_suffix
 
         def choose_path(path: Path, suffix: str) -> Path:
@@ -90,7 +91,9 @@ class Replay:
                 return self.candidate_for(self.caller.get())
             return with_suffix(path, suffix)
 
-        patch.setattr(Path, "with_suffix", choose_path)
+        mocks.enter_context(
+            patch.object(Path, "with_suffix", autospec=True, side_effect=choose_path)
+        )
 
     def is_turn(self) -> bool:
         return self.cursor == len(self.events) or (
@@ -114,7 +117,7 @@ class Replay:
                 self.cursor += 1
                 self.changed.notify_all()
 
-    def instrument(self, patch: pytest.MonkeyPatch) -> None:
+    def instrument(self, mocks: ExitStack) -> None:
         write = Path.write_text
         validate = sbom.validate
         replace = Path.replace
@@ -164,10 +167,20 @@ class Replay:
                     raise FinalizeIOError(msg)
                 unlink(path, missing_ok=missing_ok)
 
-        patch.setattr(Path, "write_text", write_candidate)
-        patch.setattr(sbom, "validate", validate_candidate)
-        patch.setattr(Path, "replace", replace_candidate)
-        patch.setattr(Path, "unlink", unlink_candidate)
+        mocks.enter_context(
+            patch.object(Path, "write_text", autospec=True, side_effect=write_candidate)
+        )
+        mocks.enter_context(
+            patch.object(
+                sbom, "validate", autospec=True, side_effect=validate_candidate
+            )
+        )
+        mocks.enter_context(
+            patch.object(Path, "replace", autospec=True, side_effect=replace_candidate)
+        )
+        mocks.enter_context(
+            patch.object(Path, "unlink", autospec=True, side_effect=unlink_candidate)
+        )
 
     def classify(self, error: OSError | ValueError) -> str:
         candidate = self.candidate_for(self.caller.get())
@@ -202,9 +215,7 @@ class Replay:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_finalize_schedule_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     root = tmp_path.resolve()
@@ -217,10 +228,10 @@ def test_finalize_schedule_matches_lean(
         asset.write_bytes(f"artifact {caller}".encode())
 
     replay = Replay(fixture["events"], output, fixture["layout"])
-    with monkeypatch.context() as patch, ThreadPoolExecutor(max_workers=2) as pool:
+    with ExitStack() as mocks, ThreadPoolExecutor(max_workers=2) as pool:
         if replay.layout == "private":
-            replay.use_private_candidate_paths(patch)
-        replay.instrument(patch)
+            replay.use_private_candidate_paths(mocks)
+        replay.instrument(mocks)
         started = {event["caller"] for event in fixture["events"]}
         calls = {
             who: pool.submit(replay.finalize, who, raw, assets[who]) for who in started

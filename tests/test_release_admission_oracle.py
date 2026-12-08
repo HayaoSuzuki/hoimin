@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import TypedDict
 
 import pytest
+from pytest_mock import MockerFixture
 
 from tools import sbom
 from tools.pypi_release import prepare_wheels
@@ -64,9 +65,7 @@ def write_inventory(directory: Path, names: list[str]) -> None:
         )
 
 
-def check_assembly(
-    tmp_path: Path, fixture: Fixture, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def check_assembly(tmp_path: Path, fixture: Fixture, mocker: MockerFixture) -> None:
     directory = tmp_path / "assembly"
     write_inventory(directory, fixture["names"])
     selected_wheels = []
@@ -80,7 +79,7 @@ def check_assembly(
     manifest = directory / "SHA256SUMS"
     before = manifest.read_bytes() if manifest.exists() else None
     expected = fixture["assembly"]
-    monkeypatch.setattr(sbom, "validate", record_pair)
+    mocker.patch.object(sbom, "validate", autospec=True, side_effect=record_pair)
     if expected["kind"] == "admitted":
         checksums(directory, fixture["version"], "a" * 40)
         assert selected_wheels == expected["wheels"]
@@ -139,9 +138,9 @@ def check_pypi(tmp_path: Path, fixture: Fixture) -> None:
 
 @pytest.mark.parametrize("fixture", admission_cases())
 def test_release_and_pypi_admission_match_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
+    tmp_path: Path, mocker: MockerFixture, fixture: Fixture
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
-    check_assembly(tmp_path, fixture, monkeypatch)
+    check_assembly(tmp_path, fixture, mocker)
     check_pypi(tmp_path, fixture)

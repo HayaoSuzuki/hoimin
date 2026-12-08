@@ -2,9 +2,11 @@ from __future__ import annotations
 
 import errno
 import json
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import NotRequired, TypedDict
+from unittest.mock import patch
 
 import pytest
 
@@ -107,7 +109,7 @@ class Replay:
     reads: list[str] = field(default_factory=list)
     writes: list[str] = field(default_factory=list)
 
-    def run(self, version: str, monkeypatch: pytest.MonkeyPatch) -> str:
+    def run(self, version: str) -> str:
         read_text = Path.read_text
         write_text = Path.write_text
 
@@ -145,9 +147,15 @@ class Replay:
                 raise WriteError(msg)
             return length
 
-        with monkeypatch.context() as patch:
-            patch.setattr(Path, "read_text", read_at_edit)
-            patch.setattr(Path, "write_text", write_with_fault)
+        with ExitStack() as mocks:
+            mocks.enter_context(
+                patch.object(Path, "read_text", autospec=True, side_effect=read_at_edit)
+            )
+            mocks.enter_context(
+                patch.object(
+                    Path, "write_text", autospec=True, side_effect=write_with_fault
+                )
+            )
             try:
                 release.set_version(self.root, version)
             except (OSError, ValueError) as error:
@@ -213,18 +221,16 @@ def materialize_initial_files(root: Path, fixture: Fixture) -> None:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_release_version_write_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
-) -> None:
+def test_release_version_write_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     materialize_initial_files(tmp_path, fixture)
     replay = Replay(tmp_path, fixture["read_overrides"], fixture["transfers"])
-    first = replay.run(fixture["version"], monkeypatch)
+    first = replay.run(fixture["version"])
     compare(replay, first, fixture["expected"])
     if fixture["retry_expected"] is not None:
         retry = Replay(tmp_path, {}, {})
-        retry_result = retry.run(fixture["version"], monkeypatch)
+        retry_result = retry.run(fixture["version"])
         compare(retry, retry_result, fixture["retry_expected"])
     for filename, representative in fixture.get("shared_paths", {}).items():
         assert (tmp_path / filename).samefile(tmp_path / representative)

@@ -8,9 +8,11 @@ import sys
 import tarfile
 import zipfile
 from collections.abc import Iterator
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, NotRequired, TypedDict
+from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT, attach_sboms
@@ -79,9 +81,7 @@ class TransferError(OSError):
     """A transfer error after opening the source and destination."""
 
 
-def inject_transfer_failures(
-    patch: pytest.MonkeyPatch, fail_after: dict[str, int]
-) -> None:
+def inject_transfer_failures(mocks: ExitStack, fail_after: dict[str, int]) -> None:
     # Copyfile opens and closes the real files. Use buffered transfers so the
     # fault has the same position on each host.
     transfer = shutil.copyfileobj
@@ -102,8 +102,12 @@ def inject_transfer_failures(
         "_USE_CP_SENDFILE",
         "_WINDOWS",
     ):
-        patch.setattr(shutil, flag, False, raising=False)
-    patch.setattr(shutil, "copyfileobj", transfer_with_error)
+        mocks.enter_context(patch.object(shutil, flag, new=False, create=True))
+    mocks.enter_context(
+        patch.object(
+            shutil, "copyfileobj", autospec=True, side_effect=transfer_with_error
+        )
+    )
 
 
 class ArchiveCloseError(OSError):
@@ -208,7 +212,7 @@ class StageReplay:
         else:
             binary.unlink(missing_ok=True)
 
-    def observe_calls(self, patch: pytest.MonkeyPatch) -> None:
+    def observe_calls(self, mocks: ExitStack) -> None:
         glob = Path.glob
         copy = shutil.copyfile
 
@@ -232,10 +236,14 @@ class StageReplay:
                 source.unlink()
             return copy(source, target)
 
-        patch.setattr(Path, "glob", ordered_glob)
-        patch.setattr(shutil, "copyfile", copy_wheel)
+        mocks.enter_context(
+            patch.object(Path, "glob", autospec=True, side_effect=ordered_glob)
+        )
+        mocks.enter_context(
+            patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+        )
 
-    def inject_errors(self, patch: pytest.MonkeyPatch) -> None:
+    def inject_errors(self, mocks: ExitStack) -> None:
         if not self.close_ok:
             close_zip = zipfile.ZipFile.close
 
@@ -245,38 +253,47 @@ class StageReplay:
                 if was_open:
                     raise ArchiveCloseError
 
-            patch.setattr(zipfile.ZipFile, "close", close_with_error)
+            mocks.enter_context(
+                patch.object(
+                    zipfile.ZipFile,
+                    "close",
+                    autospec=True,
+                    side_effect=close_with_error,
+                )
+            )
 
         if self.plan["fail_after"]:
-            inject_transfer_failures(patch, self.plan["fail_after"])
+            inject_transfer_failures(mocks, self.plan["fail_after"])
 
-    def execute(self, monkeypatch: pytest.MonkeyPatch) -> str:
+    def execute(self) -> str:
         archive = self.fixture["archive"]
         version = VERSION if archive["valid_version"] else "invalid"
         self.attempted.clear()
         self.scanned = False
         self.archive_at_scan = None
-        with monkeypatch.context() as patch:
-            patch.setattr(
-                sys,
-                "argv",
-                [
-                    "release.py",
-                    "--root",
-                    str(self.root),
-                    "package",
-                    "--binary",
-                    str(self.root / "hoimin"),
-                    "--platform",
-                    archive["platform"],
-                    "--version",
-                    version,
-                    "--directory",
-                    str(self.directory),
-                ],
+        with ExitStack() as mocks:
+            mocks.enter_context(
+                patch.object(
+                    sys,
+                    "argv",
+                    new=[
+                        "release.py",
+                        "--root",
+                        str(self.root),
+                        "package",
+                        "--binary",
+                        str(self.root / "hoimin"),
+                        "--platform",
+                        archive["platform"],
+                        "--version",
+                        version,
+                        "--directory",
+                        str(self.directory),
+                    ],
+                )
             )
-            self.observe_calls(patch)
-            self.inject_errors(patch)
+            self.observe_calls(mocks)
+            self.inject_errors(mocks)
             try:
                 release.main()
             except (OSError, ValueError) as error:
@@ -460,19 +477,17 @@ def validate_staged_release(
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_release_cli_wheel_stage_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
-) -> None:
+def test_release_cli_wheel_stage_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = StageReplay(tmp_path, fixture)
-    result = replay.execute(monkeypatch)
+    result = replay.execute()
     assert replay.observe(result) == fixture["expected"]
     if "retry" in fixture:
         retry = fixture["retry"]
         previous = replay.archive_bytes()
         replay.prepare_retry(retry)
-        result = replay.execute(monkeypatch)
+        result = replay.execute()
         assert replay.observe(result) == retry["expected"]
         replay.verify_retry_archive(retry, previous)
     if "validation" in fixture:

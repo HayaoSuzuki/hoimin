@@ -4,12 +4,13 @@ import json
 import shutil
 import zipfile
 from collections.abc import Generator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 from typing import NotRequired, TypedDict
+from unittest.mock import patch
 
 import pytest
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
@@ -144,7 +145,7 @@ class PreparationReplay:
     validated: list[str] = field(default_factory=list, init=False)
 
     def instrument(
-        self, patch: pytest.MonkeyPatch, *, claim_ok: bool, missing: str | None
+        self, mocks: ExitStack, *, claim_ok: bool, missing: str | None
     ) -> None:
         mkdir = Path.mkdir
         validate = pypi_release.validate_wheel
@@ -183,9 +184,20 @@ class PreparationReplay:
                     source.write_bytes(payload)
             return copyfile(source, target)
 
-        patch.setattr(Path, "mkdir", claim_directory)
-        patch.setattr(pypi_release, "validate_wheel", validate_wheel)
-        patch.setattr(shutil, "copyfile", copy_wheel)
+        mocks.enter_context(
+            patch.object(Path, "mkdir", autospec=True, side_effect=claim_directory)
+        )
+        mocks.enter_context(
+            patch.object(
+                pypi_release,
+                "validate_wheel",
+                autospec=True,
+                side_effect=validate_wheel,
+            )
+        )
+        mocks.enter_context(
+            patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+        )
 
     def classify(self, error: OSError | ValueError) -> str:
         if isinstance(error, OutputClaimError):
@@ -214,7 +226,6 @@ class PreparationReplay:
 
     def run(
         self,
-        monkeypatch: pytest.MonkeyPatch,
         *,
         claim_ok: bool = True,
         missing: str | None = None,
@@ -224,10 +235,10 @@ class PreparationReplay:
         self.claim_attempted = False
         self.copies.clear()
         self.validated.clear()
-        with monkeypatch.context() as patch:
-            self.instrument(patch, claim_ok=claim_ok, missing=missing)
+        with ExitStack() as mocks:
+            self.instrument(mocks, claim_ok=claim_ok, missing=missing)
             if transfer is not None:
-                inject_transfer_failures(patch, {transfer["name"]: transfer["count"]})
+                inject_transfer_failures(mocks, {transfer["name"]: transfer["count"]})
             try:
                 pypi_release.prepare_wheels(
                     TAG, self.release_state, self.assets, self.output
@@ -246,7 +257,7 @@ class PreparationReplay:
 
 @pytest.mark.parametrize("fixture", cases())
 def test_prepare_wheel_destination_matches_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
+    tmp_path: Path, fixture: Fixture
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -271,7 +282,6 @@ def test_prepare_wheel_destination_matches_lean(
         assets, release_state, source_bytes, output, prior, replacement
     )
     actual = replay.run(
-        monkeypatch,
         claim_ok=fixture["claim_ok"],
         missing=fixture["missing"],
         transfer=fixture.get("transfer"),
@@ -291,14 +301,14 @@ def test_prepare_wheel_destination_matches_lean(
             else output
         )
         retried = PreparationReplay(assets, release_state, source_bytes, other, prior)
-        assert retried.run(monkeypatch) == retry["expected"]
+        assert retried.run() == retry["expected"]
         assert (
             observe_output(output, source_bytes, prior, replacement) == actual["output"]
         )
 
 
 def test_failed_private_preparation_is_cleaned_before_attestation_or_public_output(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
 ) -> None:
     assets, release_state, source_bytes = make_release_inputs(tmp_path, "valid")
     public = tmp_path / "public"
@@ -335,17 +345,35 @@ def test_failed_private_preparation_is_cleaned_before_attestation_or_public_outp
         assert not path.is_relative_to(public), f"public output attempted: {path}"
         mkdir(path, mode, parents=parents, exist_ok=exist_ok)
 
-    monkeypatch.setattr(
-        pypi_provenance,
-        "tempfile",
-        SimpleNamespace(TemporaryDirectory=tracked_temporary_directory),
-    )
-    monkeypatch.setattr(pypi_provenance, "run_gh", unexpected_attestation)
-    monkeypatch.setattr(shutil, "copytree", unexpected_publish)
-    monkeypatch.setattr(Path, "mkdir", forbid_public_directory)
-    inject_transfer_failures(monkeypatch, {WHEELS[1]: 17})
-    with pytest.raises(TransferError):
-        pypi_provenance.stage(TAG, "a" * 40, assets, release_state, public)
+    with ExitStack() as mocks:
+        mocks.enter_context(
+            patch.object(
+                pypi_provenance,
+                "tempfile",
+                new=SimpleNamespace(TemporaryDirectory=tracked_temporary_directory),
+            )
+        )
+        mocks.enter_context(
+            patch.object(
+                pypi_provenance,
+                "run_gh",
+                autospec=True,
+                side_effect=unexpected_attestation,
+            )
+        )
+        mocks.enter_context(
+            patch.object(
+                shutil, "copytree", autospec=True, side_effect=unexpected_publish
+            )
+        )
+        mocks.enter_context(
+            patch.object(
+                Path, "mkdir", autospec=True, side_effect=forbid_public_directory
+            )
+        )
+        inject_transfer_failures(mocks, {WHEELS[1]: 17})
+        with pytest.raises(TransferError):
+            pypi_provenance.stage(TAG, "a" * 40, assets, release_state, public)
     assert len(private) == 1
     assert not private[0].exists()
     assert not public.exists()

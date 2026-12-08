@@ -930,7 +930,6 @@ def test_stage_verification_failure_leaves_destination_absent(
 def test_stage_checks_copied_wheel_against_available_attestation(
     tmp_path: Path,
     stage_environment: tuple[Path, Path, dict[str, bytes]],
-    monkeypatch: pytest.MonkeyPatch,
     *,
     attests_copied_bytes: bool,
 ) -> None:
@@ -949,13 +948,16 @@ def test_stage_checks_copied_wheel_against_available_attestation(
                 archive.comment = b"Local copy from a different build"
         return copyfile(source, destination)
 
-    monkeypatch.setattr(
-        pypi_release, "shutil", SimpleNamespace(copyfile=copy_updated_wheel)
+    copy = SimpleNamespace(
+        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel)
     )
     error = pytest.raises(
         ValueError, match=r"^Missing original single-wheel build attestation$"
     )
-    with nullcontext() if attests_copied_bytes else error:
+    with (
+        patch.object(pypi_release, "shutil", copy),
+        nullcontext() if attests_copied_bytes else error,
+    ):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
     changed = updated.read_bytes()
@@ -1018,7 +1020,7 @@ def copy_staging_entry(src: str, dst: str, fault: object) -> str:
 def install_staging_copy_faults(
     output: Path,
     case: dict[str, object],
-    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
 ) -> dict[str, bytes]:
     source: dict[str, bytes] = {}
     transfers = case["transfers"]
@@ -1053,13 +1055,13 @@ def install_staging_copy_faults(
 
     if case["occupied_at_check"]:
         mark_staging_destination(output)
-    monkeypatch.setattr(os, "makedirs", mkdir)
-    monkeypatch.setattr(shutil, "copystat", attributes)
-    monkeypatch.setattr(shutil, "copytree", copy_out)
+    mocker.patch.object(os, "makedirs", autospec=True, side_effect=mkdir)
+    mocker.patch.object(shutil, "copystat", autospec=True, side_effect=attributes)
+    mocker.patch.object(shutil, "copytree", autospec=True, side_effect=copy_out)
     return source
 
 
-def install_staging_cleanup_fault(monkeypatch: pytest.MonkeyPatch) -> None:
+def install_staging_cleanup_fault(mocker: MockerFixture) -> None:
     temporary_directory = tempfile.TemporaryDirectory
 
     @contextmanager
@@ -1071,7 +1073,9 @@ def install_staging_cleanup_fault(monkeypatch: pytest.MonkeyPatch) -> None:
             msg = "fixture cleanup failed"
             raise OSError(msg)
 
-    monkeypatch.setattr(tempfile, "TemporaryDirectory", temp_root)
+    mocker.patch.object(
+        tempfile, "TemporaryDirectory", autospec=True, side_effect=temp_root
+    )
 
 
 @pytest.mark.parametrize(
@@ -1081,15 +1085,15 @@ def test_stage_output_after_filesystem_faults(
     tmp_path: Path,
     stage_environment: tuple[Path, Path, dict[str, bytes]],
     case: dict[str, object],
-    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
     assets, release_json, _ = stage_environment
     output = tmp_path / "dist"
-    source = install_staging_copy_faults(output, case, monkeypatch)
+    source = install_staging_copy_faults(output, case, mocker)
     if not case["cleanup_ok"]:
-        install_staging_cleanup_fault(monkeypatch)
+        install_staging_cleanup_fault(mocker)
     expected = object_mapping(case["expected"])
     expected_output = object_mapping(expected["output"])
 
