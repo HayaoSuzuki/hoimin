@@ -82,6 +82,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
+| Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
 | Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
@@ -304,6 +305,17 @@ regular expressions. An intervening comment or an
 empty quoted version can prevent a match. A matching block inside a
 multiline string can be edited even if the actual TOML version field is
 unchanged.
+
+The CLI replay adds a comment before each manifest's actual version and a
+matching multiline documentation example, using copies of the repository
+files. `set-version` exits `0`. Parsing the files shows the new version in
+both examples and both lockfiles and the old version in both manifest fields.
+In a temporary checkout, locked Cargo accepts the initial lock with those
+manifests and rejects the updated lock with exit `101`. In a separate
+one-package Python fixture without dependencies, `uv lock --check --offline`
+reports the version mismatch with exit `1`. Checking the full Python
+dependency resolution offline requires cached packages that were unavailable
+in the local replay.
 
 `ReleaseVersionIdentity` models the write phase when two or more names
 resolve to the same file. The complete edit plan contains a separate draft

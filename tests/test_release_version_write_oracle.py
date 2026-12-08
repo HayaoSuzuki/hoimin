@@ -11,6 +11,7 @@ from typing import NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
+from test_release import release as run_release
 
 from tools import release
 
@@ -285,3 +286,60 @@ def test_retry_updates_versions_without_restoring_a_missing_cargo_dependency(
     assert not any(package["name"] == "zstd-sys" for package in packages)
     (zstd_safe,) = (package for package in packages if package["name"] == "zstd-safe")
     assert "zstd-sys" in zstd_safe["dependencies"]
+
+
+def test_version_cli_updates_toml_examples(tmp_path: Path) -> None:
+    for filename in FILES:
+        shutil.copyfile(ROOT / filename, tmp_path / filename)
+
+    cargo_manifest = tmp_path / "Cargo.toml"
+    python_manifest = tmp_path / "pyproject.toml"
+    cargo_before = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
+    python_before = tomllib.loads(python_manifest.read_text(encoding="utf-8"))
+    cargo_version = cargo_before["workspace"]["package"]["version"]
+    python_version = python_before["project"]["version"]
+    cargo_header = "[workspace.package]"
+    python_header = '[project]\nname = "hoimin"'
+
+    def add_documentation(path: Path, header: str, table: str, current: str) -> None:
+        content = path.read_text(encoding="utf-8")
+        setting = f'version = "{current}"'
+        assert f"{header}\n{setting}" in content
+        content = content.replace(
+            f"{header}\n{setting}",
+            f"{header}\n# Current release version\n{setting}",
+            1,
+        )
+        content += f"\n{table}\nversion-example = '''\n{header}\n{setting}\n'''\n"
+        tomllib.loads(content)
+        path.write_text(content, encoding="utf-8")
+
+    add_documentation(
+        cargo_manifest,
+        cargo_header,
+        "[workspace.metadata.documentation]",
+        cargo_version,
+    )
+    add_documentation(
+        python_manifest, python_header, "[tool.hoimin.documentation]", python_version
+    )
+    result = run_release(tmp_path, "set-version", "1.2.3-dev.7")
+    assert result.returncode == 0, result.stderr
+
+    workspace = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))["workspace"]
+    project = tomllib.loads(python_manifest.read_text(encoding="utf-8"))
+    assert workspace["package"]["version"] == cargo_version
+    assert project["project"]["version"] == python_version
+    cargo_example = workspace["metadata"]["documentation"]["version-example"]
+    python_example = project["tool"]["hoimin"]["documentation"]["version-example"]
+    assert cargo_example == f'{cargo_header}\nversion = "1.2.3-dev.7"\n'
+    assert python_example == f'{python_header}\nversion = "1.2.3.dev7"\n'
+
+    cargo_lock = tmp_path / "Cargo.lock"
+    uv_lock = tmp_path / "uv.lock"
+    cargo_packages = tomllib.loads(cargo_lock.read_text(encoding="utf-8"))["package"]
+    python_packages = tomllib.loads(uv_lock.read_text(encoding="utf-8"))["package"]
+    (cli,) = (package for package in cargo_packages if package["name"] == "hoimin-cli")
+    (wheel,) = (package for package in python_packages if package["name"] == "hoimin")
+    assert cli["version"] == "1.2.3-dev.7"
+    assert wheel["version"] == "1.2.3.dev7"
