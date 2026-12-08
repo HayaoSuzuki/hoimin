@@ -57,6 +57,45 @@ are unchanged; committed ITF files retain their complete input records.
 
 ## Models and implementation correspondence
 
+### Release counterexamples
+
+The release pipeline expects wheel bytes admitted by `SHA256SUMS` to reach
+publication with their build attestations, and the checksum manifest to cover
+the SBOM and asset bytes that assembly validated. The cases below record where
+the local replays observed different behavior. The archive and write cases
+also record failure boundaries that matter when callers retry. Each model
+section gives the cases, assumptions and proofs behind its observation.
+
+| Surface | Trigger and observed result | Evidence and limits |
+| --- | --- | --- |
+| PyPI artifact inspection | Extract a ZIP with two of the three wheels. A metadata 404 makes inspection emit `published=false`. Twine sends the two wheels and completes whether or not the missing wheel's build attestation remains in the ZIP. After the simulated index retains the wheels, verification fails, and fresh inspection with all three wheels rejects the partial index release. | `internal-fixture`. The inspection CLI and pinned Twine run locally. The fixture supplies publish attestations and index replies. The proposed inventory check was exercised in tests. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
+| PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
+| PyPI wheel identity | Replace a source wheel between SHA-256 validation and copying. The direct copy stages bytes that differ from the manifest entry. With a matching build bundle for the copied bytes that passes the commit policy, the outer staging command also succeeds. With only the original bundle available, it rejects the wheel. | `internal-fixture`. Real wheel bytes and subject digests are compared. The fixture supplies successful external signature checks for the replacement. [Wheel preparation](#pypi-wheel-preparation-directory) |
+| SBOM finalization | Let the first call validate its temporary file, then let a second call write at the same path before the first renames it. The first can publish another document or malformed bytes and return success. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the overwrite and rename boundaries. [SBOM finalization](#sbom-finalization) |
+| SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
+| Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
+| Interrupted local output | A ZIP input that returns EOF early can leave a short member in an archive that was successfully closed. Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The archive input stream supplies the short read and the manifest writer receives a transfer fault. The Python replays inspect the resulting on-disk bytes. [Archive reads](#standalone-release-packaging) · [Manifest writes](#writing-and-verifying-sha256sums) |
+| Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
+
+The filesystem schedules and external responses in this table are fixtures.
+They establish the behavior for those premises. The release models include
+separate negative controls for admission order, artifact completeness,
+concurrent file identity, and publication retries. The proof and replay commands
+under the linked sections show the evidence for each boundary. The targeted
+Python replays below exercise the file changes and the conditional PyPI cases
+using the original release entry points.
+
+```sh
+uv run --frozen --no-sync pytest -q \
+  tests/test_pypi_provenance.py tests/test_sbom_finalize_oracle.py \
+  tests/test_sbom_assembly_oracle.py tests/test_release_package_oracle.py \
+  tests/test_release_manifest_write_oracle.py tests/test_release_version_write_oracle.py \
+  -k 'stage_checks_copied_wheel_against_available_attestation or validated_candidate_replaced_with_invalid_document or companion_asset_replaced_after_validation or verify_accepts_manifest_of_replaced_graph or zip_early_eof_keeps_short_chunk or transfer_failure_before_first_byte or shared_manifest_and_lock_keep_the_last_path_plan'
+uv run --frozen --no-sync --with 'twine==7.0.0' pytest -q \
+  tests/test_pypi_upload_transport_oracle.py \
+  -k 'third_wheel_and_proof_are_missing or orphan_build_proof or publish_only_sidecar or serial_dispatches'
+```
+
 ### Release tag reservation
 
 `ReleaseTagReservation` models three reservation jobs for two commits on
