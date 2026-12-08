@@ -52,22 +52,27 @@ def cases() -> list[object]:
     return [pytest.param(row, id=row["id"]) for row in rows]
 
 
-def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
-    root: Path,
+def upload_eligible(
+    inspect: str, upload_steps: list[dict[str, object]], published: str
+) -> bool:
+    assert len(upload_steps) == 2
+    download, upload = upload_steps
+    assert str(download["uses"]).startswith("actions/download-artifact@")
+    assert str(upload["uses"]).startswith("pypa/gh-action-pypi-publish@")
+    assert not any(step.get("continue-on-error", False) for step in upload_steps)
+    assert all(
+        step["if"] == f"needs.{inspect}.outputs.published == 'false'"
+        for step in upload_steps
+    )
+    return published == "published=false\n"
+
+
+def invoke_release_cli(
     patch: pytest.MonkeyPatch,
     step: dict[str, object],
     index: IndexName,
     mode: Literal["inspect", "verify"],
-    reply: IndexReply,
-    *,
-    output_ok: bool = True,
-) -> tuple[JobResult, str]:
-    root.mkdir()
-    patch.chdir(root)
-    directory = Path("dist")
-    directory.mkdir()
-    output = (root if output_ok else root / "missing-parent") / "job-outputs"
-    patch.setenv("GITHUB_OUTPUT", str(output))
+) -> None:
     # Resolve only the three job inputs used by these commands. This invokes the
     # actual CLI without running a shell, workflow runner or publisher action.
     assert step["env"] == {
@@ -90,6 +95,25 @@ def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
     ]
     inputs = {"$INDEX": index, "$TAG": TAG, "$COMMIT": COMMIT}
     patch.setattr(sys, "argv", [args[6], *(inputs.get(arg, arg) for arg in args[7:])])
+    pypi_provenance.main()
+
+
+def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
+    root: Path,
+    patch: pytest.MonkeyPatch,
+    step: dict[str, object],
+    index: IndexName,
+    mode: Literal["inspect", "verify"],
+    reply: IndexReply,
+    *,
+    output_ok: bool = True,
+) -> tuple[JobResult, str]:
+    root.mkdir()
+    patch.chdir(root)
+    directory = Path("dist")
+    directory.mkdir()
+    output = (root if output_ok else root / "missing-parent") / "job-outputs"
+    patch.setenv("GITHUB_OUTPUT", str(output))
     attempt: Attempt = {
         "response": {
             "present": "verified",
@@ -104,7 +128,7 @@ def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
     replay.instrument(patch)
     status: JobResult = "success"
     try:
-        pypi_provenance.main()
+        invoke_release_cli(patch, step, index, mode)
     except FileNotFoundError as error:
         if output_ok or error.filename != str(output):
             raise
@@ -220,21 +244,14 @@ class WorkflowReplay:
             inspect, index, "inspect", plan["inspection"], output_ok=plan["output_ok"]
         )
         if self.ready(publish):
-            upload_steps = self.jobs[publish]["steps"]
-            assert len(upload_steps) == 2
-            assert upload_steps[0]["uses"].startswith("actions/download-artifact@")
-            assert upload_steps[1]["uses"].startswith("pypa/gh-action-pypi-publish@")
-            assert not any(
-                step.get("continue-on-error", False) for step in upload_steps
-            )
-            assert all(
-                step["if"] == f"needs.{inspect}.outputs.published == 'false'"
-                for step in upload_steps
+            eligible = upload_eligible(
+                inspect, self.jobs[publish]["steps"], observed["published"]
             )
             self.results[publish] = observed["publisher"] = plan["publisher"]
-            observed["upload_attempted"] = observed[
-                "published"
-            ] == "published=false\n" and plan["publisher"] in {"success", "failure"}
+            observed["upload_attempted"] = eligible and plan["publisher"] in {
+                "success",
+                "failure",
+            }
 
         if self.ready(index):
             observed["verification"], outputs = self.command(

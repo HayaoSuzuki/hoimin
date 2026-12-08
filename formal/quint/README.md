@@ -948,7 +948,11 @@ release, the same files fail the count check. When the wheel inventory is comple
 the verification uses attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py#L205) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
 
 The nine Lean-generated cases cover named artifact lookup, ZIP extraction,
-digest outcomes, and the real inspection entry point. The optional upstream
+digest outcomes, and the release workflow's inspection CLI. The local replay
+uses the command and environment inputs from each index's inspection job,
+then compares the value written to `GITHUB_OUTPUT` with the publisher's step
+conditions. For production, this checks the upload condition once the
+production inspection runs. The optional upstream
 replay uses the pinned action and SDK with local lookup and ZIP responses. It
 compares their output or failure report and the extracted bytes before running
 Hoimin's inspection. [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).

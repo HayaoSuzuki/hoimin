@@ -84,12 +84,14 @@ def test_pypi_preparation_upload_uses_the_pinned_glob() -> None:
 
 def inspect_archive(
     archive: Path, tmp_path: Path, patch: pytest.MonkeyPatch, *, visible: bool
-) -> str:
-    destination = tmp_path / "consumer-dist"
+) -> tuple[str, bool]:
+    destination = tmp_path / "consumer" / "dist"
     with zipfile.ZipFile(archive) as packaged:
         packaged.extractall(destination)
-    destination.mkdir(exist_ok=True)
-    return inspect_download(destination, tmp_path, patch, visible=visible)
+    destination.mkdir(parents=True, exist_ok=True)
+    return inspect_download(
+        destination, tmp_path, patch, visible=visible, index="testpypi"
+    )
 
 
 @pytest.mark.parametrize("fixture", cases())
@@ -100,7 +102,7 @@ def test_inspection_of_producer_archive_matches_lean(
     assert fixture["mode"] == "internal-fixture"
     expected = fixture["expected"]
     selected = expected["archive"]
-    observed = "blocked"
+    observed = ("blocked", False)
     if selected is not None:
         archive = tmp_path / "artifact.zip"
         with zipfile.ZipFile(archive, "w") as packaged:
@@ -109,8 +111,7 @@ def test_inspection_of_producer_archive_matches_lean(
         observed = inspect_archive(
             archive, tmp_path, monkeypatch, visible=fixture["visible"]
         )
-    assert observed == expected["inspection"]
-    assert (observed == "absent") == expected["upload_eligible"]
+    assert observed == (expected["inspection"], expected["upload_eligible"])
 
 
 @pytest.mark.parametrize("fixture", cases())
@@ -161,7 +162,7 @@ def test_pinned_artifact_upload_and_inspection_match_lean(
         == expected["warned"]
     )
 
-    inspection = "blocked"
+    inspection = ("blocked", False)
     entries = expected["archive"]
     if entries is None:
         assert observed["outputs"] == {}
@@ -181,5 +182,4 @@ def test_pinned_artifact_upload_and_inspection_match_lean(
         inspection = inspect_archive(
             archive, tmp_path, monkeypatch, visible=fixture["visible"]
         )
-    assert inspection == expected["inspection"]
-    assert (inspection == "absent") == expected["upload_eligible"]
+    assert inspection == (expected["inspection"], expected["upload_eligible"])

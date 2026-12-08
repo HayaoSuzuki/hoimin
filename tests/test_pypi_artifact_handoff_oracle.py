@@ -12,13 +12,14 @@ from urllib.error import HTTPError
 import pytest
 import yaml
 from test_pypi_index_verification_oracle import (
-    COMMIT,
     CONTENTS,
     NAMES,
     TAG,
+    IndexName,
     IndexReplay,
 )
 from test_pypi_propagation_oracle import NORMAL
+from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_release import command
 
 from tools import pypi_provenance
@@ -104,37 +105,63 @@ def test_release_pypi_jobs_download_the_named_archive_with_default_validation() 
 
 
 def inspect_download(
-    directory: Path, tmp_path: Path, patch: pytest.MonkeyPatch, *, visible: bool
-) -> str:
+    directory: Path,
+    tmp_path: Path,
+    patch: pytest.MonkeyPatch,
+    *,
+    visible: bool,
+    index: IndexName,
+) -> tuple[str, bool]:
+    assert directory.name == "dist"
+    jobs = yaml.safe_load(
+        (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    inspect = index + "-inspect"
+    publisher = jobs[index + "-publish"]
+    assert publisher["needs"] == ["pypi-prepare", inspect]
+    assert jobs[inspect]["outputs"] == {
+        "published": "${{ steps.inspect.outputs.published }}"
+    }
+    step = jobs[inspect]["steps"][-1]
+    assert step["id"] == "inspect"
+    assert "if" not in step
     reference = tmp_path / "reference-index-files"
     reference.mkdir()
-    replay = IndexReplay(reference, [NORMAL] * len(NAMES))
+    replay = IndexReplay(reference, [NORMAL] * len(NAMES), index=index)
     replay.directory = directory
-    replay.instrument(patch)
 
     def fetch(url: str) -> dict[str, object]:
         if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json" and not visible:
             raise HTTPError(url, 404, "Not Found", Message(), None)
         return replay.fetch_json(url)
 
-    patch.setattr(pypi_provenance, "fetch_json", fetch)
-    try:
-        found = pypi_provenance.verify_index(
-            "testpypi", TAG, COMMIT, directory, allow_missing=True
-        )
-    except ValueError as error:
-        if str(error) != "Expected 3 staged wheels":
-            raise
-        return "staged_wheel_count"
-    return "verified" if found else "absent"
+    output = tmp_path / "inspection-outputs"
+    with patch.context() as cli_patch:
+        replay.instrument(cli_patch)
+        cli_patch.setattr(pypi_provenance, "fetch_json", fetch)
+        cli_patch.chdir(directory.parent)
+        cli_patch.setenv("GITHUB_OUTPUT", str(output))
+        try:
+            invoke_release_cli(cli_patch, step, index, "inspect")
+        except ValueError as error:
+            if str(error) != "Expected 3 staged wheels":
+                raise
+            assert not output.exists()
+            return "staged_wheel_count", False
+    published = output.read_text(encoding="utf-8")
+    inspection = {"published=true\n": "verified", "published=false\n": "absent"}
+    eligible = upload_eligible(inspect, publisher["steps"], published)
+    return inspection[published], eligible
 
 
-def assert_handoff(
+def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
     fixture: Fixture,
     tmp_path: Path,
     patch: pytest.MonkeyPatch,
     payload: dict[str, bytes],
     transfer: dict[str, str | bool],
+    *,
+    index: IndexName,
 ) -> None:
     destination = tmp_path / "dist"
     retained = (
@@ -146,25 +173,28 @@ def assert_handoff(
         FILES[entry]: payload[FILES[entry]] for entry in fixture["expected"]["entries"]
     }
     entries = [entry for entry, filename in FILES.items() if filename in retained]
-    inspection = (
-        inspect_download(destination, tmp_path, patch, visible=fixture["visible"])
+    inspection, eligible = (
+        inspect_download(
+            destination, tmp_path, patch, visible=fixture["visible"], index=index
+        )
         if transfer["download"] == "downloaded"
-        else "blocked"
+        else ("blocked", False)
     )
     assert (
         transfer
         | {
             "entries": entries,
             "inspection": inspection,
-            "upload_eligible": inspection == "absent",
+            "upload_eligible": eligible,
         }
         == fixture["expected"]
     )
 
 
 @pytest.mark.parametrize("fixture", cases())
+@pytest.mark.parametrize("index", ["testpypi", "pypi"])
 def test_pypi_inspection_after_archive_delivery_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, index: IndexName
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -190,7 +220,7 @@ def test_pypi_inspection_after_archive_delivery_matches_lean(
         "reports_output": status == "downloaded",
         "requested": requested,
     }
-    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer)
+    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer, index=index)
 
 
 @pytest.mark.parametrize("fixture", cases())
@@ -239,4 +269,4 @@ def test_pinned_artifact_download_and_inspection_match_lean(
         "reports_output": bool(observed["outputs"]),
         "requested": bool(observed["requested"]),
     }
-    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer)
+    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer, index="testpypi")
