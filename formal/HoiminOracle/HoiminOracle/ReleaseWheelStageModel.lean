@@ -29,6 +29,15 @@ def copy (source destination : File) (failAfter : Option Nat) : CopyResult :=
     | none => ⟨.bytes data, none⟩
     | some written => ⟨.bytes (data.take written), some .interrupted⟩
 
+/-- Transfer goes to a fresh path. Only a successful transfer can replace the
+    previous output. A directory occupying the final path rejects replacement. -/
+def stagedCopy (source destination : File) (failAfter : Option Nat) : CopyResult :=
+  let transferred := copy source .absent failAfter
+  match transferred.issue, destination with
+  | some issue, _ => ⟨destination, some issue⟩
+  | none, .directory => ⟨.directory, some .destinationDirectory⟩
+  | none, _ => transferred
+
 abbrev Files := Wheel → File
 
 structure Stage where
@@ -41,16 +50,19 @@ def update (files : Files) (wheel : Wheel) (value : File) : Files :=
 
 /-- The list is the order yielded by the one-level wheel glob. Sources are
     observed at copy time, so a path in the list may already have disappeared. -/
-def stage (sources : Files) (failAfter : Wheel → Option Nat) : List Wheel → Files → Stage
+def stageWith (copyFile : File → File → Option Nat → CopyResult)
+    (sources : Files) (failAfter : Wheel → Option Nat) : List Wheel → Files → Stage
   | [], prior => { files := prior }
   | wheel :: rest, prior =>
-    let result := copy (sources wheel) (prior wheel) (failAfter wheel)
+    let result := copyFile (sources wheel) (prior wheel) (failAfter wheel)
     let next := update prior wheel result.file
     match result.issue with
     | some issue => { files := next, issue := some (wheel, issue) }
     | none =>
-      let tail := stage sources failAfter rest next
+      let tail := stageWith copyFile sources failAfter rest next
       { tail with completed := wheel :: tail.completed }
+
+abbrev stage := stageWith copy
 
 def Stage.attempted (stage : Stage) : List Wheel :=
   stage.completed ++ (stage.issue.map (fun failure => [failure.1])).getD []
@@ -89,10 +101,10 @@ theorem attempts_form_prefix (sources prior : Files) (failAfter : Wheel → Opti
   | nil => exact ⟨[], rfl⟩
   | cons wheel rest ih =>
     cases status : (copy (sources wheel) (prior wheel) (failAfter wheel)).issue with
-    | some issue => exact ⟨rest, by simp [stage, Stage.attempted, status]⟩
+    | some issue => exact ⟨rest, by simp [stage, stageWith, Stage.attempted, status]⟩
     | none =>
       obtain ⟨suffix, kept⟩ := ih (update prior wheel (copy (sources wheel) (prior wheel) (failAfter wheel)).file)
-      exact ⟨suffix, by simpa [stage, Stage.attempted, status] using congrArg (List.cons wheel) kept⟩
+      exact ⟨suffix, by simpa [stage, stageWith, Stage.attempted, status] using congrArg (List.cons wheel) kept⟩
 
 theorem successful_stage_copies_every_match (sources prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (success : (stage sources failAfter order prior).issue = none) :
@@ -101,12 +113,12 @@ theorem successful_stage_copies_every_match (sources prior : Files) (failAfter :
   | nil => rfl
   | cons wheel rest ih =>
     cases status : (copy (sources wheel) (prior wheel) (failAfter wheel)).issue with
-    | some issue => simp [stage, status] at success
+    | some issue => simp [stage, stageWith, status] at success
     | none =>
       have complete : (stage sources failAfter rest
           (update prior wheel (copy (sources wheel) (prior wheel) (failAfter wheel)).file)).issue = none := by
-        simpa [stage, status] using success
-      simp [stage, status, ih _ complete]
+        simpa [stage, stageWith, status] using success
+      simp [stage, stageWith, status, ih _ complete]
 
 theorem unattempted_wheel_keeps_prior (sources prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (wheel : Wheel)
@@ -117,13 +129,13 @@ theorem unattempted_wheel_keeps_prior (sources prior : Files) (failAfter : Wheel
   | cons first rest ih =>
     cases status : (copy (sources first) (prior first) (failAfter first)).issue with
     | some issue =>
-      have distinct : wheel ≠ first := by simpa [stage, Stage.attempted, status] using unattempted
-      simp [stage, status, update, distinct]
+      have distinct : wheel ≠ first := by simpa [stage, stageWith, Stage.attempted, status] using unattempted
+      simp [stage, stageWith, status, update, distinct]
     | none =>
       have remaining : wheel ≠ first ∧ wheel ∉ (stage sources failAfter rest
           (update prior first (copy (sources first) (prior first) (failAfter first)).file)).attempted := by
-        simpa [stage, Stage.attempted, status] using unattempted
-      exact (by simpa [stage, status, update, remaining.1] using ih _ remaining.2)
+        simpa [stage, stageWith, Stage.attempted, status] using unattempted
+      exact (by simpa [stage, stageWith, status, update, remaining.1] using ih _ remaining.2)
 
 theorem transfer_error_keeps_only_new_prefix (data old : List UInt8) (count : Nat) :
     copy (.bytes data) (.bytes old) (some count) = ⟨.bytes (data.take count), some .interrupted⟩ := rfl
@@ -131,6 +143,31 @@ theorem transfer_error_keeps_only_new_prefix (data old : List UInt8) (count : Na
 theorem copied_file_equals_source (source prior : File) (failAfter : Option Nat)
     (success : (copy source prior failAfter).issue = none) : (copy source prior failAfter).file = source := by
   cases source <;> cases prior <;> cases failAfter <;> simp_all [copy]
+
+theorem staged_copy_file (source prior : File) (failAfter : Option Nat) :
+    let result := stagedCopy source prior failAfter
+    result.file = if result.issue.isNone then source else prior := by
+  cases source <;> cases prior <;> cases failAfter <;> rfl
+
+theorem staged_files_equal_completed_sources (sources prior : Files) (failAfter : Wheel → Option Nat)
+    (order : List Wheel) (wheel : Wheel) :
+    let result := stageWith stagedCopy sources failAfter order prior
+    result.files wheel = if wheel ∈ result.completed then sources wheel else prior wheel := by
+  induction order generalizing prior with
+  | nil => simp [stageWith]
+  | cons first rest ih =>
+    have file := staged_copy_file (sources first) (prior first) (failAfter first)
+    cases status : (stagedCopy (sources first) (prior first) (failAfter first)).issue with
+    | some issue =>
+      simp [status] at file
+      by_cases same : wheel = first <;> simp [stageWith, status, file, update, same]
+    | none =>
+      simp [status] at file
+      have tail := ih (update prior first (sources first))
+      by_cases same : wheel = first
+      · subst first
+        simp [stageWith, status, file, tail, update]
+      · simpa [stageWith, status, file, update, same] using tail
 
 theorem successful_stage_uses_current_source (sources prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (wheel : Wheel) (listed : wheel ∈ order)
@@ -140,14 +177,14 @@ theorem successful_stage_uses_current_source (sources prior : Files) (failAfter 
   | nil => simp at listed
   | cons first rest ih =>
     cases status : (copy (sources first) (prior first) (failAfter first)).issue with
-    | some issue => simp [stage, status] at success
+    | some issue => simp [stage, stageWith, status] at success
     | none =>
       let next := update prior first (copy (sources first) (prior first) (failAfter first)).file
       have tailOK : (stage sources failAfter rest next).issue = none := by
-        simpa [stage, next, status] using success
+        simpa [stage, stageWith, next, status] using success
       have evaluated : (stage sources failAfter (first :: rest) prior).files wheel =
           (stage sources failAfter rest next).files wheel := by
-        simp [stage, next, status]
+        simp [stage, stageWith, next, status]
       rw [evaluated]
       by_cases later : wheel ∈ rest
       · exact ih next later tailOK

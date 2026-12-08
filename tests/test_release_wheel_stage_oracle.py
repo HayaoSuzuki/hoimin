@@ -68,6 +68,11 @@ class Validation(TypedDict):
     expected: dict[str, object]
 
 
+class StagedCopy(TypedDict):
+    expected: dict[str, object]
+    retry_expected: dict[str, object]
+
+
 class Fixture(CopyPlan):
     schema: int
     mode: str
@@ -78,6 +83,7 @@ class Fixture(CopyPlan):
     expected: dict[str, object]
     retry: NotRequired[Retry]
     validation: NotRequired[Validation]
+    staged_copy: NotRequired[StagedCopy]
 
 
 class TransferError(OSError):
@@ -590,35 +596,24 @@ def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
     [
         pytest.param(row, id=row["id"])
         for row in wheel_stage_rows()
-        if row["id"]
-        in {
-            "copy_error_before_first_byte_leaves_empty_new_wheel",
-            "copy_error_truncates_prior_wheel_to_new_prefix",
-            "error_after_last_byte_retains_full_wheel_but_stops_cli",
-        }
+        if "staged_copy" in row
     ],
 )
 def test_staged_wheel_copy_installs_only_successful_transfers(
     tmp_path: Path, fixture: Fixture
 ) -> None:
     replay = StageReplay(tmp_path, fixture)
-    prior_wheels = replay.observe_outputs()
-    (failed_wheel,) = fixture["fail_after"]
+    expected = fixture["staged_copy"]
 
     result = replay.execute(stage_wheels=True)
 
-    assert result == f"transfer_error:{failed_wheel}"
-    assert replay.attempted == fixture["expected"]["attempted"]
-    assert replay.attempted[-1] == failed_wheel
-    assert replay.observe_archive() == fixture["expected"]["archive"]
-    completed = {name: fixture["sources"][name] for name in replay.attempted[:-1]}
-    assert replay.observe_outputs() == prior_wheels | completed
+    assert replay.observe(result) == expected["expected"]
 
     replay.plan = {
         "order": fixture["order"],
         "sources": fixture["sources"],
         "fail_after": {},
     }
-    assert replay.execute(stage_wheels=True) == "ok"
-    assert replay.attempted == fixture["order"]
-    assert replay.observe_outputs() == prior_wheels | fixture["sources"]
+    result = replay.execute(stage_wheels=True)
+
+    assert replay.observe(result) == expected["retry_expected"]

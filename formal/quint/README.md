@@ -483,13 +483,20 @@ locally before installation or executable tests.
 
 The per-wheel staging proposal copies into a temporary directory on the
 destination filesystem and replaces the destination after the copy returns
-successfully. Three CLI replays inject an error before the first byte, after
-four bytes, and after all bytes have been written. With staging, an occupied
-destination retains its exact previous bytes and a vacant destination stays
-vacant. Earlier successful copies remain visible, and each temporary directory
-is removed. A retry with the sources available installs every complete wheel.
+successfully. Lean proves that for any copy order, each completed wheel has
+its source bytes and every other destination has its initial contents. The
+model takes the observed source and transfer outcome for each listed wheel.
+The generator computes complete output observations for three CLI replays
+that fail before the first byte, after four bytes, and after the last byte.
+The sensitivity check distinguishes direct copy from staged copy in all
+three cases. With staging, an occupied destination retains its exact previous
+bytes and a vacant destination stays vacant. Earlier successful copies remain
+visible, and each temporary directory is removed. A retry with the sources
+available installs every complete wheel.
 The CLI still builds the standalone archive before scanning the wheels.
-These replays cover each wheel installation individually.
+The proof covers modeled transfers and replacement refusal when a directory
+occupies the destination. The replays cover filesystem transfer failures and
+successful replacement of individual wheels.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \
