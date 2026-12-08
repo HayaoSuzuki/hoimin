@@ -398,12 +398,23 @@ manifest records the digest of the packaged ZIP. The smoke script's extraction
 function checks the expected names and file types and extracts the unchanged
 executable. The replay ends at extraction before the platform executable runs.
 
+A test-only packager records the expected member sizes, calls the real ZIP
+writer in a temporary directory on the destination filesystem, and compares
+the member names and sizes after a successful close. It replaces the earlier
+archive only after that comparison succeeds. The two shrink fixtures, the two
+growth fixtures, and the late close error leave an earlier valid ZIP byte for
+byte intact and remove the temporary directory. Restoring the inputs and
+retrying installs a ZIP containing the full new payloads. This check covers
+member names and byte counts. Same-size content changes and power-loss
+durability require separate evidence.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
   --main=ReleasePackageTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_package -- --check corpus/release-package.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_package -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
+uv run --frozen --no-sync pytest tests/test_release_package_oracle.py -k size_checked_zip
 ```
 
 ### Wheel staging after standalone packaging

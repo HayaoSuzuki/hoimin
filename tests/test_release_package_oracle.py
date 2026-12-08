@@ -16,6 +16,7 @@ from os.path import relpath
 from pathlib import Path
 from stat import S_ISREG
 from struct import Struct
+from tempfile import TemporaryDirectory
 from typing import IO, Any, Literal, NotRequired, TypedDict, override
 from unittest.mock import patch
 
@@ -420,13 +421,13 @@ class PackageReplay:
             else path.read_bytes()
         )
 
-    def package(self) -> None:
+    def package(self, directory: Path | None = None) -> None:
         release.package(
             self.root,
             self.sources["hoimin"],
             self.attempt["platform"],
             self.version,
-            self.directory,
+            self.directory if directory is None else directory,
         )
 
     def classify_io_error(self, error: OSError) -> str:
@@ -732,3 +733,76 @@ def test_release_checks_accept_the_zip_after_a_short_notice_read(
 
     binary = extract_binary(archive, tmp_path / "unpacked", "hoimin.exe")
     assert binary.read_bytes() == replay.sources["hoimin"].read_bytes()
+
+
+def install_size_checked_zip(replay: PackageReplay) -> None:
+    names = ("hoimin.exe", *MEMBERS[1:])
+    expected = [
+        (name, source.stat().st_size)
+        for name, source in zip(names, replay.sources.values(), strict=True)
+    ]
+    with TemporaryDirectory(dir=replay.directory) as temporary:
+        stage = Path(temporary) / replay.output.name
+        replay.package(stage.parent)
+        with zipfile.ZipFile(stage) as archive:
+            sizes = [(info.filename, info.file_size) for info in archive.infolist()]
+        if sizes != expected:
+            msg = "standalone ZIP member sizes changed during packaging"
+            raise ValueError(msg)
+        stage.replace(replay.output)
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        pytest.param(row, id=row["id"])
+        for row in package_rows()
+        if row["id"]
+        in {
+            "zip_early_eof_keeps_short_chunk_and_finishes_archive",
+            "zip_early_eof_before_first_byte_finishes_with_empty_entry",
+            "zip_reads_appended_bytes_beyond_sampled_size",
+            "zip_reads_growth_from_sampled_empty_file",
+            "zip_close_error_after_complete_archive",
+        }
+    ],
+)
+def test_size_checked_zip_keeps_the_previous_archive_until_successful_retry(
+    tmp_path: Path, fixture: Fixture
+) -> None:
+    replay = PackageReplay(tmp_path, fixture["attempt"])
+    replay.package()
+    previous = replay.output.read_bytes()
+
+    replay.sources["hoimin"].write_bytes(b"rebuilt executable")
+    faults = fixture["attempt"].get("read_faults", {})
+    growing = fixture["attempt"].get("growing_inputs", {})
+    for role, fault in faults.items():
+        replay.prepare_sized_input(role, fault["bytes"])
+    for role, growth in growing.items():
+        replay.prepare_sized_input(role, growth["sampled"])
+    sources = {role: path.read_bytes() for role, path in replay.sources.items()}
+
+    with ExitStack() as mocks:
+        if fixture["attempt"]["close_ok"]:
+            replay.instrument_reads(mocks, faults, growing)
+            error, message = ValueError, "standalone ZIP member sizes changed"
+        else:
+            inject_close_failure(mocks)
+            error, message = PackageCloseError, "archive close reported a late failure"
+        with pytest.raises(error, match=message):
+            install_size_checked_zip(replay)
+
+    assert replay.output.read_bytes() == previous
+    assert list(replay.directory.iterdir()) == [replay.output]
+
+    for role, source in replay.sources.items():
+        source.write_bytes(sources[role])
+    install_size_checked_zip(replay)
+
+    assert list(replay.directory.iterdir()) == [replay.output]
+    with zipfile.ZipFile(replay.output) as archive:
+        assert archive.namelist() == ["hoimin.exe", *MEMBERS[1:]]
+        assert archive.read("hoimin.exe") == sources["hoimin"]
+        for role in MEMBERS[1:]:
+            assert archive.read(role) == sources[role]
