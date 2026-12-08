@@ -19,6 +19,9 @@ MAX_INPUTS = 128
 OPTIONAL_ATTEMPTS = 64
 OPTIONAL_BYTES = 512 * 1024**2
 REQUIRED_BYTES = 2 * 1024**3
+PROGRESS_FILE_BYTES = 256 * 1024**2
+REVIEW_FILE_BYTES = 64 * 1024**2
+BLANK_LINE_BYTES = 16 * 1024**2
 CANDIDATE_LIMIT = 100_000
 SAMPLES = 5
 
@@ -190,6 +193,33 @@ def measure(binary, count, *, aggregate=False):
         }
 
 
+def archive_at_length(report, decoded_bytes, unit, length):
+    directory = report.parent
+    path = directory / f"{unit}-{length}.zst"
+    if unit == "stored":
+        shutil.copyfile(report, path)
+        with path.open("r+b") as archive:
+            payload_bytes = length - archive.seek(0, os.SEEK_END) - 8
+            # A skippable frame carries padding without producing JSONL.
+            archive.write(b"\x50\x2a\x4d\x18")
+            archive.write(payload_bytes.to_bytes(4, "little"))
+            archive.truncate(length)
+        assert path.stat().st_size == length
+    else:
+        plain = directory / "with-blank-lines.jsonl"
+        shutil.copyfile(directory / "live.jsonl", plain)
+        with plain.open("ab") as stream:
+            remaining = length - decoded_bytes
+            while remaining:
+                line_bytes = min(remaining, BLANK_LINE_BYTES)
+                stream.write(b" " * (line_bytes - 1))
+                stream.write(b"\n")
+                remaining -= line_bytes
+        assert plain.stat().st_size == length
+        invoke(["zstd", "-q", "-c", plain], directory, path, 20)
+    return path
+
+
 def measure_required_byte_limits(binary):
     with tempfile.TemporaryDirectory(prefix="hoimin-report-budget-") as scratch:
         directory = Path(scratch)
@@ -197,29 +227,8 @@ def measure_required_byte_limits(binary):
         file_bytes = REQUIRED_BYTES // MAX_INPUTS
         observations = []
         for unit in ("stored", "decoded"):
-            archives = []
-            for length in (file_bytes, file_bytes + 1):
-                path = directory / f"{unit}-{length}.zst"
-                if unit == "stored":
-                    shutil.copyfile(report, path)
-                    with path.open("r+b") as archive:
-                        payload_bytes = length - archive.seek(0, os.SEEK_END) - 8
-                        # A skippable frame carries padding without producing JSONL.
-                        archive.write(b"\x50\x2a\x4d\x18")
-                        archive.write(payload_bytes.to_bytes(4, "little"))
-                        archive.truncate(length)
-                    assert path.stat().st_size == length
-                else:
-                    plain = directory / "with-blank-line.jsonl"
-                    shutil.copyfile(directory / "live.jsonl", plain)
-                    with plain.open("ab") as stream:
-                        stream.write(b" " * (length - decoded_bytes - 1))
-                        stream.write(b"\n")
-                    assert plain.stat().st_size == length
-                    invoke(["zstd", "-q", "-c", plain], root, path, 20)
-                archives.append(path)
-
-            exact, over = archives
+            exact = archive_at_length(report, decoded_bytes, unit, file_bytes)
+            over = archive_at_length(report, decoded_bytes, unit, file_bytes + 1)
             other_bytes = decoded_bytes if unit == "stored" else over.stat().st_size
             assert MAX_INPUTS * other_bytes < REQUIRED_BYTES
             result = directory / "progress.json"
@@ -252,6 +261,58 @@ def measure_required_byte_limits(binary):
                     "one_over": refused,
                 }
             )
+        return observations
+
+
+def measure_file_byte_limits(binary):
+    with tempfile.TemporaryDirectory(prefix="hoimin-report-file-budget-") as scratch:
+        directory = Path(scratch)
+        root, plan, report, decoded_bytes = generate(binary, directory, 1, 20)
+        control = archive_at_length(report, decoded_bytes, "decoded", decoded_bytes + 1)
+        store = directory / "reviews.sqlite3"
+        readers = (
+            (
+                "review",
+                REVIEW_FILE_BYTES,
+                ["review", "list", plan, "--store", store, "--report"],
+            ),
+            ("progress", PROGRESS_FILE_BYTES, ["progress", control]),
+        )
+        observations = []
+        for reader, limit, args in readers:
+            for unit in ("stored", "decoded"):
+                exact = archive_at_length(report, decoded_bytes, unit, limit)
+                over = archive_at_length(report, decoded_bytes, unit, limit + 1)
+                other_bytes = decoded_bytes if unit == "stored" else over.stat().st_size
+                assert other_bytes < limit
+
+                result = directory / "consumer.json"
+                accepted, diagnostics = invoke([binary, *args, exact], root, result, 20)
+                value = json.loads(result.read_bytes())
+                if reader == "review":
+                    assert len(value["candidates"]) == 1
+                    assert value["candidates"][0]["execution"]["status"] == "survived"
+                else:
+                    assert len(value["inputs"]) == 2
+                    assert all(row["usable"] for row in value["inputs"])
+                    assert value["comparisons"][0]["common"] == 1
+                    assert "identical bytes" not in diagnostics
+
+                refused, diagnostics = invoke(
+                    [binary, *args, over], root, result, 20, expected_exit=2
+                )
+                assert str(over) in diagnostics
+                assert f"{unit} report byte limit exceeded" in diagnostics
+                assert not result.stat().st_size and not store.exists()
+                observations.append(
+                    {
+                        "reader": reader,
+                        "unit": unit,
+                        "file_limit_bytes": limit,
+                        "exact": accepted,
+                        "one_over": refused,
+                    }
+                )
         return observations
 
 
@@ -360,14 +421,23 @@ def main():
         action="store_true",
         help="check the progress candidate identity limit",
     )
+    mode.add_argument(
+        "--file-byte-limits",
+        action="store_true",
+        help="check progress and review per-file byte limits",
+    )
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("this probe uses macOS wait4 resource measurements in bytes")
     binary = args.binary.resolve(strict=True)
-    if (args.required_byte_limits or args.candidate_limit) and not shutil.which("zstd"):
+    if (
+        args.required_byte_limits or args.file_byte_limits or args.candidate_limit
+    ) and not shutil.which("zstd"):
         parser.error("the boundary probes need zstd on PATH")
     if args.required_byte_limits:
         observations = measure_required_byte_limits(binary)
+    elif args.file_byte_limits:
+        observations = measure_file_byte_limits(binary)
     elif args.candidate_limit:
         observations = [measure_candidate_limit(binary)]
     elif args.aggregate:

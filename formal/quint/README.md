@@ -1570,6 +1570,30 @@ Both commands read the 100,000-candidate archive as the first input.
 python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --candidate-limit
 ```
 
+The `--file-byte-limits` mode applies the same padding methods to a single
+archive. It varies one counter at a time. An exact fit produces one survivor
+in `review list` or one compared candidate in `progress`. One extra byte
+produces the corresponding per-file limit error with exit `2` and empty
+stdout. `review list` leaves the review store absent in both cases.
+
+These single observations used the same macOS release build. The `progress`
+commands also read a small control archive with different decoded bytes.
+
+| Reader | Byte counter | Total | Wall (ms) | CPU (ms) | Peak RSS (MiB) |
+| --- | --- | --- | ---: | ---: | ---: |
+| `review list` | Stored | 64 MiB | 43.0 | 40.0 | 6.9 |
+| `review list` | Stored | 64 MiB + 1 byte | 6.2 | 4.0 | 6.1 |
+| `review list` | Decoded | 64 MiB | 31.4 | 29.0 | 9.1 |
+| `review list` | Decoded | 64 MiB + 1 byte | 33.6 | 31.4 | 9.0 |
+| `progress` | Stored | 256 MiB | 182.0 | 158.8 | 6.6 |
+| `progress` | Stored | 256 MiB + 1 byte | 6.2 | 3.8 | 6.5 |
+| `progress` | Decoded | 256 MiB | 199.1 | 196.0 | 8.8 |
+| `progress` | Decoded | 256 MiB + 1 byte | 220.8 | 218.0 | 8.8 |
+
+```sh
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --file-byte-limits
+```
+
 `ReportUse` specifies how `progress` and all `review --report` routes consume
 the checks above. Admission, decoding, resource limits, JSONL validation, and
 end of input each contribute a successful check for the same command-local
