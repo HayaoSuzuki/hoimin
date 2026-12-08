@@ -72,6 +72,7 @@ import HoiminOracle.ReportArchiveByteModel
 import HoiminOracle.ReportArchiveStoredModel
 import HoiminOracle.ReleaseTagPushModel
 import HoiminOracle.PyPIPropagationModel
+import HoiminOracle.PyPIIndexVerificationModel
 import HoiminOracle.PyPIPublicationModel
 import HoiminOracle.BuildAttestationChoiceModel
 import HoiminOracle.BuildAttestationStagingModel

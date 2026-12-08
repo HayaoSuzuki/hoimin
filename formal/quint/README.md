@@ -616,6 +616,35 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_propagation_test.qnt
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py
 ```
 
+### PyPI index wheel observations
+
+The verifier first hashes all local wheels and compares them with the index
+inventory. It then downloads one wheel at a time and hashes the local file
+again to compare with that download. Reading that wheel's provenance precedes
+a third local hash, which supplies the expected attestation subject digest.
+The distribution check in `Attestation.verify` also compares the subject
+digest with the downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
+
+Lean proves that a successful wheel check binds the statements to the download
+and that the index metadata digest matches the downloaded bytes when the local
+wheel is stable through the download comparison. One replay reports the first
+version in the index metadata, then switches the local file, download and
+provenance to a second version. The verifier succeeds. A later local update
+that only agrees with the statements is rejected when the statement digest
+differs from the bytes already downloaded.
+
+The ten fixtures use real local and downloaded bytes and compare the order of
+hashes, downloads and provenance checks. They supply a complete, well-formed
+index response and substitute the external signature and build verification
+services. The digest checks inside `Attestation.verify` run normally. The
+fixtures schedule whole-file updates between reads. [Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --check corpus/pypi-index-verification.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_index_verification_oracle.py
+```
+
 ### Concurrent PyPI publication
 
 `PyPIPublication` follows three dispatches of one immutable release across

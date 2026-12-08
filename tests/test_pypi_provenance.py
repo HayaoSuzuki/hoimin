@@ -1144,20 +1144,25 @@ def test_stage_chooses_the_least_verified_serialization(
 
 
 def index_data(
-    url: str, records: list[dict[str, object]], template: dict[str, object], damage: str
+    url: str,
+    records: list[dict[str, object]],
+    template: dict[str, object],
+    damage: str,
+    *,
+    statement_digest: str | None = None,
 ) -> dict[str, object]:
     if url.endswith("/json"):
         return {"urls": records}
     name = url.split("/")[-2]
+    if statement_digest is None:
+        statement_digest = hashlib.sha256(b"wheel").hexdigest()
     values: list[dict[str, object]] = []
     for predicate in (
         "https://slsa.dev/provenance/v1",
         "https://docs.pypi.org/attestations/publish/v1",
     ):
         value = copy.deepcopy(template)
-        value["envelope"] = attestation(
-            predicate, name, hashlib.sha256(b"wheel").hexdigest()
-        )["envelope"]
+        value["envelope"] = attestation(predicate, name, statement_digest)["envelope"]
         values.append(value)
     if damage == "missing":
         values.pop()
