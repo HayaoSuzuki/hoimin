@@ -1,0 +1,139 @@
+import HoiminOracle.GitHubReleasePublicationModel
+import Lean.Data.Json
+
+open HoiminOracle.GitHubReleasePublication
+
+private def assetCount : Nat := 3
+
+private structure Fixture where
+  id : String
+  initial : Release assetCount
+  jobs : List (Job assetCount)
+
+private def normal : Job assetCount := {
+  create := .acknowledged, upload := fun _ => .acknowledged, lookupId := true, publish := .acknowledged
+}
+
+private def populatedDraft : Release assetCount :=
+  .draft ⟨fun name => ([.previous, .starter, .missing] : List Asset)[name.val]?.getD .missing, true⟩
+
+private def fixtures : List Fixture := [
+  ⟨"fresh_release", .missing, [normal]⟩,
+  ⟨"asset_changes_after_verification_and_is_published", .missing,
+    [{ normal with changedAfterVerification := fun name => name.val == 0 }, normal]⟩,
+  ⟨"manifest_changes_after_verification", .missing,
+    [{ normal with changedAfterVerification := fun name => name.val == 2 }, normal]⟩,
+  ⟨"draft_asset_listing_unavailable_then_retry", .missing,
+    [{ normal with assetListingAvailable := false }, normal]⟩,
+  ⟨"create_rejected", .missing, [{ normal with create := .rejected }]⟩,
+  ⟨"create_reply_lost", .missing, [{ normal with create := .appliedWithoutReply }, normal]⟩,
+  ⟨"clobber_loses_previous_asset", populatedDraft, [
+    { normal with upload := fun name =>
+      ([.removedThenFailed, .unchanged, .acknowledged] : List Upload)[name.val]?.getD .unchanged }, normal]⟩,
+  ⟨"starter_asset", .missing, [
+    { normal with upload := fun name => if name.val = 0 then .leftStarter else .acknowledged }, normal]⟩,
+  ⟨"upload_reply_lost", .missing, [
+    { normal with upload := fun name => if name.val = 0 then .storedWithoutReply else .acknowledged }, normal]⟩,
+  ⟨"id_lookup_fails", .missing, [{ normal with lookupId := false }, normal]⟩,
+  ⟨"publish_rejected", .missing, [{ normal with publish := .rejected }, normal]⟩,
+  ⟨"publish_reply_lost", .missing, [{ normal with publish := .appliedWithoutReply }, normal]⟩
+]
+
+private def uploadName : Upload → String
+  | .unchanged => "unchanged"
+  | .removedThenFailed => "removed_then_failed"
+  | .leftStarter => "left_starter"
+  | .storedWithoutReply => "stored_without_reply"
+  | .acknowledged => "acknowledged"
+
+private def replyName : Reply → String
+  | .rejected => "rejected"
+  | .appliedWithoutReply => "applied_without_reply"
+  | .acknowledged => "acknowledged"
+
+private def assetName : Asset → String
+  | .missing => "missing"
+  | .previous => "previous"
+  | .starter => "starter"
+  | .verified => "verified"
+  | .changed => "changed"
+
+private def commandName : Command → String
+  | .inspect => "inspect"
+  | .createDraft => "create"
+  | .upload => "upload"
+  | .lookupId => "lookup_id"
+  | .inspectDraftAssets => "inspect_draft_assets"
+  | .publish => "publish"
+
+private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
+  ("create", .str (replyName job.create)),
+  ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
+  ("changed_assets", Lean.toJson (((List.finRange assetCount).filter job.changedAfterVerification).map Fin.val)),
+  ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish)),
+  ("asset_listing_available", Lean.toJson job.assetListingAvailable)]
+
+private def releaseJson (release : Release assetCount) : Lean.Json :=
+  let (phase, assets) := match release with
+    | .missing => ("missing", emptyAssets assetCount)
+    | .draft assets => ("draft", assets)
+    | .published assets => ("published", assets)
+  Lean.Json.mkObj [("phase", .str phase),
+    ("assets", Lean.toJson ((List.finRange assetCount).map (assetName ∘ assets.required))),
+    ("extra_asset", Lean.toJson assets.extraAsset)]
+
+private def replay (step : Release assetCount → Job assetCount → Result assetCount)
+    (release : Release assetCount) : List (Job assetCount) → List Lean.Json
+  | [] => []
+  | job :: jobs =>
+    let result := step release job
+    Lean.Json.mkObj [("release", releaseJson result.release),
+      ("succeeded", Lean.toJson result.succeeded), ("calls", Lean.toJson (result.calls.map commandName))] ::
+      replay step result.release jobs
+
+private def unchecked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
+  run release job
+
+private def checked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
+  run release job true
+
+private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+  ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+  ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
+  ("expected", .arr (replay unchecked fixture.initial fixture.jobs).toArray),
+  ("with_draft_asset_check", .arr (replay checked fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+
+private def variants : List (String × (Release assetCount → Job assetCount → Result assetCount)) := [
+  ("assume_uploaded_bytes_equal_verified_bytes", fun release job =>
+    run release { job with changedAfterVerification := fun _ => false }),
+  ("trust_uploaded_bytes", fun release job =>
+    let upload name := if (job.upload name) = Upload.storedWithoutReply then
+      Upload.acknowledged else job.upload name
+    run release { job with upload := upload }),
+  ("assume_release_id", fun release job => run release { job with lookupId := true }),
+  ("treat_publish_as_acknowledged", fun release job => run release { job with publish :=
+    if job.publish = .appliedWithoutReply then .acknowledged else job.publish })
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale GitHub release publication corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, variant) in variants do
+      if let some witness := fixtures.find? (fun fixture =>
+          replay variant fixture.initial fixture.jobs != replay unchecked fixture.initial fixture.jobs) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed GitHub release publication variant: {name}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_github_release_publication --output PATH | --check PATH | --sensitivity"
+    return 2

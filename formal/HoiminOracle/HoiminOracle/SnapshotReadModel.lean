@@ -121,6 +121,24 @@ theorem individual_read_bound (remaining : Nat) (call : Call) :
   cases reply <;> simp [read, readWith, requested, hc, hr]
   omega
 
+theorem consumed_le_capacity (remaining : Nat) (call : Call) :
+    (read remaining call).consumed ≤ call.capacity := by
+  rcases call with ⟨capacity, reply⟩
+  by_cases empty : capacity = 0
+  · simp [empty, empty_request_avoids_underlying_io]
+  by_cases exhausted : remaining = 0
+  · cases reply <;> simp [read, readWith, requested, empty, exhausted] <;> omega
+  · cases reply <;> simp [read, readWith, requested, empty, exhausted] <;> omega
+
+theorem delivered_le_consumed (remaining : Nat) (call : Call) :
+    (read remaining call).outcome.delivered ≤ (read remaining call).consumed := by
+  by_cases active : (read remaining call).outcome.stopsDrain = false
+  · have physical := continued_read_conserves_budget remaining call active
+    have delivered := delivered_conserves_budget remaining call
+    omega
+  · cases h : (read remaining call).outcome <;>
+      simp_all [Outcome.stopsDrain, Outcome.delivered]
+
 theorem drain_consumes_at_most_one_extra_byte (remaining : Nat) (calls : List Call) :
     drainConsumed remaining calls ≤ remaining + 1 := by
   induction calls generalizing remaining with

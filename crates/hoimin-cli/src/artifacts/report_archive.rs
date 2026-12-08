@@ -11,6 +11,11 @@ use zstd::stream::raw::{DParameter, Decoder, Operation};
 use super::run_report::FingerprintReader;
 use crate::finite_file::SnapshotReader;
 
+#[cfg(test)]
+mod oracle_tests;
+#[cfg(test)]
+mod stored_oracle_tests;
+
 const MIB: u64 = 1024 * 1024;
 pub(crate) const PROGRESS_BYTES: u64 = 256 * MIB;
 pub(crate) const REVIEW_BYTES: u64 = 64 * MIB;
@@ -335,6 +340,13 @@ fn skip(reader: &mut impl BufRead, mut remaining: u64) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    fn pad_with_skippable_frame(stored: &mut Vec<u8>, end: usize) {
+        let skip_size = u32::try_from(end - stored.len() - 8).unwrap();
+        stored.extend_from_slice(&SKIPPABLE_MAGIC.start().to_le_bytes());
+        stored.extend_from_slice(&skip_size.to_le_bytes());
+        stored.resize(end, 0);
+    }
+
     #[rstest::rstest]
     #[case::exact(1024, true)]
     #[case::one_byte_over(1025, false)]
@@ -352,6 +364,119 @@ mod tests {
         // Assert.
         assert_eq!(result.is_ok(), accepted, "{result:?}");
         assert_eq!(decoded, vec![b'x'; 1024]);
+    }
+
+    #[test]
+    fn same_length_archive_rewrite_can_mix_frames_from_two_versions() {
+        use std::io::Write;
+
+        let encode = |first: &[u8], second: &[u8]| {
+            let mut stored = crate::test_report::saved_bytes(first);
+            // Place the second data frame in the next input buffer.
+            pad_with_skippable_frame(&mut stored, BUFFER);
+            stored.extend_from_slice(&crate::test_report::saved_bytes(second));
+            stored
+        };
+        let original = encode(b"north\n", b"east\n");
+        let replacement = encode(b"south\n", b"west\n");
+        assert_eq!(original.len(), replacement.len());
+
+        let directory = tempfile::tempdir().unwrap();
+        let input = directory.path().join("input");
+        std::fs::write(&input, &original).unwrap();
+        let work = ProgressBudget::new(original.len() as u64, 1);
+        let mut reader = ArchiveReader::open(&input, PROGRESS_BYTES, Some(&work)).unwrap();
+        let mut prefix = [0; b"north\n".len()];
+        reader.read_exact(&mut prefix).unwrap();
+        assert_eq!(&prefix, b"north\n");
+        assert_eq!(
+            reader.stored_fingerprint(),
+            blake3::hash(&original[..BUFFER])
+        );
+
+        File::options()
+            .write(true)
+            .open(input)
+            .unwrap()
+            .write_all(&replacement)
+            .unwrap();
+
+        let mut suffix = Vec::new();
+        reader.read_to_end(&mut suffix).unwrap();
+        assert_eq!(suffix, b"west\n");
+        assert_eq!(work.stored.get(), 0);
+        let mut observed = blake3::Hasher::new();
+        observed.update(&original[..BUFFER]);
+        observed.update(&replacement[BUFFER..]);
+        assert_eq!(reader.stored_fingerprint(), observed.finalize());
+        assert_ne!(reader.stored_fingerprint(), blake3::hash(&original));
+        assert_ne!(reader.stored_fingerprint(), blake3::hash(&replacement));
+    }
+
+    #[rstest::rstest]
+    #[case::same_run_id("schema-v10-current", true)]
+    #[case::different_run_id("another-run", false)]
+    fn same_length_rewrite_respects_run_id_validation(
+        #[case] replacement_id: &str,
+        #[case] accepted: bool,
+    ) {
+        use crate::artifacts::run_report::test_support::{current_report_view, jsonl_bytes};
+        use crate::artifacts::run_report::{ReportReadError, read_progress_archive, read_report};
+        use std::io::Write;
+
+        let encode = |report: &serde_json::Value| {
+            let jsonl = jsonl_bytes(report);
+            let summary_start = jsonl.iter().rposition(|&byte| byte == b'\n').unwrap() + 1;
+            let mut stored = crate::test_report::saved_bytes(&jsonl[..summary_start]);
+            pad_with_skippable_frame(&mut stored, BUFFER);
+            stored.extend_from_slice(&crate::test_report::saved_bytes(&jsonl[summary_start..]));
+            pad_with_skippable_frame(&mut stored, 2 * BUFFER);
+            stored
+        };
+        let original = current_report_view();
+        let mut replacement = original.clone();
+        for section in ["run", "baseline", "summary"] {
+            replacement[section]["run_id"] = replacement_id.into();
+        }
+        for mutant in replacement["mutants"].as_array_mut().unwrap() {
+            mutant["run_id"] = replacement_id.into();
+        }
+        replacement["baseline"]["elapsed_ms"] = 22.into();
+        replacement["summary"]["resolved_mutant_timeout"]["secs"] = 7.into();
+
+        let directory = tempfile::tempdir().unwrap();
+        let input = directory.path().join("report.zst");
+        std::fs::write(&input, encode(&original)).unwrap();
+        let unchanged_original = read_report(&input).unwrap();
+        let mut reader = ArchiveReader::open(&input, PROGRESS_BYTES, None).unwrap();
+        // Replay the first stored read at precisely the boundary before the summary.
+        assert_eq!(reader.source.fill_buf().unwrap().len(), BUFFER);
+        File::options()
+            .write(true)
+            .open(&input)
+            .unwrap()
+            .write_all(&encode(&replacement))
+            .unwrap();
+        let unchanged_replacement = read_report(&input).unwrap();
+
+        let result = read_progress_archive(&input, reader);
+        if accepted {
+            let (report, _) = result.unwrap();
+            assert_eq!(report.baseline, unchanged_original.baseline);
+            assert_ne!(report.baseline, unchanged_replacement.baseline);
+            assert_eq!(report.summary, unchanged_replacement.summary);
+            assert_ne!(report.summary, unchanged_original.summary);
+        } else {
+            let ReportReadError::InvalidResult {
+                source: hoimin_core::ReportSequenceError::RunIdMismatch { expected, received },
+                ..
+            } = result.unwrap_err()
+            else {
+                panic!("expected the rewritten summary's run ID to be rejected");
+            };
+            assert_eq!(expected, unchanged_original.run_id);
+            assert_eq!(received, unchanged_replacement.run_id);
+        }
     }
 
     #[cfg(unix)]

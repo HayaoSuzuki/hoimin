@@ -95,6 +95,106 @@ name = "generate_report_sequence"
 root = "ReportSequenceAuditMain"
 
 [[lean_exe]]
+name = "generate_report_archive_frame"
+root = "ReportArchiveFrameAuditMain"
+
+[[lean_exe]]
+name = "generate_report_archive_byte"
+root = "ReportArchiveByteAuditMain"
+
+[[lean_exe]]
+name = "generate_report_archive_stored"
+root = "ReportArchiveStoredAuditMain"
+
+[[lean_exe]]
+name = "generate_release_tag_push"
+root = "ReleaseTagPushAuditMain"
+
+[[lean_exe]]
+name = "generate_build_attestation_staging"
+root = "BuildAttestationStagingAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_index_verification"
+root = "PyPIIndexVerificationAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_propagation"
+root = "PyPIPropagationAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_publication"
+root = "PyPIPublicationAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_upload_transport"
+root = "PyPIUploadTransportAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_artifact_handoff"
+root = "PyPIArtifactHandoffAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_artifact_producer"
+root = "PyPIArtifactProducerAuditMain"
+
+[[lean_exe]]
+name = "generate_github_release_publication"
+root = "GitHubReleasePublicationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_dispatch"
+root = "ReleaseDispatchAuditMain"
+
+[[lean_exe]]
+name = "generate_release_checksum"
+root = "ReleaseChecksumAuditMain"
+
+[[lean_exe]]
+name = "generate_wheel_validation"
+root = "WheelValidationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_admission"
+root = "ReleaseAdmissionAuditMain"
+
+[[lean_exe]]
+name = "generate_sbom_graph"
+root = "SbomGraphAuditMain"
+
+[[lean_exe]]
+name = "generate_sbom_capture"
+root = "SbomCaptureAuditMain"
+
+[[lean_exe]]
+name = "generate_sbom_finalize"
+root = "SbomFinalizeAuditMain"
+
+[[lean_exe]]
+name = "generate_sbom_assembly"
+root = "SbomAssemblyAuditMain"
+
+[[lean_exe]]
+name = "generate_release_manifest_write"
+root = "ReleaseManifestWriteAuditMain"
+
+[[lean_exe]]
+name = "generate_release_package"
+root = "ReleasePackageAuditMain"
+
+[[lean_exe]]
+name = "generate_release_wheel_stage"
+root = "ReleaseWheelStageAuditMain"
+
+[[lean_exe]]
+name = "generate_pypi_wheel_preparation"
+root = "PyPIWheelPreparationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_version_write"
+root = "ReleaseVersionWriteAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 

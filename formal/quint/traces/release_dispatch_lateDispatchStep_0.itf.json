@@ -1,0 +1,568 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "lastResult": {
+          "tag": "NotRun",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "1"
+        },
+        "publication": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "runs": [],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "lastResult": {
+          "tag": "NotRun",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "1"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "0"
+        },
+        "runs": [],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "1"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "1"
+        },
+        "runs": [],
+        "waiting": {
+          "#set": [
+            {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "1"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": [
+            {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": [
+            {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "2"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "2"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "1"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "2"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": []
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

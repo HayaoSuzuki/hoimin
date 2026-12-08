@@ -543,7 +543,7 @@ def test_stats_failure_reports_monitor_error(
 
 
 def test_monitor_failure_cleans_up_spawned_process(
-    tmp_path: Path, mocker: MockerFixture
+    tmp_path: Path, mocker: MockerFixture, capsys: pytest.CaptureFixture[str]
 ) -> None:
     original_popen_spec = guard.subprocess.Popen
     original_process_table_spec = guard.process_table
@@ -578,6 +578,7 @@ def test_monitor_failure_cleans_up_spawned_process(
     )
     assert cleaned == [process]
     assert json.loads((tmp_path / "stats").read_text())["reason"] == "monitor_error"
+    assert "resource monitor failed: ps failed" in capsys.readouterr().err
 
 
 def test_argument_parser_accepts_direct_command(

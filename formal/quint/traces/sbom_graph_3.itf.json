@@ -1,0 +1,1202 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "1"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "CheckComponents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "CheckRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "CheckEdges",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [
+          {
+            "#bigint": "0"
+          }
+        ],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "2"
+          }
+        ],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "1"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [
+          {
+            "#bigint": "1"
+          },
+          {
+            "#bigint": "3"
+          }
+        ],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "2"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [
+          {
+            "#bigint": "1"
+          }
+        ],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "3"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [
+          {
+            "#bigint": "3"
+          }
+        ],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "4"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "Walk",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "5"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "CheckMembers",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "5"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "2"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "5"
+        },
+        "result": {
+          "tag": "WrongVendorCount",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

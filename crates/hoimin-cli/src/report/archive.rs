@@ -138,7 +138,8 @@ impl CommitGate {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.check_time(&state)?;
         state.attempted = true;
-        Ok(())
+        drop(state);
+        crate::io_faults::checked_io!("report.archive.install", Ok(()))
     }
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
@@ -325,7 +326,7 @@ struct CheckedRead<'a> {
 impl std::io::Read for CheckedRead<'_> {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
         self.gate.check()?;
-        self.file.read(bytes)
+        crate::io_faults::checked_io!("report.archive.readback", self.file.read(bytes))
     }
 }
 
@@ -380,21 +381,30 @@ impl Stage {
             use rustix::fs::{RenameFlags, renameat_with};
             use rustix::io::Errno;
             gate.begin_install()?;
-            match renameat_with(
-                source,
-                STAGED_FILE,
-                output.parent.as_ref(),
-                &output.name,
-                RenameFlags::NOREPLACE,
+            match crate::io_faults::checked_io!(
+                "report.archive.rename",
+                renameat_with(
+                    source,
+                    STAGED_FILE,
+                    output.parent.as_ref(),
+                    &output.name,
+                    RenameFlags::NOREPLACE,
+                )
+                .map_err(io::Error::from)
             ) {
                 Ok(()) => true,
-                Err(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP) => {
+                Err(error)
+                    if matches!(
+                        Errno::from_io_error(&error),
+                        Some(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP)
+                    ) =>
+                {
                     gate.failed_rename();
                     gate.begin_install()?;
                     source.hard_link(STAGED_FILE, &output.parent, &output.name)?;
                     false
                 }
-                Err(error) => return Err(error.into()),
+                Err(error) => return Err(error),
             }
         };
         #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
@@ -427,7 +437,10 @@ impl Stage {
             self.release_charge()?;
         }
         if self.staging_name {
-            self.directory().remove_file(STAGED_FILE)?;
+            crate::io_faults::checked_io!(
+                "report.archive.unlink_stage",
+                self.directory().remove_file(STAGED_FILE)
+            )?;
             self.staging_name = false;
         }
         self.release_charge()?;
@@ -484,6 +497,26 @@ impl Write for Stage {
 mod tests {
     use super::*;
 
+    const TEST_OWNED_LIMIT: u64 = 8192;
+
+    fn archive_in(directory: &Path) -> ArchiveOutput {
+        let parent = Dir::open_ambient_dir(directory, cap_std::ambient_authority()).unwrap();
+        let destination = Destination {
+            parent: Arc::new(parent),
+            name: "report.zst".into(),
+            path: directory.join("report.zst"),
+        };
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: TEST_OWNED_LIMIT.try_into().unwrap(),
+                min_free_bytes: 1.try_into().unwrap(),
+            },
+            Some(0),
+            crate::workspace::DiskMeter::new(Vec::new(), crate::workspace::SystemAvailableSpace),
+        ));
+        ArchiveOutput::start(destination, budget)
+    }
+
     #[test]
     fn a_timeout_while_parsing_the_staged_frame_remains_a_timeout() {
         // Arrange.
@@ -525,26 +558,113 @@ mod tests {
         assert!(unconfirmed);
     }
 
+    #[tokio::test(start_paused = true)]
+    async fn install_admission_rejects_the_exact_deadline() {
+        let until_deadline = std::time::Duration::from_secs(1);
+        let gate = CommitGate::new(Instant::now() + until_deadline);
+        gate.check().unwrap();
+
+        tokio::time::advance(until_deadline).await;
+
+        assert_eq!(Instant::now(), gate.deadline);
+        assert_eq!(
+            gate.begin_install().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(!gate.stop());
+    }
+
+    #[rstest::rstest]
+    #[case::first_read(0, "readback")]
+    #[case::eof_probe(1, "publish")]
+    fn stopping_during_a_staged_read_prevents_installation(
+        #[case] previous_reads: usize,
+        #[case] failure_phase: &str,
+    ) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        archive.feed(include_bytes!(
+            "../../tests/golden/events/schema-v10-current.jsonl"
+        ));
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        let stop = Arc::clone(&gate);
+        let pending_stage = stage.join(STAGED_FILE);
+        let destination = path.clone();
+        // The small archive uses one data read and one EOF probe. Stop after
+        // admission of the chosen read, so that read may still return normally.
+        let hook =
+            crate::io_faults::arm_action("report.archive.readback", previous_reads, move || {
+                assert!(!stop.stop());
+                assert!(pending_stage.is_file());
+                assert!(!destination.exists());
+                Ok(())
+            });
+
+        let receipt = archive.finish(&gate);
+
+        assert!(hook.triggered());
+        let error = receipt.save.unwrap_err();
+        assert_eq!(error.phase, failure_phase);
+        assert!(error.is_timeout());
+        assert!(!gate.stop());
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        assert!(!path.exists());
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[rstest::rstest]
+    #[case::not_implemented(rustix::io::Errno::NOSYS)]
+    #[case::invalid_argument(rustix::io::Errno::INVAL)]
+    #[case::not_supported(rustix::io::Errno::OPNOTSUPP)]
+    fn stopping_after_rename_admission_prevents_link_fallback(#[case] errno: rustix::io::Errno) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        archive.feed(include_bytes!(
+            "../../tests/golden/events/schema-v10-current.jsonl"
+        ));
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        let stop = Arc::clone(&gate);
+        let pending_stage = stage.join(STAGED_FILE);
+        let destination = path.clone();
+        let hook = crate::io_faults::arm_action("report.archive.rename", 0, move || {
+            assert!(
+                stop.stop(),
+                "rename admission must be visible to the waiter"
+            );
+            assert!(pending_stage.is_file());
+            assert!(!destination.exists());
+            Err(errno.into())
+        });
+
+        let receipt = archive.finish(&gate);
+
+        assert!(hook.triggered());
+        let error = receipt.save.unwrap_err();
+        assert_eq!(error.phase, "publish");
+        assert!(error.is_timeout());
+        assert!(!gate.stop(), "the rejected rename must clear admission");
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        assert!(!path.exists());
+    }
+
     #[test]
     fn a_finished_frame_with_invalid_jsonl_never_reaches_the_final_name() {
         // Arrange.
         let temporary = tempfile::tempdir().unwrap();
-        let parent = Dir::open_ambient_dir(temporary.path(), cap_std::ambient_authority()).unwrap();
-        let path = temporary.path().join("report.zst");
-        let destination = Destination {
-            parent: Arc::new(parent),
-            name: "report.zst".into(),
-            path: path.clone(),
-        };
-        let budget = Arc::new(DiskWriteBudget::new(
-            hoimin_core::DiskPolicy {
-                max_owned_bytes: 1024.try_into().unwrap(),
-                min_free_bytes: 1.try_into().unwrap(),
-            },
-            Some(0),
-            crate::workspace::DiskMeter::new(Vec::new(), crate::workspace::SystemAvailableSpace),
-        ));
-        let mut archive = ArchiveOutput::start(destination, budget);
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
         let stage = archive.staging_path().to_owned();
         archive.feed(b"{}\n");
         archive.mark_summary();
@@ -560,5 +680,195 @@ mod tests {
         assert!(receipt.cleanup.is_ok());
         assert!(!path.exists());
         assert!(!stage.exists());
+    }
+
+    #[rstest::rstest]
+    #[case::one_byte_below_owned_limit(false)]
+    #[case::at_owned_limit(true)]
+    fn frame_footer_must_fit_the_remaining_owned_capacity(#[case] reaches_limit: bool) {
+        use crate::workspace::WorkspaceError;
+
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        let flushed_archive = |directory: &Path| {
+            let mut archive = archive_in(directory);
+            archive.feed(jsonl);
+            archive.mark_summary();
+            archive.encoder.as_mut().unwrap().flush().unwrap();
+            archive
+        };
+        let gate = || {
+            Arc::new(CommitGate::new(
+                Instant::now() + std::time::Duration::from_secs(10),
+            ))
+        };
+
+        // Measure the complete frame with the same encoder and flush schedule.
+        let reference = tempfile::tempdir().unwrap();
+        let archive = flushed_archive(reference.path());
+        let reference_file = archive.destination.path().to_owned();
+        let receipt = archive.finish(&gate());
+        receipt.save.unwrap();
+        receipt.cleanup.unwrap();
+        let complete_size = std::fs::metadata(reference_file).unwrap().len();
+
+        let temporary = tempfile::tempdir().unwrap();
+        let archive = flushed_archive(temporary.path());
+        let output = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        let staged_size = std::fs::metadata(stage.join(STAGED_FILE)).unwrap().len();
+        assert!(staged_size > 0 && staged_size < complete_size);
+        let budget = Arc::clone(&archive.budget);
+        let probe_path = Utf8PathBuf::from_path_buf(temporary.path().join("other-output")).unwrap();
+        let probe_file = File::create_new(&probe_path).unwrap();
+        let competing_bytes = TEST_OWNED_LIMIT - complete_size - u64::from(!reaches_limit);
+        let _pending = budget
+            .reserve(&probe_path, competing_bytes, &probe_file, false)
+            .unwrap();
+        let readback = reaches_limit.then(|| crate::io_faults::arm("report.archive.readback"));
+
+        let receipt = archive.finish(&gate());
+
+        receipt.cleanup.unwrap();
+        assert!(!stage.exists());
+        if let Some(readback) = readback {
+            let error = receipt.save.unwrap_err();
+            assert_eq!(error.phase, "close frame");
+            let cause = error
+                .source
+                .get_ref()
+                .and_then(|source| source.downcast_ref::<WorkspaceError>());
+            assert!(matches!(
+                cause,
+                Some(WorkspaceError::OwnedWorkspaceLimit {
+                    planned: TEST_OWNED_LIMIT,
+                    limit: TEST_OWNED_LIMIT
+                })
+            ));
+            assert!(!readback.triggered());
+            assert!(!output.exists());
+        } else {
+            receipt.save.unwrap();
+            assert_eq!(std::fs::metadata(&output).unwrap().len(), complete_size);
+            assert_eq!(crate::test_report::read_saved(&output), jsonl);
+        }
+        let remaining = TEST_OWNED_LIMIT - competing_bytes - 1;
+        drop(
+            budget
+                .reserve(&probe_path, remaining, &probe_file, false)
+                .unwrap(),
+        );
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[rstest::rstest]
+    #[case::after_hard_link(true)]
+    #[case::after_destination_collision(false)]
+    fn failed_stage_unlink_keeps_only_unpublished_bytes_charged(#[case] published: bool) {
+        use crate::workspace::WorkspaceError;
+        use std::os::unix::fs::MetadataExt;
+
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let output = archive.destination.path().to_owned();
+        let staged = archive.staging_path().join(STAGED_FILE);
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        archive.feed(jsonl);
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        if published {
+            let no_exclusive_rename =
+                crate::io_faults::arm_action("report.archive.rename", 0, || {
+                    Err(rustix::io::Errno::NOSYS.into())
+                });
+            archive.install(&gate).unwrap();
+            assert!(no_exclusive_rename.triggered());
+            assert_eq!(
+                std::fs::metadata(&staged).unwrap().ino(),
+                std::fs::metadata(&output).unwrap().ino()
+            );
+        } else {
+            std::fs::write(&output, b"competing report").unwrap();
+            let error = archive.install(&gate).unwrap_err();
+            assert_eq!(error.phase, "publish");
+            assert_eq!(error.source.kind(), io::ErrorKind::AlreadyExists);
+        }
+
+        let staged_size = std::fs::metadata(&staged).unwrap().len();
+        let probe_path = Utf8PathBuf::from_path_buf(temporary.path().join("probe")).unwrap();
+        let probe_file = File::create_new(&probe_path).unwrap();
+        let budget = Arc::clone(&archive.budget);
+        let probe_write = || budget.reserve(&probe_path, TEST_OWNED_LIMIT - 1, &probe_file, false);
+        let stage = archive.encoder.as_mut().unwrap().get_mut();
+        let unlink = crate::io_faults::arm("report.archive.unlink_stage");
+
+        let cleanup = stage.discard();
+
+        assert!(unlink.triggered());
+        assert!(cleanup.is_err());
+        assert!(staged.is_file());
+        if published {
+            drop(probe_write().unwrap());
+            assert_eq!(crate::test_report::read_saved(&output), jsonl);
+        } else {
+            let WorkspaceError::OwnedWorkspaceLimit { planned, limit } = probe_write().unwrap_err()
+            else {
+                panic!("failed cleanup must retain the staged charge");
+            };
+            assert_eq!(limit, TEST_OWNED_LIMIT);
+            assert_eq!(planned, TEST_OWNED_LIMIT - 1 + staged_size);
+            assert_eq!(std::fs::read(&output).unwrap(), b"competing report");
+        }
+
+        stage.discard().unwrap();
+        assert!(!staged.exists());
+        drop(probe_write().unwrap());
+        assert!(output.is_file());
+    }
+
+    #[rstest::rstest]
+    #[case::matching_output(b'\n', true)]
+    #[case::same_length_whitespace_change(b' ', false)]
+    fn readback_requires_exact_stdout_bytes(#[case] staged_byte: u8, #[case] should_save: bool) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        archive.feed(jsonl);
+        // Schedule the final emitted byte and the corresponding encoder write independently.
+        archive.emitted.update(b"\n");
+        archive.bytes += 1;
+        archive
+            .encoder
+            .as_mut()
+            .unwrap()
+            .write_all(&[staged_byte])
+            .unwrap();
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+
+        let receipt = archive.finish(&gate);
+
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        if should_save {
+            receipt.save.unwrap();
+            assert_eq!(
+                crate::test_report::read_saved(&path),
+                [jsonl.as_slice(), b"\n"].concat()
+            );
+        } else {
+            let error = receipt.save.unwrap_err();
+            assert_eq!(error.phase, "readback");
+            assert_eq!(
+                error.source.to_string(),
+                "decoded report differs from stdout"
+            );
+            assert!(!path.exists());
+        }
     }
 }

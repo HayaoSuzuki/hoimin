@@ -9,10 +9,10 @@
         "index": 0
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -22,6 +22,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -70,10 +71,10 @@
         "index": 1
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -83,6 +84,7 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
           "claimsHoimin": false,
           "id": {
@@ -104,9 +106,9 @@
           }
         },
         "path": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -115,7 +117,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "phase": {
           "tag": "Selected",
@@ -131,10 +133,10 @@
         "index": 2
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "Unselected",
           "value": {
@@ -144,10 +146,11 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -156,7 +159,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "outcome": {
           "tag": "Pending",
@@ -165,9 +168,9 @@
           }
         },
         "path": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -176,7 +179,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "phase": {
           "tag": "Opened",
@@ -192,12 +195,12 @@
         "index": 3
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
-          "tag": "Unselected",
+          "tag": "CompressedJsonl",
           "value": {
             "#tup": []
           }
@@ -205,10 +208,11 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -217,7 +221,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "outcome": {
           "tag": "Pending",
@@ -226,21 +230,21 @@
           }
         },
         "path": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "1"
+            "#bigint": "3"
           },
           "prefix": {
-            "tag": "PlainBytes",
+            "tag": "ZstdMagic",
             "value": {
               "#tup": []
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "phase": {
-          "tag": "Opened",
+          "tag": "Reading",
           "value": {
             "#tup": []
           }
@@ -253,10 +257,10 @@
         "index": 4
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -266,10 +270,11 @@
         "framesSeen": {
           "#bigint": "0"
         },
+        "hasDecodedBytes": false,
         "opened": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -278,7 +283,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "outcome": {
           "tag": "Pending",
@@ -314,10 +319,10 @@
         "index": 5
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
           "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -327,10 +332,11 @@
         "framesSeen": {
           "#bigint": "1"
         },
+        "hasDecodedBytes": true,
         "opened": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -339,7 +345,7 @@
             }
           },
           "regular": true,
-          "zstdSuffix": false
+          "zstdSuffix": true
         },
         "outcome": {
           "tag": "Pending",
@@ -367,7 +373,7 @@
             "#tup": []
           }
         },
-        "sawData": false
+        "sawData": true
       }
     },
     {
@@ -375,10 +381,10 @@
         "index": 6
       },
       "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
         "checkedFile": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
-        "checkedOk": false,
         "format": {
           "tag": "CompressedJsonl",
           "value": {
@@ -386,12 +392,13 @@
           }
         },
         "framesSeen": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
+        "hasDecodedBytes": true,
         "opened": {
-          "claimsHoimin": false,
+          "claimsHoimin": true,
           "id": {
-            "#bigint": "2"
+            "#bigint": "3"
           },
           "prefix": {
             "tag": "ZstdMagic",
@@ -400,12 +407,74 @@
             }
           },
           "regular": true,
+          "zstdSuffix": true
+        },
+        "outcome": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "path": {
+          "claimsHoimin": false,
+          "id": {
+            "#bigint": "1"
+          },
+          "prefix": {
+            "tag": "PlainBytes",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
           "zstdSuffix": false
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sawData": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "ReportArchiveInput::ReportArchiveInputModel::s": {
+        "archiveComplete": false,
+        "checkedFile": {
+          "#bigint": "3"
+        },
+        "format": {
+          "tag": "CompressedJsonl",
+          "value": {
+            "#tup": []
+          }
+        },
+        "framesSeen": {
+          "#bigint": "2"
+        },
+        "hasDecodedBytes": true,
+        "opened": {
+          "claimsHoimin": true,
+          "id": {
+            "#bigint": "3"
+          },
+          "prefix": {
+            "tag": "ZstdMagic",
+            "value": {
+              "#tup": []
+            }
+          },
+          "regular": true,
+          "zstdSuffix": true
         },
         "outcome": {
           "tag": "Rejected",
           "value": {
-            "tag": "InvalidArchive",
+            "tag": "InvalidJsonl",
             "value": {
               "#tup": []
             }
@@ -431,7 +500,7 @@
             "#tup": []
           }
         },
-        "sawData": false
+        "sawData": true
       }
     }
   ],

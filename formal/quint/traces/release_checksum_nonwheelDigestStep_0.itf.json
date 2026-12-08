@@ -1,0 +1,1296 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "measured": {
+          "#set": []
+        },
+        "parsed": {
+          "#set": []
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "0"
+        },
+        "rows": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": []
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "0"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "1"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "2"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "3"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "4"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "CheckingWheels",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "4"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "githubAccepted": false,
+        "manifest": {
+          "tag": "Text",
+          "value": {
+            "formatting": {
+              "tag": "CanonicalLF",
+              "value": {
+                "#tup": []
+              }
+            },
+            "rows": [
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "1"
+                  },
+                  "name": {
+                    "#bigint": "1"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "2"
+                  },
+                  "name": {
+                    "#bigint": "2"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "3"
+                  },
+                  "name": {
+                    "#bigint": "3"
+                  }
+                }
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "digest": {
+                    "#bigint": "0"
+                  },
+                  "name": {
+                    "#bigint": "4"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "measured": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "parsed": {
+          "#set": [
+            {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pypi": {
+          "tag": "Accepted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readCount": {
+          "#bigint": "4"
+        },
+        "rows": [
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "1"
+              },
+              "name": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "2"
+              },
+              "name": {
+                "#bigint": "2"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "3"
+              },
+              "name": {
+                "#bigint": "3"
+              }
+            }
+          },
+          {
+            "tag": "Valid",
+            "value": {
+              "digest": {
+                "#bigint": "0"
+              },
+              "name": {
+                "#bigint": "4"
+              }
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

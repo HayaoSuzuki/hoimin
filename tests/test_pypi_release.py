@@ -363,6 +363,74 @@ def test_pypi_workflow_keeps_oidc_in_protected_upload_job() -> None:
     assert upload["with"].get("skip-existing", False) is False
 
 
+def test_staging_and_artifact_upload_must_succeed_before_index_inspection() -> None:
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
+    prepare = jobs["pypi-prepare"]
+    stage_step, upload_step = prepare["steps"][-2:]
+    script = stage_step["run"]
+
+    assert stage_step["id"] == "prepare"
+    assert script.index("set -euo pipefail") < script.index(
+        "tools.pypi_provenance stage"
+    )
+    artifact_output = 'echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$commit"'
+    assert script.index("--output dist") < script.index(artifact_output)
+    assert script.index(artifact_output) < script.index('>> "$GITHUB_OUTPUT"')
+    assert upload_step["uses"].startswith("actions/upload-artifact@")
+    assert upload_step["with"]["path"] == "dist/*"
+    assert upload_step["with"]["name"] == prepare["outputs"]["artifact"]
+    assert upload_step["with"]["if-no-files-found"] == "error"
+    assert upload_step["with"].get("overwrite", False) is False
+    assert "if" not in stage_step
+    assert "if" not in upload_step
+    assert all(
+        "continue-on-error" not in step for step in (prepare, stage_step, upload_step)
+    )
+    inspect = jobs["testpypi-inspect"]
+    assert inspect["needs"] == ["pypi-prepare"]
+    assert inspect["if"] == "!cancelled() && needs.pypi-prepare.result == 'success'"
+
+
+@pytest.mark.parametrize("index", ["testpypi", "pypi"])
+def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    jobs = workflow["jobs"]
+    inspect_name = f"{index}-inspect"
+    publish_name = f"{index}-publish"
+    inspect = jobs[inspect_name]
+    publish = jobs[publish_name]
+
+    assert "concurrency" not in inspect
+    assert inspect["outputs"]["published"] == "${{ steps.inspect.outputs.published }}"
+    assert publish["needs"] == ["pypi-prepare", inspect_name]
+    assert publish["concurrency"] == {
+        "group": f"upload-{index}-${{{{ needs.pypi-prepare.outputs.tag }}}}",
+        "cancel-in-progress": False,
+    }
+    assert all(
+        step["if"] == f"needs.{inspect_name}.outputs.published == 'false'"
+        for step in publish["steps"]
+    )
+    upload = publish["steps"][-1]
+    assert upload["with"].get("skip-existing", False) is False
+    assert upload["with"].get("skip_existing", False) is False
+    assert "continue-on-error" not in publish
+    assert "continue-on-error" not in upload
+    verify = jobs[index]
+    assert verify["needs"] == ["pypi-prepare", inspect_name, publish_name]
+    assert "if" not in verify
+    assert "continue-on-error" not in verify
+    verify_step = verify["steps"][-1]
+    assert "python -m tools.pypi_provenance verify --index" in verify_step["run"]
+    assert "if" not in verify_step
+    assert "continue-on-error" not in verify_step
+    production_inspection = jobs["pypi-inspect"]
+    assert production_inspection["needs"] == ["pypi-prepare", "testpypi"]
+    gate = production_inspection["if"]
+    assert "needs.testpypi.result == 'success'" in gate
+    assert "needs.pypi-prepare.outputs.production == 'true'" in gate
+
+
 def test_sbom_checksums_do_not_change_pypi_payload(release_assets: Path) -> None:
     sbom = release_assets / "hoimin-v1.2.3-linux-x86_64-wheel.cdx.json"
     sbom.write_text('{"bomFormat":"CycloneDX"}')

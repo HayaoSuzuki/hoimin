@@ -1,0 +1,151 @@
+import HoiminOracle.BuildAttestationStagingModel
+import Lean.Data.Json
+
+open HoiminOracle.BuildAttestationStaging
+
+private structure WorkflowFixture where
+  id : String
+  openOK : Bool := true
+  remaining : Option Nat := none
+  initialBytes : Nat := 0
+  platform : Option String := none
+
+private structure Fixture where
+  id : String
+  attempt : Attempt
+  workflow : List WorkflowFixture := []
+
+private def fileCount : Nat := 6
+
+private def normal : Attempt := ⟨false, true, .created, List.replicate fileCount .copied, true, true⟩
+
+private def faultyEntry (fault : Transfer) : List Transfer :=
+  fault :: List.replicate (fileCount - 1) .copied
+
+private def tagLine := "tag=v1.2.3\n"
+
+-- The replay substitutes the SHA of its local tagged commit for the Z characters.
+private def outputPayload : String :=
+  let commit := String.ofList (List.replicate 40 'Z')
+  tagLine ++ s!"commit={commit}\nartifact=pypi-wheels-123-{commit}\n"
+
+private def fixtures : List Fixture := [
+  { id := "existing_output", attempt := { normal with occupiedAtCheck := true } },
+  { id := "signature_rejected", attempt := { normal with verified := false } },
+  { id := "contender_survives_signature_rejection", attempt := { normal with verified := false, claim := .occupied } },
+  { id := "destination_claim_lost", attempt := { normal with claim := .occupied } },
+  { id := "destination_claim_denied", attempt := { normal with claim := .denied } },
+  { id := "missing_file", attempt := { normal with transfers := faultyEntry .failedBeforeWrite } },
+  { id := "prefix_file", attempt := { normal with transfers := faultyEntry .failedWithPrefix } },
+  { id := "file_metadata_error", attempt := { normal with transfers := faultyEntry .failedAfterBytes } },
+  { id := "directory_metadata_error", attempt := { normal with directoryAttributesOK := false } },
+  { id := "cleanup_error", attempt := { normal with cleanupOK := false },
+    workflow := [{ id := "cleanup_failure_leaves_files_without_outputs" }] },
+  { id := "copy_and_cleanup_error", attempt := { normal with transfers := faultyEntry .failedWithPrefix, cleanupOK := false } },
+  { id := "complete", attempt := normal, workflow := [
+    { id := "appends_all_three_outputs" },
+    { id := "output_path_refuses_open", openOK := false },
+    { id := "write_fails_before_first_byte", remaining := some 0, platform := some "linux" },
+    { id := "first_append_exceeds_limit", remaining := some 0, initialBytes := tagLine.length,
+      platform := some "darwin" },
+    { id := "write_fails_after_first_line", remaining := some tagLine.length },
+    { id := "write_fails_mid_commit", remaining := some (tagLine.length + "commit=".length + 4) },
+    { id := "write_fails_before_final_newline", remaining := some (outputPayload.length - 1) },
+    { id := "exact_capacity_succeeds", remaining := some outputPayload.length }
+  ] }
+]
+
+private def claimName : Claim → String
+  | .created => "created"
+  | .occupied => "occupied"
+  | .denied => "denied"
+
+private def transferName : Transfer → String
+  | .copied => "copied"
+  | .failedBeforeWrite => "failed_before_write"
+  | .failedWithPrefix => "failed_with_prefix"
+  | .failedAfterBytes => "failed_after_bytes"
+
+private def resultName : StageResult → String
+  | .alreadyExists => "already_exists"
+  | .validationFailed => "validation_failed"
+  | .claimFailed => "claim_failed"
+  | .copyFailed => "copy_failed"
+  | .cleanupFailed => "cleanup_failed"
+  | .staged => "staged"
+
+private def contentsName : Contents → String
+  | .absent => "absent"
+  | .prefix => "prefix"
+  | .complete => "complete"
+
+private def outputJson : Output → Lean.Json
+  | .absent => Lean.Json.mkObj [("kind", .str "absent")]
+  | .foreign => Lean.Json.mkObj [("kind", .str "foreign")]
+  | .owned entries => Lean.Json.mkObj [
+      ("kind", .str "owned"), ("entries", Lean.toJson (entries.map contentsName))]
+
+private def workflowJson (staged : Observation) (fixture : WorkflowFixture) : Lean.Json :=
+  let observed := appendOutputs staged outputPayload fixture.openOK fixture.remaining fixture.initialBytes
+  Lean.Json.mkObj [("id", .str fixture.id), ("open_ok", Lean.toJson fixture.openOK),
+    ("remaining", Lean.toJson fixture.remaining), ("platform", Lean.toJson fixture.platform), ("expected", Lean.Json.mkObj [
+      ("append_attempted", Lean.toJson observed.appendAttempted),
+      ("appended", .str observed.retained), ("success", Lean.toJson observed.success),
+      ("upload_allowed", Lean.toJson (prepare staged observed.success .acknowledged == .ready))])]
+
+private def Fixture.json (fixture : Fixture) : Lean.Json :=
+  let attempt := fixture.attempt
+  let observation := stage fileCount attempt
+  let fields := [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("occupied_at_check", Lean.toJson attempt.occupiedAtCheck), ("verified", Lean.toJson attempt.verified),
+    ("claim", .str (claimName attempt.claim)), ("transfers", Lean.toJson (attempt.transfers.map transferName)),
+    ("directory_attributes_ok", Lean.toJson attempt.directoryAttributesOK),
+    ("cleanup_ok", Lean.toJson attempt.cleanupOK), ("expected", Lean.Json.mkObj [
+      ("result", .str (resultName observation.result)), ("output", outputJson observation.output)])]
+  Lean.Json.mkObj <| if fixture.workflow.isEmpty then fields
+    else fields ++ [("workflow", .arr (fixture.workflow.map (workflowJson observation)).toArray)]
+
+private def corpus : String := String.join (fixtures.map fun fixture => fixture.json.compress ++ "\n")
+
+private def variants : List (String × (Attempt → Observation)) := [
+  ("trust_complete_bytes", fun attempt =>
+    let observation := stage fileCount attempt
+    if observation.output == .owned (List.replicate fileCount .complete) && attempt.cleanupOK then
+      { observation with result := .staged }
+    else observation),
+  ("reuse_destination", fun attempt =>
+    stage fileCount { attempt with occupiedAtCheck := false, claim := .created }),
+  ("stop_at_first_copy_error", fun attempt =>
+    let first := attempt.transfers.takeWhile (· == .copied)
+    stage fileCount { attempt with transfers := first ++ (attempt.transfers.drop first.length).take 1 }),
+  ("ignore_cleanup_failure", fun attempt => stage fileCount { attempt with cleanupOK := true })
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale attestation staging corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, variant) in variants do
+      if let some witness := fixtures.find? (fun fixture => variant fixture.attempt != stage fileCount fixture.attempt) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed attestation staging variant: {name}"
+        return 2
+    let complete := stage fileCount normal
+    let truncated := appendOutputs complete outputPayload true (some 22)
+    if prepare complete truncated.success .acknowledged == prepare complete true .acknowledged then
+      IO.eprintln "missed variant that treats a partial append as success"
+      return 2
+    IO.println "trust_partial_output: write_fails_mid_commit"
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_build_attestation_staging --output PATH | --check PATH | --sensitivity"
+    return 2

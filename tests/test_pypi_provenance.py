@@ -6,13 +6,19 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
-from collections.abc import Callable
+import zipfile
+from collections.abc import Callable, Generator
+from contextlib import contextmanager, nullcontext
 from email.message import Message
 from operator import setitem
 from pathlib import Path
+from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import create_autospec, patch
 
 import pytest
@@ -30,7 +36,7 @@ from sigstore.models import Bundle
 from sigstore.verify import policy
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 
-from tools import pypi_provenance
+from tools import pypi_provenance, pypi_release
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -194,6 +200,43 @@ def test_propagation_does_not_start_verification_at_expired_deadline() -> None:
     assert raised.value is unavailable
     verify.assert_called_once()
     sleep.assert_called_once_with(1)
+
+
+def test_admitted_propagation_attempt_can_start_after_deadline() -> None:
+    unavailable = urllib.error.HTTPError(
+        "https://pypi.org/", 404, "Not Found", Message(), None
+    )
+    clock = [0.0]
+    starts: list[float] = []
+
+    def advance(seconds: float) -> None:
+        clock[0] += seconds
+
+    def monotonic() -> float:
+        sampled = clock[0]
+        if sampled == 10:
+            # The wake check admits the retry before scheduling delays its call.
+            clock[0] = 601.0
+        return sampled
+
+    def verify(*_args: object, **_kwargs: object) -> bool:
+        starts.append(clock[0])
+        if len(starts) == 1:
+            raise unavailable
+        return True
+
+    with (
+        patch.object(pypi_provenance, "verify_index", side_effect=verify),
+        patch.object(pypi_provenance.time, "sleep", side_effect=advance) as sleep,
+        patch.object(pypi_provenance.time, "monotonic", side_effect=monotonic),
+    ):
+        result = pypi_provenance.verify_with_propagation(
+            "pypi", "v0.4.2", "a" * 40, Path("dist"), allow_missing=False
+        )
+
+    assert result is True
+    assert starts == [0, 601]
+    sleep.assert_called_once_with(10)
 
 
 def test_propagation_does_not_retry_invalid_publication() -> None:
@@ -579,6 +622,28 @@ def test_inspection_404_means_not_published(
     assert result is False
 
 
+def test_inspection_rejects_visible_prefix_of_a_release(tmp_path: Path) -> None:
+    wheel_bytes = b"wheel"
+    for index, _ in enumerate(PLATFORMS):
+        (tmp_path / f"package-{index}.whl").write_bytes(wheel_bytes)
+    partial_index = {
+        "urls": [
+            {
+                "filename": "package-0.whl",
+                "digests": {"sha256": hashlib.sha256(wheel_bytes).hexdigest()},
+                "yanked": False,
+            }
+        ]
+    }
+    with (
+        patch.object(pypi_provenance, "fetch_json", return_value=partial_index),
+        pytest.raises(ValueError, match="Partial or mismatching index publication"),
+    ):
+        pypi_provenance.verify_index(
+            "pypi", "v1.2.3", "a" * 40, tmp_path, allow_missing=True
+        )
+
+
 @pytest.mark.parametrize("status", [403, 500])
 def test_inspection_propagates_http_errors(
     tmp_path: Path, unavailable_index: Callable[[int], None], status: int
@@ -599,6 +664,61 @@ def test_required_index_propagates_http_errors(
 
     with pytest.raises(urllib.error.HTTPError):
         pypi_provenance.verify_index("pypi", "v1.2.3", "a" * 40, tmp_path)
+
+
+@pytest.mark.parametrize("allow_missing", [True, False], ids=["inspect", "verify"])
+def test_provenance_404_refuses_inspection_and_retries_verification(
+    tmp_path: Path, *, allow_missing: bool
+) -> None:
+    data = b"wheel"
+    records = []
+    for index, _ in enumerate(PLATFORMS):
+        wheel = tmp_path / f"package-{index}.whl"
+        wheel.write_bytes(data)
+        records.append(
+            {
+                "filename": wheel.name,
+                "url": f"https://files.pythonhosted.org/packages/{wheel.name}",
+                "digests": {"sha256": hashlib.sha256(data).hexdigest()},
+                "yanked": False,
+            }
+        )
+    unavailable = urllib.error.HTTPError(
+        "https://pypi.org/integrity/hoimin/1.2.3/wheel/provenance",
+        404,
+        "Not Found",
+        Message(),
+        None,
+    )
+    denied = urllib.error.HTTPError(
+        "https://pypi.org/pypi/hoimin/1.2.3/json", 403, "Denied", Message(), None
+    )
+    with (
+        patch.object(
+            pypi_provenance,
+            "fetch_json",
+            side_effect=[{"urls": records}, unavailable, denied],
+        ) as fetch,
+        patch.object(
+            pypi_provenance.urllib.request, "urlopen", return_value=io.BytesIO(data)
+        ),
+        patch.object(pypi_provenance.time, "sleep") as sleep,
+        patch.object(pypi_provenance.time, "monotonic", return_value=0),
+        pytest.raises(urllib.error.HTTPError) as raised,
+    ):
+        pypi_provenance.verify_with_propagation(
+            "pypi", "v1.2.3", "a" * 40, tmp_path, allow_missing=allow_missing
+        )
+
+    assert fetch.call_args_list[1].args[0].endswith("/provenance")
+    if allow_missing:
+        assert raised.value is unavailable
+        assert fetch.call_count == 2
+        sleep.assert_not_called()
+    else:
+        assert raised.value is denied
+        assert fetch.call_count == 3
+        sleep.assert_called_once_with(10)
 
 
 @pytest.mark.parametrize("commit", ["main", "-x", "a" * 39, "a" * 41])
@@ -651,6 +771,23 @@ def accept_signature(_arguments: list[str]) -> None:
     pass
 
 
+def downloaded_bundle_lines(raw: dict[str, object], mode: str) -> str:
+    if mode in {"ascending", "descending", "late-invalid"}:
+        envelope = object_mapping(raw["dsseEnvelope"])
+        signatures = envelope["signatures"]
+        assert isinstance(signatures, list)
+        signature = object_mapping(signatures[0])
+        order = ["Wg==", "QQ=="] if mode == "descending" else ["QQ==", "Wg=="]
+        lines = []
+        for encoded in order:
+            envelope["signatures"] = [{**signature, "sig": encoded}, *signatures[1:]]
+            lines.append(json.dumps({**raw, "dsseEnvelope": envelope}))
+        return "\n".join(lines) + "\n"
+    line = json.dumps(raw) + "\n"
+    prefix = {"aggregate": json.dumps(recorded_bundle()) + "\n"}.get(mode, "")
+    return (prefix + line) * {"duplicate": 2}.get(mode, 1)
+
+
 @pytest.fixture
 def stage_environment(
     request: pytest.FixtureRequest, mocker: MockerFixture, tmp_path: Path
@@ -666,6 +803,11 @@ def stage_environment(
     for platform in PLATFORMS:
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
+    original_digests = (
+        {wheel.name: pypi_provenance.sha256(wheel) for wheel in assets.glob("*.whl")}
+        if mode == "original-digest"
+        else {}
+    )
     release_json = tmp_path / "release.json"
     release_json.write_text(
         json.dumps({"tagName": "v1.2.3", "isDraft": False, "isPrerelease": False})
@@ -690,10 +832,13 @@ def stage_environment(
         verified_bundle = Bundle.from_json(
             Path(arguments[arguments.index("--bundle") + 1]).read_text(encoding="utf-8")
         )
-        assert (
-            Attestation.from_bundle(verified_bundle).envelope.statement
-            == source_statements[wheel.name]
-        )
+        envelope = Attestation.from_bundle(verified_bundle).envelope
+        assert envelope.statement == source_statements[wheel.name]
+        if mode == "signature-race":
+            mark_staging_destination(tmp_path / "dist")
+            reject_signature(arguments)
+        if mode == "late-invalid" and envelope.signature == b"Z":
+            reject_signature(arguments)
         {"signature": reject_signature}.get(mode, accept_signature)(arguments)
 
     def download_bundle(arguments: list[str], *, cwd: Path | None = None) -> None:
@@ -712,7 +857,11 @@ def stage_environment(
                 "name": wheel.name,
                 "digest": {
                     "sha256": {"digest": lambda _wheel: "0" * 64}.get(
-                        mode, pypi_provenance.sha256
+                        mode,
+                        lambda path: (
+                            original_digests.get(path.name)
+                            or pypi_provenance.sha256(path)
+                        ),
                     )(wheel)
                 },
             }
@@ -722,11 +871,7 @@ def stage_environment(
         raw["dsseEnvelope"] = envelope
         source_statements[wheel.name] = payload
         # gh attestation download writes bare Sigstore bundles, unlike the API.
-        line = json.dumps(raw) + "\n"
-        prefix = {"aggregate": json.dumps(recorded_bundle()) + "\n"}.get(mode, "")
-        (cwd / "download.jsonl").write_text(
-            (prefix + line) * {"duplicate": 2}.get(mode, 1)
-        )
+        (cwd / "download.jsonl").write_text(downloaded_bundle_lines(raw, mode))
 
     def missing_download(_arguments: list[str], *, cwd: Path | None = None) -> None:
         pass
@@ -759,9 +904,11 @@ def stage_environment(
 
 
 @pytest.mark.parametrize(
-    "stage_environment", ["missing", "digest", "signature"], indirect=True
+    "stage_environment",
+    ["missing", "digest", "signature", "late-invalid"],
+    indirect=True,
 )
-def test_stage_failure_is_atomic(
+def test_stage_verification_failure_leaves_destination_absent(
     tmp_path: Path, stage_environment: tuple[Path, Path, dict[str, bytes]]
 ) -> None:
     assets, release_json, _source_statements = stage_environment
@@ -773,6 +920,294 @@ def test_stage_failure_is_atomic(
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
     assert not output.exists()
+
+
+@contextmanager
+def check_private_copy_against_approved_manifest() -> Generator[None]:
+    prepare = pypi_provenance.prepare_wheels
+    read_text = Path.read_text
+
+    def prepare_checked(
+        tag: str, release_json: Path, assets: Path, output: Path
+    ) -> None:
+        manifest_text: str | None = None
+
+        def capture_manifest(
+            path: Path,
+            encoding: str | None = None,
+            errors: str | None = None,
+            newline: str | None = None,
+        ) -> str:
+            nonlocal manifest_text
+            text = read_text(path, encoding=encoding, errors=errors, newline=newline)
+            if path == assets / "SHA256SUMS":
+                assert manifest_text is None
+                manifest_text = text
+            return text
+
+        with patch.object(
+            Path, "read_text", autospec=True, side_effect=capture_manifest
+        ):
+            prepare(tag, release_json, assets, output)
+        assert manifest_text is not None
+        for digest, name in (row.split("  ", 1) for row in manifest_text.splitlines()):
+            if (
+                name.endswith(".whl")
+                and pypi_provenance.sha256(output / name) != digest
+            ):
+                msg = f"staged wheel checksum mismatch: {name}"
+                raise ValueError(msg)
+
+    with patch.object(
+        pypi_provenance,
+        "prepare_wheels",
+        create_autospec(prepare, side_effect=prepare_checked),
+    ):
+        yield
+
+
+@pytest.mark.parametrize(
+    ("stage_environment", "mutation", "recheck", "expected_error"),
+    [
+        pytest.param(
+            "original-digest", "wheel", False, "attestation", id="original-attestation"
+        ),
+        pytest.param("valid", "wheel", False, None, id="attestation-for-replacement"),
+        pytest.param(
+            "valid", "wheel_and_manifest", False, None, id="matching-new-manifest"
+        ),
+        pytest.param("valid", "none", True, None, id="unchanged-wheel-passes-recheck"),
+        pytest.param("valid", "wheel", True, "checksum", id="recheck-rejects-wheel"),
+        pytest.param(
+            "valid",
+            "wheel_and_manifest",
+            True,
+            "checksum",
+            id="recheck-rejects-updated-manifest",
+        ),
+    ],
+    indirect=["stage_environment"],
+)
+def test_stage_checks_copied_wheel_against_available_attestation(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    *,
+    mutation: Literal["none", "wheel", "wheel_and_manifest"],
+    recheck: bool,
+    expected_error: Literal["attestation", "checksum"] | None,
+) -> None:
+    assets, release_json, statements = stage_environment
+    wheels = sorted(assets.glob("*.whl"))
+    updated = wheels[-1]
+    original = updated.read_bytes()
+    manifest = assets / "SHA256SUMS"
+    original_manifest = manifest.read_bytes()
+    output = tmp_path / "dist"
+    copyfile = shutil.copyfile
+
+    def copy_updated_wheel(source: Path, destination: Path) -> Path:
+        if source == updated and mutation != "none":
+            with zipfile.ZipFile(source, "a") as archive:
+                archive.comment = b"Local copy from a different build"
+            if mutation == "wheel_and_manifest":
+                write_checksums(assets)
+        return copyfile(source, destination)
+
+    copy = SimpleNamespace(
+        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel)
+    )
+    diagnostics = {
+        "attestation": r"^Missing original single-wheel build attestation$",
+        "checksum": r"^staged wheel checksum mismatch:",
+    }
+    with (
+        patch.object(pypi_release, "shutil", copy),
+        check_private_copy_against_approved_manifest() if recheck else nullcontext(),
+        pytest.raises(ValueError, match=diagnostics[expected_error])
+        if expected_error
+        else nullcontext(),
+    ):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    changed = updated.read_bytes()
+    assert (changed != original) == (mutation != "none")
+    original_row = f"{hashlib.sha256(original).hexdigest()}  {updated.name}".encode()
+    assert original_row in original_manifest.splitlines()
+    present_manifest = manifest.read_bytes()
+    if mutation == "wheel_and_manifest":
+        new_row = f"{hashlib.sha256(changed).hexdigest()}  {updated.name}".encode()
+        assert present_manifest == original_manifest.replace(original_row, new_row)
+    else:
+        assert present_manifest == original_manifest
+    assert set(statements) == (
+        set() if expected_error == "checksum" else {wheel.name for wheel in wheels}
+    )
+    if expected_error:
+        assert not output.exists()
+        return
+
+    assert len(list(output.iterdir())) == 6
+    staged = output / updated.name
+    assert staged.read_bytes() == changed
+    sidecar = staged.with_suffix(".whl.slsa.attestation")
+    attestation = Attestation.model_validate_json(sidecar.read_text(encoding="utf-8"))
+    assert attestation.envelope.statement == statements[updated.name]
+    statement = json.loads(attestation.envelope.statement)
+    assert statement["subject"] == [
+        {
+            "name": updated.name,
+            "digest": {"sha256": hashlib.sha256(changed).hexdigest()},
+        }
+    ]
+
+
+def staging_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/build-attestation-staging.jsonl"
+    cases = []
+    for line in corpus.read_text().splitlines():
+        case = object_mapping(json.loads(line))
+        mode = "signature-race" if case["claim"] == "occupied" else "signature"
+        cases.append(
+            pytest.param(
+                "valid" if case["verified"] else mode, case, id=str(case["id"])
+            )
+        )
+    return cases
+
+
+def mark_staging_destination(output: Path) -> None:
+    output.mkdir()
+    (output / "other-owner").write_bytes(b"other run")
+
+
+def copy_staging_entry(src: str, dst: str, fault: object) -> str:
+    if fault == "copied":
+        return shutil.copy2(src, dst)
+    if fault == "failed_with_prefix":
+        Path(dst).write_bytes(Path(src).read_bytes()[:1])
+    elif fault == "failed_after_bytes":
+        shutil.copy2(src, dst)
+    else:
+        assert fault == "failed_before_write"
+    msg = "fixture file copy"
+    raise OSError(msg)
+
+
+def install_staging_copy_faults(
+    output: Path,
+    case: dict[str, object],
+    mocker: MockerFixture,
+) -> dict[str, bytes]:
+    source: dict[str, bytes] = {}
+    transfers = case["transfers"]
+    assert isinstance(transfers, list)
+    copytree, copystat, make_directories = shutil.copytree, shutil.copystat, os.makedirs
+
+    def mkdir(path: str, mode: int = 0o777, *, exist_ok: bool = False) -> None:
+        if Path(path) == output and case["claim"] == "denied":
+            msg = "fixture destination denied"
+            raise PermissionError(msg)
+        make_directories(path, mode, exist_ok=exist_ok)
+
+    def attributes(
+        src: str | Path, dst: str | Path, *, follow_symlinks: bool = True
+    ) -> None:
+        if Path(dst) == output and not case["directory_attributes_ok"]:
+            msg = "fixture directory attributes"
+            raise OSError(msg)
+        copystat(src, dst, follow_symlinks=follow_symlinks)
+
+    def copy_entry(src: str, dst: str) -> str:
+        fault = transfers[len(source)]
+        entry = Path(src)
+        source[entry.name] = entry.read_bytes()
+        return copy_staging_entry(src, dst, fault)
+
+    def copy_out(src: Path, dst: Path) -> Path:
+        assert dst == output
+        if case["claim"] == "occupied":
+            mark_staging_destination(output)
+        return copytree(src, dst, copy_function=copy_entry)
+
+    if case["occupied_at_check"]:
+        mark_staging_destination(output)
+    mocker.patch.object(os, "makedirs", autospec=True, side_effect=mkdir)
+    mocker.patch.object(shutil, "copystat", autospec=True, side_effect=attributes)
+    mocker.patch.object(shutil, "copytree", autospec=True, side_effect=copy_out)
+    return source
+
+
+def install_staging_cleanup_fault(mocker: MockerFixture) -> None:
+    temporary_directory = tempfile.TemporaryDirectory
+
+    @contextmanager
+    def temp_root(*, prefix: str) -> Generator[str]:
+        try:
+            with temporary_directory(prefix=prefix) as path:
+                yield path
+        finally:
+            msg = "fixture cleanup failed"
+            raise OSError(msg)
+
+    mocker.patch.object(
+        tempfile, "TemporaryDirectory", autospec=True, side_effect=temp_root
+    )
+
+
+@pytest.mark.parametrize(
+    ("stage_environment", "case"), staging_cases(), indirect=["stage_environment"]
+)
+def test_stage_output_after_filesystem_faults(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    case: dict[str, object],
+    mocker: MockerFixture,
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    source = install_staging_copy_faults(output, case, mocker)
+    if not case["cleanup_ok"]:
+        install_staging_cleanup_fault(mocker)
+    expected = object_mapping(case["expected"])
+    expected_output = object_mapping(expected["output"])
+
+    error = {
+        "already_exists": (ValueError, "Output already exists"),
+        "validation_failed": (subprocess.CalledProcessError, "non-zero"),
+        "claim_failed": (PermissionError, "fixture destination denied")
+        if case["claim"] == "denied"
+        else (FileExistsError, "exists"),
+        "copy_failed": (shutil.Error, "fixture (file copy|directory attributes)"),
+        "cleanup_failed": (OSError, "fixture cleanup failed"),
+        "staged": None,
+    }[str(expected["result"])]
+    with nullcontext() if error is None else pytest.raises(error[0], match=error[1]):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    if expected_output["kind"] == "absent":
+        assert not output.exists()
+    elif expected_output["kind"] == "foreign":
+        sentinel = output / "other-owner"
+        assert list(output.iterdir()) == [sentinel]
+        assert sentinel.read_bytes() == b"other run"
+    else:
+        assert expected_output["kind"] == "owned"
+        entries = expected_output["entries"]
+        assert isinstance(entries, list)
+        assert set(entries) <= {"absent", "prefix", "complete"}
+        expected_bytes = {
+            name: data if entry == "complete" else data[:1]
+            for (name, data), entry in zip(source.items(), entries, strict=True)
+            if entry != "absent"
+        }
+        assert {
+            entry.name: entry.read_bytes() for entry in output.iterdir()
+        } == expected_bytes
+        if expected["result"] == "copy_failed":
+            with pytest.raises(ValueError, match="Output already exists"):
+                pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
 
 @pytest.mark.parametrize(
@@ -801,21 +1236,46 @@ def test_stage_preserves_signed_statement_bytes(
     assert statements == {wheel.name: source_statements[wheel.name] for wheel in wheels}
 
 
+@pytest.mark.parametrize(
+    "stage_environment", ["ascending", "descending"], indirect=True
+)
+def test_stage_chooses_the_least_verified_serialization(
+    tmp_path: Path, stage_environment: tuple[Path, Path, dict[str, bytes]]
+) -> None:
+    assets, release_json, source_statements = stage_environment
+    output = tmp_path / "dist"
+
+    pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    selected = {
+        wheel.name: Attestation.model_validate_json(
+            wheel.with_suffix(".whl.slsa.attestation").read_text(encoding="utf-8")
+        ).envelope.signature
+        for wheel in output.glob("*.whl")
+    }
+    assert selected == dict.fromkeys(source_statements, b"A")
+
+
 def index_data(
-    url: str, records: list[dict[str, object]], template: dict[str, object], damage: str
+    url: str,
+    records: list[dict[str, object]],
+    template: dict[str, object],
+    damage: str,
+    *,
+    statement_digest: str | None = None,
 ) -> dict[str, object]:
     if url.endswith("/json"):
         return {"urls": records}
     name = url.split("/")[-2]
+    if statement_digest is None:
+        statement_digest = hashlib.sha256(b"wheel").hexdigest()
     values: list[dict[str, object]] = []
     for predicate in (
         "https://slsa.dev/provenance/v1",
         "https://docs.pypi.org/attestations/publish/v1",
     ):
         value = copy.deepcopy(template)
-        value["envelope"] = attestation(
-            predicate, name, hashlib.sha256(b"wheel").hexdigest()
-        )["envelope"]
+        value["envelope"] = attestation(predicate, name, statement_digest)["envelope"]
         values.append(value)
     if damage == "missing":
         values.pop()
@@ -830,7 +1290,9 @@ def index_data(
                     if damage == "publisher"
                     else "HayaoSuzuki/hoimin",
                     "workflow": "release.yml",
-                    "environment": "testpypi",
+                    "environment": "pypi"
+                    if url.startswith("https://pypi.org/")
+                    else "testpypi",
                 },
                 "attestations": values,
             }

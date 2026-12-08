@@ -159,10 +159,10 @@ def reserve_tag(root: Path, commit: str) -> str | None:
             major, minor, patch = max(versions)
             next_version = max(base_tuple, (major, minor, patch + 1))
         tag = "v" + ".".join(map(str, next_version))
-        # A shared compare-and-swap serializes reservations even when their
-        # manifest version floors differ. The lease applies only to the state
-        # branch; immutable version tags are never force-pushed. Both refs must
-        # update together, or neither is written.
+        # The state ref lease serializes writes to different commits, even
+        # when version floors differ. Git can omit an already-current state
+        # ref, so the workflow groups reservations of the same SHA. Atomic
+        # push applies the sent updates together and version tags are immutable.
         pushed = git(
             root,
             "push",

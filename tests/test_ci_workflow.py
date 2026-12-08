@@ -100,6 +100,31 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_nested_match_exits": "corpus/nested-match-exits.jsonl",
     "generate_multiple_handler_joins": "corpus/multiple-handler-joins.jsonl",
     "generate_report_sequence": "corpus/report-sequence.jsonl",
+    "generate_report_archive_frame": "corpus/report-archive-frame.jsonl",
+    "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
+    "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
+    "generate_release_tag_push": "corpus/release-tag-push.jsonl",
+    "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
+    "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
+    "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
+    "generate_pypi_publication": "corpus/pypi-publication.jsonl",
+    "generate_pypi_upload_transport": "corpus/pypi-upload-transport.jsonl",
+    "generate_pypi_artifact_handoff": "corpus/pypi-artifact-handoff.jsonl",
+    "generate_pypi_artifact_producer": "corpus/pypi-artifact-producer.jsonl",
+    "generate_github_release_publication": "corpus/github-release-publication.jsonl",
+    "generate_release_dispatch": "corpus/release-dispatch.jsonl",
+    "generate_release_checksum": "corpus/release-checksum.jsonl",
+    "generate_wheel_validation": "corpus/wheel-validation.jsonl",
+    "generate_release_admission": "corpus/release-admission.jsonl",
+    "generate_sbom_graph": "corpus/sbom-graph.jsonl",
+    "generate_sbom_capture": "corpus/sbom-capture.jsonl",
+    "generate_sbom_finalize": "corpus/sbom-finalize.jsonl",
+    "generate_sbom_assembly": "corpus/sbom-assembly.jsonl",
+    "generate_release_manifest_write": "corpus/release-manifest-write.jsonl",
+    "generate_release_package": "corpus/release-package.jsonl",
+    "generate_release_wheel_stage": "corpus/release-wheel-stage.jsonl",
+    "generate_pypi_wheel_preparation": "corpus/pypi-wheel-preparation.jsonl",
+    "generate_release_version_write": "corpus/release-version-write.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
@@ -1411,6 +1436,61 @@ def test_quality_checks_use_frozen_dev_tools_without_editing_sources(
     assert not any("unittest discover" in cmd for cmd in wheel_commands)
 
 
+@pytest.mark.parametrize(
+    "path", [CI_WORKFLOW, NON_LINUX_CI_WORKFLOW], ids=lambda path: path.name
+)
+def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None:
+    quality = workflow_jobs(workflow_document(path.read_text(encoding="utf-8")))[
+        "quality"
+    ]
+    step = named_step(quality, "Release artifact tests")
+
+    assert "if" not in quality
+    assert "if" not in step
+    assert {
+        "tests/test_sbom_graph_oracle.py",
+        "tests/test_sbom_capture_oracle.py",
+        "tests/test_sbom_finalize_oracle.py",
+        "tests/test_sbom_assembly_oracle.py",
+        "tests/test_release_manifest_write_oracle.py",
+        "tests/test_release_package_oracle.py",
+        "tests/test_release_wheel_stage_oracle.py",
+        "tests/test_pypi_wheel_preparation_oracle.py",
+        "tests/test_pypi_index_verification_oracle.py",
+        "tests/test_pypi_propagation_oracle.py",
+        "tests/test_pypi_publication_oracle.py",
+        "tests/test_pypi_upload_transport_oracle.py",
+        "tests/test_pypi_artifact_handoff_oracle.py",
+        "tests/test_pypi_artifact_producer_oracle.py",
+        "tests/test_release_version_write_oracle.py",
+    } <= set(shlex.split(string(step["run"])))
+
+
+@pytest.mark.parametrize(
+    "path", [CI_WORKFLOW, NON_LINUX_CI_WORKFLOW], ids=lambda path: path.name
+)
+def test_release_model_correspondence_is_selected(path: Path) -> None:
+    quality = workflow_jobs(workflow_document(path.read_text(encoding="utf-8")))[
+        "quality"
+    ]
+    step = named_step(quality, "Check release model correspondence")
+    if path == CI_WORKFLOW:
+        assert step["if"] == "needs.changes.outputs.formal == 'true'"
+    else:
+        assert "if" not in step
+    assert {
+        "tests/test_release_tag_push_oracle.py",
+        "tests/test_release.py::test_publish_script_matches_draft_publication_model",
+        "tests/test_release.py::test_draft_asset_check_requires_a_complete_digest",
+        "tests/test_release_dispatch_oracle.py",
+        "tests/test_release_checksum_oracle.py",
+        "tests/test_wheel_validation_oracle.py",
+        "tests/test_release_admission_oracle.py",
+        "tests/test_pypi_provenance.py",
+        "tests/test_pypi_release.py",
+    } <= set(shlex.split(string(step["run"])))
+
+
 def test_boundary_contracts_run_pytest_after_frozen_environment_sync() -> None:
     jobs = workflow_jobs(workflow_contract(CI_WORKFLOW.read_text(encoding="utf-8")))
     job = jobs["boundary-contracts"]
@@ -2229,7 +2309,12 @@ def test_manual_non_linux_job_preserves_automatic_steps(job_name: str) -> None:
         {
             key: value
             for key, value in step.items()
-            if key != "if" or value != "needs.changes.outputs.rust == 'true'"
+            if key != "if"
+            or value
+            not in {
+                "needs.changes.outputs.rust == 'true'",
+                "needs.changes.outputs.formal == 'true'",
+            }
         }
         for step in job_steps(automatic[job_name])
     ]

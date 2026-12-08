@@ -2,7 +2,7 @@ use std::io::Write as _;
 use std::path::Path;
 use std::time::Duration;
 
-use hoimin_cli::progress::read_report;
+use hoimin_cli::progress::{ReportReadError, read_report};
 use proptest::prelude::*;
 
 const JSONL: &[u8] = include_bytes!("golden/events/schema-v10-current.jsonl");
@@ -67,6 +67,21 @@ fn progress_requires_clean_end_after_all_frames() {
 
     // Assert.
     assert!(result.is_err(), "{result:?}");
+}
+
+#[test]
+fn progress_rejects_a_malformed_line_before_reading_a_later_header() {
+    // Arrange.
+    let directory = tempfile::tempdir().unwrap();
+    let mut archive = raw_frame(b"x\n");
+    archive.extend_from_slice(&[0; 4]);
+    let path = write_report(directory.path(), "report.zst", &archive);
+
+    // Act.
+    let error = read_report(&path).unwrap_err();
+
+    // Assert.
+    assert!(matches!(error, ReportReadError::Parse { .. }), "{error:?}");
 }
 
 #[test]
@@ -358,6 +373,103 @@ async fn late_save_conflict_preserves_the_completed_run_summary() {
     assert_eq!(std::fs::read(report).unwrap(), b"competing file");
 }
 
+#[rstest::rstest]
+#[case::stdout_only(None)]
+#[case::archive_requested(Some("close frame"))]
+#[tokio::test]
+async fn footer_capacity_failure_preserves_the_live_run_summary(#[case] failure: Option<&str>) {
+    verify_report_capacity_failure(256, failure).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn archive_write_failure_at_run_start_keeps_running_tests() {
+    verify_report_capacity_failure(768, Some("write")).await;
+}
+
+async fn verify_report_capacity_failure(comment_lines: u32, failure: Option<&str>) {
+    use std::fmt::Write as _;
+
+    let root = tempfile::tempdir().unwrap();
+    let report = root.path().join("report.zst");
+    std::fs::write(
+        root.path().join("calc.py"),
+        "def add(a, b):\n    return a + b\n",
+    )
+    .unwrap();
+    let mut script = String::from("import sys; sys.dont_write_bytecode = True\n");
+    let observe_failed_write = failure == Some("write");
+    if observe_failed_write {
+        // The first staged write has already been refused when the baseline starts.
+        script.push_str(concat!(
+            "from pathlib import Path\n",
+            "staged = Path(sys.argv[1]).glob('.hoimin-report-*/report.zst')\n",
+            "assert [path.stat().st_size for path in staged] == [0]\n",
+        ));
+    }
+    script.push_str("from calc import add; assert add(2, 3) == 5\n");
+    // The argument is recorded in the report. Comments grow that record without
+    // adding files to the workspace or changing the test outcome.
+    for index in 0..comment_lines {
+        writeln!(script, "# {}", blake3::hash(&index.to_le_bytes())).unwrap();
+    }
+    let mut command = project_command(root.path(), "run");
+    command.args(["--max-workspace-size", "8KiB"]);
+    if failure.is_some() {
+        command.arg("--report-out").arg(&report);
+    }
+    test_argv(&mut command, &script);
+    if observe_failed_write {
+        command.arg(root.path());
+    }
+
+    let output = execute(&mut command).await;
+
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    let expected_exit = if failure.is_some() { 2 } else { 0 };
+    assert_eq!(output.status.code(), Some(expected_exit), "{stderr}");
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    if observe_failed_write {
+        let first = stdout.lines().next().unwrap();
+        assert!(first.len() > 128 * 1024);
+        let started: serde_json::Value = serde_json::from_str(first).unwrap();
+        assert_eq!(started["kind"], "run_started");
+    }
+    let summary: serde_json::Value = serde_json::from_str(stdout.lines().last().unwrap()).unwrap();
+    assert_eq!(summary["kind"], "run_finished");
+    assert_eq!(summary["complete"], true);
+    assert_eq!(summary["exit_code"], 0);
+    assert_eq!(summary["counts"]["killed"], 1);
+
+    let diagnostic = archive_save_diagnostic(&stderr);
+    if let Some(phase) = failure {
+        let diagnostic = diagnostic.unwrap_or_else(|| panic!("missing save failure: {stderr}"));
+        assert_eq!(diagnostic["run_id"], summary["run_id"]);
+        let message = diagnostic["message"].as_str().unwrap();
+        assert!(
+            message.starts_with(&format!("{phase}: planned owned workspace reaches ")),
+            "{message}"
+        );
+    } else {
+        assert!(diagnostic.is_none(), "{stderr}");
+    }
+    assert!(!report.exists());
+    assert!(!std::fs::read_dir(root.path()).unwrap().any(|entry| {
+        entry
+            .unwrap()
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".hoimin-report-")
+    }));
+}
+
+fn archive_save_diagnostic(stderr: &str) -> Option<serde_json::Value> {
+    stderr
+        .lines()
+        .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
+        .find(|event| event["code"] == "report.archive.save_failed")
+}
+
 #[tokio::test]
 async fn exhausted_duplicate_attempts_keep_required_comparisons() {
     // Arrange.
@@ -391,14 +503,14 @@ async fn exhausted_duplicate_attempts_keep_required_comparisons() {
     );
 }
 
-#[tokio::test]
-async fn verify_publishes_stdout_from_a_trusted_plan() {
-    // Arrange.
-    let directory = tempfile::tempdir().unwrap();
-    let root = directory.path().join("project");
-    std::fs::create_dir(&root).unwrap();
+async fn verify_and_save_report(
+    root: &Path,
+    plan_path: &Path,
+    report: &Path,
+) -> std::process::Output {
+    std::fs::create_dir(root).unwrap();
     std::fs::write(root.join("calc.py"), "def add(a, b):\n    return a + b\n").unwrap();
-    let mut plan = project_command(&root, "plan");
+    let mut plan = project_command(root, "plan");
     test_argv(&mut plan, "from calc import add; assert add(2, 3) == 5");
     let planned = execute(&mut plan).await;
     assert!(
@@ -406,27 +518,33 @@ async fn verify_publishes_stdout_from_a_trusted_plan() {
         "{}",
         String::from_utf8_lossy(&planned.stderr)
     );
-    let plan_path = directory.path().join("plan.json");
-    std::fs::write(&plan_path, planned.stdout).unwrap();
-    let report = directory.path().join("verified.zst");
+    std::fs::write(plan_path, planned.stdout).unwrap();
     let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
     command
         .current_dir(root)
         .arg("verify")
         .arg(plan_path)
         .args(["--top", "1", "--report-out"])
-        .arg(&report)
+        .arg(report)
         .kill_on_drop(true);
 
-    // Act.
     let output = execute(&mut command).await;
-
-    // Assert.
     assert!(
         output.status.success(),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    output
+}
+
+#[tokio::test]
+async fn verify_publishes_stdout_from_a_trusted_plan() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    let plan = directory.path().join("plan.json");
+    let report = directory.path().join("verified.zst");
+    let output = verify_and_save_report(&root, &plan, &report).await;
+
     assert_eq!(
         zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
         output.stdout
@@ -434,35 +552,183 @@ async fn verify_publishes_stdout_from_a_trusted_plan() {
 }
 
 #[tokio::test]
-async fn resume_saves_the_invocations_complete_emitted_stream() {
+async fn progress_confirms_decoded_duplicates_and_review_records_stored_bytes() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    let plan_path = directory.path().join("plan.json");
+    let report = directory.path().join("verified.zst");
+    let output = verify_and_save_report(&root, &plan_path, &report).await;
+    let (first, second) = output.stdout.split_at(output.stdout.len() / 2);
+    let alternate_bytes = [raw_frame(first), raw_frame(second)].concat();
+    let alternate = write_report(directory.path(), "reencoded.zst", &alternate_bytes);
+    let original_bytes = std::fs::read(&report).unwrap();
+    let paths = [&report, &alternate];
+    assert_ne!(original_bytes, alternate_bytes);
+    for path in paths {
+        assert_eq!(
+            zstd::stream::decode_all(std::fs::File::open(path).unwrap()).unwrap(),
+            output.stdout
+        );
+    }
+
+    let mut progress = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    progress.arg("progress").args(paths).kill_on_drop(true);
+    let comparison = execute(&mut progress).await;
+    let progress_stderr = String::from_utf8_lossy(&comparison.stderr);
+    assert!(comparison.status.success(), "{progress_stderr}");
+    assert!(
+        progress_stderr.contains("identical bytes"),
+        "{progress_stderr}"
+    );
+    let document: serde_json::Value = serde_json::from_slice(&comparison.stdout).unwrap();
+    assert_eq!(document["comparisons"][0]["common"], 1);
+
+    let plan: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&plan_path).unwrap()).unwrap();
+    let candidate = plan["candidates"][0]["id"].as_str().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let started: serde_json::Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
+    let store = directory.path().join("reviews.sqlite3");
+    for (revision, path) in paths.into_iter().enumerate() {
+        let mut record = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+        record
+            .current_dir(&root)
+            .args(["review", "record"])
+            .arg(&plan_path)
+            .arg("--store")
+            .arg(&store)
+            .arg("--report")
+            .arg(path)
+            .args(["--candidate", candidate, "--assessment", "not_useful"])
+            .args(["--reason", "checked result", "--expected-revision"])
+            .arg(revision.to_string())
+            .kill_on_drop(true);
+        let recorded = execute(&mut record).await;
+        assert!(
+            recorded.status.success(),
+            "{}",
+            String::from_utf8_lossy(&recorded.stderr)
+        );
+    }
+
+    let mut show = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    show.current_dir(&root)
+        .args(["review", "show"])
+        .arg(&plan_path)
+        .arg("--store")
+        .arg(store)
+        .args(["--candidate", candidate])
+        .kill_on_drop(true);
+    let shown = execute(&mut show).await;
+    assert!(
+        shown.status.success(),
+        "{}",
+        String::from_utf8_lossy(&shown.stderr)
+    );
+    let review: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
+    let history = review["candidates"][0]["history"].as_array().unwrap();
+    assert_eq!(history.len(), 2);
+    for (entry, (path, bytes)) in history
+        .iter()
+        .zip(paths.into_iter().zip([original_bytes, alternate_bytes]))
+    {
+        let reference = &entry["draft"]["report"];
+        assert_eq!(reference["run_id"], started["run_id"]);
+        assert_eq!(reference["artifact"]["path"], path.to_str().unwrap());
+        assert_eq!(
+            reference["artifact"]["content_hash"],
+            blake3::hash(&bytes).to_hex().to_string()
+        );
+    }
+    assert_ne!(
+        history[0]["draft"]["report"]["artifact"]["content_hash"],
+        history[1]["draft"]["report"]["artifact"]["content_hash"]
+    );
+}
+
+#[rstest::rstest]
+#[case::stdout_only(false, 4)]
+#[case::archive_save_failed(true, 2)]
+#[tokio::test]
+async fn resume_saves_the_invocations_complete_emitted_stream(
+    #[case] fail_initial_save: bool,
+    #[case] initial_exit: i32,
+) {
     // Arrange.
     let directory = tempfile::tempdir().unwrap();
     let root = directory.path().join("project");
     std::fs::create_dir(&root).unwrap();
     std::fs::write(root.join("calc.py"), "first = 2 + 3\nsecond = 4 + 5\n").unwrap();
     let session = directory.path().join("session.sqlite3");
-    let script = "from calc import first, second; assert (first, second) == (5, 9)";
+    let observation = directory.path().join("executed.txt");
+    let conflicting_report = directory.path().join("initial.zst");
+    let script = concat!(
+        "import sys\n",
+        "sys.dont_write_bytecode = True\n",
+        "from pathlib import Path\n",
+        "from calc import first, second\n",
+        "with Path(sys.argv[1]).open('a') as observed:\n",
+        "    print(first, second, file=observed)\n",
+        "if len(sys.argv) > 2:\n",
+        "    Path(sys.argv[2]).write_bytes(b'competing report')\n",
+        "assert (first, second) == (5, 9)\n",
+    );
+    let add_test_argv = |command: &mut tokio::process::Command| {
+        test_argv(command, script);
+        command.arg(&observation);
+        if fail_initial_save {
+            command.arg(&conflicting_report);
+        }
+    };
     let mut first = project_command(&root, "run");
     first
         .arg("--session")
         .arg(&session)
         .args(["--max-mutants", "1"]);
-    test_argv(&mut first, script);
+    if fail_initial_save {
+        first.arg("--report-out").arg(&conflicting_report);
+    }
+    add_test_argv(&mut first);
     let incomplete = execute(&mut first).await;
+    let initial_stderr = String::from_utf8_lossy(&incomplete.stderr);
     assert_eq!(
         incomplete.status.code(),
-        Some(4),
-        "{}",
-        String::from_utf8_lossy(&incomplete.stderr)
+        Some(initial_exit),
+        "{initial_stderr}"
     );
+    if fail_initial_save {
+        let diagnostic = archive_save_diagnostic(&initial_stderr).unwrap();
+        let message = diagnostic["message"].as_str().unwrap();
+        assert!(message.starts_with("publish: "), "{message}");
+        assert_eq!(
+            std::fs::read(&conflicting_report).unwrap(),
+            b"competing report"
+        );
+    }
+    let initial_stdout = String::from_utf8_lossy(&incomplete.stdout);
+    let initial_summary: serde_json::Value =
+        serde_json::from_str(initial_stdout.lines().last().unwrap()).unwrap();
+    assert_eq!(initial_summary["kind"], "run_finished");
+    assert_eq!(initial_summary["exit_code"], 4);
+    assert_eq!(initial_summary["complete"], false);
+    let run_id = initial_summary["run_id"].as_str().unwrap();
+    assert_eq!(session_run_state(&session, run_id), (1, false, 1));
+    assert_eq!(
+        std::fs::read_to_string(&observation)
+            .unwrap()
+            .lines()
+            .count(),
+        2
+    );
+
     let report = directory.path().join("resumed.zst");
     let mut resumed = project_command(&root, "run");
     resumed
         .arg("--session")
-        .arg(session)
+        .arg(&session)
         .args(["--resume", "--max-mutants", "2", "--report-out"])
         .arg(&report);
-    test_argv(&mut resumed, script);
+    add_test_argv(&mut resumed);
 
     // Act.
     let output = execute(&mut resumed).await;
@@ -476,8 +742,36 @@ async fn resume_saves_the_invocations_complete_emitted_stream() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let first: serde_json::Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
     assert_eq!(first["resume"]["status"], "resumed");
+    assert_eq!(first["run_id"], run_id);
+    assert_eq!(session_run_state(&session, run_id), (1, true, 2));
+    let executions = std::fs::read_to_string(observation).unwrap();
+    let mut executions: Vec<_> = executions.lines().collect();
+    executions.sort_unstable();
+    assert_eq!(executions, ["-1 9", "5 -1", "5 9", "5 9"]);
     assert_eq!(
         zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
         output.stdout
     );
+}
+
+fn session_run_state(session: &Path, run_id: &str) -> (i64, bool, usize) {
+    let database =
+        rusqlite::Connection::open_with_flags(session, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+            .unwrap();
+    let (run_count, complete) = database
+        .query_row(
+            "SELECT (SELECT COUNT(*) FROM runs), complete FROM runs WHERE run_id = ?1",
+            [run_id],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    let killed = database
+        .prepare("SELECT outcome_json FROM results WHERE run_id = ?1")
+        .unwrap()
+        .query_map([run_id], |row| row.get::<_, String>(0))
+        .unwrap()
+        .map(|json| serde_json::from_str::<hoimin_core::MutationOutcome>(&json.unwrap()).unwrap())
+        .filter(|outcome| outcome.status() == hoimin_core::MutationStatus::Killed)
+        .count();
+    (run_count, complete, killed)
 }

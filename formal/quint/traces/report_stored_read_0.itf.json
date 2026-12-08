@@ -1,0 +1,571 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "credit": {
+          "#bigint": "0"
+        },
+        "delivered": {
+          "#bigint": "0"
+        },
+        "hashBytes": {
+          "#bigint": "0"
+        },
+        "initialCredit": {
+          "#bigint": "0"
+        },
+        "initialSnapshot": {
+          "#bigint": "0"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Unopened",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "0"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "0"
+        },
+        "hashBytes": {
+          "#bigint": "0"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "0"
+        },
+        "snapshot": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "0"
+        },
+        "hashBytes": {
+          "#bigint": "0"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Retry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "0"
+        },
+        "snapshot": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "0"
+        },
+        "hashBytes": {
+          "#bigint": "0"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "0"
+        },
+        "snapshot": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "0"
+        },
+        "hashBytes": {
+          "#bigint": "0"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Retry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "0"
+        },
+        "snapshot": {
+          "#bigint": "2"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "1"
+        },
+        "hashBytes": {
+          "#bigint": "1"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Data",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "1"
+        },
+        "snapshot": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "1"
+        },
+        "hashBytes": {
+          "#bigint": "1"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Retry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "1"
+        },
+        "snapshot": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "1"
+        },
+        "hashBytes": {
+          "#bigint": "1"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "1"
+        },
+        "snapshot": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "1"
+        },
+        "hashBytes": {
+          "#bigint": "1"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Retry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "1"
+        },
+        "snapshot": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Data",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "EmptyRequest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Retry",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "2"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "credit": {
+          "#bigint": "3"
+        },
+        "delivered": {
+          "#bigint": "2"
+        },
+        "hashBytes": {
+          "#bigint": "2"
+        },
+        "initialCredit": {
+          "#bigint": "3"
+        },
+        "initialSnapshot": {
+          "#bigint": "2"
+        },
+        "metered": false,
+        "outcome": {
+          "tag": "Grew",
+          "value": {
+            "#tup": []
+          }
+        },
+        "readBytes": {
+          "#bigint": "3"
+        },
+        "snapshot": {
+          "#bigint": "0"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

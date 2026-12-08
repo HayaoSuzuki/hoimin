@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 import json
+import shlex
 from pathlib import Path
 
 import pytest
 import yaml
 
-from tools.ci_selection import CATEGORIES, selected_jobs
+from tools.ci_selection import CATEGORIES, classify, selected_jobs
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -91,6 +92,37 @@ def test_main_release_runs_ci_from_the_event_commit_with_read_permissions() -> N
         "uses": "./.github/workflows/ci.yml",
         "permissions": {"contents": "read"},
     }
+
+
+def test_formal_only_changes_run_release_audit_wiring_checks() -> None:
+    flags = classify(["formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"])
+    selected = selected_jobs(flags, cgroup=False)
+    assert selected["quality"]
+    assert selected["lean-audit"]
+    assert selected["workflow-lint"]
+    assert selected["wheel-smoke"] is False
+
+    workflow = yaml.safe_load(
+        (ROOT / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    )
+    job = workflow["jobs"]["workflow-lint"]
+    assert "if" not in job
+    step = next(
+        step
+        for step in job["steps"]
+        if step.get("name") == "Check release audit wiring"
+    )
+    assert "if" not in step
+    assert shlex.split(step["run"]) == [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "pytest",
+        "tests/test_ci_workflow.py::test_bounded_audit_covers_every_module_and_generator",
+        "tests/test_ci_workflow.py::test_release_artifact_replays_run_without_formal_changes",
+        "tests/test_ci_workflow.py::test_release_model_correspondence_is_selected",
+    ]
 
 
 def test_quint_shards_each_verify_models_and_replay_once() -> None:

@@ -1,0 +1,1107 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "assembly": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "assembly": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "assembly": {
+          "tag": "WheelCounts",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "assembly": {
+          "tag": "WheelCounts",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "assembly": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "BadPlatformCount",
+          "value": {
+            "tag": "Linux",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "assembly": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "BadPlatformCount",
+          "value": {
+            "tag": "Linux",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "MetadataOrAssets",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "assembly": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "BadPlatformCount",
+          "value": {
+            "tag": "Linux",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "WheelCounts",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "assembly": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "assemblyResult": {
+          "tag": "BadPlatformCount",
+          "value": {
+            "tag": "Linux",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "input": {
+          "caseSensitive": true,
+          "release": {
+            "tag": "Published",
+            "value": {
+              "#tup": []
+            }
+          },
+          "supportingAssetsOK": true,
+          "tag": {
+            "tag": "StableTag",
+            "value": {
+              "#tup": []
+            }
+          },
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          },
+          "wheels": [
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "Exact",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "MacOS",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "kind": {
+                "tag": "CompatibleOnly",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "platform": {
+                "tag": "Linux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              "version": {
+                "tag": "Stable",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          ]
+        },
+        "preparation": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "preparationResult": {
+          "tag": "WrongWheelInventory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

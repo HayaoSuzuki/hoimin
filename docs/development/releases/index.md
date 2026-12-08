@@ -90,15 +90,17 @@ text after CRLF-to-LF normalization because Maturin normalizes that workspace
 manifest in the archive. It uses the declared Maturin development dependency and
 Cargo metadata without compiling Rust.
 
-Before reserving a new tag, CI checks that the commit descends from the
-highest stable tag's commit, fetching complete history when needed. A delayed
-run for an older or divergent commit is skipped without a tag, build, or
-release. Each reservation atomically creates the version tag and advances the
-`hoimin-release-state` branch to that commit, conditional on the previously
-observed branch SHA. A competing reservation rejects the entire push and forces
-a fresh history check, even if the runs chose different version numbers.
-Existing tags remain reusable, so retries of an older, already tagged release
-still work.
+Before reserving a new tag, CI checks ancestry against the highest stable
+tag's commit and the release-state branch, when present. It fetches complete
+history when needed. A delayed run for an older or divergent commit is skipped
+without a tag, build, or release. A reservation creates the version tag and advances
+`hoimin-release-state` in one atomic push when the branch needs to move.
+The lease protects that branch update against a change since the remote
+read. Git can omit the update when the branch already points to the requested
+commit. The workflow serializes runs for the same main-push SHA, including
+their reservations. Discovery of an existing tag lets a retry reuse it
+even after a later commit has been released.
+[Reservation model and overlap witness](../../../formal/quint/README.md#release-tag-reservation).
 
 The workflow creates `hoimin-release-state` on the first new reservation. Reserve
 that branch for automation: do not delete, rewind, or push application changes

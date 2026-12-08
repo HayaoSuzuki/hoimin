@@ -1,0 +1,230 @@
+import HoiminOracle.ReleasePackageModel
+
+namespace HoiminOracle.ReleaseWheelStage
+
+open ReleasePackage (Attempt Observation)
+
+inductive Wheel | alpha | beta | gamma | spare
+  deriving DecidableEq, Repr
+
+inductive File | absent | directory | bytes (data : List UInt8)
+  deriving DecidableEq, Repr
+
+inductive CopyIssue | sourceMissing | sourceDirectory | destinationDirectory | interrupted
+  deriving DecidableEq, Repr
+
+structure CopyResult where
+  file : File
+  issue : Option CopyIssue
+  deriving DecidableEq, Repr
+
+/-- A copy that opens the destination has already truncated it when a transfer
+    reports failure. The injected count includes bytes delivered before failure. -/
+def copy (source destination : File) (failAfter : Option Nat) : CopyResult :=
+  match source, destination with
+  | .absent, _ => ⟨destination, some .sourceMissing⟩
+  | .directory, _ => ⟨destination, some .sourceDirectory⟩
+  | .bytes _, .directory => ⟨.directory, some .destinationDirectory⟩
+  | .bytes data, _ => match failAfter with
+    | none => ⟨.bytes data, none⟩
+    | some written => ⟨.bytes (data.take written), some .interrupted⟩
+
+/-- Transfer goes to a fresh path. Only a successful transfer can replace the
+    previous output. A directory occupying the final path rejects replacement. -/
+def stagedCopy (source destination : File) (failAfter : Option Nat) : CopyResult :=
+  let transferred := copy source .absent failAfter
+  match transferred.issue, destination with
+  | some issue, _ => ⟨destination, some issue⟩
+  | none, .directory => ⟨.directory, some .destinationDirectory⟩
+  | none, _ => transferred
+
+abbrev Files := Wheel → File
+
+structure Stage where
+  files : Files
+  completed : List Wheel := []
+  issue : Option (Wheel × CopyIssue) := none
+
+def update (files : Files) (wheel : Wheel) (value : File) : Files :=
+  fun name => if name = wheel then value else files name
+
+/-- The list is the order yielded by the one-level wheel glob. Sources are
+    observed at copy time, so a path in the list may already have disappeared. -/
+def stageWith (copyFile : File → File → Option Nat → CopyResult)
+    (sources : Files) (failAfter : Wheel → Option Nat) : List Wheel → Files → Stage
+  | [], prior => { files := prior }
+  | wheel :: rest, prior =>
+    let result := copyFile (sources wheel) (prior wheel) (failAfter wheel)
+    let next := update prior wheel result.file
+    match result.issue with
+    | some issue => { files := next, issue := some (wheel, issue) }
+    | none =>
+      let tail := stageWith copyFile sources failAfter rest next
+      { tail with completed := wheel :: tail.completed }
+
+abbrev stage := stageWith copy
+
+def Stage.attempted (stage : Stage) : List Wheel :=
+  stage.completed ++ (stage.issue.map (fun failure => [failure.1])).getD []
+
+structure CommandResult where
+  archive : Observation
+  wheels : Stage
+
+def run (archive : Attempt) (order : List Wheel) (sources prior : Files)
+    (failAfter : Wheel → Option Nat) : CommandResult :=
+  let packaged := ReleasePackage.package archive
+  match packaged.outcome with
+  | .failed _ => ⟨packaged, { files := prior }⟩
+  | .packaged => ⟨packaged, stage sources failAfter order prior⟩
+
+/-- A repeat of the CLI starts with the bytes left by the prior call and an
+    independently enumerated input list. There is no cursor to resume. -/
+def retry (previous : CommandResult) (archive : Attempt) (order : List Wheel) (sources : Files)
+    (failAfter : Wheel → Option Nat) : CommandResult :=
+  run { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
+
+theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (sources prior : Files)
+    (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
+    (failed : (ReleasePackage.package archive).outcome = .failed issue) :
+    (run archive order sources prior failAfter).wheels = { files := prior } := by
+  simp [run, failed]
+
+theorem staging_preserves_archive_observation (archive : Attempt) (order : List Wheel) (sources prior : Files)
+    (failAfter : Wheel → Option Nat) :
+    (run archive order sources prior failAfter).archive = ReleasePackage.package archive := by
+  cases status : (ReleasePackage.package archive).outcome <;> simp [run, status]
+
+theorem attempts_form_prefix (sources prior : Files) (failAfter : Wheel → Option Nat) (order : List Wheel) :
+    ∃ suffix, (stage sources failAfter order prior).attempted ++ suffix = order := by
+  induction order generalizing prior with
+  | nil => exact ⟨[], rfl⟩
+  | cons wheel rest ih =>
+    cases status : (copy (sources wheel) (prior wheel) (failAfter wheel)).issue with
+    | some issue => exact ⟨rest, by simp [stage, stageWith, Stage.attempted, status]⟩
+    | none =>
+      obtain ⟨suffix, kept⟩ := ih (update prior wheel (copy (sources wheel) (prior wheel) (failAfter wheel)).file)
+      exact ⟨suffix, by simpa [stage, stageWith, Stage.attempted, status] using congrArg (List.cons wheel) kept⟩
+
+theorem successful_stage_copies_every_match (sources prior : Files) (failAfter : Wheel → Option Nat)
+    (order : List Wheel) (success : (stage sources failAfter order prior).issue = none) :
+    (stage sources failAfter order prior).completed = order := by
+  induction order generalizing prior with
+  | nil => rfl
+  | cons wheel rest ih =>
+    cases status : (copy (sources wheel) (prior wheel) (failAfter wheel)).issue with
+    | some issue => simp [stage, stageWith, status] at success
+    | none =>
+      have complete : (stage sources failAfter rest
+          (update prior wheel (copy (sources wheel) (prior wheel) (failAfter wheel)).file)).issue = none := by
+        simpa [stage, stageWith, status] using success
+      simp [stage, stageWith, status, ih _ complete]
+
+theorem unattempted_wheel_keeps_prior (sources prior : Files) (failAfter : Wheel → Option Nat)
+    (order : List Wheel) (wheel : Wheel)
+    (unattempted : wheel ∉ (stage sources failAfter order prior).attempted) :
+    (stage sources failAfter order prior).files wheel = prior wheel := by
+  induction order generalizing prior with
+  | nil => rfl
+  | cons first rest ih =>
+    cases status : (copy (sources first) (prior first) (failAfter first)).issue with
+    | some issue =>
+      have distinct : wheel ≠ first := by simpa [stage, stageWith, Stage.attempted, status] using unattempted
+      simp [stage, stageWith, status, update, distinct]
+    | none =>
+      have remaining : wheel ≠ first ∧ wheel ∉ (stage sources failAfter rest
+          (update prior first (copy (sources first) (prior first) (failAfter first)).file)).attempted := by
+        simpa [stage, stageWith, Stage.attempted, status] using unattempted
+      exact (by simpa [stage, stageWith, status, update, remaining.1] using ih _ remaining.2)
+
+theorem transfer_error_keeps_only_new_prefix (data old : List UInt8) (count : Nat) :
+    copy (.bytes data) (.bytes old) (some count) = ⟨.bytes (data.take count), some .interrupted⟩ := rfl
+
+theorem copied_file_equals_source (source prior : File) (failAfter : Option Nat)
+    (success : (copy source prior failAfter).issue = none) : (copy source prior failAfter).file = source := by
+  cases source <;> cases prior <;> cases failAfter <;> simp_all [copy]
+
+theorem staged_copy_file (source prior : File) (failAfter : Option Nat) :
+    let result := stagedCopy source prior failAfter
+    result.file = if result.issue.isNone then source else prior := by
+  cases source <;> cases prior <;> cases failAfter <;> rfl
+
+theorem staged_files_equal_completed_sources (sources prior : Files) (failAfter : Wheel → Option Nat)
+    (order : List Wheel) (wheel : Wheel) :
+    let result := stageWith stagedCopy sources failAfter order prior
+    result.files wheel = if wheel ∈ result.completed then sources wheel else prior wheel := by
+  induction order generalizing prior with
+  | nil => simp [stageWith]
+  | cons first rest ih =>
+    have file := staged_copy_file (sources first) (prior first) (failAfter first)
+    cases status : (stagedCopy (sources first) (prior first) (failAfter first)).issue with
+    | some issue =>
+      simp [status] at file
+      by_cases same : wheel = first <;> simp [stageWith, status, file, update, same]
+    | none =>
+      simp [status] at file
+      have tail := ih (update prior first (sources first))
+      by_cases same : wheel = first
+      · subst first
+        simp [stageWith, status, file, tail, update]
+      · simpa [stageWith, status, file, update, same] using tail
+
+theorem successful_stage_uses_current_source (sources prior : Files) (failAfter : Wheel → Option Nat)
+    (order : List Wheel) (wheel : Wheel) (listed : wheel ∈ order)
+    (success : (stage sources failAfter order prior).issue = none) :
+    (stage sources failAfter order prior).files wheel = sources wheel := by
+  induction order generalizing prior with
+  | nil => simp at listed
+  | cons first rest ih =>
+    cases status : (copy (sources first) (prior first) (failAfter first)).issue with
+    | some issue => simp [stage, stageWith, status] at success
+    | none =>
+      let next := update prior first (copy (sources first) (prior first) (failAfter first)).file
+      have tailOK : (stage sources failAfter rest next).issue = none := by
+        simpa [stage, stageWith, next, status] using success
+      have evaluated : (stage sources failAfter (first :: rest) prior).files wheel =
+          (stage sources failAfter rest next).files wheel := by
+        simp [stage, stageWith, next, status]
+      rw [evaluated]
+      by_cases later : wheel ∈ rest
+      · exact ih next later tailOK
+      · have same : wheel = first := (List.mem_cons.mp listed).resolve_right later
+        subst first
+        have completed := successful_stage_copies_every_match sources next failAfter rest tailOK
+        have unattempted : wheel ∉ (stage sources failAfter rest next).attempted := by
+          simpa [Stage.attempted, completed, tailOK] using later
+        rw [unattempted_wheel_keeps_prior _ _ _ _ _ unattempted]
+        simpa [next, update] using copied_file_equals_source (sources wheel) (prior wheel) (failAfter wheel) status
+
+theorem retry_keeps_unlisted_output (previous : CommandResult) (archive : Attempt) (order : List Wheel)
+    (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel) (unlisted : wheel ∉ order) :
+    (retry previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
+  cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
+  | failed issue => simp [retry, run, status]
+  | packaged =>
+    obtain ⟨suffix, kept⟩ := attempts_form_prefix sources previous.wheels.files failAfter order
+    have unattempted : wheel ∉ (stage sources failAfter order previous.wheels.files).attempted := by
+      intro attempted
+      exact unlisted (kept ▸ List.mem_append_left suffix attempted)
+    simpa [retry, run, status] using unattempted_wheel_keeps_prior _ _ _ _ _ unattempted
+
+theorem successful_retry_copies_current_input (previous : CommandResult) (archive : Attempt) (order : List Wheel)
+    (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel) (listed : wheel ∈ order)
+    (archiveOK : (retry previous archive order sources failAfter).archive.outcome = .packaged)
+    (copiesOK : (retry previous archive order sources failAfter).wheels.issue = none) :
+    (retry previous archive order sources failAfter).wheels.files wheel = sources wheel := by
+  cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
+  | failed issue => simp [retry, run, status] at archiveOK
+  | packaged =>
+    have success : (stage sources failAfter order previous.wheels.files).issue = none := by
+      simpa [retry, run, status] using copiesOK
+    simpa [retry, run, status] using successful_stage_uses_current_source _ _ _ _ _ listed success
+
+theorem retry_preflight_failure_preserves_outputs (previous : CommandResult) (archive : Attempt) (order : List Wheel)
+    (sources : Files) (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
+    (refused : ReleasePackage.preflight { archive with output := previous.archive.output } = .error issue) :
+    let result := retry previous archive order sources failAfter
+    result.archive.output = previous.archive.output ∧ result.wheels.files = previous.wheels.files := by
+  simp [retry, run, ReleasePackage.package, refused]
+
+end HoiminOracle.ReleaseWheelStage

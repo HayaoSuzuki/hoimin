@@ -1,0 +1,1684 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "failure": {
+          "tag": "NoFailure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "0"
+        },
+        "wheels": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "failure": {
+          "tag": "NoFailure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "ReadingDigest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "0"
+        },
+        "wheels": [
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "failure": {
+          "tag": "NoFailure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "ReadingArchive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "0"
+        },
+        "wheels": [
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "failure": {
+          "tag": "AmbiguousMetadata",
+          "value": {
+            "#tup": []
+          }
+        },
+        "index": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "position": {
+          "#bigint": "0"
+        },
+        "wheels": [
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ExtraMember",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          },
+          {
+            "bodies": {
+              "#map": [
+                [
+                  {
+                    "tag": "Parser",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Plain",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                [
+                  {
+                    "tag": "Zstd",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "Original",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ]
+              ]
+            },
+            "declarations": [
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Parser",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Zstd",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "digestOK": true,
+            "fields": {
+              "#map": [
+                [
+                  {
+                    "tag": "LicenseExpression",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Name",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "RequiresPython",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ],
+                [
+                  {
+                    "tag": "Version",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  [
+                    {
+                      "tag": "Expected",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  ]
+                ]
+              ]
+            },
+            "members": [
+              {
+                "tag": "ExpectedMetadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "PrimaryNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ParserNotice",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "ZstdNotice",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            "metadata": {
+              "tag": "Decoded",
+              "value": {
+                "#tup": []
+              }
+            },
+            "zipOK": true
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

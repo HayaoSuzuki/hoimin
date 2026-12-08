@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -10,12 +11,18 @@ import tarfile
 import tomllib
 import zipfile
 from collections.abc import Callable
+from contextlib import chdir
 from pathlib import Path
 from typing import Any, NamedTuple
-from unittest.mock import create_autospec
+from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
+from github_release_draft_guard import (
+    DraftAsset,
+    draft_matches_verified_assets,
+    verified_digests,
+)
 from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
@@ -979,6 +986,161 @@ def test_failed_upload_leaves_release_unpublished(
 
     assert result.returncode != 0
     assert [args[1] for args in calls] == ["view", "upload"]
+
+
+def publication_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
+    cases = [json.loads(line) for line in corpus.read_text().splitlines()]
+    return [pytest.param(case, id=case["id"]) for case in cases]
+
+
+def publication_steps() -> tuple[list[str], str]:
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    verify, publish = workflow["jobs"]["publish"]["steps"][-2:]
+    assert verify["name"] == "Verify unchanged release assets"
+    assert verify["env"] == {
+        "VERSION": "${{ needs.prepare.outputs.version }}",
+        "COMMIT": "${{ needs.prepare.outputs.commit }}",
+    }
+    args = shlex.split(verify["run"])
+    assert args[:6] == [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "python",
+        "tools/release.py",
+    ]
+    inputs = {"$VERSION": "1.2.3", "$COMMIT": "a" * 40}
+    verification_args = [inputs.get(argument, argument) for argument in args[6:]]
+    assert verification_args[-1] == "--verify"
+    assert publish["name"] == "Publish complete release"
+    assert "if" not in publish
+    script = publish["run"]
+    assert isinstance(script, str)
+    return verification_args, script
+
+
+def verified_release_receipt(arguments: list[str], root: Path) -> dict[str, str]:
+    verify = automation.verify_checksum_file
+    receipt: dict[str, str] | None = None
+
+    def record_verified_manifest(path: Path, content: bytes) -> None:
+        nonlocal receipt
+        verify(path, content)
+        receipt = verified_digests(path.name, content)
+
+    with (
+        chdir(root),
+        patch.object(sys, "argv", [str(SCRIPT), *arguments]),
+        patch.object(
+            automation,
+            "verify_checksum_file",
+            create_autospec(verify, side_effect=record_verified_manifest),
+        ),
+    ):
+        automation.main()
+    assert receipt is not None
+    return receipt
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        pytest.param([], id="missing-asset"),
+        pytest.param(
+            [{"name": "archive.zip", "state": "uploaded"}], id="missing-digest"
+        ),
+        pytest.param(
+            [{"name": "archive.zip", "state": "starter", "digest": "sha256:fixture"}],
+            id="incomplete-upload",
+        ),
+    ],
+)
+def test_draft_asset_check_requires_a_complete_digest(page: list[DraftAsset]) -> None:
+    assert not draft_matches_verified_assets({"archive.zip": "sha256:fixture"}, [page])
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("case", publication_cases())
+@pytest.mark.parametrize(
+    "check_draft_assets", [False, True], ids=["current", "draft-check"]
+)
+def test_publish_script_matches_draft_publication_model(
+    tmp_path: Path,
+    case: dict[str, Any],
+    *,
+    check_draft_assets: bool,
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "python").symlink_to(sys.executable)
+    gh = fake_bin / "gh"
+    launcher = shlex.join(
+        [sys.executable, str(ROOT / "tests/github_release_gh_fixture.py")]
+    )
+    gh.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
+    gh.chmod(0o755)
+    environment = {
+        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+        "TAG": "v1.2.3",
+        "GH_REPO": "owner/project",
+    }
+
+    server = tmp_path / "server.json"
+    server.write_text(json.dumps(case["initial"]))
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    all_assets = release_assets(dist)
+    attach_sboms(all_assets)
+
+    verification_args, script = publication_steps()
+    generated = release(tmp_path, *verification_args[:-1])
+    assert generated.returncode == 0, generated.stderr
+    # The model projects two standalone archives and the manifest.
+    tracked = [*all_assets[:2], dist / "SHA256SUMS"]
+    (tmp_path / "tracked-assets.txt").write_text(
+        "\n".join(path.name for path in tracked)
+    )
+    original = [path.read_bytes() for path in tracked]
+    observations = case["expected"]
+    if check_draft_assets:
+        marker = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
+        guard = shlex.quote(str(ROOT / "tests/github_release_draft_guard.py"))
+        assert script.count(marker) == 1
+        script = script.replace(
+            marker,
+            'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" '
+            "> draft-assets.json\n"
+            f"python {guard} verified-digests.json draft-assets.json\n" + marker,
+        )
+        observations = case["with_draft_asset_check"]
+    log = tmp_path / "calls.jsonl"
+    for job, expected in zip(case["jobs"], observations, strict=True):
+        for path, prior in zip(tracked, original, strict=True):
+            path.write_bytes(prior)
+        verified = verified_release_receipt(verification_args, tmp_path)
+        (tmp_path / "verified-digests.json").write_text(json.dumps(verified))
+        for index in job["changed_assets"]:
+            tracked[index].write_bytes(original[index] + b"changed after verification")
+        log.write_text("")
+        (tmp_path / "job.json").write_text(json.dumps(job))
+        with patch.dict(os.environ, environment):
+            result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
+        assert (result.returncode == 0) == expected["succeeded"], result.stderr
+        assert json.loads(server.read_text()) == expected["release"]
+        assert [json.loads(line) for line in log.read_text().splitlines()] == expected[
+            "calls"
+        ]
+        if job["changed_assets"]:
+            recheck = release(tmp_path, *verification_args)
+            assert recheck.returncode != 0
+            assert (
+                "SBOM metadata/artifact mismatch" in recheck.stderr
+                or "SHA256SUMS does not match" in recheck.stderr
+            )
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
