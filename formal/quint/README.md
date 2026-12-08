@@ -343,6 +343,19 @@ retried lock and `0` with the uninterrupted one. Cargo metadata without
 `--locked` restores the missing package offline and produces the same lock
 bytes as the uninterrupted update with the local dependency cache.
 
+A test-only update stages all four files on the destination filesystem and
+parses the two manifest versions and five lockfile versions before any
+replacement. The Cargo and Python documentation examples each cause a
+rejection with all four originals intact. An interrupted write to the
+staged `Cargo.lock` also preserves every original. Retrying after that
+write fault installs the same bytes as an uninterrupted update.
+
+Replacement itself is sequential. A refusal on the second replacement
+leaves the new `Cargo.toml` alongside the other three original files and
+removes the temporary stage. Preflight validation therefore covers the
+preparation phase. Coherence across replacement failures requires a separate
+installation and recovery design.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
   --main=ReleaseVersionWriteTest --backend=typescript --seed=1172

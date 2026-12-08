@@ -2,11 +2,14 @@ from __future__ import annotations
 
 import errno
 import json
+import re
 import shutil
 import tomllib
-from contextlib import ExitStack
+from collections.abc import Generator
+from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import NotRequired, TypedDict
 from unittest.mock import patch
 
@@ -37,6 +40,7 @@ HEADERS = {
 }
 TRAILER = '# Existing unrelated metadata\nother-version = "0.16.0"\n'
 PREFIX = b"["
+CARGO_DEPENDENCY_HEADER = '\n[[package]]\nname = "zstd-sys"\n'
 
 
 class Row(TypedDict):
@@ -239,6 +243,31 @@ def test_release_version_write_matches_lean(tmp_path: Path, fixture: Fixture) ->
         assert (tmp_path / filename).samefile(tmp_path / representative)
 
 
+@contextmanager
+def interrupt_cargo_lock_write() -> Generator[None]:
+    write = Path.write_text
+
+    def stop_before_dependency(
+        path: Path, text: str, *, encoding: str, newline: str | None = None
+    ) -> int:
+        if path.name == "Cargo.lock":
+            prefix, separator, _ = text.partition(CARGO_DEPENDENCY_HEADER)
+            assert separator == CARGO_DEPENDENCY_HEADER
+            write(path, prefix, encoding=encoding, newline=newline)
+            raise WriteError(path.name)
+        return write(path, text, encoding=encoding, newline=newline)
+
+    with patch.object(
+        Path, "write_text", autospec=True, side_effect=stop_before_dependency
+    ):
+        yield
+
+
+def copy_repository_version_files(directory: Path) -> None:
+    for filename in FILES:
+        shutil.copyfile(ROOT / filename, directory / filename)
+
+
 def test_retry_updates_versions_without_restoring_a_missing_cargo_dependency(
     tmp_path: Path,
 ) -> None:
@@ -246,29 +275,13 @@ def test_retry_updates_versions_without_restoring_a_missing_cargo_dependency(
     interrupted = tmp_path / "interrupted"
     for directory in (complete, interrupted):
         directory.mkdir()
-        for filename in FILES:
-            shutil.copyfile(ROOT / filename, directory / filename)
+        copy_repository_version_files(directory)
     version = "1.2.3-dev.4"
     release.set_version(complete, version)
 
     cargo_lock = interrupted / "Cargo.lock"
-    dependency_header = '\n[[package]]\nname = "zstd-sys"\n'
-    write = Path.write_text
-
-    def stop_before_dependency(
-        path: Path, text: str, *, encoding: str, newline: str | None = None
-    ) -> int:
-        if path == cargo_lock:
-            prefix, separator, _ = text.partition(dependency_header)
-            assert separator == dependency_header
-            write(path, prefix, encoding=encoding, newline=newline)
-            raise WriteError(path.name)
-        return write(path, text, encoding=encoding, newline=newline)
-
     with (
-        patch.object(
-            Path, "write_text", autospec=True, side_effect=stop_before_dependency
-        ),
+        interrupt_cargo_lock_write(),
         pytest.raises(WriteError, match=r"^Cargo\.lock$"),
     ):
         release.set_version(interrupted, version)
@@ -281,25 +294,22 @@ def test_retry_updates_versions_without_restoring_a_missing_cargo_dependency(
         assert (interrupted / filename).read_bytes() == expected
     original = (complete / "Cargo.lock").read_text(encoding="utf-8")
     retried = cargo_lock.read_text(encoding="utf-8")
-    assert retried == original.partition(dependency_header)[0]
+    assert retried == original.partition(CARGO_DEPENDENCY_HEADER)[0]
     packages = tomllib.loads(retried)["package"]
     assert not any(package["name"] == "zstd-sys" for package in packages)
     (zstd_safe,) = (package for package in packages if package["name"] == "zstd-safe")
     assert "zstd-sys" in zstd_safe["dependencies"]
 
 
-def test_version_cli_updates_toml_examples(tmp_path: Path) -> None:
-    for filename in FILES:
-        shutil.copyfile(ROOT / filename, tmp_path / filename)
-
-    cargo_manifest = tmp_path / "Cargo.toml"
-    python_manifest = tmp_path / "pyproject.toml"
+def add_manifest_version_examples(root: Path) -> tuple[str, str]:
+    cargo_manifest = root / "Cargo.toml"
+    python_manifest = root / "pyproject.toml"
     cargo_before = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))
     python_before = tomllib.loads(python_manifest.read_text(encoding="utf-8"))
     cargo_version = cargo_before["workspace"]["package"]["version"]
     python_version = python_before["project"]["version"]
-    cargo_header = "[workspace.package]"
-    python_header = '[project]\nname = "hoimin"'
+    assert isinstance(cargo_version, str)
+    assert isinstance(python_version, str)
 
     def add_documentation(path: Path, header: str, table: str, current: str) -> None:
         content = path.read_text(encoding="utf-8")
@@ -316,24 +326,35 @@ def test_version_cli_updates_toml_examples(tmp_path: Path) -> None:
 
     add_documentation(
         cargo_manifest,
-        cargo_header,
+        HEADERS["workspace"],
         "[workspace.metadata.documentation]",
         cargo_version,
     )
     add_documentation(
-        python_manifest, python_header, "[tool.hoimin.documentation]", python_version
+        python_manifest,
+        HEADERS["project"],
+        "[tool.hoimin.documentation]",
+        python_version,
     )
+    return cargo_version, python_version
+
+
+def test_version_cli_updates_toml_examples(tmp_path: Path) -> None:
+    copy_repository_version_files(tmp_path)
+    cargo_version, python_version = add_manifest_version_examples(tmp_path)
     result = run_release(tmp_path, "set-version", "1.2.3-dev.7")
     assert result.returncode == 0, result.stderr
 
+    cargo_manifest = tmp_path / "Cargo.toml"
+    python_manifest = tmp_path / "pyproject.toml"
     workspace = tomllib.loads(cargo_manifest.read_text(encoding="utf-8"))["workspace"]
     project = tomllib.loads(python_manifest.read_text(encoding="utf-8"))
     assert workspace["package"]["version"] == cargo_version
     assert project["project"]["version"] == python_version
     cargo_example = workspace["metadata"]["documentation"]["version-example"]
     python_example = project["tool"]["hoimin"]["documentation"]["version-example"]
-    assert cargo_example == f'{cargo_header}\nversion = "1.2.3-dev.7"\n'
-    assert python_example == f'{python_header}\nversion = "1.2.3.dev7"\n'
+    assert cargo_example == f'{HEADERS["workspace"]}\nversion = "1.2.3-dev.7"\n'
+    assert python_example == f'{HEADERS["project"]}\nversion = "1.2.3.dev7"\n'
 
     cargo_lock = tmp_path / "Cargo.lock"
     uv_lock = tmp_path / "uv.lock"
@@ -343,3 +364,119 @@ def test_version_cli_updates_toml_examples(tmp_path: Path) -> None:
     (wheel,) = (package for package in python_packages if package["name"] == "hoimin")
     assert cli["version"] == "1.2.3-dev.7"
     assert wheel["version"] == "1.2.3.dev7"
+
+
+def install_validated_version_files(root: Path, version: str) -> None:
+    python_version = version.replace("-dev.", ".dev")
+    with TemporaryDirectory(dir=root) as directory:
+        stage = Path(directory)
+        for filename in FILES:
+            shutil.copy2(root / filename, stage / filename)
+        release.set_version(stage, version)
+
+        cargo = tomllib.loads((stage / "Cargo.toml").read_text(encoding="utf-8"))
+        python = tomllib.loads((stage / "pyproject.toml").read_text(encoding="utf-8"))
+        for filename, actual, expected in (
+            ("Cargo.toml", cargo["workspace"]["package"]["version"], version),
+            ("pyproject.toml", python["project"]["version"], python_version),
+        ):
+            if actual != expected:
+                msg = f"staged version mismatch in {filename}"
+                raise ValueError(msg)
+
+        for filename, names, expected in (
+            (
+                "Cargo.lock",
+                {"hoimin-cli", "hoimin-budget-math", "hoimin-core", "hoimin-python"},
+                version,
+            ),
+            ("uv.lock", {"hoimin"}, python_version),
+        ):
+            packages = tomllib.loads((stage / filename).read_text(encoding="utf-8"))[
+                "package"
+            ]
+            actual = sorted(
+                (package["name"], package["version"])
+                for package in packages
+                if package["name"] in names
+            )
+            if actual != sorted((name, expected) for name in names):
+                msg = f"staged version mismatch in {filename}"
+                raise ValueError(msg)
+
+        for filename in FILES:
+            (stage / filename).replace(root / filename)
+
+
+def version_file_bytes(root: Path) -> dict[str, bytes]:
+    return {path.name: path.read_bytes() for path in root.iterdir()}
+
+
+@pytest.mark.parametrize("manifest", ["Cargo.toml", "pyproject.toml"])
+def test_version_staging_refuses_manifest_example_edits(
+    tmp_path: Path, manifest: str
+) -> None:
+    copy_repository_version_files(tmp_path)
+    add_manifest_version_examples(tmp_path)
+    other = "pyproject.toml" if manifest == "Cargo.toml" else "Cargo.toml"
+    shutil.copyfile(ROOT / other, tmp_path / other)
+    original = version_file_bytes(tmp_path)
+
+    pattern = rf"^staged version mismatch in {re.escape(manifest)}$"
+    with pytest.raises(ValueError, match=pattern):
+        install_validated_version_files(tmp_path, "1.2.3-dev.7")
+
+    assert version_file_bytes(tmp_path) == original
+
+
+def test_version_staging_preserves_the_checkout_after_partial_write(
+    tmp_path: Path,
+) -> None:
+    checkout = tmp_path / "checkout"
+    reference = tmp_path / "reference"
+    for directory in (checkout, reference):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+    original = version_file_bytes(checkout)
+    version = "1.2.3-dev.4"
+    release.set_version(reference, version)
+
+    with (
+        interrupt_cargo_lock_write(),
+        pytest.raises(WriteError, match=r"^Cargo\.lock$"),
+    ):
+        install_validated_version_files(checkout, version)
+
+    assert version_file_bytes(checkout) == original
+
+    install_validated_version_files(checkout, version)
+
+    assert version_file_bytes(checkout) == version_file_bytes(reference)
+
+
+def test_version_staging_can_lose_consistency_during_replacement(
+    tmp_path: Path,
+) -> None:
+    copy_repository_version_files(tmp_path)
+    original = version_file_bytes(tmp_path)
+    version = "1.2.3-dev.4"
+    replace = Path.replace
+
+    def refuse_second_replacement(source: Path, target: Path) -> Path:
+        if target == tmp_path / "pyproject.toml":
+            raise WriteError(target.name)
+        return replace(source, target)
+
+    with (
+        patch.object(
+            Path, "replace", autospec=True, side_effect=refuse_second_replacement
+        ),
+        pytest.raises(WriteError, match=r"^pyproject\.toml$"),
+    ):
+        install_validated_version_files(tmp_path, version)
+
+    observed = version_file_bytes(tmp_path)
+    cargo = tomllib.loads(observed.pop("Cargo.toml").decode("utf-8"))
+    assert cargo["workspace"]["package"]["version"] == version
+    del original["Cargo.toml"]
+    assert observed == original
