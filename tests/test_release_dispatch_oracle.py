@@ -9,9 +9,11 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import TypedDict
+from unittest.mock import patch
 
 import pytest
 import yaml
+from pytest_mock import MockerFixture
 from release_dispatch_fixture import Child, Server, accept, read_server
 from test_release import command
 
@@ -107,7 +109,7 @@ def init_history(repo: Path) -> dict[int, str]:
     return {1: original, 2: advanced, 3: divergent}
 
 
-def install_local_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def install_local_commands(tmp_path: Path, mocker: MockerFixture) -> None:
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     for tool in ("gh", "uv"):
@@ -117,13 +119,18 @@ def install_local_commands(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> N
         path = fake_bin / tool
         path.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
         path.chmod(0o755)
-    monkeypatch.setenv("PATH", str(fake_bin) + os.pathsep + os.environ["PATH"])
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("GH_TOKEN", "local-fixture")
-    monkeypatch.setenv("GH_REPO", "HayaoSuzuki/hoimin")
-    monkeypatch.setenv("TAG", "v1.2.3")
-    monkeypatch.setenv("MANUAL_TAG", "v1.2.3")
+    mocker.patch.dict(
+        os.environ,
+        {
+            "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GH_TOKEN": "local-fixture",
+            "GH_REPO": "HayaoSuzuki/hoimin",
+            "TAG": "v1.2.3",
+            "MANUAL_TAG": "v1.2.3",
+        },
+    )
 
 
 def preparation_result(
@@ -173,12 +180,12 @@ def prepare_child(
     if action["remote_tracking"]:
         git(repo, "update-ref", "refs/remotes/origin/v1.2.3", revisions[2])
     output = repo / "outputs"
-    with pytest.MonkeyPatch.context() as context:
-        context.setenv("GITHUB_OUTPUT", str(output))
-        context.setenv("GITHUB_RUN_ID", str(child["id"]))
-        context.setenv(
-            "EXPECTED_TAG_COMMIT", revisions[1 if action["tag_exists"] else 2]
-        )
+    with patch.dict(
+        os.environ,
+        GITHUB_OUTPUT=str(output),
+        GITHUB_RUN_ID=str(child["id"]),
+        EXPECTED_TAG_COMMIT=revisions[1 if action["tag_exists"] else 2],
+    ):
         result = command("bash", "-e", "-x", "-c", script, cwd=repo)
     return preparation_result(repo, output, result, child["id"], revisions)
 
@@ -189,11 +196,11 @@ def prepare_child(
 @pytest.mark.parametrize(("stage_result", "case"), workflow_cases())
 def test_pypi_job_output_append_matches_lean(
     tmp_path: Path,
-    monkeypatch: pytest.MonkeyPatch,
+    mocker: MockerFixture,
     stage_result: str,
     case: WorkflowFixture,
 ) -> None:
-    install_local_commands(tmp_path, monkeypatch)
+    install_local_commands(tmp_path, mocker)
     repo = tmp_path / "repo"
     repo.mkdir()
     sha = init_history(repo)[1]
@@ -210,12 +217,13 @@ def test_pypi_job_output_append_matches_lean(
         prior = outputs / "existing-output"
     prior.write_bytes(prefix)
 
-    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
-    monkeypatch.setenv("GITHUB_RUN_ID", "123")
-    monkeypatch.setenv("EXPECTED_TAG_COMMIT", sha)
     assert stage_result in {"cleanup_failed", "staged"}
-    monkeypatch.setenv(
-        "STAGE_FIXTURE_CLEANUP", "ok" if stage_result == "staged" else "failed"
+    mocker.patch.dict(
+        os.environ,
+        GITHUB_OUTPUT=str(outputs),
+        GITHUB_RUN_ID="123",
+        EXPECTED_TAG_COMMIT=sha,
+        STAGE_FIXTURE_CLEANUP="ok" if stage_result == "staged" else "failed",
     )
 
     jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
@@ -271,11 +279,11 @@ def test_pypi_job_output_append_matches_lean(
 )
 @pytest.mark.parametrize("case", dispatch_cases())
 def test_release_dispatch_and_captured_checkout_match_lean(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: Fixture
+    tmp_path: Path, mocker: MockerFixture, case: Fixture
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
-    install_local_commands(tmp_path, monkeypatch)
+    install_local_commands(tmp_path, mocker)
     parent = tmp_path / "repo"
     parent.mkdir()
     revisions = init_history(parent)
@@ -304,8 +312,8 @@ def test_release_dispatch_and_captured_checkout_match_lean(
         observed: str | dict[str, str | int] | None = None
         match event["action"]:
             case "send":
-                monkeypatch.setenv("DISPATCH_REPLY", event["reply"])
-                result = command("bash", "-e", "-c", producer["run"], cwd=parent)
+                with patch.dict(os.environ, DISPATCH_REPLY=event["reply"]):
+                    result = command("bash", "-e", "-c", producer["run"], cwd=parent)
                 observed = "acknowledged" if result.returncode == 0 else "failed"
                 server = read_server(path)
             case "move":

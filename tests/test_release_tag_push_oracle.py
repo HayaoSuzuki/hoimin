@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import TypedDict
 
 import pytest
+from pytest_mock import MockerFixture
 
 ROOT = Path(__file__).resolve().parents[1]
 CORPUS = ROOT / "formal/HoiminOracle/corpus/release-tag-push.jsonl"
@@ -139,14 +140,14 @@ def wire_updates(lines: str, ids: dict[str, int]) -> list[RefUpdate]:
 )
 @pytest.mark.parametrize("case", FIXTURES, ids=[case["id"] for case in FIXTURES])
 def test_atomic_push_matches_lean_commands_and_refs(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: Fixture
+    tmp_path: Path, mocker: MockerFixture, case: Fixture
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
-    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
-    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
-    monkeypatch.setenv("LC_ALL", "C")
-    monkeypatch.delenv("HOIMIN_COMPETING_PUSH", raising=False)
+    mocker.patch.dict(
+        os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, LC_ALL="C"
+    )
+    os.environ.pop("HOIMIN_COMPETING_PUSH", None)
     checkout, remote, commits = repository(tmp_path, case["advertised"])
     ids = {oid: commit for commit, oid in commits.items()}
 
