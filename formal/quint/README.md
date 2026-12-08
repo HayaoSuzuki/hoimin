@@ -83,6 +83,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
 | Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
+| Overlapping version updates | Pause the first call after it writes `Cargo.toml`. Run a second call for another version to completion, then resume the first. Both succeed. `Cargo.toml` retains the second version and the other three files retain the first. | `internal-fixture`. The replay uses actual writes and replacement operations in one temporary checkout. Locked Cargo rejects the resulting mismatch. [Version writes](#release-version-writes) |
 | Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
@@ -359,6 +360,16 @@ case, retrying the staged update with the same requested version produces
 the exact bytes of an uninterrupted update. The replays assume distinct
 regular files and stable inputs between attempts.
 
+The overlap replay stops the first call immediately after it installs
+`Cargo.toml` and lets the second call finish all four files. The first then
+finishes `pyproject.toml`, `Cargo.lock`, and `uv.lock`. With different requested
+versions, the final bytes come from the last writer for each path, and both
+calls succeed. This occurs with the direct writer and with the test-only
+validated stage. The same-version controls produce the bytes of a single
+complete call. Locked Cargo accepts both complete reference updates and
+rejects the mixed output with exit `101`. The replay shares one temporary
+checkout between calls.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
   --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
@@ -367,6 +378,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
+uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py \
+  -k overlapping_version_updates
 ```
 
 ### Standalone release packaging

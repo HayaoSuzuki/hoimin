@@ -6,10 +6,12 @@ import re
 import shutil
 import tomllib
 from collections.abc import Generator
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Event
 from typing import NotRequired, TypedDict
 from unittest.mock import patch
 
@@ -495,3 +497,71 @@ def test_version_staging_retry_after_replacement_error(
     install_validated_version_files(checkout, version)
 
     assert version_file_bytes(checkout) == updated
+
+
+@pytest.mark.parametrize("staged", [False, True], ids=["direct", "staged"])
+@pytest.mark.parametrize("second_version", ["1.2.3-dev.4", "1.2.4"])
+def test_overlapping_version_updates_follow_each_files_last_write(
+    tmp_path: Path, second_version: str, *, staged: bool
+) -> None:
+    checkout = tmp_path / "checkout"
+    first_reference = tmp_path / "first"
+    second_reference = tmp_path / "second"
+    for directory in (checkout, first_reference, second_reference):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+
+    first_version = "1.2.3-dev.4"
+    release.set_version(first_reference, first_version)
+    release.set_version(second_reference, second_version)
+    first_bytes = version_file_bytes(first_reference)
+    second_bytes = version_file_bytes(second_reference)
+
+    first_manifest_written = Event()
+    finish_first = Event()
+    manifest = checkout / "Cargo.toml"
+    write = Path.write_text
+    replace = Path.replace
+
+    def pause_after_manifest(path: Path) -> None:
+        if path == manifest and not first_manifest_written.is_set():
+            first_manifest_written.set()
+            assert finish_first.wait(timeout=10), "second version update did not finish"
+
+    def write_then_pause(
+        path: Path, text: str, *, encoding: str, newline: str | None = None
+    ) -> int:
+        count = write(path, text, encoding=encoding, newline=newline)
+        pause_after_manifest(path)
+        return count
+
+    def replace_then_pause(source: Path, target: Path) -> Path:
+        result = replace(source, target)
+        pause_after_manifest(target)
+        return result
+
+    update, operation, effect = (
+        (install_validated_version_files, "replace", replace_then_pause)
+        if staged
+        else (release.set_version, "write_text", write_then_pause)
+    )
+    with (
+        patch.object(Path, operation, autospec=True, side_effect=effect),
+        ThreadPoolExecutor(max_workers=1) as pool,
+    ):
+        first = pool.submit(update, checkout, first_version)
+        try:
+            assert first_manifest_written.wait(timeout=10), "first manifest not written"
+            assert manifest.read_bytes() == first_bytes["Cargo.toml"]
+            update(checkout, second_version)
+            after_second = {name: (checkout / name).read_bytes() for name in FILES}
+            assert after_second == second_bytes
+        finally:
+            finish_first.set()
+        first.result(timeout=10)
+
+    observed = version_file_bytes(checkout)
+    assert observed == first_bytes | {"Cargo.toml": second_bytes["Cargo.toml"]}
+    if first_version != second_version:
+        assert observed != first_bytes
+        assert observed != second_bytes
