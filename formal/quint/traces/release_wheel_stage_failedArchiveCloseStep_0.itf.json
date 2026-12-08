@@ -10,6 +10,12 @@
       },
       "s": {
         "archive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchivePending",
           "value": {
             "#tup": []
@@ -82,12 +88,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "Empty",
@@ -103,6 +176,12 @@
       },
       "s": {
         "archive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchivePending",
           "value": {
             "#tup": []
@@ -175,12 +254,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",
@@ -201,6 +347,12 @@
             "#tup": []
           }
         },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
         "completed": [],
         "files": {
           "#map": [
@@ -268,12 +420,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "ArchiveFailed",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",
@@ -294,6 +513,12 @@
             "#tup": []
           }
         },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
         "completed": [],
         "files": {
           "#map": [
@@ -361,12 +586,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "ArchiveFailed",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",
@@ -387,6 +679,12 @@
             "#tup": []
           }
         },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
         "completed": [],
         "files": {
           "#map": [
@@ -454,12 +752,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "ArchiveFailed",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",
@@ -480,6 +845,12 @@
             "#tup": []
           }
         },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
         "completed": [],
         "files": {
           "#map": [
@@ -547,12 +918,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "ArchiveFailed",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",
@@ -573,94 +1011,7 @@
             "#tup": []
           }
         },
-        "completed": [],
-        "files": {
-          "#map": [
-            [
-              {
-                "tag": "Alpha",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Beta",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Gamma",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Spare",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "ArchiveFailed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "scanned": false,
-        "scenario": {
-          "tag": "FailedClose",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "archive": {
+        "archiveResult": {
           "tag": "LateArchiveError",
           "value": {
             "#tup": []
@@ -733,12 +1084,909 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "ArchiveFailed",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
+        "scanned": false,
+        "scenario": {
+          "tag": "FailedClose",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "archive": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "ArchiveFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scanned": false,
+        "scenario": {
+          "tag": "FailedClose",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "archive": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "ArchiveFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scanned": false,
+        "scenario": {
+          "tag": "FailedClose",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "archive": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "ArchiveFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scanned": false,
+        "scenario": {
+          "tag": "FailedClose",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "archive": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "ArchiveFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scanned": false,
+        "scenario": {
+          "tag": "FailedClose",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "archive": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "LateArchiveError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "ArchiveFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "FailedClose",

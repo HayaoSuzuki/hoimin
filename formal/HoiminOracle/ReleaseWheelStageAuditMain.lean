@@ -11,11 +11,19 @@ private def name : Wheel → String
 
 private def content (value : String) : File := .bytes value.toUTF8.data.toList
 private def fresh (wheel : Wheel) : File := content ("copied " ++ name wheel)
+private def rebuilt (wheel : Wheel) : File := content ("v2 " ++ name wheel)
 
 private def old : Files := fun wheel =>
   if wheel = .gamma || wheel = .spare then content ("prior " ++ name wheel) else .absent
 
 private def platformAttempt := { (ReleasePackage.defaultAttempt .linux) with output := .previous }
+
+private structure NextAttempt where
+  order : List Wheel := [.gamma, .alpha, .beta]
+  sources : Files := rebuilt
+  failAfter : Wheel → Option Nat := fun _ => none
+  hasBinary : Bool := true
+  hasLicense : Bool := true
 
 private structure Fixture where
   id : String
@@ -25,6 +33,13 @@ private structure Fixture where
   prior : Files := old
   failAfter : Wheel → Option Nat := fun _ => none
   wheelDirectory : Bool := true
+  next : Option NextAttempt := none
+
+private def interrupted : Fixture := {
+  id := "copy_error_truncates_prior_wheel_to_new_prefix"
+  order := [.alpha, .gamma, .beta]
+  failAfter := fun wheel => if wheel = .gamma then some 4 else none
+}
 
 private def fixtures : List Fixture := [
   { id := "missing_wheel_directory_is_an_empty_selection", order := [], wheelDirectory := false },
@@ -43,14 +58,36 @@ private def fixtures : List Fixture := [
   { id := "directory_matching_wheel_pattern_fails_without_creating_destination",
     sources := update fresh .beta .directory },
   { id := "destination_directory_blocks_copy_and_later_wheels", prior := update old .beta .directory },
-  { id := "copy_error_truncates_prior_wheel_to_new_prefix", order := [.alpha, .gamma, .beta],
-    failAfter := fun name => if name = .gamma then some 4 else none },
+  interrupted,
   { id := "different_glob_order_changes_completed_prefix", order := [.beta, .gamma, .alpha],
     failAfter := fun name => if name = .gamma then some 4 else none },
   { id := "copy_error_before_first_byte_leaves_empty_new_wheel",
     failAfter := fun name => if name = .alpha then some 0 else none },
   { id := "error_after_last_byte_retains_full_wheel_but_stops_cli", order := [.alpha, .beta],
-    failAfter := fun name => if name = .beta then some 128 else none }
+    failAfter := fun name => if name = .beta then some 128 else none },
+  { interrupted with
+    id := "retry_restarts_in_new_order_and_replaces_previously_copied_wheels"
+    next := some {} },
+  { interrupted with
+    id := "retry_preserves_partial_wheel_removed_from_selection"
+    next := some { order := [.spare, .beta] } },
+  { interrupted with
+    id := "empty_retry_selection_retains_previous_wheel_outputs"
+    next := some { order := [] } },
+  { interrupted with
+    id := "retry_that_fails_again_keeps_only_its_new_prefix"
+    next := some { order := [.beta, .gamma, .alpha], failAfter := fun wheel => if wheel = .gamma then some 2 else none } },
+  { interrupted with
+    id := "retry_missing_source_preserves_the_selected_partial_destination"
+    next := some { order := [.gamma, .beta], sources := update rebuilt .gamma .absent } },
+  { interrupted with
+    id := "retry_binary_preflight_failure_preserves_archive_and_wheels"
+    next := some { hasBinary := false } },
+  { interrupted with
+    id := "retry_archive_body_failure_replaces_archive_and_preserves_wheels"
+    next := some { hasLicense := false } },
+  { id := "retry_after_archive_failure_can_stage_wheels", archive := ReleasePackage.withSource platformAttempt .license .missing,
+    next := some {} }
 ]
 
 private def fileJson : File → Json
@@ -86,16 +123,34 @@ private def observationJson (result : CommandResult) : Json :=
 private def evaluate (fixture : Fixture) : CommandResult :=
   run fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
 
+private def retryArchive (fixture : Fixture) (next : NextAttempt) : ReleasePackage.Attempt :=
+  let archive := { (ReleasePackage.defaultAttempt fixture.archive.platform) with
+    versionOK := fixture.archive.versionOK
+    binary := if next.hasBinary then .present else .missing }
+  if next.hasLicense then archive else ReleasePackage.withSource archive .license .missing
+
+private def evaluateRetry (fixture : Fixture) (previous : CommandResult) (next : NextAttempt) : CommandResult :=
+  retry previous (retryArchive fixture next) next.order next.sources next.failAfter
+
+private def faultsJson (order : List Wheel) (failAfter : Wheel → Option Nat) : Json :=
+  Json.mkObj (order.filterMap fun wheel => (failAfter wheel).map fun n => (name wheel, toJson n))
+
 private def fixtureJson (fixture : Fixture) : Json :=
   let archive := fixture.archive
-  let faults := fixture.order.filterMap fun wheel => (fixture.failAfter wheel).map fun n => (name wheel, toJson n)
-  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+  let previous := evaluate fixture
+  Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("archive", Json.mkObj [("platform", .str (if archive.platform = .windows then "windows-x86_64" else "linux-x86_64")),
       ("valid_version", toJson archive.versionOK), ("has_license", toJson (archive.inputs .license != .missing)),
       ("close_ok", toJson archive.closeOK), ("prior", archiveJson archive.output)]),
     ("wheel_directory", toJson fixture.wheelDirectory), ("order", toJson (fixture.order.map name)),
     ("sources", filesJson fixture.sources fixture.order), ("prior_wheels", filesJson fixture.prior),
-    ("fail_after", Json.mkObj faults), ("expected", observationJson (evaluate fixture))]
+    ("fail_after", faultsJson fixture.order fixture.failAfter), ("expected", observationJson previous)] ++
+    match fixture.next with
+    | none => []
+    | some next => [("retry", Json.mkObj [("order", toJson (next.order.map name)),
+      ("sources", filesJson next.sources next.order), ("fail_after", faultsJson next.order next.failAfter),
+      ("has_binary", toJson next.hasBinary), ("has_license", toJson next.hasLicense),
+      ("expected", observationJson (evaluateRetry fixture previous next))])])
 
 private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
 
@@ -119,6 +174,18 @@ private def variants : List (String × (Fixture → CommandResult)) := [
     | none => actual)
 ]
 
+private def retryVariants : List (String × (Fixture → CommandResult → NextAttempt → CommandResult)) := [
+  ("resume_after_previous_successful_copies", fun fixture previous next =>
+    evaluateRetry fixture previous { next with
+      order := next.order.filter fun wheel => !previous.wheels.completed.contains wheel }),
+  ("reset_wheel_destinations_before_retry", fun fixture previous next =>
+    evaluateRetry fixture { previous with wheels := { previous.wheels with files := fixture.prior } } next),
+  ("clear_retry_destination_before_opening_missing_source", fun fixture previous next =>
+    let files wheel := if next.order.contains wheel && next.sources wheel == .absent then File.absent
+      else previous.wheels.files wheel
+    evaluateRetry fixture { previous with wheels := { previous.wheels with files := files } } next)
+]
+
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
@@ -135,6 +202,17 @@ def main (args : List String) : IO UInt32 := do
         IO.println s!"{label}: {fixture.id}"
       else
         IO.eprintln s!"missed release wheel staging variant: {label}"
+        return 2
+    for (label, mutant) in retryVariants do
+      let differs (fixture : Fixture) := match fixture.next with
+        | none => false
+        | some next =>
+          let previous := evaluate fixture
+          observationJson (mutant fixture previous next) != observationJson (evaluateRetry fixture previous next)
+      if let some fixture := fixtures.find? differs then
+        IO.println s!"{label}: {fixture.id}"
+      else
+        IO.eprintln s!"missed release wheel retry variant: {label}"
         return 2
     return 0
   | _ =>

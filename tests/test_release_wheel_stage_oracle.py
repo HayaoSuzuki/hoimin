@@ -17,6 +17,8 @@ from tools import release
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = b"previous archive"
+REBUILT_README = b"README from the sources used on retry"
+REBUILT_BINARY = b"executable built for the second attempt"
 VERSION = "1.2.3"
 INVENTORY = (
     "hoimin",
@@ -40,17 +42,27 @@ class Archive(TypedDict):
     prior: File
 
 
-class Fixture(TypedDict):
+class CopyPlan(TypedDict):
+    order: list[str]
+    sources: dict[str, File]
+    fail_after: dict[str, int]
+
+
+class Retry(CopyPlan):
+    has_binary: bool
+    has_license: bool
+    expected: dict[str, object]
+
+
+class Fixture(CopyPlan):
     schema: int
     mode: str
     id: str
     archive: Archive
     wheel_directory: bool
-    order: list[str]
-    sources: dict[str, File]
     prior_wheels: dict[str, File]
-    fail_after: dict[str, int]
     expected: dict[str, object]
+    retry: NotRequired[Retry]
 
 
 class TransferError(OSError):
@@ -97,9 +109,13 @@ class StageReplay:
     archive_at_scan: bytes | None = field(default=None, init=False)
     attempted: list[str] = field(default_factory=list, init=False)
     scanned: bool = field(default=False, init=False)
+    plan: CopyPlan = field(init=False)
+    close_ok: bool = field(init=False)
 
     def __post_init__(self) -> None:
         archive = self.fixture["archive"]
+        self.plan = self.fixture
+        self.close_ok = archive["close_ok"]
         self.directory = self.root / "dist"
         self.wheels = self.root / "target/wheels"
         extension = "zip" if archive["platform"].startswith("windows") else "tar.gz"
@@ -122,11 +138,38 @@ class StageReplay:
             (self.wheels / "notes.txt").write_bytes(b"not a candidate")
             (self.wheels / "nested").mkdir()
             (self.wheels / "nested/nested.whl").write_bytes(b"not a direct child")
-            for name, entry in self.fixture["sources"].items():
-                if entry["kind"] == "absent":
-                    (self.wheels / name).write_bytes(b"removed after listing")
-                else:
-                    materialize(self.wheels / name, entry)
+            self.prepare_sources()
+
+    def prepare_sources(self) -> None:
+        for name, entry in self.plan["sources"].items():
+            source = self.wheels / name
+            if entry["kind"] == "absent":
+                source.write_bytes(b"removed after listing")
+            else:
+                materialize(source, entry)
+
+    def prepare_retry(self, retry: Retry) -> None:
+        for name in self.plan["sources"]:
+            source = self.wheels / name
+            if source.is_dir():
+                source.rmdir()
+            else:
+                source.unlink(missing_ok=True)
+        self.plan = retry
+        self.close_ok = True
+        self.wheels.mkdir(parents=True, exist_ok=True)
+        self.prepare_sources()
+        (self.root / "README.md").write_bytes(REBUILT_README)
+        license_file = self.root / "LICENSE"
+        if retry["has_license"]:
+            license_file.write_bytes(b"LICENSE")
+        else:
+            license_file.unlink(missing_ok=True)
+        binary = self.root / "hoimin"
+        if retry["has_binary"]:
+            binary.write_bytes(REBUILT_BINARY)
+        else:
+            binary.unlink(missing_ok=True)
 
     def observe_calls(self, patch: pytest.MonkeyPatch) -> None:
         glob = Path.glob
@@ -139,16 +182,16 @@ class StageReplay:
             self.scanned = True
             self.archive_at_scan = self.archive_path.read_bytes()
             matched = {item.name: item for item in glob(path, pattern)}
-            assert matched.keys() == set(self.fixture["order"])
+            assert matched.keys() == set(self.plan["order"])
             # The order is a fixture input because the filesystem does not promise one.
-            return iter(matched[name] for name in self.fixture["order"])
+            return iter(matched[name] for name in self.plan["order"])
 
         def copy_wheel(source: Path, target: Path) -> Path:
             assert self.scanned
             assert source.parent == self.wheels
             assert target == self.directory / source.name
             self.attempted.append(source.name)
-            if self.fixture["sources"][source.name]["kind"] == "absent":
+            if self.plan["sources"][source.name]["kind"] == "absent":
                 source.unlink()
             return copy(source, target)
 
@@ -156,7 +199,7 @@ class StageReplay:
         patch.setattr(shutil, "copyfile", copy_wheel)
 
     def inject_errors(self, patch: pytest.MonkeyPatch) -> None:
-        if not self.fixture["archive"]["close_ok"]:
+        if not self.close_ok:
             close_zip = zipfile.ZipFile.close
 
             def close_with_error(archive: zipfile.ZipFile) -> None:
@@ -167,7 +210,7 @@ class StageReplay:
 
             patch.setattr(zipfile.ZipFile, "close", close_with_error)
 
-        if self.fixture["fail_after"]:
+        if self.plan["fail_after"]:
             # Copyfile still opens and closes the real files. Use its buffered
             # transfer path so the fault has the same position on each host.
             transfer = shutil.copyfileobj
@@ -175,7 +218,7 @@ class StageReplay:
             def transfer_with_error(
                 source: BinaryIO, target: BinaryIO, length: int = 0
             ) -> None:
-                count = self.fixture["fail_after"].get(Path(source.name).name)
+                count = self.plan["fail_after"].get(Path(source.name).name)
                 if count is None:
                     transfer(source, target, length)
                     return
@@ -194,6 +237,9 @@ class StageReplay:
     def execute(self, monkeypatch: pytest.MonkeyPatch) -> str:
         archive = self.fixture["archive"]
         version = VERSION if archive["valid_version"] else "invalid"
+        self.attempted.clear()
+        self.scanned = False
+        self.archive_at_scan = None
         with monkeypatch.context() as patch:
             patch.setattr(
                 sys,
@@ -229,9 +275,10 @@ class StageReplay:
                 "invalid release version: 'invalid'",
             ):
                 return "archive_failed"
-            if isinstance(error, FileNotFoundError) and error.filename == str(
-                self.root / "LICENSE"
-            ):
+            if isinstance(error, FileNotFoundError) and error.filename in {
+                str(self.root / "LICENSE"),
+                str(self.root / "hoimin"),
+            }:
                 return "archive_failed"
             raise error
         return self.classify_copy_error(error)
@@ -287,6 +334,38 @@ class StageReplay:
         )
         return {name: observe_file(self.directory / name) for name in names}
 
+    def observe(self, result: str) -> dict[str, object]:
+        if self.scanned:
+            assert self.archive_at_scan == self.archive_path.read_bytes()
+        return {
+            "result": result,
+            "scanned": self.scanned,
+            "archive": self.observe_archive(),
+            "attempted": self.attempted.copy(),
+            "wheel_outputs": self.observe_outputs(),
+        }
+
+    def archive_bytes(self) -> bytes | None:
+        return self.archive_path.read_bytes() if self.archive_path.is_file() else None
+
+    def verify_retry_archive(self, retry: Retry, previous: bytes | None) -> None:
+        if not retry["has_binary"] or not self.fixture["archive"]["valid_version"]:
+            assert self.archive_bytes() == previous
+        elif self.archive_path.suffix == ".zip":
+            with zipfile.ZipFile(self.archive_path) as archive:
+                assert archive.read("hoimin.exe") == REBUILT_BINARY
+                assert archive.read("README.md") == REBUILT_README
+        else:
+            with tarfile.open(self.archive_path) as archive:
+                for name, content in (
+                    ("hoimin", REBUILT_BINARY),
+                    ("README.md", REBUILT_README),
+                ):
+                    stream = archive.extractfile(name)
+                    assert stream is not None
+                    with stream:
+                        assert stream.read() == content
+
 
 @pytest.mark.parametrize("fixture", cases())
 def test_release_cli_wheel_stage_matches_lean(
@@ -295,13 +374,10 @@ def test_release_cli_wheel_stage_matches_lean(
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = StageReplay(tmp_path, fixture)
-    result = replay.execute(monkeypatch)
-    if replay.scanned:
-        assert replay.archive_at_scan == replay.archive_path.read_bytes()
-    assert {
-        "result": result,
-        "scanned": replay.scanned,
-        "archive": replay.observe_archive(),
-        "attempted": replay.attempted,
-        "wheel_outputs": replay.observe_outputs(),
-    } == fixture["expected"]
+    assert replay.observe(replay.execute(monkeypatch)) == fixture["expected"]
+    if "retry" in fixture:
+        retry = fixture["retry"]
+        previous = replay.archive_bytes()
+        replay.prepare_retry(retry)
+        assert replay.observe(replay.execute(monkeypatch)) == retry["expected"]
+        replay.verify_retry_archive(retry, previous)

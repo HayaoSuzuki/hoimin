@@ -10,16 +10,19 @@ module ReleaseWheelStage {
   type Archive = ArchivePending | RetainedPrior | PartialArchive | LateArchiveError | ArchiveReady
   type Phase = Idle | BuildingArchive | Copying | Done
   type Scenario = Empty | All | UnchangedArchive | FailedBody | FailedClose | DisappearingSource |
-    SourceDirectoryCase | DestinationDirectoryCase | EmptySourceCase | Interrupted | Reordered | ZeroWritten | FullWritten
-  type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool }
+    SourceDirectoryCase | DestinationDirectoryCase | EmptySourceCase | Interrupted | Reordered | ZeroWritten | FullWritten |
+    Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive
+  type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool, rebuilt: bool }
   type Copy = { file: File, result: Result }
-  type State = { scenario: Scenario, phase: Phase, archive: Archive, scanned: bool,
-    completed: List[Wheel], files: Wheel -> File, result: Result }
+  type State = { scenario: Scenario, phase: Phase, archive: Archive, archiveResult: Archive, scanned: bool,
+    completed: List[Wheel], files: Wheel -> File, result: Result, retried: bool,
+    priorFiles: Wheel -> File, priorArchive: Archive }
 
   var s: State
   pure val wheelNames = Set(Alpha, Beta, Gamma, Spare)
   pure val normal: Config = { archive: ArchiveReady, order: [Alpha, Beta, Gamma],
-    faultWheel: Gamma, fault: NoFault, directory: false }
+    faultWheel: Gamma, fault: NoFault, directory: false, rebuilt: false }
+  pure val rebuild: Config = { ...normal, order: [Gamma, Alpha, Beta], rebuilt: true }
   pure def config(scenario: Scenario): Config = match scenario {
     | Empty => { ...normal, order: [] }
     | All => { ...normal, order: [Gamma, Alpha, Beta] }
@@ -34,6 +37,13 @@ module ReleaseWheelStage {
     | Reordered => { ...normal, order: [Beta, Gamma, Alpha], fault: TransferAfter(4) }
     | ZeroWritten => { ...normal, faultWheel: Alpha, fault: TransferAfter(0) }
     | FullWritten => { ...normal, order: [Alpha, Beta], faultWheel: Beta, fault: TransferAfter(128) }
+    | Rebuilt => rebuild
+    | DroppedFailedWheel => { ...rebuild, order: [Spare, Beta] }
+    | NoMatchesOnRetry => { ...rebuild, order: [] }
+    | InterruptedAgain => { ...rebuild, order: [Beta, Gamma, Alpha], fault: TransferAfter(2) }
+    | GoneOnRetry => { ...rebuild, order: [Gamma, Beta], fault: MissingSource }
+    | RejectedRetry => { ...rebuild, archive: RetainedPrior }
+    | IncompleteRetryArchive => { ...rebuild, archive: PartialArchive }
   }
 
   pure def prior(i: Config): Wheel -> File = wheelNames.mapBy(wheel =>
@@ -42,6 +52,7 @@ module ReleaseWheelStage {
 
   pure def payloadSize(i: Config, wheel: Wheel): int =
     if (wheel == i.faultWheel and i.fault == EmptySource) 0
+    else if (i.rebuilt) (if (wheel == Beta) 11 else 12)
     else if (wheel == Beta) 15 else 16
 
   pure def copy(i: Config, wheel: Wheel, before: File): Copy = {
@@ -63,20 +74,24 @@ module ReleaseWheelStage {
     | _ => s.completed
   }
 
-  action init = s' = { scenario: Empty, phase: Idle, archive: ArchivePending,
-    scanned: false, completed: [], files: prior(config(Empty)), result: Pending }
+  action init = s' = { scenario: Empty, phase: Idle, archive: RetainedPrior, archiveResult: ArchivePending,
+    scanned: false, completed: [], files: prior(config(Empty)), result: Pending,
+    retried: false, priorFiles: prior(config(Empty)), priorArchive: RetainedPrior }
 
   action begin(scenario: Scenario): bool = all {
     s.phase == Idle,
-    s' = { ...s, scenario: scenario, phase: BuildingArchive, files: prior(config(scenario)) },
+    val files = prior(config(scenario))
+    s' = { ...s, scenario: scenario, phase: BuildingArchive, files: files, priorFiles: files },
   }
 
   action buildArchive(ignoreError: bool): bool = all {
     s.phase == BuildingArchive,
+    val output = if (spec.archive == RetainedPrior) s.archive else spec.archive
+    val built = { ...s, archive: output, archiveResult: spec.archive }
     s' = if (spec.archive != ArchiveReady and not(ignoreError))
-      { ...s, phase: Done, archive: spec.archive, result: ArchiveFailed }
-    else if (spec.order == []) { ...s, phase: Done, archive: spec.archive, scanned: true, result: Staged }
-    else { ...s, phase: Copying, archive: spec.archive, scanned: true },
+      { ...built, phase: Done, result: ArchiveFailed }
+    else if (spec.order == []) { ...built, phase: Done, scanned: true, result: Staged }
+    else { ...built, phase: Copying, scanned: true },
   }
 
   action copyNext = all {
@@ -99,10 +114,24 @@ module ReleaseWheelStage {
 
   pure val cases = Set(Empty, All, UnchangedArchive, FailedBody, FailedClose, DisappearingSource,
     SourceDirectoryCase, DestinationDirectoryCase, EmptySourceCase, Interrupted, Reordered, ZeroWritten, FullWritten)
+  pure val retries = Set(Rebuilt, DroppedFailedWheel, NoMatchesOnRetry, InterruptedAgain, GoneOnRetry,
+    RejectedRetry, IncompleteRetryArchive)
+
+  val canRetry = s.phase == Done and s.result != Staged and not(s.retried)
+
+  action restart(scenario: Scenario): bool = all {
+    canRetry,
+    s' = { ...s, scenario: scenario, phase: BuildingArchive, archiveResult: ArchivePending,
+      scanned: false, completed: [], result: Pending, retried: true,
+      priorArchive: s.archive, priorFiles: s.files },
+  }
 
   action step = if (s.phase == Idle) {
     nondet scenario = cases.oneOf()
     begin(scenario)
+  } else if (canRetry) {
+    nondet scenario = retries.oneOf()
+    restart(scenario)
   } else advance(false)
 
   action scenarioStep(scenario: Scenario): bool = if (s.phase == Idle) begin(scenario) else advance(false)
@@ -111,24 +140,33 @@ module ReleaseWheelStage {
   action interruptedWheelStep = scenarioStep(Interrupted)
   action reorderedWheelsStep = scenarioStep(Reordered)
   action fullWheelWithErrorStep = scenarioStep(FullWritten)
+  action retryStep(initial: Scenario, rebuilt: Scenario): bool =
+    if (s.phase == Idle) begin(initial)
+    else if (canRetry) restart(rebuilt)
+    else advance(false)
+  action retryRebuildStep = retryStep(Interrupted, Rebuilt)
+  action retryDroppedWheelStep = retryStep(Interrupted, DroppedFailedWheel)
+  action retryRejectedStep = retryStep(Interrupted, RejectedRetry)
   action stageAfterArchiveErrorStep = if (s.phase == Idle) begin(FailedClose) else advance(true)
 
   val Safety = all {
     (s.phase == Done) iff s.result != Pending,
-    s.scanned iff s.archive == ArchiveReady,
+    s.scanned iff s.archiveResult == ArchiveReady,
+    if (s.archiveResult.in(Set(ArchivePending, RetainedPrior))) s.archive == s.priorArchive
+    else s.archive == s.archiveResult,
     attempted.length() <= spec.order.length(),
     attempted == spec.order.slice(0, attempted.length()),
-    not(s.scanned) implies (attempted == [] and s.files == prior(spec)),
+    not(s.scanned) implies (attempted == [] and s.files == s.priorFiles),
     (s.result == Staged) implies (s.completed == spec.order and s.archive == ArchiveReady),
     s.completed.indices().forall(i => {
       val wheel = s.completed.nth(i)
       s.files.get(wheel) == Copied(payloadSize(spec, wheel))
     }),
     wheelNames.forall(wheel => not(attempted.indices().exists(i => attempted.nth(i) == wheel))
-      implies s.files.get(wheel) == prior(spec).get(wheel)),
+      implies s.files.get(wheel) == s.priorFiles.get(wheel)),
     match s.result {
       | WheelFailed(failure) => {
-        val expected = copy(spec, failure.wheel, prior(spec).get(failure.wheel))
+        val expected = copy(spec, failure.wheel, s.priorFiles.get(failure.wheel))
         s.result == expected.result and s.files.get(failure.wheel) == expected.file
       }
       | _ => true

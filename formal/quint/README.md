@@ -339,12 +339,21 @@ match in order, and unattempted wheel destinations retain their prior state.
 Quint models the archive result, the ordered copy transitions, and the
 resulting byte counts. [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
 
-The 16 fixtures run the actual CLI entry point against local files. They
+On retry the CLI builds the archive again and enumerates the current wheel
+inputs from the start. A successful copy replaces the complete destination
+with the current source bytes. A wheel left over from an earlier attempt can
+remain in `dist` if its name is absent from the new enumeration, even when
+the CLI exits successfully. Lean proves preservation for names absent from
+the retry list and for every output when retry preflight fails.
+
+The 24 fixtures run the actual CLI entry point against local files. They
 hold the order of real glob matches fixed for reproducibility, inject transfer
 errors after the real destination opens, and compare destination bytes.
-They also verify that staging preserves the archive bytes present when
-enumeration starts. The model assumes the archive and wheel paths refer to
-distinct files and treats wheel contents as opaque bytes for this copying step.
+Eight repeat the CLI against the same destination with updated sources. They
+verify that a rebuilt archive uses the new executable and README and that a
+rejected retry retains the prior archive bytes. The model assumes the archive
+and wheel paths refer to distinct files and treats wheel contents as opaque
+bytes for this copying step.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \

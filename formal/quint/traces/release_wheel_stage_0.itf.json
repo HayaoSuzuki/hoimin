@@ -10,6 +10,12 @@
       },
       "s": {
         "archive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchivePending",
           "value": {
             "#tup": []
@@ -82,12 +88,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "Empty",
@@ -103,6 +176,12 @@
       },
       "s": {
         "archive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchivePending",
           "value": {
             "#tup": []
@@ -175,12 +254,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": false,
         "scenario": {
           "tag": "Interrupted",
@@ -196,6 +342,12 @@
       },
       "s": {
         "archive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchiveReady",
           "value": {
             "#tup": []
@@ -268,12 +420,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": true,
         "scenario": {
           "tag": "Interrupted",
@@ -289,6 +508,12 @@
       },
       "s": {
         "archive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
           "tag": "ArchiveReady",
           "value": {
             "#tup": []
@@ -368,12 +593,79 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
+        "retried": false,
         "scanned": true,
         "scenario": {
           "tag": "Interrupted",
@@ -394,6 +686,12 @@
             "#tup": []
           }
         },
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
         "completed": [
           {
             "tag": "Alpha",
@@ -468,6 +766,72 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
@@ -485,6 +849,7 @@
             }
           }
         },
+        "retried": false,
         "scanned": true,
         "scenario": {
           "tag": "Interrupted",
@@ -505,14 +870,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchivePending",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -574,31 +938,87 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "BuildingArchive",
           "value": {
             "#tup": []
           }
         },
-        "result": {
-          "tag": "WheelFailed",
+        "priorArchive": {
+          "tag": "ArchiveReady",
           "value": {
-            "issue": {
-              "tag": "TransferError",
-              "value": {
-                "#tup": []
-              }
-            },
-            "wheel": {
-              "tag": "Gamma",
-              "value": {
-                "#tup": []
-              }
-            }
+            "#tup": []
           }
         },
-        "scanned": true,
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scanned": false,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -616,14 +1036,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -685,31 +1104,87 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
-        "result": {
-          "tag": "WheelFailed",
+        "priorArchive": {
+          "tag": "ArchiveReady",
           "value": {
-            "issue": {
-              "tag": "TransferError",
-              "value": {
-                "#tup": []
-              }
-            },
-            "wheel": {
-              "tag": "Gamma",
-              "value": {
-                "#tup": []
-              }
-            }
+            "#tup": []
           }
         },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -727,14 +1202,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -801,11 +1275,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -818,9 +1358,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -838,14 +1379,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -912,11 +1452,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -929,9 +1535,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -949,14 +1556,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1023,11 +1629,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1040,9 +1712,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1060,14 +1733,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1134,11 +1806,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1151,9 +1889,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1171,14 +1910,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1245,11 +1983,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1262,9 +2066,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1282,14 +2087,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1356,11 +2160,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1373,9 +2243,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1393,14 +2264,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1467,11 +2337,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1484,9 +2420,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1504,14 +2441,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1578,11 +2514,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1595,9 +2597,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1615,14 +2618,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1689,11 +2691,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1706,9 +2774,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1726,14 +2795,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1800,11 +2868,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1817,9 +2951,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1837,14 +2972,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -1911,11 +3045,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -1928,9 +3128,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -1948,14 +3149,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2022,11 +3222,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2039,9 +3305,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2059,14 +3326,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2133,11 +3399,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2150,9 +3482,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2170,14 +3503,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2244,11 +3576,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2261,9 +3659,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2281,14 +3680,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2355,11 +3753,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2372,9 +3836,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2392,14 +3857,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2466,11 +3930,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2483,9 +4013,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2503,14 +4034,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2577,11 +4107,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2594,9 +4190,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
@@ -2614,14 +4211,13 @@
             "#tup": []
           }
         },
-        "completed": [
-          {
-            "tag": "Alpha",
-            "value": {
-              "#tup": []
-            }
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "completed": [],
         "files": {
           "#map": [
             [
@@ -2688,11 +4284,77 @@
             "#tup": []
           }
         },
+        "priorArchive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "4"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
         "result": {
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceMissing",
               "value": {
                 "#tup": []
               }
@@ -2705,9 +4367,10 @@
             }
           }
         },
+        "retried": true,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "GoneOnRetry",
           "value": {
             "#tup": []
           }
