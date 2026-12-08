@@ -1,6 +1,6 @@
 # Build script inventory
 
-Observed 2026-12-07 from locked, all-feature, unfiltered Cargo metadata.
+Observed 2026-12-08 from locked, all-feature, unfiltered Cargo metadata.
 Regenerate and review with the [dependency policy](policy.md).
 Names/versions identify build targets; their contents have not been certified.
 
@@ -15,8 +15,8 @@ dependencies remove the older architecture-specific build scripts from
 the main graph. The vendored `rstest_macros` build script remains in
 the main graph at version 0.29.1.
 
-The December 7 refresh updates `serde_json` in both graphs. The set of
-packages with build scripts is unchanged.
+The December 8 security update moves `serde_json` to 1.0.157 in both graphs.
+The set of packages with build scripts is unchanged.
 
 ## main workspace
 
@@ -51,7 +51,7 @@ Graph packages: 192. Normal, build and dev dependencies included.
 | rustversion | 1.0.23 |
 | serde | 1.0.229 |
 | serde_core | 1.0.229 |
-| serde_json | 1.0.156 |
+| serde_json | 1.0.157 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
 | valuable | 0.1.1 |
@@ -82,7 +82,7 @@ Graph packages: 108. Normal, build and dev dependencies included.
 | rustversion | 1.0.23 |
 | serde | 1.0.229 |
 | serde_core | 1.0.229 |
-| serde_json | 1.0.156 |
+| serde_json | 1.0.157 |
 | stacker | 0.1.25 |
 | thiserror | 2.0.21 |
 | wasm-bindgen | 0.2.130 |
