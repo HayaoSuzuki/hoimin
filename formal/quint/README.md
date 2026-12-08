@@ -1279,6 +1279,16 @@ preserves the same-path duplicate rule. A review reference uses the stored
 file's bytes, so different Zstandard representations of the same JSONL have
 distinct artifact identities.
 
+The binary integration test saves a report from `verify` and encodes its
+stdout again as two raw Zstandard frames. `progress` confirms that the two
+files contain identical decoded bytes. The test records a review with each
+file and reopens the review store with `review show`. Both revisions retain
+the report's run ID and each stores the digest of its own compressed file.
+
+```sh
+cargo test --locked -p hoimin-cli --test report_archive progress_confirms_decoded_duplicates_and_review_records_stored_bytes
+```
+
 TLC checks the finite storage and reader transitions. One negative control
 accepts the decoded prefix before verifying the input end. A simulated negative
 control enters the decoder for a later frame whose requested window exceeds the

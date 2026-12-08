@@ -503,14 +503,14 @@ async fn exhausted_duplicate_attempts_keep_required_comparisons() {
     );
 }
 
-#[tokio::test]
-async fn verify_publishes_stdout_from_a_trusted_plan() {
-    // Arrange.
-    let directory = tempfile::tempdir().unwrap();
-    let root = directory.path().join("project");
-    std::fs::create_dir(&root).unwrap();
+async fn verify_and_save_report(
+    root: &Path,
+    plan_path: &Path,
+    report: &Path,
+) -> std::process::Output {
+    std::fs::create_dir(root).unwrap();
     std::fs::write(root.join("calc.py"), "def add(a, b):\n    return a + b\n").unwrap();
-    let mut plan = project_command(&root, "plan");
+    let mut plan = project_command(root, "plan");
     test_argv(&mut plan, "from calc import add; assert add(2, 3) == 5");
     let planned = execute(&mut plan).await;
     assert!(
@@ -518,30 +518,131 @@ async fn verify_publishes_stdout_from_a_trusted_plan() {
         "{}",
         String::from_utf8_lossy(&planned.stderr)
     );
-    let plan_path = directory.path().join("plan.json");
-    std::fs::write(&plan_path, planned.stdout).unwrap();
-    let report = directory.path().join("verified.zst");
+    std::fs::write(plan_path, planned.stdout).unwrap();
     let mut command = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
     command
         .current_dir(root)
         .arg("verify")
         .arg(plan_path)
         .args(["--top", "1", "--report-out"])
-        .arg(&report)
+        .arg(report)
         .kill_on_drop(true);
 
-    // Act.
     let output = execute(&mut command).await;
-
-    // Assert.
     assert!(
         output.status.success(),
         "{}",
         String::from_utf8_lossy(&output.stderr)
     );
+    output
+}
+
+#[tokio::test]
+async fn verify_publishes_stdout_from_a_trusted_plan() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    let plan = directory.path().join("plan.json");
+    let report = directory.path().join("verified.zst");
+    let output = verify_and_save_report(&root, &plan, &report).await;
+
     assert_eq!(
         zstd::stream::decode_all(std::fs::File::open(report).unwrap()).unwrap(),
         output.stdout
+    );
+}
+
+#[tokio::test]
+async fn progress_confirms_decoded_duplicates_and_review_records_stored_bytes() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().join("project");
+    let plan_path = directory.path().join("plan.json");
+    let report = directory.path().join("verified.zst");
+    let output = verify_and_save_report(&root, &plan_path, &report).await;
+    let (first, second) = output.stdout.split_at(output.stdout.len() / 2);
+    let alternate_bytes = [raw_frame(first), raw_frame(second)].concat();
+    let alternate = write_report(directory.path(), "reencoded.zst", &alternate_bytes);
+    let original_bytes = std::fs::read(&report).unwrap();
+    let paths = [&report, &alternate];
+    assert_ne!(original_bytes, alternate_bytes);
+    for path in paths {
+        assert_eq!(
+            zstd::stream::decode_all(std::fs::File::open(path).unwrap()).unwrap(),
+            output.stdout
+        );
+    }
+
+    let mut progress = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    progress.arg("progress").args(paths).kill_on_drop(true);
+    let comparison = execute(&mut progress).await;
+    let progress_stderr = String::from_utf8_lossy(&comparison.stderr);
+    assert!(comparison.status.success(), "{progress_stderr}");
+    assert!(
+        progress_stderr.contains("identical bytes"),
+        "{progress_stderr}"
+    );
+    let document: serde_json::Value = serde_json::from_slice(&comparison.stdout).unwrap();
+    assert_eq!(document["comparisons"][0]["common"], 1);
+
+    let plan: serde_json::Value =
+        serde_json::from_slice(&std::fs::read(&plan_path).unwrap()).unwrap();
+    let candidate = plan["candidates"][0]["id"].as_str().unwrap();
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let started: serde_json::Value = serde_json::from_str(stdout.lines().next().unwrap()).unwrap();
+    let store = directory.path().join("reviews.sqlite3");
+    for (revision, path) in paths.into_iter().enumerate() {
+        let mut record = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+        record
+            .current_dir(&root)
+            .args(["review", "record"])
+            .arg(&plan_path)
+            .arg("--store")
+            .arg(&store)
+            .arg("--report")
+            .arg(path)
+            .args(["--candidate", candidate, "--assessment", "not_useful"])
+            .args(["--reason", "checked result", "--expected-revision"])
+            .arg(revision.to_string())
+            .kill_on_drop(true);
+        let recorded = execute(&mut record).await;
+        assert!(
+            recorded.status.success(),
+            "{}",
+            String::from_utf8_lossy(&recorded.stderr)
+        );
+    }
+
+    let mut show = tokio::process::Command::new(env!("CARGO_BIN_EXE_hoimin"));
+    show.current_dir(&root)
+        .args(["review", "show"])
+        .arg(&plan_path)
+        .arg("--store")
+        .arg(store)
+        .args(["--candidate", candidate])
+        .kill_on_drop(true);
+    let shown = execute(&mut show).await;
+    assert!(
+        shown.status.success(),
+        "{}",
+        String::from_utf8_lossy(&shown.stderr)
+    );
+    let review: serde_json::Value = serde_json::from_slice(&shown.stdout).unwrap();
+    let history = review["candidates"][0]["history"].as_array().unwrap();
+    assert_eq!(history.len(), 2);
+    for (entry, (path, bytes)) in history
+        .iter()
+        .zip(paths.into_iter().zip([original_bytes, alternate_bytes]))
+    {
+        let reference = &entry["draft"]["report"];
+        assert_eq!(reference["run_id"], started["run_id"]);
+        assert_eq!(reference["artifact"]["path"], path.to_str().unwrap());
+        assert_eq!(
+            reference["artifact"]["content_hash"],
+            blake3::hash(&bytes).to_hex().to_string()
+        );
+    }
+    assert_ne!(
+        history[0]["draft"]["report"]["artifact"]["content_hash"],
+        history[1]["draft"]["report"]["artifact"]["content_hash"]
     );
 }
 
