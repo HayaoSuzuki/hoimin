@@ -1387,10 +1387,22 @@ forwarded bytes, remaining credit, and the typed diagnostic through the actual
 reader. They script replies from the underlying descriptor and exclude same-length
 rewrites and buffering by the decoder.
 
+The archive reader also has a real-file test for the same-length rewrite
+boundary. It reads the first frame, overwrites the file in place without
+changing its length, and drains the open reader. The decoder reaches EOF
+with one data frame from each version. The stored fingerprint describes
+the bytes the reader actually consumed and differs from the fingerprint of
+either version. The test orders the write between reads across the archive
+reader's buffer boundary. This is a limitation of the descriptor-length
+contract, which bounds consumption and detects length changes seen by its
+reads. The test exercises the archive envelope. Report event validation is
+outside this replay.
+
 ```sh
 (cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --check corpus/report-archive-stored.jsonl)
 (cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --sensitivity)
 cargo test --locked -p hoimin-cli --lib artifacts::report_archive::stored_oracle_tests
+cargo test --locked -p hoimin-cli --lib same_length_archive_rewrite_can_mix_frames_from_two_versions
 ```
 
 `ReportJsonlBudget` specifies parser limits for reports read from compressed

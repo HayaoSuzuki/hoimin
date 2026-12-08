@@ -359,6 +359,56 @@ mod tests {
         assert_eq!(decoded, vec![b'x'; 1024]);
     }
 
+    #[test]
+    fn same_length_archive_rewrite_can_mix_frames_from_two_versions() {
+        use std::io::Write;
+
+        let encode = |first: &[u8], second: &[u8]| {
+            let mut stored = crate::test_report::saved_bytes(first);
+            // Place the second data frame in the next input buffer.
+            let skip_size = u32::try_from(BUFFER - stored.len() - 8).unwrap();
+            stored.extend_from_slice(&SKIPPABLE_MAGIC.start().to_le_bytes());
+            stored.extend_from_slice(&skip_size.to_le_bytes());
+            stored.resize(BUFFER, 0);
+            stored.extend_from_slice(&crate::test_report::saved_bytes(second));
+            stored
+        };
+        let original = encode(b"north\n", b"east\n");
+        let replacement = encode(b"south\n", b"west\n");
+        assert_eq!(original.len(), replacement.len());
+
+        let directory = tempfile::tempdir().unwrap();
+        let input = directory.path().join("input");
+        std::fs::write(&input, &original).unwrap();
+        let work = ProgressBudget::new(original.len() as u64, 1);
+        let mut reader = ArchiveReader::open(&input, PROGRESS_BYTES, Some(&work)).unwrap();
+        let mut prefix = [0; b"north\n".len()];
+        reader.read_exact(&mut prefix).unwrap();
+        assert_eq!(&prefix, b"north\n");
+        assert_eq!(
+            reader.stored_fingerprint(),
+            blake3::hash(&original[..BUFFER])
+        );
+
+        File::options()
+            .write(true)
+            .open(input)
+            .unwrap()
+            .write_all(&replacement)
+            .unwrap();
+
+        let mut suffix = Vec::new();
+        reader.read_to_end(&mut suffix).unwrap();
+        assert_eq!(suffix, b"west\n");
+        assert_eq!(work.stored.get(), 0);
+        let mut observed = blake3::Hasher::new();
+        observed.update(&original[..BUFFER]);
+        observed.update(&replacement[BUFFER..]);
+        assert_eq!(reader.stored_fingerprint(), observed.finalize());
+        assert_ne!(reader.stored_fingerprint(), blake3::hash(&original));
+        assert_ne!(reader.stored_fingerprint(), blake3::hash(&replacement));
+    }
+
     #[cfg(unix)]
     #[test]
     fn replacing_an_input_path_does_not_change_the_open_archive() {
