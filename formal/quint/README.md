@@ -322,6 +322,38 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt 
 uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
 ```
 
+### Wheel staging after standalone packaging
+
+The release workflow runs the `package` CLI. After the archive call returns
+successfully, the CLI copies each direct `target/wheels/*.whl` match into
+`dist` in the order the filesystem yields. A late archive close error skips
+wheel enumeration even if the archive contains every member. After a wheel
+copy fails, earlier outputs remain and later matches are untouched. A source
+open error preserves the existing destination. A transfer error after opening
+the destination leaves the new bytes written so far, including zero bytes or
+the entire payload. [CLI implementation](../../tools/release.py#L382).
+
+The Lean model composes with `ReleasePackage`. It proves that a failed
+archive leaves wheel outputs intact, a successful wheel stage copies every
+match in order, and unattempted wheel destinations retain their prior state.
+Quint models the archive result, the ordered copy transitions, and the
+resulting byte counts. [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
+
+The 16 fixtures run the actual CLI entry point against local files. They
+hold the order of real glob matches fixed for reproducibility, inject transfer
+errors after the real destination opens, and compare destination bytes.
+They also verify that staging preserves the archive bytes present when
+enumeration starts. The model assumes the archive and wheel paths refer to
+distinct files and treats wheel contents as opaque bytes for this copying step.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \
+  --main=ReleaseWheelStageTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --check corpus/release-wheel-stage.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py
+```
+
 ### SBOM capture
 
 `SbomCapture` models removal of stale workspace documents, command outcomes,

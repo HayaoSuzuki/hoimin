@@ -1,0 +1,142 @@
+import HoiminOracle.ReleaseWheelStageModel
+import Lean.Data.Json
+
+open HoiminOracle HoiminOracle.ReleaseWheelStage
+open Lean (Json toJson)
+
+private def wheelNames := [Wheel.alpha, .beta, .gamma, .spare]
+
+private def name : Wheel → String
+  | .alpha => "alpha.whl" | .beta => "beta.whl" | .gamma => "gamma.whl" | .spare => "spare.whl"
+
+private def content (value : String) : File := .bytes value.toUTF8.data.toList
+private def fresh (wheel : Wheel) : File := content ("copied " ++ name wheel)
+
+private def old : Files := fun wheel =>
+  if wheel = .gamma || wheel = .spare then content ("prior " ++ name wheel) else .absent
+
+private def platformAttempt := { (ReleasePackage.defaultAttempt .linux) with output := .previous }
+
+private structure Fixture where
+  id : String
+  archive : ReleasePackage.Attempt := platformAttempt
+  order : List Wheel := [.alpha, .beta, .gamma]
+  sources : Files := fresh
+  prior : Files := old
+  failAfter : Wheel → Option Nat := fun _ => none
+  wheelDirectory : Bool := true
+
+private def fixtures : List Fixture := [
+  { id := "missing_wheel_directory_is_an_empty_selection", order := [], wheelDirectory := false },
+  { id := "nonmatching_and_nested_files_are_ignored", order := [] },
+  { id := "copies_one_wheel_and_keeps_other_outputs", order := [.alpha] },
+  { id := "complete_zip_archive_is_preserved_while_staging_wheel", order := [.beta],
+    archive := { platformAttempt with platform := .windows } },
+  { id := "copies_all_wheels_in_glob_order_and_overwrites_existing", order := [.gamma, .alpha, .beta] },
+  { id := "zero_byte_source_truncates_old_wheel", order := [.gamma], sources := update fresh .gamma (.bytes []) },
+  { id := "partial_tar_archive_stops_before_glob", archive := ReleasePackage.withSource platformAttempt .license .missing },
+  { id := "late_zip_close_error_stops_before_glob_even_with_full_archive",
+    archive := { platformAttempt with platform := .windows, closeOK := false } },
+  { id := "invalid_version_preserves_old_archive_and_wheels", archive := { platformAttempt with versionOK := false } },
+  { id := "missing_source_stops_after_copied_prefix_and_keeps_existing_destination",
+    order := [.alpha, .gamma, .beta], sources := update fresh .gamma .absent },
+  { id := "directory_matching_wheel_pattern_fails_without_creating_destination",
+    sources := update fresh .beta .directory },
+  { id := "destination_directory_blocks_copy_and_later_wheels", prior := update old .beta .directory },
+  { id := "copy_error_truncates_prior_wheel_to_new_prefix", order := [.alpha, .gamma, .beta],
+    failAfter := fun name => if name = .gamma then some 4 else none },
+  { id := "different_glob_order_changes_completed_prefix", order := [.beta, .gamma, .alpha],
+    failAfter := fun name => if name = .gamma then some 4 else none },
+  { id := "copy_error_before_first_byte_leaves_empty_new_wheel",
+    failAfter := fun name => if name = .alpha then some 0 else none },
+  { id := "error_after_last_byte_retains_full_wheel_but_stops_cli", order := [.alpha, .beta],
+    failAfter := fun name => if name = .beta then some 128 else none }
+]
+
+private def fileJson : File → Json
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .directory => Json.mkObj [("kind", .str "directory")]
+  | .bytes data => Json.mkObj [("kind", .str "bytes"), ("data", toJson (data.map UInt8.toNat))]
+
+private def filesJson (files : Files) (names := wheelNames) : Json :=
+  Json.mkObj (names.map fun wheel => (name wheel, fileJson (files wheel)))
+
+private def archiveJson : ReleasePackage.Output → Json
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .previous => Json.mkObj [("kind", .str "previous")]
+  | .directory => Json.mkObj [("kind", .str "directory")]
+  | .archive format entries sealed _ => Json.mkObj [
+    ("kind", .str (if format = .zip then "zip" else "tar.gz")),
+    ("members", toJson entries.length), ("sealed", toJson sealed)]
+
+private def copyIssue : CopyIssue → String
+  | .sourceMissing => "missing_source" | .sourceDirectory => "source_directory"
+  | .destinationDirectory => "destination_directory" | .interrupted => "transfer_error"
+
+private def observationJson (result : CommandResult) : Json :=
+  let status := match result.archive.outcome with
+    | .failed _ => "archive_failed"
+    | .packaged => match result.wheels.issue with
+      | none => "ok"
+      | some (wheel, issue) => copyIssue issue ++ ":" ++ name wheel
+  Json.mkObj [("result", .str status), ("scanned", toJson (result.archive.outcome == .packaged)),
+    ("archive", archiveJson result.archive.output), ("attempted", toJson (result.wheels.attempted.map name)),
+    ("wheel_outputs", filesJson result.wheels.files)]
+
+private def evaluate (fixture : Fixture) : CommandResult :=
+  run fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
+
+private def fixtureJson (fixture : Fixture) : Json :=
+  let archive := fixture.archive
+  let faults := fixture.order.filterMap fun wheel => (fixture.failAfter wheel).map fun n => (name wheel, toJson n)
+  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("archive", Json.mkObj [("platform", .str (if archive.platform = .windows then "windows-x86_64" else "linux-x86_64")),
+      ("valid_version", toJson archive.versionOK), ("has_license", toJson (archive.inputs .license != .missing)),
+      ("close_ok", toJson archive.closeOK), ("prior", archiveJson archive.output)]),
+    ("wheel_directory", toJson fixture.wheelDirectory), ("order", toJson (fixture.order.map name)),
+    ("sources", filesJson fixture.sources fixture.order), ("prior_wheels", filesJson fixture.prior),
+    ("fail_after", Json.mkObj faults), ("expected", observationJson (evaluate fixture))]
+
+private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
+
+private def variants : List (String × (Fixture → CommandResult)) := [
+  ("stage_wheels_after_archive_failure", fun fixture =>
+    { (evaluate fixture) with wheels := stage fixture.sources fixture.failAfter fixture.order fixture.prior }),
+  ("reverse_glob_order", fun fixture => evaluate { fixture with order := fixture.order.reverse }),
+  ("rollback_failed_wheel", fun fixture =>
+    let actual := evaluate fixture
+    match actual.wheels.issue with
+    | some (wheel, _) =>
+      { actual with wheels := { actual.wheels with files := update actual.wheels.files wheel (fixture.prior wheel) } }
+    | none => actual),
+  ("continue_after_wheel_failure", fun fixture =>
+    let actual := evaluate fixture
+    match actual.wheels.issue with
+    | some _ =>
+      let pending := fixture.order.drop actual.wheels.attempted.length
+      let continued := stage fixture.sources fixture.failAfter pending actual.wheels.files
+      { actual with wheels := { actual.wheels with files := continued.files } }
+    | none => actual)
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale release wheel staging corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (label, mutant) in variants do
+      if let some fixture := fixtures.find? (fun f => observationJson (mutant f) != observationJson (evaluate f)) then
+        IO.println s!"{label}: {fixture.id}"
+      else
+        IO.eprintln s!"missed release wheel staging variant: {label}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_release_wheel_stage --output PATH | --check PATH | --sensitivity"
+    return 2

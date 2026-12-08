@@ -84,6 +84,7 @@ jobs:
           tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
           tests/test_sbom_finalize_oracle.py tests/test_sbom_assembly_oracle.py
           tests/test_release_package_oracle.py
+          tests/test_release_wheel_stage_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
@@ -465,6 +466,7 @@ jobs:
             HoiminOracle.SbomFinalizeModel
             HoiminOracle.SbomAssemblyModel
             HoiminOracle.ReleasePackageModel
+            HoiminOracle.ReleaseWheelStageModel
             HoiminOracle.ReleaseVersionWriteModel
             ReleaseTagPushAuditMain
             BuildAttestationStagingAuditMain
@@ -478,6 +480,7 @@ jobs:
             SbomFinalizeAuditMain
             SbomAssemblyAuditMain
             ReleasePackageAuditMain
+            ReleaseWheelStageAuditMain
             ReleaseVersionWriteAuditMain
             ReportArchiveFrameAuditMain
             ReportArchiveByteAuditMain
@@ -1012,6 +1015,7 @@ jobs:
             'generate_sbom_finalize|corpus/sbom-finalize.jsonl|sensitivity'
             'generate_sbom_assembly|corpus/sbom-assembly.jsonl|sensitivity'
             'generate_release_package|corpus/release-package.jsonl|sensitivity'
+            'generate_release_wheel_stage|corpus/release-wheel-stage.jsonl|sensitivity'
             'generate_release_version_write|corpus/release-version-write.jsonl|sensitivity'
             'generate_compound_pattern_guards|corpus/compound-pattern-guards.jsonl|sensitivity'
             'generate_except_star_flow|corpus/except-star-flow.jsonl|sensitivity'

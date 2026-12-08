@@ -85,6 +85,7 @@ import HoiminOracle.SbomCaptureModel
 import HoiminOracle.SbomFinalizeModel
 import HoiminOracle.SbomAssemblyModel
 import HoiminOracle.ReleasePackageModel
+import HoiminOracle.ReleaseWheelStageModel
 import HoiminOracle.ReleaseVersionWriteModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs

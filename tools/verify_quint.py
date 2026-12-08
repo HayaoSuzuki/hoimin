@@ -2401,6 +2401,21 @@ MODELS = (
         test_suite=("release_package_test.qnt", "ReleasePackageTest"),
     ),
     Model(
+        "release_wheel_stage.qnt",
+        "ReleaseWheelStage",
+        "release_wheel_stage",
+        scenarios=(
+            "allWheelsStep",
+            "failedArchiveCloseStep",
+            "interruptedWheelStep",
+            "reorderedWheelsStep",
+            "fullWheelWithErrorStep",
+        ),
+        scenario_steps=7,
+        simulation_mutant_step="stageAfterArchiveErrorStep",
+        test_suite=("release_wheel_stage_test.qnt", "ReleaseWheelStageTest"),
+    ),
+    Model(
         "release_version_write.qnt",
         "ReleaseVersionWrite",
         "release_version_write",
