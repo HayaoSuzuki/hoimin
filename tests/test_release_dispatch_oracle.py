@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shlex
 import subprocess
 import sys
@@ -42,10 +43,45 @@ class Fixture(TypedDict):
     trace: list[TraceRow]
 
 
+class WorkflowExpected(TypedDict):
+    append_attempted: bool
+    appended: str
+    success: bool
+    upload_allowed: bool
+
+
+class WorkflowFixture(TypedDict):
+    id: str
+    open_ok: bool
+    remaining: int | None
+    platform: str | None
+    expected: WorkflowExpected
+
+
 def dispatch_cases() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-dispatch.jsonl"
     cases = [json.loads(line) for line in corpus.read_text().splitlines()]
     return [pytest.param(case, id=case["id"]) for case in cases]
+
+
+def workflow_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/build-attestation-staging.jsonl"
+    rows = (
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    )
+    return [
+        pytest.param(
+            row["expected"]["result"],
+            case,
+            id=case["id"],
+            marks=pytest.mark.skipif(
+                case["platform"] is not None and case["platform"] != sys.platform,
+                reason="The first append at the file-size limit is platform-specific",
+            ),
+        )
+        for row in rows
+        for case in row.get("workflow", [])
+    ]
 
 
 def git(repo: Path, *args: str) -> str:
@@ -145,6 +181,89 @@ def prepare_child(
         )
         result = command("bash", "-e", "-x", "-c", script, cwd=repo)
     return preparation_result(repo, output, result, child["id"], revisions)
+
+
+@pytest.mark.skipif(
+    os.name != "posix", reason="The workflow executes with Bash on Ubuntu"
+)
+@pytest.mark.parametrize(("stage_result", "case"), workflow_cases())
+def test_pypi_job_output_append_matches_lean(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stage_result: str,
+    case: WorkflowFixture,
+) -> None:
+    install_local_commands(tmp_path, monkeypatch)
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    sha = init_history(repo)[1]
+    assert re.fullmatch(r"[a-f0-9]{40}", sha)
+    outputs = repo / "job-outputs"
+    remaining = case["remaining"]
+    limit = 512
+    prefix = b"prior=existing output\n"
+    if remaining is not None:
+        prefix = b"prior=" + b"x" * (limit - remaining - len(b"prior=\n")) + b"\n"
+    prior = outputs
+    if not case["open_ok"]:
+        outputs.mkdir()
+        prior = outputs / "existing-output"
+    prior.write_bytes(prefix)
+
+    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
+    monkeypatch.setenv("GITHUB_RUN_ID", "123")
+    monkeypatch.setenv("EXPECTED_TAG_COMMIT", sha)
+    assert stage_result in {"cleanup_failed", "staged"}
+    monkeypatch.setenv(
+        "STAGE_FIXTURE_CLEANUP", "ok" if stage_result == "staged" else "failed"
+    )
+
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
+    steps = jobs["pypi-prepare"]["steps"]
+    prepare = next(step for step in steps if step.get("id") == "prepare")
+    upload = next(
+        step
+        for step in steps
+        if step.get("uses", "").startswith("actions/upload-artifact@")
+    )
+    assert steps.index(prepare) < steps.index(upload)
+    assert upload.get("if", "success()") == "success()"
+    assert upload["with"]["name"] == "${{ steps.prepare.outputs.artifact }}"
+
+    bash = ("bash", "-e", "-x", "-c", prepare["run"])
+    if remaining is not None:
+        # Limit only the subprocess and let Bash report an ordinary write error.
+        launcher = (
+            "import os, resource, signal, sys\n"
+            "limit = int(sys.argv[1])\n"
+            "signal.signal(signal.SIGXFSZ, signal.SIG_IGN)\n"
+            "resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))\n"
+            "os.execvp(sys.argv[2], sys.argv[2:])\n"
+        )
+        bash = (sys.executable, "-c", launcher, str(limit), *bash)
+    result = command(*bash, cwd=repo)
+    if stage_result == "cleanup_failed":
+        assert result.returncode == 23, result.stderr
+
+    files = list((repo / "dist").iterdir())
+    assert len(files) == 6
+    assert {path.read_bytes() for path in files if path.suffix == ".whl"} == {
+        b"wheel fixture"
+    }
+    assert {path.read_bytes() for path in files if path.suffix == ".attestation"} == {
+        b"attestation fixture"
+    }
+    if not case["open_ok"]:
+        assert list(outputs.iterdir()) == [prior]
+    retained = prior.read_bytes()
+    assert retained.startswith(prefix)
+    expected = case["expected"]
+    appended = re.sub(r"Z+", lambda marker: sha[: len(marker[0])], expected["appended"])
+    assert retained[len(prefix) :] == appended.encode("ascii")
+    attempted = "+ echo tag=v1.2.3" in result.stderr or f"{outputs}:" in result.stderr
+    assert attempted == expected["append_attempted"], result.stderr
+    assert (result.returncode == 0) == expected["success"], result.stderr
+    assert (result.returncode == 0) == expected["upload_allowed"]
 
 
 @pytest.mark.skipif(

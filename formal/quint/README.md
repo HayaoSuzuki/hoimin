@@ -777,6 +777,15 @@ reports failure. The `trustsCopiedBytesStep` check violates `Safety` by
 allowing inspection after a metadata error. The workflow test checks the step
 order and the job dependency locally. [Release workflow](../../.github/workflows/release.yml).
 
+The workflow step appends the tag, commit and artifact name to `GITHUB_OUTPUT`.
+Lean proves that an incomplete append blocks upload. Local Bash replays use the
+actual workflow step with scripted staging results. They check the exact bytes
+retained and the exit status when opening the output fails, when writing stops
+partway through a line, and when the payload exactly fits. At a file-size limit
+already reached before the first append, the Linux replay retains zero new bytes
+and the macOS replay retains the first line. Both report failure. The upload
+gate is checked against the workflow's default success condition.
+
 The artifact name includes `GITHUB_RUN_ID` and the release commit. A rerun of
 the failed job still uses that name. If the original artifact was stored and
 is still retained, the upload reports a name conflict because replacement is
@@ -789,7 +798,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging
   --main=BuildAttestationStagingTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --check corpus/build-attestation-staging.jsonl)
 (cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py
+uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py tests/test_release_dispatch_oracle.py
 ```
 
 `DiskObservation` adds three-input histories of threshold observations,

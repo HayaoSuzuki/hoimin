@@ -98,6 +98,40 @@ def prepare (staged : Observation) (outputsOK : Bool) (reply : UploadReply)
       | .storedWithoutReply => .storedWithoutSuccess
   else .blocked
 
+structure OutputReceipt where
+  appendAttempted : Bool
+  retained : String
+  success : Bool
+  deriving DecidableEq, Repr
+
+/-- Workflow outputs are ASCII lines appended after staging returns success.
+    A capacity-limited append retains its exact prefix, including an incomplete line.
+    `initialBytes` accounts for a successful first append that crosses the file limit. -/
+def appendOutputs (staged : Observation) (payload : String) (openOK : Bool)
+    (remaining : Option Nat) (initialBytes : Nat := 0) : OutputReceipt :=
+  if staged.result != .staged then ⟨false, "", false⟩
+  else if !openOK then ⟨true, "", false⟩
+  else
+    let chars := payload.toList
+    let limit := max (remaining.getD chars.length) initialBytes
+    ⟨true, String.ofList (chars.take limit), chars.length ≤ limit⟩
+
+theorem successful_output_append_is_complete (staged : Observation) (payload : String)
+    (openOK : Bool) (remaining : Option Nat) (initialBytes : Nat)
+    (success : (appendOutputs staged payload openOK remaining initialBytes).success = true) :
+    staged.result = .staged ∧ (appendOutputs staged payload openOK remaining initialBytes).retained = payload := by
+  by_cases stageOK : staged.result = .staged <;> cases openOK <;> simp [appendOutputs, stageOK] at success ⊢
+  rw [List.take_of_length_le success]
+  simp
+
+theorem incomplete_output_append_blocks_upload (staged : Observation) (payload : String)
+    (openOK : Bool) (remaining : Option Nat) (initialBytes : Nat) (reply : UploadReply)
+    (incomplete : (appendOutputs staged payload openOK remaining initialBytes).retained ≠ payload) :
+    prepare staged (appendOutputs staged payload openOK remaining initialBytes).success reply = .blocked := by
+  by_cases success : (appendOutputs staged payload openOK remaining initialBytes).success = true
+  · exact False.elim (incomplete (successful_output_append_is_complete _ _ _ _ _ success).2)
+  · simp [prepare, success]
+
 /-- A rerun uses a fresh workspace and the previous run's artifact name.
 A separate dispatch uses a new run ID. The previous artifact is still retained. -/
 def retry (sameRun previouslyOccupied : Bool) (previous : Preparation) (staged : Observation)

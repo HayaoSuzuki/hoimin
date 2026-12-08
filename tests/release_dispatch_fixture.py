@@ -76,7 +76,16 @@ def cli(tool: str, args: list[str]) -> int:
         ]
         assert Path("release-assets").is_dir()
         assert json.loads(Path("release.json").read_text())["tagName"] == "v1.2.3"
-        Path("dist").mkdir()
+        dist = Path("dist")
+        dist.mkdir()
+        cleanup = os.environ.get("STAGE_FIXTURE_CLEANUP")
+        if cleanup is not None:
+            assert cleanup in {"ok", "failed"}
+            for wheel in ("macos.whl", "manylinux.whl", "windows.whl"):
+                (dist / wheel).write_bytes(b"wheel fixture")
+                (dist / f"{wheel}.slsa.attestation").write_bytes(b"attestation fixture")
+            if cleanup == "failed":
+                return 23
         return 0
 
     assert tool == "gh"
