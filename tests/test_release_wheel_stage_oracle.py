@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import gzip
+import hashlib
 import json
 import shutil
 import sys
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import BinaryIO, NotRequired, TypedDict
 
 import pytest
+from sbom_fixtures import COMMIT, attach_sboms
+from test_release import release_assets
 
 from tools import release
 
@@ -54,6 +57,12 @@ class Retry(CopyPlan):
     expected: dict[str, object]
 
 
+class Validation(TypedDict):
+    name: str
+    payload: list[int]
+    expected: dict[str, object]
+
+
 class Fixture(CopyPlan):
     schema: int
     mode: str
@@ -63,6 +72,7 @@ class Fixture(CopyPlan):
     prior_wheels: dict[str, File]
     expected: dict[str, object]
     retry: NotRequired[Retry]
+    validation: NotRequired[Validation]
 
 
 class TransferError(OSError):
@@ -367,6 +377,82 @@ class StageReplay:
                         assert stream.read() == content
 
 
+def classify_validation(error: ValueError) -> dict[str, object]:
+    message = str(error)
+    if message.startswith("expected exactly one wheel for "):
+        platform = message.removeprefix("expected exactly one wheel for ").split(
+            ",", 1
+        )[0]
+        return {"kind": "wheel_count", "platform": platform}
+    if message.startswith("unexpected release assets:"):
+        return {"kind": "inventory"}
+    if message == "SBOM metadata/artifact mismatch":
+        return {"kind": "report_binding"}
+    if message.startswith("empty or non-file release asset:"):
+        return {"kind": "empty_asset"}
+    raise error
+
+
+def validate_staged_release(
+    replay: StageReplay, result: str, validation: Validation
+) -> dict[str, object]:
+    if result != "ok":
+        return {"kind": "skipped"}
+
+    reference = replay.root / "reported-release"
+    reference.mkdir()
+    assets = release_assets(reference)
+    shutil.copyfile(replay.archive_path, assets[1])
+    assets[4].unlink()
+    assets[4] = reference / validation["name"]
+    assets[4].write_bytes(bytes(validation["payload"]))
+    # Supply the other platform outputs and the reports. Keep Linux outputs
+    # exactly as staged, even if no Linux wheel was copied on the last call.
+    for asset in [assets[0], assets[2], assets[3], assets[5], *attach_sboms(assets)]:
+        destination = replay.directory / asset.name
+        assert not destination.exists()
+        shutil.copyfile(asset, destination)
+
+    manifest = replay.directory / "SHA256SUMS"
+    manifest.write_bytes(PREVIOUS)
+
+    def snapshot() -> dict[str, File]:
+        return {
+            path.name: observe_file(path)
+            for path in replay.directory.iterdir()
+            if path != manifest
+        }
+
+    before = snapshot()
+    try:
+        release.checksums(replay.directory, VERSION, COMMIT)
+    except ValueError as error:
+        assert manifest.read_bytes() == PREVIOUS
+        return classify_validation(error)
+    except (IsADirectoryError, PermissionError) as error:
+        if error.filename is None:
+            raise
+        path = Path(error.filename)
+        if (
+            path.parent != replay.directory
+            or path.suffix != ".whl"
+            or not path.is_dir()
+        ):
+            raise
+        assert manifest.read_bytes() == PREVIOUS
+        return {"kind": "wheel_io", "name": path.name}
+    finally:
+        assert snapshot() == before
+
+    names = sorted(before)
+    expected = []
+    for name in names:
+        payload = bytes(before[name]["data"])
+        expected.append(f"{hashlib.sha256(payload).hexdigest()}  {name}\n")
+    assert manifest.read_bytes() == "".join(expected).encode()
+    return {"kind": "manifest", "names": names}
+
+
 @pytest.mark.parametrize("fixture", cases())
 def test_release_cli_wheel_stage_matches_lean(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
@@ -374,10 +460,18 @@ def test_release_cli_wheel_stage_matches_lean(
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = StageReplay(tmp_path, fixture)
-    assert replay.observe(replay.execute(monkeypatch)) == fixture["expected"]
+    result = replay.execute(monkeypatch)
+    assert replay.observe(result) == fixture["expected"]
     if "retry" in fixture:
         retry = fixture["retry"]
         previous = replay.archive_bytes()
         replay.prepare_retry(retry)
-        assert replay.observe(replay.execute(monkeypatch)) == retry["expected"]
+        result = replay.execute(monkeypatch)
+        assert replay.observe(result) == retry["expected"]
         replay.verify_retry_archive(retry, previous)
+    if "validation" in fixture:
+        validation = fixture["validation"]
+        assert (
+            validate_staged_release(replay, result, validation)
+            == validation["expected"]
+        )

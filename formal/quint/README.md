@@ -346,14 +346,26 @@ remain in `dist` if its name is absent from the new enumeration, even when
 the CLI exits successfully. Lean proves preservation for names absent from
 the retry list and for every output when retry preflight fails.
 
-The 24 fixtures run the actual CLI entry point against local files. They
+The 35 fixtures run the actual CLI entry point against local files. They
 hold the order of real glob matches fixed for reproducibility, inject transfer
 errors after the real destination opens, and compare destination bytes.
-Eight repeat the CLI against the same destination with updated sources. They
-verify that a rebuilt archive uses the new executable and README and that a
-rejected retry retains the prior archive bytes. The model assumes the archive
-and wheel paths refer to distinct files and treats wheel contents as opaque
-bytes for this copying step.
+Retry cases repeat the CLI against the same destination with updated sources
+and verify both rebuilt archive contents and preservation on preflight failure.
+The model assumes that archive and wheel paths refer to distinct files and
+treats wheel contents as opaque bytes for copying.
+
+Eleven cases pass the staging outcome to checksum assembly, with complete
+Windows and macOS outputs and stable SBOM fixtures. The workflow normally
+checks for one local wheel when creating the SBOM before this assembly step.
+A second compatible Linux filename fails the assembly's one-wheel check.
+A leftover filename from another version fails its exact inventory check.
+A sole partial wheel passes name selection and fails binding to a report
+that describes the complete wheel. A directory with a
+matching name fails when assembly reads the wheel. An empty file fails
+the size check even when the report describes it. A retained nonempty wheel
+with a matching report can be selected and hashed. The replay builds real
+SBOM fixtures and checks that rejection leaves the earlier manifest intact.
+[Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \

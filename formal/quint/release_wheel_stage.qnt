@@ -7,12 +7,15 @@ module ReleaseWheelStage {
   type Issue = SourceMissing | SourceIsDirectory | DestinationIsDirectory | TransferError
   type Failure = { wheel: Wheel, issue: Issue }
   type Result = Pending | Staged | ArchiveFailed | WheelFailed(Failure)
+  type Validation = ValidationSkipped | WrongWheelCount | ExtraAsset | UnreadableWheel | ReportMismatch | EmptyAsset | ManifestReady
   type Archive = ArchivePending | RetainedPrior | PartialArchive | LateArchiveError | ArchiveReady
   type Phase = Idle | BuildingArchive | Copying | Done
   type Scenario = Empty | All | UnchangedArchive | FailedBody | FailedClose | DisappearingSource |
     SourceDirectoryCase | DestinationDirectoryCase | EmptySourceCase | Interrupted | Reordered | ZeroWritten | FullWritten |
-    Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive
-  type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool, rebuilt: bool }
+    Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive |
+    OnlyPartialWheel | OnlyEmptyWheel | OnlyFullWheelWithError | OnlyMatchingDirectory | ReplacementOnRetry | RepairOnRetry
+  type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool, rebuilt: bool,
+    clean: bool }
   type Copy = { file: File, result: Result }
   type State = { scenario: Scenario, phase: Phase, archive: Archive, archiveResult: Archive, scanned: bool,
     completed: List[Wheel], files: Wheel -> File, result: Result, retried: bool,
@@ -21,8 +24,9 @@ module ReleaseWheelStage {
   var s: State
   pure val wheelNames = Set(Alpha, Beta, Gamma, Spare)
   pure val normal: Config = { archive: ArchiveReady, order: [Alpha, Beta, Gamma],
-    faultWheel: Gamma, fault: NoFault, directory: false, rebuilt: false }
+    faultWheel: Gamma, fault: NoFault, directory: false, rebuilt: false, clean: false }
   pure val rebuild: Config = { ...normal, order: [Gamma, Alpha, Beta], rebuilt: true }
+  pure val linuxOnly: Config = { ...normal, clean: true, order: [Gamma] }
   pure def config(scenario: Scenario): Config = match scenario {
     | Empty => { ...normal, order: [] }
     | All => { ...normal, order: [Gamma, Alpha, Beta] }
@@ -44,10 +48,17 @@ module ReleaseWheelStage {
     | GoneOnRetry => { ...rebuild, order: [Gamma, Beta], fault: MissingSource }
     | RejectedRetry => { ...rebuild, archive: RetainedPrior }
     | IncompleteRetryArchive => { ...rebuild, archive: PartialArchive }
+    | OnlyPartialWheel => { ...linuxOnly, fault: TransferAfter(4) }
+    | OnlyEmptyWheel => { ...linuxOnly, fault: TransferAfter(0) }
+    | OnlyFullWheelWithError => { ...linuxOnly, fault: TransferAfter(128) }
+    | OnlyMatchingDirectory => { ...normal, clean: true, order: [], directory: true }
+    | ReplacementOnRetry => { ...rebuild, order: [Alpha] }
+    | RepairOnRetry => { ...rebuild, order: [Gamma] }
   }
 
   pure def prior(i: Config): Wheel -> File = wheelNames.mapBy(wheel =>
     if (wheel == Beta and i.directory) Directory
+    else if (i.clean) Absent
     else if (wheel.in(Set(Gamma, Spare))) Previous(15) else Absent)
 
   pure def payloadSize(i: Config, wheel: Wheel): int =
@@ -72,6 +83,20 @@ module ReleaseWheelStage {
   val attempted = match s.result {
     | WheelFailed(failure) => s.completed.append(failure.wheel)
     | _ => s.completed
+  }
+
+  // Other platform outputs are already complete. The report match is an
+  // observation of actual bytes, which the wheel staging state stores by size.
+  pure def validateStage(state: State, compatible: Set[Wheel], reportWheel: Wheel, reportMatches: bool): Validation = {
+    val present = wheelNames.filter(wheel => state.files.get(wheel) != Absent)
+    val selected = present.intersect(compatible)
+    if (state.result != Staged) ValidationSkipped
+    else if (selected.size() != 1) WrongWheelCount
+    else if (present != selected) ExtraAsset
+    else if (selected.exists(wheel => state.files.get(wheel) == Directory)) UnreadableWheel
+    else if (selected != Set(reportWheel) or not(reportMatches)) ReportMismatch
+    else if (state.files.get(reportWheel).in(Set(Copied(0), Previous(0)))) EmptyAsset
+    else ManifestReady
   }
 
   action init = s' = { scenario: Empty, phase: Idle, archive: RetainedPrior, archiveResult: ArchivePending,

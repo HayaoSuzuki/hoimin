@@ -467,6 +467,7 @@ jobs:
             HoiminOracle.SbomAssemblyModel
             HoiminOracle.ReleasePackageModel
             HoiminOracle.ReleaseWheelStageModel
+            HoiminOracle.ReleaseStagedAssemblyModel
             HoiminOracle.ReleaseVersionWriteModel
             ReleaseTagPushAuditMain
             BuildAttestationStagingAuditMain

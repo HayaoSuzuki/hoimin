@@ -90,4 +90,40 @@ module ReleaseWheelStageTest {
   run retryAfterArchiveFailureCanStageWheelsTest = init.then(begin(FailedBody)).then(openStage).then(restart(Rebuilt))
     .then(openStage).then(writeTwo).then(copyNext)
     .expect(s.result == Staged and s.archive == ArchiveReady and attempted == [Gamma, Alpha, Beta] and Safety)
+
+  action onlyPartialWheel = begin(OnlyPartialWheel).then(openStage).then(copyNext)
+
+  run failedStagingSkipsAssemblyTest = init.then(onlyPartialWheel)
+    .expect(validateStage(s, Set(Gamma), Gamma, false) == ValidationSkipped and Safety)
+
+  run keptCompatibleWheelCausesCountErrorTest = init.then(onlyPartialWheel).then(restart(ReplacementOnRetry))
+    .then(openStage).then(copyNext)
+    .expect(validateStage(s, Set(Alpha, Gamma), Alpha, true) == WrongWheelCount and Safety)
+
+  run keptOtherVersionIsExtraTest = init.then(onlyPartialWheel).then(restart(ReplacementOnRetry))
+    .then(openStage).then(copyNext)
+    .expect(validateStage(s, Set(Alpha), Alpha, false) == ExtraAsset and Safety)
+
+  run onePartialWheelStillRequiresMatchingReportTest = init.then(onlyPartialWheel).then(restart(NoMatchesOnRetry))
+    .then(openStage)
+    .expect(validateStage(s, Set(Gamma), Gamma, false) == ReportMismatch and Safety)
+
+  run directoryWithMatchingNameFailsAtWheelReadTest = init.then(begin(OnlyMatchingDirectory)).then(openStage)
+    .expect(validateStage(s, Set(Beta), Beta, true) == UnreadableWheel and Safety)
+
+  run zeroLengthFailsAfterReportMatchTest = init.then(begin(OnlyEmptyWheel)).then(openStage).then(copyNext)
+    .then(restart(NoMatchesOnRetry)).then(openStage)
+    .expect(validateStage(s, Set(Gamma), Gamma, true) == EmptyAsset and Safety)
+
+  run reportMismatchPrecedesZeroLengthTest = init.then(begin(OnlyEmptyWheel)).then(openStage).then(copyNext)
+    .then(restart(NoMatchesOnRetry)).then(openStage)
+    .expect(validateStage(s, Set(Gamma), Gamma, false) == ReportMismatch and Safety)
+
+  run repairedWheelCanProduceManifestTest = init.then(onlyPartialWheel).then(restart(RepairOnRetry))
+    .then(openStage).then(copyNext)
+    .expect(validateStage(s, Set(Gamma), Gamma, true) == ManifestReady and Safety)
+
+  run retainedWheelWithMatchingReportCanProduceManifestTest = init.then(begin(OnlyFullWheelWithError))
+    .then(openStage).then(copyNext).then(restart(NoMatchesOnRetry)).then(openStage)
+    .expect(validateStage(s, Set(Gamma), Gamma, true) == ManifestReady and Safety)
 }

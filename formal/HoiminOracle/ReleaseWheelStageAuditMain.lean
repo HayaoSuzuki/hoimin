@@ -1,4 +1,4 @@
-import HoiminOracle.ReleaseWheelStageModel
+import HoiminOracle.ReleaseStagedAssemblyModel
 import Lean.Data.Json
 
 open HoiminOracle HoiminOracle.ReleaseWheelStage
@@ -8,6 +8,12 @@ private def wheelNames := [Wheel.alpha, .beta, .gamma, .spare]
 
 private def name : Wheel → String
   | .alpha => "alpha.whl" | .beta => "beta.whl" | .gamma => "gamma.whl" | .spare => "spare.whl"
+
+private def releaseName : Wheel → String
+  | .alpha => ReleaseAdmission.stableWheel "1.2.3" .linux
+  | .beta => "hoimin-1.2.3-cp314-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl"
+  | .gamma => ReleaseAdmission.stableWheel "1.2.2" .linux
+  | .spare => "spare.whl"
 
 private def content (value : String) : File := .bytes value.toUTF8.data.toList
 private def fresh (wheel : Wheel) : File := content ("copied " ++ name wheel)
@@ -34,11 +40,21 @@ private structure Fixture where
   failAfter : Wheel → Option Nat := fun _ => none
   wheelDirectory : Bool := true
   next : Option NextAttempt := none
+  binding : Option ReleaseStagedAssembly.Binding := none
 
 private def interrupted : Fixture := {
   id := "copy_error_truncates_prior_wheel_to_new_prefix"
   order := [.alpha, .gamma, .beta]
   failAfter := fun wheel => if wheel = .gamma then some 4 else none
+}
+
+private def stagedForAssembly : Fixture := {
+  id := "repaired_wheel_is_accepted_by_checksums"
+  order := [.alpha]
+  prior := fun _ => .absent
+  failAfter := fun _ => some 4
+  next := some { order := [.alpha] }
+  binding := some ⟨releaseName .alpha, "v2 alpha.whl".toUTF8.data.toList⟩
 }
 
 private def fixtures : List Fixture := [
@@ -87,7 +103,49 @@ private def fixtures : List Fixture := [
     id := "retry_archive_body_failure_replaces_archive_and_preserves_wheels"
     next := some { hasLicense := false } },
   { id := "retry_after_archive_failure_can_stage_wheels", archive := ReleasePackage.withSource platformAttempt .license .missing,
-    next := some {} }
+    next := some {} },
+  stagedForAssembly,
+  { stagedForAssembly with
+    id := "leftover_matching_wheel_is_rejected_as_duplicate"
+    order := [.beta] },
+  { stagedForAssembly with
+    id := "leftover_wheel_from_other_version_is_rejected_as_extra"
+    order := [.gamma]
+    binding := some ⟨releaseName .alpha, "older build bytes".toUTF8.data.toList⟩ },
+  { stagedForAssembly with
+    id := "sole_partial_wheel_is_rejected_by_its_report"
+    next := some { order := [] } },
+  { stagedForAssembly with
+    id := "report_for_empty_leftover_wheel_still_fails_file_size_check"
+    failAfter := fun _ => some 0
+    next := some { order := [] }
+    binding := some ⟨releaseName .alpha, []⟩ },
+  { stagedForAssembly with
+    id := "report_binding_precedes_file_size_check_for_empty_wheel"
+    failAfter := fun _ => some 0
+    next := some { order := [] } },
+  { stagedForAssembly with
+    id := "unchanged_wheel_and_matching_report_are_accepted_after_empty_retry"
+    order := [.alpha, .beta]
+    sources := update fresh .beta .absent
+    failAfter := fun _ => none
+    next := some { order := [] }
+    binding := some ⟨releaseName .alpha, "copied alpha.whl".toUTF8.data.toList⟩ },
+  { stagedForAssembly with
+    id := "failed_cli_stops_before_checksum_assembly"
+    next := none },
+  { stagedForAssembly with
+    id := "missing_linux_wheel_stops_before_report_validation"
+    sources := update fresh .alpha .absent
+    next := some { order := [] } },
+  { stagedForAssembly with
+    id := "matching_wheel_bytes_with_different_report_filename_are_rejected"
+    binding := some ⟨releaseName .beta, "v2 alpha.whl".toUTF8.data.toList⟩ },
+  { stagedForAssembly with
+    id := "matching_directory_name_fails_when_reading_wheel_digest"
+    order := []
+    prior := update stagedForAssembly.prior .alpha .directory
+    next := none }
 ]
 
 private def fileJson : File → Json
@@ -95,8 +153,8 @@ private def fileJson : File → Json
   | .directory => Json.mkObj [("kind", .str "directory")]
   | .bytes data => Json.mkObj [("kind", .str "bytes"), ("data", toJson (data.map UInt8.toNat))]
 
-private def filesJson (files : Files) (names := wheelNames) : Json :=
-  Json.mkObj (names.map fun wheel => (name wheel, fileJson (files wheel)))
+private def filesJson (files : Files) (names := wheelNames) (filename : Wheel → String := name) : Json :=
+  Json.mkObj (names.map fun wheel => (filename wheel, fileJson (files wheel)))
 
 private def archiveJson : ReleasePackage.Output → Json
   | .absent => Json.mkObj [("kind", .str "absent")]
@@ -110,15 +168,15 @@ private def copyIssue : CopyIssue → String
   | .sourceMissing => "missing_source" | .sourceDirectory => "source_directory"
   | .destinationDirectory => "destination_directory" | .interrupted => "transfer_error"
 
-private def observationJson (result : CommandResult) : Json :=
+private def observationJson (result : CommandResult) (filename : Wheel → String := name) : Json :=
   let status := match result.archive.outcome with
     | .failed _ => "archive_failed"
     | .packaged => match result.wheels.issue with
       | none => "ok"
-      | some (wheel, issue) => copyIssue issue ++ ":" ++ name wheel
+      | some (wheel, issue) => copyIssue issue ++ ":" ++ filename wheel
   Json.mkObj [("result", .str status), ("scanned", toJson (result.archive.outcome == .packaged)),
-    ("archive", archiveJson result.archive.output), ("attempted", toJson (result.wheels.attempted.map name)),
-    ("wheel_outputs", filesJson result.wheels.files)]
+    ("archive", archiveJson result.archive.output), ("attempted", toJson (result.wheels.attempted.map filename)),
+    ("wheel_outputs", filesJson result.wheels.files wheelNames filename)]
 
 private def evaluate (fixture : Fixture) : CommandResult :=
   run fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
@@ -132,25 +190,43 @@ private def retryArchive (fixture : Fixture) (next : NextAttempt) : ReleasePacka
 private def evaluateRetry (fixture : Fixture) (previous : CommandResult) (next : NextAttempt) : CommandResult :=
   retry previous (retryArchive fixture next) next.order next.sources next.failAfter
 
-private def faultsJson (order : List Wheel) (failAfter : Wheel → Option Nat) : Json :=
-  Json.mkObj (order.filterMap fun wheel => (failAfter wheel).map fun n => (name wheel, toJson n))
+private def faultsJson (order : List Wheel) (failAfter : Wheel → Option Nat) (filename : Wheel → String) : Json :=
+  Json.mkObj (order.filterMap fun wheel => (failAfter wheel).map fun n => (filename wheel, toJson n))
+
+private def assemblyJson : ReleaseStagedAssembly.Result → Json
+  | .skipped => Json.mkObj [("kind", .str "skipped")]
+  | .rejectedInventory (.wrongWheelCount platform) =>
+    Json.mkObj [("kind", .str "wheel_count"), ("platform", .str (ReleaseAdmission.platformName platform))]
+  | .rejectedInventory _ => Json.mkObj [("kind", .str "inventory")]
+  | .unreadableWheel name => Json.mkObj [("kind", .str "wheel_io"), ("name", .str name)]
+  | .rejectedAssembly .invalidReport => Json.mkObj [("kind", .str "report_binding")]
+  | .rejectedAssembly .unreadableHash => Json.mkObj [("kind", .str "empty_asset")]
+  | .rejectedAssembly _ => Json.mkObj [("kind", .str "assembly")]
+  | .manifest names => Json.mkObj [("kind", .str "manifest"), ("names", toJson names)]
 
 private def fixtureJson (fixture : Fixture) : Json :=
   let archive := fixture.archive
   let previous := evaluate fixture
+  let filename := if fixture.binding.isSome then releaseName else name
+  let retried := fixture.next.map fun next => evaluateRetry fixture previous next
+  let checks := match fixture.binding with
+    | none => []
+    | some binding => [("validation", Json.mkObj [("name", .str binding.name),
+      ("payload", toJson (binding.payload.map UInt8.toNat)),
+      ("expected", assemblyJson (ReleaseStagedAssembly.checksums "1.2.3" filename (retried.getD previous) binding))])]
   Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("archive", Json.mkObj [("platform", .str (if archive.platform = .windows then "windows-x86_64" else "linux-x86_64")),
       ("valid_version", toJson archive.versionOK), ("has_license", toJson (archive.inputs .license != .missing)),
       ("close_ok", toJson archive.closeOK), ("prior", archiveJson archive.output)]),
-    ("wheel_directory", toJson fixture.wheelDirectory), ("order", toJson (fixture.order.map name)),
-    ("sources", filesJson fixture.sources fixture.order), ("prior_wheels", filesJson fixture.prior),
-    ("fail_after", faultsJson fixture.order fixture.failAfter), ("expected", observationJson previous)] ++
-    match fixture.next with
+    ("wheel_directory", toJson fixture.wheelDirectory), ("order", toJson (fixture.order.map filename)),
+    ("sources", filesJson fixture.sources fixture.order filename), ("prior_wheels", filesJson fixture.prior wheelNames filename),
+    ("fail_after", faultsJson fixture.order fixture.failAfter filename), ("expected", observationJson previous filename)] ++
+    (match fixture.next with
     | none => []
-    | some next => [("retry", Json.mkObj [("order", toJson (next.order.map name)),
-      ("sources", filesJson next.sources next.order), ("fail_after", faultsJson next.order next.failAfter),
+    | some next => [("retry", Json.mkObj [("order", toJson (next.order.map filename)),
+      ("sources", filesJson next.sources next.order filename), ("fail_after", faultsJson next.order next.failAfter filename),
       ("has_binary", toJson next.hasBinary), ("has_license", toJson next.hasLicense),
-      ("expected", observationJson (evaluateRetry fixture previous next))])])
+      ("expected", observationJson (retried.getD previous) filename)])]) ++ checks)
 
 private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
 
@@ -186,6 +262,18 @@ private def retryVariants : List (String × (Fixture → CommandResult → NextA
     evaluateRetry fixture { previous with wheels := { previous.wheels with files := files } } next)
 ]
 
+private def assemblyVariants : List (String × (CommandResult → ReleaseStagedAssembly.Binding → ReleaseStagedAssembly.Result)) := [
+  ("validate_only_wheels_copied_by_last_attempt", fun packaged binding =>
+    let files wheel := if packaged.wheels.completed.contains wheel then packaged.wheels.files wheel else File.absent
+    ReleaseStagedAssembly.checksums "1.2.3" releaseName
+      { packaged with wheels := { packaged.wheels with files := files } } binding),
+  ("trust_staged_wheel_without_checking_report_binding", fun packaged binding =>
+    let replacement := match packaged.wheels.files .alpha with
+      | .bytes payload => { name := releaseName .alpha, payload := payload : ReleaseStagedAssembly.Binding }
+      | _ => binding
+    ReleaseStagedAssembly.checksums "1.2.3" releaseName packaged replacement)
+]
+
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
@@ -213,6 +301,18 @@ def main (args : List String) : IO UInt32 := do
         IO.println s!"{label}: {fixture.id}"
       else
         IO.eprintln s!"missed release wheel retry variant: {label}"
+        return 2
+    for (label, mutant) in assemblyVariants do
+      let differs (fixture : Fixture) := match fixture.binding with
+        | none => false
+        | some binding =>
+          let previous := evaluate fixture
+          let current := (fixture.next.map fun next => evaluateRetry fixture previous next).getD previous
+          mutant current binding != ReleaseStagedAssembly.checksums "1.2.3" releaseName current binding
+      if let some fixture := fixtures.find? differs then
+        IO.println s!"{label}: {fixture.id}"
+      else
+        IO.eprintln s!"missed release wheel assembly variant: {label}"
         return 2
     return 0
   | _ =>
