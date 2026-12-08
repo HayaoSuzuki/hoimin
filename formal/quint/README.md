@@ -893,6 +893,50 @@ formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py tests/test_release_dispatch_oracle.py
 ```
 
+### Downloading the PyPI publication artifact
+
+The release jobs download a named ZIP with the pinned action's default digest
+policy. A digest mismatch fails the step after extraction, so files can remain
+in `dist` even though inspection is blocked. A matching digest identifies the
+stored archive bytes. The download can succeed with fewer than three wheels
+or with a missing local build attestation. [Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
+
+With a visible release, inspection requires three local wheel files. A metadata
+404 takes the absent-release path before that count is checked. The replay
+exercises a digest-matching ZIP with two wheels and an absent release. Inspection
+reports absence, which satisfies the workflow's upload condition. With a visible
+release, the same files fail the count check. When the wheel inventory is complete,
+the verification uses attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py#L205) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
+
+The nine Lean-generated cases cover named artifact lookup, ZIP extraction,
+digest outcomes, and the real inspection entry point. The optional upstream
+replay uses the pinned action and SDK with local lookup and ZIP responses. It
+compares their output or failure report and the extracted bytes before running
+Hoimin's inspection. [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --check corpus/pypi-artifact-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py
+```
+
+For the upstream replay, use Node 24 or newer and place the pinned sources
+and runtime dependencies in a temporary directory.
+
+```sh
+replay_root=$(mktemp -d)
+trap 'rm -rf -- "$replay_root"' EXIT
+action_source=https://raw.githubusercontent.com/actions/download-artifact/9000827ccba6bdab643e8b6fd33ac0654aef8333
+for file in package.json package-lock.json; do
+  curl -fsS "$action_source/$file" -o "$replay_root/$file" || exit 1
+done
+for file in download-artifact.ts constants.ts; do
+  curl -fsS "$action_source/src/$file" -o "$replay_root/$file" || exit 1
+done
+npm ci --prefix "$replay_root" --omit=dev --ignore-scripts --no-audit --no-fund
+HOIMIN_ARTIFACT_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py
+```
+
 `DiskObservation` adds three-input histories of threshold observations,
 measurement failures, and dispatch requests. Its six measurement representatives
 include both exact thresholds, simultaneous limits, a changed duration, and changed

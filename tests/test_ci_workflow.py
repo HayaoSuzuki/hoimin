@@ -109,6 +109,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
     "generate_pypi_publication": "corpus/pypi-publication.jsonl",
     "generate_pypi_upload_transport": "corpus/pypi-upload-transport.jsonl",
+    "generate_pypi_artifact_handoff": "corpus/pypi-artifact-handoff.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
     "generate_release_checksum": "corpus/release-checksum.jsonl",
@@ -1458,6 +1459,7 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
         "tests/test_pypi_propagation_oracle.py",
         "tests/test_pypi_publication_oracle.py",
         "tests/test_pypi_upload_transport_oracle.py",
+        "tests/test_pypi_artifact_handoff_oracle.py",
         "tests/test_release_version_write_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 
