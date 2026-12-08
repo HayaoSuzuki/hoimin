@@ -539,10 +539,22 @@ regular file after its positive size probe can produce a manifest row for an
 empty file. Removing it after that probe fails when the hash read opens it.
 
 The 26 generated cases run the real schema validator, lock collection, hashing,
-and manifest writer or verifier against temporary files. The models use
-symbols for byte versions and for readable claim strings. Quint traces record
-the input scenario and count hashed pairs. The implementation hashes individual
-names in lexical order, and the Python replay compares the exact manifest bytes.
+and manifest writer or verifier with the current directory and with a private
+snapshot. The snapshot replay copies the input files before validation. The
+same replacement and truncation operations then affect the original paths,
+while validation, lock reads, and hashing use the copied files. A file that
+disappears before it can be copied aborts snapshot creation. The replay checks
+the snapshot manifest against the copied bytes and verifies successful
+outputs again after removing the hooks. If a manifest describes the replacing
+graph, snapshot verification rejects it. A manifest of the captured graph
+passes even when the source changes during validation.
+
+Lean proves that an accepted snapshot binds every hashed SBOM to its captured
+artifact and the agreed lock digest. The copy is per file. The claim covers
+the captured inputs and does not require an atomic observation of the source
+directory. Publication would need to consume the same snapshot whose files
+were verified. This replay exercises the checksum command with a private
+snapshot in the test. [Snapshot replay](../../tests/test_sbom_assembly_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_assembly_test.qnt \

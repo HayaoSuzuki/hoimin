@@ -31,6 +31,7 @@ structure Pair where
   deriving DecidableEq, Repr
 
 inductive Error | invalidReport | unreadableLockClaim | differentLocks | unreadableHash | manifestMismatch
+  | snapshotUnavailable
   deriving DecidableEq, Repr
 
 def validDocument (document : Document) (asset : Asset) : Bool :=
@@ -98,6 +99,21 @@ def stable (pair : Pair) : Prop :=
   pair.lockRead = pair.checkedReport ∧ pair.hashedReport = pair.checkedReport ∧
   pair.hashedAsset = pair.checkedAsset
 
+def frozen (pair : Pair) : Pair := { pair with
+  lockRead := pair.checkedReport
+  hashedReport := pair.checkedReport
+  hashedAsset := pair.checkedAsset
+  reportPassedProbe := pair.checkedReport != .absent && pair.checkedReport != .empty
+  assetPassedProbe := pair.checkedAsset != .absent && pair.checkedAsset != .empty
+}
+
+/-- The copy records the input bytes selected before validation. A listed
+    file can disappear before it has been captured. -/
+def capture (pairs : List Pair) : Except Error (List Pair) :=
+  if pairs.any (fun pair => pair.checkedReport == .absent || pair.checkedAsset == .absent) then
+    .error .snapshotUnavailable
+  else .ok (pairs.map frozen)
+
 theorem agreement_applies_to_every_claim (claims : List Claim) (claim : Claim)
     (agreed : agreedClaim claims = some claim) (observed : Claim) (member : observed ∈ claims) :
     observed = claim := by
@@ -163,6 +179,20 @@ theorem accepted_stable_inputs_bind_manifest (pairs : List Pair) (claim : Claim)
   obtain ⟨checked, sampled, _⟩ := accepted_observed_every_pair pairs claim accepted pair member
   rcases unchanged with ⟨lockRead, report, asset⟩
   simpa [report, asset, lockRead] using And.intro checked sampled
+
+theorem accepted_snapshot_binds_every_captured_pair (inputs pairs : List Pair) (claim : Claim)
+    (captured : capture inputs = .ok pairs) (accepted : assemble pairs = .ok claim)
+    (pair : Pair) (member : pair ∈ pairs) :
+    validDocument pair.hashedReport pair.hashedAsset = true ∧ sample pair.hashedReport = some claim := by
+  have unchanged : stable pair := by
+    unfold capture at captured
+    split at captured
+    · contradiction
+    · have same := Except.ok.inj captured
+      subst pairs
+      obtain ⟨original, _, rfl⟩ := List.mem_map.mp member
+      exact ⟨rfl, rfl, rfl⟩
+  exact accepted_stable_inputs_bind_manifest pairs claim accepted pair member unchanged
 
 def regularReport : Report := {}
 

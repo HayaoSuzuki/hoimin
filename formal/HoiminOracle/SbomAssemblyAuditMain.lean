@@ -102,19 +102,22 @@ private def outcomeName : Except Error Claim → String
   | .error .differentLocks => "different_locks"
   | .error .unreadableHash => "unreadable_hash"
   | .error .manifestMismatch => "manifest_mismatch"
+  | .error .snapshotUnavailable => "snapshot_unavailable"
 
-private def evaluate (fixture : Fixture) : Except Error Claim :=
+private def evaluate (fixture : Fixture) (snapshot := false) : Except Error Claim := do
+  let pairs ← if snapshot then capture fixture.pairs else .ok fixture.pairs
   match fixture.manifest with
-  | .write => assemble fixture.pairs
-  | .verifyChecked => verifyManifest fixture.pairs (some (checkedVersions fixture.pairs))
-  | .verifyHashed => verifyManifest fixture.pairs (some (hashedVersions fixture.pairs))
-  | .verifyMissing => verifyManifest fixture.pairs none
+  | .write => assemble pairs
+  | .verifyChecked => verifyManifest pairs (some (checkedVersions fixture.pairs))
+  | .verifyHashed => verifyManifest pairs (some (hashedVersions fixture.pairs))
+  | .verifyMissing => verifyManifest pairs none
 
 private def corpus : String := String.join (fixtures.map fun fixture =>
   (Lean.Json.mkObj [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("pairs", .arr (fixture.pairs.map pairJson).toArray),
-    ("manifest", .str (manifestName fixture.manifest)), ("expected", .str (outcomeName (evaluate fixture)))
+    ("manifest", .str (manifestName fixture.manifest)), ("expected", .str (outcomeName (evaluate fixture))),
+    ("with_snapshot", .str (outcomeName (evaluate fixture true)))
   ]).compress ++ "\n")
 
 private def disagreesBeforeReadFailure (first : Claim) : List Pair → Bool
@@ -141,6 +144,12 @@ private def variants : List (String × (List Pair → Except Error Claim)) := [
     | _ => assemble pairs)
 ]
 
+private def verifyWithLiveHashes (fixture : Fixture) : Except Error Claim :=
+  let pairs := fixture.pairs.map fun pair => { frozen pair with
+    hashedReport := pair.hashedReport, hashedAsset := pair.hashedAsset
+    reportPassedProbe := pair.reportPassedProbe, assetPassedProbe := pair.assetPassedProbe }
+  evaluate { fixture with pairs }
+
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
@@ -158,6 +167,14 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed SBOM assembly variant: {name}"
         return 2
+    let some witness := fixtures.find? (fun fixture =>
+        match fixture.manifest with
+        | .verifyChecked | .verifyHashed =>
+          outcomeName (verifyWithLiveHashes fixture) != outcomeName (evaluate fixture true)
+        | _ => false) | do
+      IO.eprintln "missed snapshot variant: hash_live_paths_after_snapshot_validation"
+      return 2
+    IO.println s!"hash_live_paths_after_snapshot_validation: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_sbom_assembly --output PATH | --check PATH | --sensitivity"
