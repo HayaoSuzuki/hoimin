@@ -451,7 +451,7 @@ remain in `dist` if its name is absent from the new enumeration, even when
 the CLI exits successfully. Lean proves preservation for names absent from
 the retry list and for every output when retry preflight fails.
 
-The 35 fixtures run the actual CLI entry point against local files. They
+The 36 fixtures run the actual CLI entry point against local files. They
 hold the order of real glob matches fixed for reproducibility, inject transfer
 errors after the real destination opens, and compare destination bytes.
 Retry cases repeat the CLI against the same destination with updated sources
@@ -486,17 +486,23 @@ destination filesystem and replaces the destination after the copy returns
 successfully. Lean proves that for any copy order, each completed wheel has
 its source bytes and every other destination has its initial contents. The
 model takes the observed source and transfer outcome for each listed wheel.
-The generator computes complete output observations for three CLI replays
-that fail before the first byte, after four bytes, and after the last byte.
-The sensitivity check distinguishes direct copy from staged copy in all
-three cases. With staging, an occupied destination retains its exact previous
-bytes and a vacant destination stays vacant. Earlier successful copies remain
-visible, and each temporary directory is removed. A retry with the sources
-available installs every complete wheel.
-The CLI still builds the standalone archive before scanning the wheels.
-The proof covers modeled transfers and replacement refusal when a directory
-occupies the destination. The replays cover filesystem transfer failures and
-successful replacement of individual wheels.
+The generator computes complete output observations for CLI replays of errors
+before the first byte, after four bytes, and after the last byte. With staging,
+an occupied destination retains its exact previous bytes and a vacant
+destination stays vacant. Earlier successful copies remain visible, and each
+temporary directory is removed. A retry with the sources available installs
+every complete wheel. The CLI still builds the standalone archive before
+scanning the wheels.
+
+Two replays reserve a final wheel path with a directory. After a complete
+transfer to staging, the real replacement operation rejects that directory.
+When the transfer also fails, direct copy reports the occupied destination
+first and staged copy reports the transfer error first. Retrying after only
+the transfer recovers reports the occupied destination in both replays. The
+directory survives, the staged file is removed, and copying stops before the
+next wheel. The sensitivity check detects substituting direct copy in four
+cases and verifies matching observations for a directory conflict with a
+successful staged transfer.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \

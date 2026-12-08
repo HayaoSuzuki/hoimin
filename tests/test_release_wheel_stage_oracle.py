@@ -337,11 +337,12 @@ class StageReplay:
         if isinstance(error, FileNotFoundError) and error.filename == str(source):
             return f"missing_source:{name}"
         reported = error.__cause__ if isinstance(error, FileNotFoundError) else error
-        if isinstance(reported, (IsADirectoryError, PermissionError)):
+        if isinstance(reported, (IsADirectoryError, PermissionError, FileExistsError)):
             if reported.filename == str(source) and source.is_dir():
                 return f"source_directory:{name}"
             target = self.directory / name
-            if reported.filename == str(target) and target.is_dir():
+            error_paths = (reported.filename, reported.filename2)
+            if str(target) in error_paths and target.is_dir():
                 return f"destination_directory:{name}"
         raise error
 
