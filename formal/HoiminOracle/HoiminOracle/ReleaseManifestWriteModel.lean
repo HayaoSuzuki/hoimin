@@ -8,7 +8,7 @@ abbrev Bytes := List UInt8
 inductive File | absent | directory | bytes (data : Bytes)
   deriving DecidableEq, Repr
 
-inductive Write | complete | refused | interrupted (count : Nat) | closeFailed
+inductive Write | complete | refused | interrupted (count : Nat) | shortReturn (count : Nat) | closeFailed
   deriving DecidableEq, Repr
 
 inductive Mode | write (event : Write) | verify (readable : Bool)
@@ -19,7 +19,7 @@ inductive Access | none | read | write
 
 inductive Outcome
   | validationFailed (error : SbomAssembly.Error)
-  | written | verified | mismatch | readFailed | openFailed | transferFailed | closeFailed
+  | written | verified | mismatch | readFailed | openFailed | transferFailed | closeFailed | replaceFailed
   deriving DecidableEq, Repr
 
 structure Observation where
@@ -41,6 +41,7 @@ def finish (payload : Bytes) (before : File) (mode : Mode) : Observation :=
   | .write _, .directory => ⟨.openFailed, .write, before⟩
   | .write .refused, _ => ⟨.openFailed, .write, before⟩
   | .write (.interrupted count), _ => ⟨.transferFailed, .write, .bytes (payload.take count)⟩
+  | .write (.shortReturn count), _ => ⟨.written, .write, .bytes (payload.take count)⟩
   | .write .closeFailed, _ => ⟨.closeFailed, .write, .bytes payload⟩
   | .write .complete, _ => ⟨.written, .write, .bytes payload⟩
 
@@ -49,6 +50,42 @@ def run (pairs : List SbomAssembly.Pair) (assets : List ReleaseChecksum.Entry)
   match SbomAssembly.assemble pairs with
   | .error error => ⟨.validationFailed error, .none, before⟩
   | .ok _ => finish (canonicalBytes assets) before mode
+
+/-- The candidate is private and on the destination filesystem. A failed
+    replace leaves the destination unchanged. This is a file visibility model,
+    without a crash or durability transition. -/
+def finishAtomic (payload : Bytes) (before : File) (mode : Mode) (replaceOK : Bool) : Observation :=
+  let commit := if before = .directory ∨ !replaceOK then ⟨Outcome.replaceFailed, .write, before⟩
+    else ⟨.written, .write, .bytes payload⟩
+  match mode with
+  | .verify _ => finish payload before mode
+  | .write .refused => ⟨.openFailed, .write, before⟩
+  | .write (.interrupted _) => ⟨.transferFailed, .write, before⟩
+  | .write (.shortReturn count) =>
+    if count < payload.length then ⟨.transferFailed, .write, before⟩ else commit
+  | .write .closeFailed => ⟨.closeFailed, .write, before⟩
+  | .write .complete => commit
+
+def runAtomic (pairs : List SbomAssembly.Pair) (assets : List ReleaseChecksum.Entry)
+    (before : File) (mode : Mode) (replaceOK : Bool := true) : Observation :=
+  match SbomAssembly.assemble pairs with
+  | .error error => ⟨.validationFailed error, .none, before⟩
+  | .ok _ => finishAtomic (canonicalBytes assets) before mode replaceOK
+
+theorem failed_atomic_write_preserves_the_manifest (payload : Bytes) (before : File) (write : Write)
+    (replaceOK : Bool) (failed : (finishAtomic payload before (.write write) replaceOK).outcome ≠ .written) :
+    (finishAtomic payload before (.write write) replaceOK).file = before := by
+  cases write <;> simp [finishAtomic] at *
+  all_goals split <;> simp_all
+  all_goals split <;> simp_all
+
+theorem reported_atomic_success_matches_canonical_bytes (payload : Bytes) (before : File)
+    (write : Write) (replaceOK : Bool)
+    (written : (finishAtomic payload before (.write write) replaceOK).outcome = .written) :
+    (finishAtomic payload before (.write write) replaceOK).file = .bytes payload := by
+  cases write <;> simp [finishAtomic] at *
+  all_goals split <;> simp_all
+  all_goals split <;> simp_all
 
 theorem validation_failure_does_not_access_manifest (pairs : List SbomAssembly.Pair)
     (assets : List ReleaseChecksum.Entry) (before : File) (mode : Mode) (error : SbomAssembly.Error)

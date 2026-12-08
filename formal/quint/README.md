@@ -616,11 +616,22 @@ returned an error. [Writer and verifier](../../tools/release.py#L339).
 The Lean model composes SBOM assembly with canonical rendering and proves
 that validation failure opens no manifest stream, verification preserves
 its bytes, and a successful retry replaces an interrupted prefix. Quint
-models the open, transfer, close, and read transitions. The 18 Python cases
+models the open, transfer, close, and read transitions. The 20 Python cases
 use real files, observe the manifest's `Path.open` calls, inject errors at
 the file I/O boundaries, and compare bytes after write, verification, and
 retry. The close fault is reported after the stream has closed successfully.
 The assets stay stable during each sequence. [Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
+
+The replay also runs each case with a proposed writer that saves the canonical
+bytes in a temporary file on the destination filesystem. It requires the full
+write and a successful close before replacing `SHA256SUMS`. The existing
+manifest survives open, transfer, close, and replace failures under the
+modeled I/O outcomes. An injected short return from the stream makes the
+current writer report success with incomplete bytes. The proposed writer
+rejects that return and leaves the old manifest verifiable. The replay uses
+real file operations and cleans each temporary directory. The model covers
+file visibility at the command boundary and leaves crash durability unmeasured.
+[Write replay](../../tests/test_release_manifest_write_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \

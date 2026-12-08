@@ -21,6 +21,7 @@ private structure Fixture where
   valid : Bool := true
   checkAfter : Bool := false
   retry : Bool := false
+  replaceOK : Bool := true
 
 private def fixtures : List Fixture := [
   { id := "create_manifest_from_validated_assets", before := .absent, checkAfter := true },
@@ -37,6 +38,9 @@ private def fixtures : List Fixture := [
   { id := "transfer_can_report_error_after_saving_all_bytes", mode := .write (.interrupted 10000),
     checkAfter := true },
   { id := "late_close_failure_keeps_verifiable_manifest", mode := .write .closeFailed, checkAfter := true },
+  { id := "short_return_can_report_success_with_incomplete_manifest", before := .bytes canonical,
+    mode := .write (.shortReturn 128), checkAfter := true, retry := true },
+  { id := "failed_rename_preserves_the_public_manifest", checkAfter := true, retry := true, replaceOK := false },
   { id := "verify_canonical_bytes_without_rewriting", before := .bytes canonical, mode := .verify true },
   { id := "verify_rejects_different_bytes_at_canonical_size", before := .bytes altered, mode := .verify true },
   { id := "verify_requires_last_line_terminator", before := .bytes (canonical.take (canonical.length - 1)), mode := .verify true },
@@ -66,7 +70,7 @@ private def outcomeName : Outcome → String
   | .validationFailed _ => "validation_failed"
   | .written => "written" | .verified => "verified" | .mismatch => "mismatch"
   | .readFailed => "read_failed" | .openFailed => "open_failed"
-  | .transferFailed => "transfer_failed" | .closeFailed => "close_failed"
+  | .transferFailed => "transfer_failed" | .closeFailed => "close_failed" | .replaceFailed => "replace_failed"
 
 private def accessName : Access → String
   | .none => "none" | .read => "read" | .write => "write"
@@ -82,17 +86,22 @@ private def modeJson : Mode → Json
     let (fault, extra) := match event with
       | .complete => ("none", []) | .refused => ("open", []) | .closeFailed => ("close", [])
       | .interrupted count => ("transfer", [("count", toJson count)])
+      | .shortReturn count => ("short", [("count", toJson count)])
     Json.mkObj ([("operation", .str "write"), ("fault", .str fault)] ++ extra)
 
 private def fixtureJson (fixture : Fixture) : Json :=
   let observed := evaluate fixture
+  let atomic := runAtomic (pairs fixture.valid) manifestEntries fixture.before fixture.mode fixture.replaceOK
   let check := if fixture.checkAfter then [("verify_after",
-    observedJson (run (pairs fixture.valid) manifestEntries observed.file (.verify true)))] else []
+    observedJson (run (pairs fixture.valid) manifestEntries observed.file (.verify true))),
+    ("atomic_verify_after", observedJson (runAtomic (pairs fixture.valid) manifestEntries atomic.file (.verify true)))] else []
   let retry := if fixture.retry then [("retry",
-    observedJson (run (pairs fixture.valid) manifestEntries observed.file (.write .complete)))] else []
+    observedJson (run (pairs fixture.valid) manifestEntries observed.file (.write .complete))),
+    ("atomic_retry", observedJson (runAtomic (pairs fixture.valid) manifestEntries atomic.file (.write .complete)))] else []
   Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("before", fileJson fixture.before), ("attempt", modeJson fixture.mode),
-    ("valid", toJson fixture.valid), ("expected", observedJson observed)] ++ check ++ retry)
+    ("valid", toJson fixture.valid), ("replace_ok", toJson fixture.replaceOK),
+    ("expected", observedJson observed), ("atomic_expected", observedJson atomic)] ++ check ++ retry)
 
 private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
 
@@ -136,6 +145,15 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed release manifest write variant: {label}"
         return 2
+    let some witness := fixtures.find? (fun fixture =>
+        match fixture.mode with
+        | .write (.shortReturn _) =>
+          finishAtomic canonical fixture.before (.write .complete) fixture.replaceOK !=
+            finishAtomic canonical fixture.before fixture.mode fixture.replaceOK
+        | _ => false) | do
+      IO.eprintln "missed atomic manifest variant: replace_after_a_short_write"
+      return 2
+    IO.println s!"replace_after_a_short_write: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --sensitivity"
