@@ -84,6 +84,8 @@ jobs:
         if: needs.changes.outputs.formal == 'true'
         run: >-
           uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
+          tests/test_release.py::test_publish_script_matches_draft_publication_model
+          tests/test_release_dispatch_oracle.py
       - name: Install repository Rust toolchain
         if: needs.changes.outputs.rust == 'true'
         run: rustup toolchain install
@@ -440,7 +442,11 @@ jobs:
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
             HoiminOracle.ReleaseTagPushModel
+            HoiminOracle.GitHubReleasePublicationModel
+            HoiminOracle.ReleaseDispatchModel
             ReleaseTagPushAuditMain
+            GitHubReleasePublicationAuditMain
+            ReleaseDispatchAuditMain
             ReportArchiveFrameAuditMain
             ReportArchiveByteAuditMain
             ReportArchiveStoredAuditMain
@@ -963,6 +969,8 @@ jobs:
             'generate_report_archive_byte|corpus/report-archive-byte.jsonl|sensitivity'
             'generate_report_archive_stored|corpus/report-archive-stored.jsonl|sensitivity'
             'generate_release_tag_push|corpus/release-tag-push.jsonl|sensitivity'
+            'generate_github_release_publication|corpus/github-release-publication.jsonl|sensitivity'
+            'generate_release_dispatch|corpus/release-dispatch.jsonl|sensitivity'
             'generate_compound_pattern_guards|corpus/compound-pattern-guards.jsonl|sensitivity'
             'generate_except_star_flow|corpus/except-star-flow.jsonl|sensitivity'
             'generate_bounded_candidate_discovery|corpus/bounded-candidate-discovery.jsonl|sensitivity'

@@ -37,6 +37,8 @@ jobs:
       - name: Check release model correspondence
         run: >-
           uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
+          tests/test_release.py::test_publish_script_matches_draft_publication_model
+          tests/test_release_dispatch_oracle.py
       - name: Install repository Rust toolchain
         run: rustup toolchain install
       - run: cargo fmt --all -- --check

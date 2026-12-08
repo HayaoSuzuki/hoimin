@@ -1,0 +1,113 @@
+// One verified tag has a single publisher at a time. Asset workers can
+// complete in any order. A failed command retains completed server writes.
+module GitHubReleasePublication {
+  type Release = Missing | Draft | Published
+  type Phase = Idle | Creating | Uploading | LookingUpId | Publishing | Succeeded | Failed
+  type Asset = Absent | Previous | Starter | Verified
+  type Reply = Rejected | AppliedWithoutReply | Acknowledged
+  type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded
+  type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
+    completed: Set[int], acknowledged: Set[int], attempts: int }
+
+  var s: State
+  pure val files = 1.to(3)
+  pure val initial: State = { release: Missing, phase: Idle, assets: files.mapBy(_ => Absent),
+    extraAsset: false, completed: Set(), acknowledged: Set(), attempts: 0 }
+
+  action init = s' = initial
+  action initDraft = s' = { ...initial, release: Draft, extraAsset: true,
+    assets: initial.assets.put(1, Previous).put(2, Starter) }
+
+  action inspect = all {
+    s.phase.in(Set(Idle, Failed, Succeeded)) and s.attempts < 3,
+    s' = { ...s, attempts: s.attempts + 1, completed: Set(), acknowledged: Set(),
+      phase: match s.release { | Missing => Creating | Draft => Uploading | Published => Succeeded } },
+  }
+
+  action create(reply: Reply): bool = all {
+    s.phase == Creating,
+    s' = match reply {
+      | Rejected => { ...s, phase: Failed }
+      | AppliedWithoutReply => { ...s, release: Draft, phase: Failed }
+      | Acknowledged => { ...s, release: Draft, phase: Uploading }
+    },
+  }
+
+  pure def contents(asset: Asset, outcome: Transfer): Asset = match outcome {
+    | Unchanged => asset
+    | RemovedThenFailed => Absent
+    | LeftStarter => Starter
+    | StoredWithoutReply => Verified
+    | Uploaded => Verified
+  }
+
+  val remaining = files.exclude(s.completed)
+  val complete = files.forall(name => s.assets.get(name) == Verified)
+
+  action transfer(name: int, outcome: Transfer): bool = all {
+    s.phase == Uploading and remaining.contains(name),
+    s' = { ...s, assets: s.assets.put(name, contents(s.assets.get(name), outcome)),
+      completed: s.completed.union(Set(name)),
+      acknowledged: if (outcome == Uploaded) s.acknowledged.union(Set(name)) else s.acknowledged },
+  }
+
+  action finishUpload = all {
+    s.phase == Uploading and remaining == Set(),
+    s' = { ...s, phase: if (s.acknowledged == files) LookingUpId else Failed },
+  }
+
+  action lookupId(ok: bool): bool = all {
+    s.phase == LookingUpId,
+    s' = { ...s, phase: if (ok) Publishing else Failed },
+  }
+
+  action publish(reply: Reply): bool = all {
+    s.phase == Publishing,
+    s' = match reply {
+      | Rejected => { ...s, phase: Failed }
+      | AppliedWithoutReply => { ...s, release: Published, phase: Failed }
+      | Acknowledged => { ...s, release: Published, phase: Succeeded }
+    },
+  }
+
+  action step = {
+    nondet name = files.oneOf()
+    nondet outcome = Set(Unchanged, RemovedThenFailed, LeftStarter, StoredWithoutReply, Uploaded).oneOf()
+    nondet reply = Set(Rejected, AppliedWithoutReply, Acknowledged).oneOf()
+    nondet ok = Set(false, true).oneOf()
+    any { inspect, create(reply), transfer(name, outcome), finishUpload, lookupId(ok), publish(reply) }
+  }
+
+  action scenario(first: Transfer, createReply: Reply, patchReply: Reply): bool = match s.phase {
+    | Creating => create(if (s.attempts == 1) createReply else Acknowledged)
+    | Uploading =>
+      if (remaining == Set()) finishUpload
+      else {
+        val name = s.completed.size() + 1
+        transfer(name, if (s.attempts == 1 and name == 1) first else Uploaded)
+      }
+    | LookingUpId => lookupId(true)
+    | Publishing => publish(if (s.attempts == 1) patchReply else Acknowledged)
+    | _ => inspect
+  }
+
+  action starterThenRetryStep = scenario(LeftStarter, Acknowledged, Acknowledged)
+  action uploadLostReplyStep = scenario(StoredWithoutReply, Acknowledged, Acknowledged)
+  action createLostReplyStep = scenario(Uploaded, AppliedWithoutReply, Acknowledged)
+  action publishLostReplyStep = scenario(Uploaded, Acknowledged, AppliedWithoutReply)
+
+  action trustsStoredAssetsStep =
+    if (s.phase == Uploading and remaining == Set() and complete)
+      s' = { ...s, phase: LookingUpId }
+    else uploadLostReplyStep
+
+  val Safety = all {
+    (s.phase == Creating) implies s.release == Missing,
+    s.phase.in(Set(Uploading, LookingUpId, Publishing)) implies s.release == Draft,
+    (s.phase == Succeeded) implies s.release == Published,
+    (s.release == Published) implies complete,
+    s.acknowledged.subseteq(s.completed) and s.completed.subseteq(files),
+    s.acknowledged.forall(name => s.assets.get(name) == Verified),
+    s.phase.in(Set(LookingUpId, Publishing)) implies s.acknowledged == files,
+  }
+}

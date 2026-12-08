@@ -71,6 +71,8 @@ import HoiminOracle.ReportArchiveFrameModel
 import HoiminOracle.ReportArchiveByteModel
 import HoiminOracle.ReportArchiveStoredModel
 import HoiminOracle.ReleaseTagPushModel
+import HoiminOracle.GitHubReleasePublicationModel
+import HoiminOracle.ReleaseDispatchModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs
 import HoiminOracle.CompoundPatternGuardCases

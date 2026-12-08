@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -979,6 +980,58 @@ def test_failed_upload_leaves_release_unpublished(
 
     assert result.returncode != 0
     assert [args[1] for args in calls] == ["view", "upload"]
+
+
+def publication_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
+    cases = [json.loads(line) for line in corpus.read_text().splitlines()]
+    return [pytest.param(case, id=case["id"]) for case in cases]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("case", publication_cases())
+def test_publish_script_matches_draft_publication_model(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, case: dict[str, Any]
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "python").symlink_to(sys.executable)
+    gh = fake_bin / "gh"
+    launcher = shlex.join(
+        [sys.executable, str(ROOT / "tests/github_release_gh_fixture.py")]
+    )
+    gh.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
+    gh.chmod(0o755)
+    monkeypatch.setenv("PATH", str(fake_bin) + os.pathsep + os.environ["PATH"])
+    monkeypatch.setenv("TAG", "v1.2.3")
+    monkeypatch.setenv("GH_REPO", "owner/project")
+
+    server = tmp_path / "server.json"
+    server.write_text(json.dumps(case["initial"]))
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    for i in range(len(case["initial"]["assets"])):
+        (dist / f"asset-{i}.zip").write_bytes(f"asset-{i}".encode())
+    workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
+    step = next(
+        step
+        for step in workflow["jobs"]["publish"]["steps"]
+        if step.get("name") == "Publish complete release"
+    )
+    log = tmp_path / "calls.jsonl"
+    for job, expected in zip(case["jobs"], case["expected"], strict=True):
+        log.write_text("")
+        (tmp_path / "job.json").write_text(json.dumps(job))
+        result = command(
+            "bash", "-e", "-o", "pipefail", "-c", step["run"], cwd=tmp_path
+        )
+        assert (result.returncode == 0) == expected["succeeded"], result.stderr
+        assert json.loads(server.read_text()) == expected["release"]
+        assert [json.loads(line) for line in log.read_text().splitlines()] == expected[
+            "calls"
+        ]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")

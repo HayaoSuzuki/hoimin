@@ -1,0 +1,36 @@
+module GitHubReleasePublicationTest {
+  import GitHubReleasePublication.* from "./github_release_publication"
+
+  action createForUpload = inspect.then(create(Acknowledged))
+  action uploadAll = transfer(2, Uploaded).then(transfer(1, Uploaded))
+    .then(transfer(3, Uploaded)).then(finishUpload)
+
+  run createCanSucceedWithoutItsReplyTest = init.then(inspect).then(create(AppliedWithoutReply))
+    .expect(s.release == Draft and s.phase == Failed and Safety)
+    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .expect(s.release == Published and s.phase == Succeeded and Safety)
+
+  run clobberCanRemoveAnAssetAndStillFailTest = initDraft.then(inspect)
+    .then(transfer(1, RemovedThenFailed)).then(transfer(2, Unchanged)).then(transfer(3, Uploaded))
+    .then(finishUpload)
+    .expect(s.release == Draft and s.phase == Failed and s.assets.get(1) == Absent
+      and s.assets.get(2) == Starter and s.assets.get(3) == Verified and Safety)
+    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .expect(complete and s.extraAsset and s.release == Published and Safety)
+
+  run storedAssetWithLostResponseBlocksPublishTest = init.then(createForUpload)
+    .then(transfer(1, StoredWithoutReply)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(finishUpload)
+    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
+    .then(lookupId(true).fail())
+
+  run idLookupFailureLeavesDraftTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupId(false)).expect(complete and s.release == Draft and s.phase == Failed and Safety)
+    .then(publish(Acknowledged).fail())
+
+  run lostPublishResponseReusesPublishedReleaseTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupId(true)).then(publish(AppliedWithoutReply))
+    .expect(complete and s.release == Published and s.phase == Failed and Safety)
+    .then(inspect).expect(s.release == Published and s.phase == Succeeded and Safety)
+    .then(transfer(1, RemovedThenFailed).fail())
+}

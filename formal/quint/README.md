@@ -113,6 +113,83 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qn
 uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
 ```
 
+### GitHub Release draft publication
+
+`GitHubReleasePublication` follows a reserved tag from inspection through draft
+creation, asset upload, release ID lookup, and the publish request. It models
+serial publishing for the tag, reliable identification of its release and no
+external edits. Two or more asset workers can finish in either order. Each
+transfer represents the final remote effect and command outcome after any
+transport retries. Quint uses three representative assets and Lean accepts an
+arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+
+An upload with `--clobber` can delete the previous asset and fail before the
+replacement arrives. A server error can leave a `starter` asset. A lost reply
+can also leave a verified asset on the server while the command fails. The
+workflow leaves the release as a draft in all three cases, and a later job can
+replace the files and publish. If the publish request succeeds at the server
+and its reply is lost, a later successful inspection sees a published release
+and exits before uploading anything. [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload), [GitHub release asset API](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
+
+The [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean)
+proves that a newly published release includes every required verified asset
+and that the job preserves unrelated assets on an existing draft. The nine
+generated cases run the real workflow shell step against a local `gh` double
+and compare command order, exit status and retained release state. The publish
+request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
+[GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \
+  --main=GitHubReleasePublicationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
+(cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release.py::test_publish_script_matches_draft_publication_model
+```
+
+### Dispatch from GitHub Release to PyPI
+
+`ReleaseDispatch` keeps the GitHub Release publish job result, the dispatch
+command result, and the child workflow run separate. The automatic dispatch
+requires the publish job's success, an enabled `PYPI_AUTO_PUBLISH` setting,
+and an eligible push on `main`. The command sends the release tag and requests
+production publication through the normal TestPyPI gate. Each accepted
+request in the model creates a distinct run. A retry can create another run
+after a lost response, and an earlier unresolved request can still create its
+run after the retry. These transport outcomes are inputs to the model.
+[Release workflow](../../.github/workflows/release.yml), [GitHub dispatch endpoint](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+
+The child uses the `main` revision captured for its own event. A re-run of that
+child keeps the checkout SHA. Preparation separately resolves the release tag
+name and checks whether the resolved commit is an ancestor of that checkout.
+A fast-forward of `main` can still admit the original tag, and a new dispatch after a divergent
+rewrite can fail the ancestry check even when an earlier child can stage it.
+[Workflow dispatch event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [GitHub rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+With a tag and local branch of the same name, the unqualified Git revision
+resolves the tag first. With only the local branch, the ancestry check uses
+that branch's commit. The remote-tracking fixture requires `origin/v1.2.3`
+to select its branch. The local branch fixture adds that branch explicitly.
+GitHub Release lookup and provenance verification follow the ancestry check.
+[Git revision syntax](https://git-scm.com/docs/gitrevisions).
+
+[Lean](../HoiminOracle/HoiminOracle/ReleaseDispatchModel.lean) connects the
+automatic dispatch gate to the release publication model, proves that a lost
+reply and accepted retry can create two runs, and proves the captured-checkout
+condition for revision admission. Eight generated histories replay the actual
+dispatch and preparation shell with a local service double and real Git ancestry
+checks. The histories cover refusal, late acceptance, a repeated attempt after a
+branch move, failed revision resolution, and same-name refs. They compare the
+resolved commit and artifact name emitted by the preparation step.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_dispatch_test.qnt \
+  --main=ReleaseDispatchTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_dispatch -- --check corpus/release-dispatch.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_dispatch -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_dispatch_oracle.py
+```
+
 `DiskObservation` adds three-input histories of threshold observations,
 measurement failures, and dispatch requests. Its six measurement representatives
 include both exact thresholds, simultaneous limits, a changed duration, and changed

@@ -2229,6 +2229,37 @@ MODELS = (
         test_suite=("release_tag_reservation_test.qnt", "ReleaseTagReservationTest"),
     ),
     Model(
+        "github_release_publication.qnt",
+        "GitHubReleasePublication",
+        "github_release_publication",
+        scenarios=(
+            "starterThenRetryStep",
+            "uploadLostReplyStep",
+            "createLostReplyStep",
+            "publishLostReplyStep",
+        ),
+        scenario_steps=20,
+        simulation_mutant_step="trustsStoredAssetsStep",
+        test_suite=(
+            "github_release_publication_test.qnt",
+            "GitHubReleasePublicationTest",
+        ),
+    ),
+    Model(
+        "release_dispatch.qnt",
+        "ReleaseDispatch",
+        "release_dispatch",
+        scenarios=(
+            "lostReceiptStep",
+            "lateDispatchStep",
+            "pinnedCheckoutStep",
+            "sameNameBranchStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="trustsPublishedStateStep",
+        test_suite=("release_dispatch_test.qnt", "ReleaseDispatchTest"),
+    ),
+    Model(
         "report_archive.qnt",
         "ReportArchive",
         "report_archive",

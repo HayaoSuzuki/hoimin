@@ -1,0 +1,152 @@
+/- The publishing job consumes a verified local asset set for one reserved tag.
+Jobs for that tag run serially. The modeled release has no other writer. -/
+namespace HoiminOracle.GitHubReleasePublication
+
+inductive Asset | missing | previous | starter | verified
+  deriving DecidableEq, Repr
+
+structure Assets (count : Nat) where
+  required : Fin count → Asset
+  extraAsset : Bool
+
+inductive Release (count : Nat)
+  | missing
+  | draft (assets : Assets count)
+  | published (assets : Assets count)
+
+inductive Reply | rejected | appliedWithoutReply | acknowledged
+  deriving DecidableEq, Repr
+
+inductive Upload
+  | unchanged
+  | removedThenFailed
+  | leftStarter
+  | storedWithoutReply
+  | acknowledged
+  deriving DecidableEq, Repr
+
+def Upload.apply (before : Asset) : Upload → Asset
+  | .unchanged => before
+  | .removedThenFailed => .missing
+  | .leftStarter => .starter
+  | .storedWithoutReply | .acknowledged => .verified
+
+inductive Command | inspect | createDraft | upload | lookupId | publish
+  deriving DecidableEq, Repr
+
+structure Job (count : Nat) where
+  create : Reply
+  upload : Fin count → Upload
+  lookupId : Bool
+  publish : Reply
+
+structure Result (count : Nat) where
+  release : Release count
+  succeeded : Bool
+  calls : List Command
+
+def transfer (assets : Assets count) (upload : Fin count → Upload) : Assets count :=
+  { assets with required := fun name => (upload name).apply (assets.required name) }
+
+private def continueDraft (assets : Assets count) (job : Job count) (calls : List Command) :
+    Result count :=
+  let updated := transfer assets job.upload
+  let calls := calls ++ [.upload]
+  if ∀ name, job.upload name = .acknowledged then
+    let calls := calls ++ [.lookupId]
+    if job.lookupId then
+      let calls := calls ++ [.publish]
+      match job.publish with
+      | .rejected => ⟨.draft updated, false, calls⟩
+      | .appliedWithoutReply => ⟨.published updated, false, calls⟩
+      | .acknowledged => ⟨.published updated, true, calls⟩
+    else ⟨.draft updated, false, calls⟩
+  else ⟨.draft updated, false, calls⟩
+
+def emptyAssets (count : Nat) : Assets count := ⟨fun _ => .missing, false⟩
+
+/-- Lookup identifies a missing release, a draft, or a published release.
+The job exits on an unacknowledged create, upload, ID lookup, or publish. -/
+def run (release : Release count) (job : Job count) : Result count :=
+  match release with
+  | .published assets => ⟨.published assets, true, [.inspect]⟩
+  | .draft assets => continueDraft assets job [.inspect]
+  | .missing =>
+    match job.create with
+    | .rejected => ⟨.missing, false, [.inspect, .createDraft]⟩
+    | .appliedWithoutReply => ⟨.draft (emptyAssets count), false, [.inspect, .createDraft]⟩
+    | .acknowledged => continueDraft (emptyAssets count) job [.inspect, .createDraft]
+
+theorem published_run_preserves_assets (assets : Assets count) (job : Job count) :
+    run (.published assets) job = ⟨.published assets, true, [.inspect]⟩ := rfl
+
+private theorem successful_draft_is_published (assets : Assets count) (job : Job count)
+    (calls : List Command) (success : (continueDraft assets job calls).succeeded = true) :
+    ∃ uploaded, (continueDraft assets job calls).release = .published uploaded := by
+  unfold continueDraft at *
+  split at success
+  · rename_i uploaded
+    cases identified : job.lookupId <;> cases replied : job.publish <;>
+      simp_all
+  · contradiction
+
+theorem successful_run_is_published (release : Release count) (job : Job count)
+    (success : (run release job).succeeded = true) :
+    ∃ assets, (run release job).release = .published assets := by
+  cases release
+  case published assets => exact ⟨assets, rfl⟩
+  case draft assets => exact successful_draft_is_published assets job [.inspect] success
+  case missing =>
+    cases created : job.create
+    case rejected => simp [run, created] at success
+    case appliedWithoutReply => simp [run, created] at success
+    case acknowledged =>
+      simpa [run, created] using successful_draft_is_published (emptyAssets count) job
+        [.inspect, .createDraft] (by simpa [run, created] using success)
+
+theorem incomplete_upload_leaves_draft (assets : Assets count) (job : Job count)
+    (incomplete : ∃ name, job.upload name ≠ .acknowledged) :
+    run (.draft assets) job = ⟨.draft (transfer assets job.upload), false, [.inspect, .upload]⟩ := by
+  obtain ⟨name, failed⟩ := incomplete
+  have missingAck : ¬ ∀ name, job.upload name = .acknowledged := fun all => failed (all name)
+  simp [run, continueDraft, missingAck]
+
+private theorem published_draft_has_verified_assets (before after : Assets count) (job : Job count)
+    (calls : List Command) (published : (continueDraft before job calls).release = .published after) :
+    (∀ name, after.required name = .verified) ∧ after.extraAsset = before.extraAsset := by
+  unfold continueDraft at published
+  split at published
+  · rename_i allAck
+    split at published
+    · cases status : job.publish <;> simp [status] at published
+      all_goals
+        subst after
+        simp [transfer, allAck, Upload.apply]
+    · contradiction
+  · contradiction
+
+theorem published_from_draft_has_verified_assets (before after : Assets count) (job : Job count)
+    (published : (run (.draft before) job).release = .published after) :
+    (∀ name, after.required name = .verified) ∧ after.extraAsset = before.extraAsset :=
+  published_draft_has_verified_assets before after job [.inspect] published
+
+theorem published_from_missing_has_exact_inventory (assets : Assets count) (job : Job count)
+    (published : (run .missing job).release = .published assets) :
+    (∀ name, assets.required name = .verified) ∧ assets.extraAsset = false := by
+  cases created : job.create
+  case rejected => simp [run, created] at published
+  case appliedWithoutReply => simp [run, created] at published
+  case acknowledged =>
+    have after := published_draft_has_verified_assets (emptyAssets count) assets job
+      [.inspect, .createDraft] (by simpa [run, created] using published)
+    exact after
+
+theorem publish_reply_lost_then_retry_preserves_assets (assets : Assets count) (job retry : Job count)
+    (uploaded : ∀ name, job.upload name = .acknowledged) (identified : job.lookupId = true)
+    (lost : job.publish = .appliedWithoutReply) :
+    (run (.draft assets) job).succeeded = false ∧
+      run (run (.draft assets) job).release retry =
+        ⟨.published (transfer assets job.upload), true, [.inspect]⟩ := by
+  simp [run, continueDraft, uploaded, identified, lost]
+
+end HoiminOracle.GitHubReleasePublication

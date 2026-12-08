@@ -111,6 +111,14 @@ name = "generate_release_tag_push"
 root = "ReleaseTagPushAuditMain"
 
 [[lean_exe]]
+name = "generate_github_release_publication"
+root = "GitHubReleasePublicationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_dispatch"
+root = "ReleaseDispatchAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 
