@@ -93,14 +93,11 @@ class InterruptedInput(io.BufferedReader):
     def read(self, size: int | None = -1, /) -> bytes:
         assert size is not None
         assert size > 0
-        if self.ending == "premature_eof":
-            if size > self.remaining:
-                self.observed[self.path] = "premature_eof"
-        elif not self.remaining:
+        if not self.remaining:
             self.observed[self.path] = "io_error"
             msg = "injected input read failure"
             raise MemberReadError(errno.EIO, msg, self.name)
-        elif self.ending is None:
+        if self.ending is None:
             assert size <= self.remaining
         payload = super().read(min(size, self.remaining))
         self.remaining -= len(payload)
@@ -307,10 +304,18 @@ class PackageReplay:
         growth_by_path = {
             self.sources[role]: growth for role, growth in growing.items()
         }
+        sampled_sizes = {
+            path: growth["sampled"] for path, growth in growth_by_path.items()
+        }
+        sampled_sizes.update(
+            (path, fault["bytes"])
+            for path, fault in faults_by_path.items()
+            if fault.get("ending") == "premature_eof"
+        )
         member_paths = set(self.sources.values())
         original_open = io.open
         sampled = (
-            self.observe_growth_samples(mocks, growth_by_path) if growing else set()
+            self.observe_size_samples(mocks, sampled_sizes) if sampled_sizes else set()
         )
 
         def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
@@ -333,13 +338,19 @@ class PackageReplay:
                     assert growth["extra"] > 0
                     with original_open(path, "ab") as stream:
                         stream.write(b"+" * growth["extra"])
-                if growing and path in member_paths and path.is_file():
+                if (fault := faults_by_path.get(path)) is not None:
+                    if fault.get("ending") != "premature_eof":
+                        return InterruptedInput(path, fault, self.read_endings)
+                    assert path in sampled
+                    with original_open(path, "r+b") as stream:
+                        before = stream.read()
+                        assert len(before) == fault["bytes"]
+                        stream.truncate(fault["written"])
+                    self.opened_payloads[path] = before
+                    self.read_endings[path] = "premature_eof"
+                elif growing and path in member_paths and path.is_file():
                     with original_open(path, "rb") as stream:
                         self.opened_payloads[path] = stream.read()
-                if path in faults_by_path:
-                    return InterruptedInput(
-                        path, faults_by_path[path], self.read_endings
-                    )
             return original_open(path, mode, buffering, encoding, errors, newline)
 
         mocks.enter_context(
@@ -356,8 +367,8 @@ class PackageReplay:
             if earlier.is_file() and earlier.samefile(path):
                 assert self.opened_payloads[earlier] == before
 
-    def observe_growth_samples(
-        self, mocks: ExitStack, growth: dict[Path, Growth]
+    def observe_size_samples(
+        self, mocks: ExitStack, sizes: dict[Path, int]
     ) -> set[Path]:
         sampled: set[Path] = set()
         zip_from_file = zipfile.ZipInfo.from_file
@@ -371,8 +382,8 @@ class PackageReplay:
             strict_timestamps: bool = True,
         ) -> zipfile.ZipInfo:
             info = zip_from_file(filename, arcname, strict_timestamps=strict_timestamps)
-            if filename in growth:
-                assert info.file_size == growth[filename]["sampled"]
+            if filename in sizes:
+                assert info.file_size == sizes[filename]
                 sampled.add(filename)
             return info
 
@@ -380,9 +391,9 @@ class PackageReplay:
             archive: tarfile.TarFile, name: Path, arcname: str
         ) -> tarfile.TarInfo | None:
             info = tar_gettarinfo(archive, name, arcname)
-            if name in growth:
+            if name in sizes:
                 assert info is not None
-                assert info.size == (0 if info.islnk() else growth[name]["sampled"])
+                assert info.size == (0 if info.islnk() else sizes[name])
                 sampled.add(name)
             return info
 
@@ -654,6 +665,11 @@ def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
         replay.sources[role] for role in fixture["attempt"].get("growing_inputs", {})
     }
     assert {"result": result, "output": replay.observe_output()} == fixture["expected"]
+    for role, fault in fixture["attempt"].get("read_faults", {}).items():
+        if fault.get("ending") == "premature_eof":
+            source = replay.sources[role]
+            assert replay.read_endings[source] == "premature_eof"
+            assert source.stat().st_size == fault["written"]
     if fixture["retry_expected"] is not None:
         replay.read_endings.clear()
         replay.before_growth.clear()

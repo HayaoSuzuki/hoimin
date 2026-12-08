@@ -82,7 +82,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
-| Interrupted local output | A ZIP input that returns EOF early can leave a short member in an archive that was successfully closed. Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The archive input stream supplies the short read and the manifest writer receives a transfer fault. The Python replays inspect the resulting on-disk bytes. [Archive reads](#standalone-release-packaging) · [Manifest writes](#writing-and-verifying-sha256sums) |
+| Interrupted local output | An input file shortened after ZIP samples its size can leave a short member in an archive that was successfully closed. Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The archive uses ordinary reads from the shortened file and the manifest writer receives a transfer fault. The Python replays inspect the resulting on-disk bytes. [Archive reads](#standalone-release-packaging) · [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
@@ -378,8 +378,12 @@ earlier name, even if the file grows when the packager opens the later name.
 The 71 generated cases exercise the real packager and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Read errors before EOF are injected at
-chunk boundaries. Premature EOF also exercises short reads within a chunk.
-Growth fixtures append bytes to a real input at the open call.
+chunk boundaries. The premature-EOF and growth fixtures check the sampled size
+at the archive metadata call, then truncate or extend the real input at its
+read-open call. The archive libraries read from the resulting files with their
+ordinary streams. For a file sampled at 48,000 bytes and truncated to 32,771,
+ZIP stores all 32,771 bytes and continues. TAR reports a read failure and
+leaves 32,768 payload bytes in the incomplete archive.
 Close faults are injected after the library finishes writing the archive
 or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,
