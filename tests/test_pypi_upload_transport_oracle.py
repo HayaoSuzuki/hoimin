@@ -12,7 +12,8 @@ from email.message import Message
 from email.parser import BytesParser
 from io import BytesIO
 from pathlib import Path
-from typing import BinaryIO, Literal, TypedDict
+from tempfile import TemporaryDirectory
+from typing import BinaryIO, Literal, TypedDict, cast
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -20,7 +21,7 @@ import pytest
 import requests
 import yaml
 from test_pypi_artifact_handoff_oracle import inspect_download
-from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay
+from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay, record
 from test_pypi_propagation_oracle import NORMAL
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_pypi_release import write_wheel
@@ -57,7 +58,22 @@ class Fixture(TypedDict):
     expected: Expected
 
 
+class RepairInput(TypedDict):
+    visible: list[int]
+    retained: list[int]
+    evidence: Literal["verified", "wrong_digest", "missing_proof"]
+
+
+class RepairCase(TypedDict):
+    repair: RepairInput
+    expected: dict[str, object]
+
+
 def transport_fixtures() -> list[Fixture]:
+    return [cast("Fixture", row) for row in corpus_rows() if "repair" not in row]
+
+
+def corpus_rows() -> list[dict[str, object]]:
     corpus = ROOT / "formal/HoiminOracle/corpus/pypi-upload-transport.jsonl"
     return [
         json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
@@ -66,6 +82,12 @@ def transport_fixtures() -> list[Fixture]:
 
 def cases() -> list[object]:
     return [pytest.param(row, id=row["id"]) for row in transport_fixtures()]
+
+
+def repair_cases() -> list[object]:
+    return [
+        pytest.param(row, id=str(row["id"])) for row in corpus_rows() if "repair" in row
+    ]
 
 
 def test_transport_replay_matches_release_publisher_pin() -> None:
@@ -174,6 +196,8 @@ def write_wheel_input(path: Path, layout: str) -> None:
         with zipfile.ZipFile(path, "w") as archive:
             for member, data in contents.items():
                 archive.writestr(member, data)
+    with zipfile.ZipFile(path, "a") as archive:
+        archive.comment = path.name.encode()
     if layout not in {"no_attestations", "publish_only"}:
         sidecar = path.with_suffix(".whl.slsa.attestation")
         data = (
@@ -374,24 +398,23 @@ def test_serial_dispatches_share_retained_wheels(
     )["jobs"]
     inspect = "testpypi-inspect"
     publisher = jobs["testpypi-publish"]
-    sample = tmp_path / NAMES[0]
-    write_wheel(sample)
-    contents = sample.read_bytes()
     first, second = tmp_path / "first" / "dist", tmp_path / "second" / "dist"
-    for dist in (first, second):
-        dist.mkdir(parents=True)
-        for name in NAMES:
-            (dist / name).write_bytes(contents)
-            (dist / (name + ".slsa.attestation")).write_text(
-                json.dumps(BUILD_ATTESTATION), encoding="utf-8"
-            )
-    repository = RepositoryReplay({name: first / name for name in NAMES}, initial)
+    first.parent.mkdir()
+    paths = prepare_upload_files(initial, first)
+    contents = {name: path.read_bytes() for name, path in paths.items()}
+    assert len(set(contents.values())) == len(NAMES)
+    second.mkdir(parents=True)
+    for path in first.iterdir():
+        (second / path.name).write_bytes(path.read_bytes())
+    repository = RepositoryReplay(paths, initial)
 
     def run_index(
         dist: Path, mode: Literal["inspect", "verify"], *, metadata_visible: bool
     ) -> str:
         replay = IndexReplay(
-            dist, [NORMAL] * len(NAMES), contents={"original": contents}
+            dist,
+            [NORMAL] * len(NAMES),
+            contents={name: {"original": data} for name, data in contents.items()},
         )
         output = dist.parent / "job-outputs"
         output.unlink(missing_ok=True)
@@ -400,7 +423,7 @@ def test_serial_dispatches_share_retained_wheels(
             if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json":
                 if not metadata_visible or not repository.retained:
                     raise HTTPError(url, 404, "Not Found", Message(), None)
-                assert repository.retained == dict.fromkeys(NAMES, contents)
+                assert repository.retained == contents
             return replay.fetch_json(url)
 
         with (
@@ -435,7 +458,130 @@ def test_serial_dispatches_share_retained_wheels(
         assert published == "published=true\n"
         assert run_index(second, "verify", metadata_visible=True) == ""
         assert repository.requests == initial["expected"]["requests"]
-    assert repository.retained == dict.fromkeys(NAMES, contents)
+    assert repository.retained == contents
+
+
+def missing_after_verifying_existing(dist: Path) -> list[str]:
+    wheels = {path.name: path for path in dist.glob("*.whl")}
+    assert wheels.keys() == set(NAMES)
+    base = pypi_provenance.INDEXES["testpypi"]
+    metadata = pypi_provenance.fetch_json(f"{base}/pypi/hoimin/{TAG[1:]}/json")
+    records = metadata["urls"]
+    assert isinstance(records, list)
+    listed: set[str] = set()
+    for row in records:
+        name = object_mapping(row).get("filename")
+        if not isinstance(name, str) or name not in wheels:
+            msg = "Unexpected file in the index inventory"
+            raise ValueError(msg)
+        listed.add(name)
+    if not listed:
+        msg = "Unexpected file in the index inventory"
+        raise ValueError(msg)
+    existing = [wheel for name, wheel in sorted(wheels.items()) if name in listed]
+    pypi_provenance.check_inventory(metadata, existing)
+    with TemporaryDirectory() as temporary:
+        for wheel in existing:
+            pypi_provenance.verify_index_wheel(
+                f"{base}/integrity/hoimin/{TAG[1:]}/{wheel.name}/provenance",
+                COMMIT,
+                wheel,
+                metadata,
+                root=Path(temporary),
+            )
+    return sorted(wheels.keys() - listed)
+
+
+@pytest.mark.parametrize("case", repair_cases())
+def test_partial_release_repair_requires_verification_of_existing_wheels(
+    case: RepairCase, tmp_path: Path
+) -> None:
+    baseline = next(
+        row for row in transport_fixtures() if row["id"] == "all_wheels_accepted"
+    )
+    dist = tmp_path / "dist"
+    paths = prepare_upload_files(baseline, dist)
+    contents = {name: path.read_bytes() for name, path in paths.items()}
+    assert len(set(contents.values())) == len(NAMES)
+    index = IndexReplay(
+        dist,
+        [NORMAL] * len(NAMES),
+        contents={name: {"original": data} for name, data in contents.items()},
+    )
+    repository = RepositoryReplay(paths, baseline)
+    names = (*NAMES, f"hoimin-{TAG[1:]}.tar.gz")
+    supplied = contents | {names[-1]: b"an unexpected source distribution"}
+    repair = case["repair"]
+    if repair["evidence"] == "wrong_digest":
+        supplied[NAMES[0]] += b"different index bytes"
+    repository.retained = {
+        names[slot]: supplied[names[slot]] for slot in repair["retained"]
+    }
+    original_uploads = dict(repository.retained)
+    index.records = [
+        record(
+            names[slot],
+            hashlib.sha256(supplied[names[slot]]).hexdigest(),
+            index.packages,
+        )
+        for slot in repair["visible"]
+    ]
+
+    def fetch(url: str) -> dict[str, object]:
+        response = index.fetch_json(url)
+        if repair["evidence"] == "missing_proof" and url.endswith(
+            f"/{NAMES[0]}/provenance"
+        ):
+            bundles = response["attestation_bundles"]
+            assert isinstance(bundles, list)
+            bundle = object_mapping(bundles[0])
+            bundle["attestations"] = []
+            response["attestation_bundles"] = [bundle]
+        return response
+
+    plan = None
+    result = None
+    expected = case["expected"]
+    with index.instrument(fetch=fetch):
+        if expected["plan"] is None:
+            diagnostic = {
+                "wrong_digest": r"^Partial or mismatching index publication",
+                "missing_proof": r"^Expected one SLSA and one publish attestation$",
+                "verified": r"^Unexpected file in the index inventory$",
+            }[repair["evidence"]]
+            with pytest.raises(ValueError, match=diagnostic):
+                missing_after_verifying_existing(dist)
+        else:
+            plan = missing_after_verifying_existing(dist)
+    if plan is not None and plan:
+        subset = tmp_path / "missing"
+        subset.mkdir()
+        for name in plan:
+            for member in (
+                paths[name],
+                paths[name].with_suffix(".whl.slsa.attestation"),
+            ):
+                (subset / member.name).write_bytes(member.read_bytes())
+        preparation, result = run_pinned_batch(subset, tmp_path / "pypirc", repository)
+        assert preparation == "ready"
+    assert {
+        "plan": [names.index(name) for name in plan] if plan is not None else None,
+        "upload": result,
+        "requests": repository.requests,
+        "retained": [
+            slot for slot, name in enumerate(names) if name in repository.retained
+        ],
+    } == expected
+    assert {
+        name: repository.retained[name] for name in original_uploads
+    } == original_uploads
+    if plan is not None:
+        index.records = [
+            record(name, hashlib.sha256(data).hexdigest(), index.packages)
+            for name, data in repository.retained.items()
+        ]
+        with index.instrument():
+            assert pypi_provenance.verify_index("testpypi", TAG, COMMIT, dist)
 
 
 @pytest.mark.parametrize("fixture", cases())

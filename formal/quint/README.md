@@ -846,6 +846,25 @@ requests intercepted locally. The normal Python suite exercises the real
 inspection of each generated inventory. The Twine command replay runs when the
 pinned dependency is available. [Lean model](../HoiminOracle/HoiminOracle/PyPIUploadTransportModel.lean) · [Twine batch loop](https://github.com/pypa/twine/blob/7.0.0/twine/commands/upload.py#L168).
 
+Six additional cases exercise a proposed recovery procedure for a partial
+publication. With the complete local release available, it verifies every
+listed filename, its digest and downloaded bytes, and both attestations
+before selecting the files absent from the listing. For a verified two-wheel
+release, the pinned Twine sends only the third wheel and its attestations.
+The replay verifies all three after the simulated index accepts the upload.
+A mismatched digest, missing attestation, or unexpected filename stops the
+procedure before upload. A complete verified release needs no requests to
+upload. Lean proves that the recovery plan includes only missing filenames
+and that each listed file passes verification before a plan is returned.
+[Recovery replay](../../tests/test_pypi_upload_transport_oracle.py) · [PyPI upload API](https://docs.pypi.org/api/upload/).
+
+If the listing has not caught up and already accepted the third file, the
+server can refuse the recovery upload as a duplicate and preserve all three
+files. The replay then verifies the complete release from a fresh listing.
+A filename previously used and deleted may also be refused by PyPI. Current
+release policy rejects partial inventories. The recovery procedure runs only
+in the local tests. [PyPI filename rules](https://docs.pypi.org/publishing/troubleshooting/#why-am-i-getting-a-filename-or-contents-already-exists-or-filename-has-been-previously-used-error) · [Release recovery policy](../../docs/development/releases/pypi-publishing.md#failures-and-recovery).
+
 ```sh
 (cd formal/HoiminOracle && lake exe generate_pypi_upload_transport -- --check corpus/pypi-upload-transport.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_upload_transport -- --sensitivity)

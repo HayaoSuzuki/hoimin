@@ -77,25 +77,25 @@ class IndexReplay:
         wheels: list[Wheel],
         index: IndexName = "testpypi",
         *,
-        contents: dict[Digest, bytes] | None = None,
+        contents: dict[str, dict[Digest, bytes]] | None = None,
     ) -> None:
         self.directory = directory
-        self.contents = CONTENTS if contents is None else contents
+        self.contents = dict.fromkeys(NAMES, CONTENTS) if contents is None else contents
         self.base, self.packages = ENDPOINTS[index]
         self.wheels = dict(zip(NAMES, wheels, strict=True))
         self.events: list[list[str | int]] = []
         self.records = [
-            record(name, self.digest(wheel["reported"]), self.packages)
+            record(name, self.digest(name, wheel["reported"]), self.packages)
             for name, wheel in reversed(self.wheels.items())
         ]
         self.attestation = Attestation.from_bundle(
             Bundle.from_json(json.dumps(recorded_bundle()))
         ).model_dump(mode="json")
         for name, wheel in self.wheels.items():
-            (directory / name).write_bytes(self.contents[wheel["at_inventory"]])
+            (directory / name).write_bytes(self.contents[name][wheel["at_inventory"]])
 
-    def digest(self, observed: Digest) -> str:
-        return hashlib.sha256(self.contents[observed]).hexdigest()
+    def digest(self, name: str, observed: Digest) -> str:
+        return hashlib.sha256(self.contents[name][observed]).hexdigest()
 
     def emit(self, operation: str, name: str) -> None:
         self.events.append([operation, NAMES.index(name)])
@@ -108,13 +108,15 @@ class IndexReplay:
         assert url == f"{self.base}/integrity/hoimin/{TAG[1:]}/{name}/provenance"
         self.emit("provenance", name)
         wheel = self.wheels[name]
-        (self.directory / name).write_bytes(self.contents[wheel["at_statement_check"]])
+        (self.directory / name).write_bytes(
+            self.contents[name][wheel["at_statement_check"]]
+        )
         return index_data(
             url,
             self.records,
             self.attestation,
             "valid",
-            statement_digest=self.digest(wheel["statement"]),
+            statement_digest=self.digest(name, wheel["statement"]),
         )
 
     def urlopen(self, url: str, *, timeout: int) -> io.BytesIO:
@@ -123,8 +125,10 @@ class IndexReplay:
         assert url == self.packages + name
         self.emit("download", name)
         wheel = self.wheels[name]
-        (self.directory / name).write_bytes(self.contents[wheel["at_download_check"]])
-        return io.BytesIO(self.contents[wheel["downloaded"]])
+        (self.directory / name).write_bytes(
+            self.contents[name][wheel["at_download_check"]]
+        )
+        return io.BytesIO(self.contents[name][wheel["downloaded"]])
 
     # Stub the signature service while keeping Attestation.verify's comparison
     # against the real downloaded distribution and real statement parser.
@@ -140,7 +144,8 @@ class IndexReplay:
     def verify_build(self, wheel: Path, bundle: Path, commit: str) -> None:
         assert commit == COMMIT
         assert (
-            wheel.read_bytes() == self.contents[self.wheels[wheel.name]["downloaded"]]
+            wheel.read_bytes()
+            == self.contents[wheel.name][self.wheels[wheel.name]["downloaded"]]
         )
         value = Attestation.from_bundle(
             Bundle.from_json(bundle.read_text(encoding="utf-8"))
@@ -151,7 +156,9 @@ class IndexReplay:
             {
                 "name": wheel.name,
                 "digest": {
-                    "sha256": self.digest(self.wheels[wheel.name]["downloaded"])
+                    "sha256": self.digest(
+                        wheel.name, self.wheels[wheel.name]["downloaded"]
+                    )
                 },
             }
         ]

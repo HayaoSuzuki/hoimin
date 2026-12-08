@@ -54,6 +54,34 @@ def upload (limit : Nat) (files : Files) : List (Nat × List Effect) → Observa
       { later with requests := sent.requests ++ later.requests }
     else sent
 
+/-- The caller has the full local release. Every listed remote file must
+    belong to it and pass digest, download and attestation checks before the
+    caller queues the filenames missing from that listing. -/
+def repairPlan (required visible : List Nat) (verified : Nat → Bool) : Option (List Nat) :=
+  if visible ≠ [] ∧ visible.Nodup ∧ visible.all (fun wheel => required.contains wheel && verified wheel) then
+    some (required.filter fun wheel => !visible.contains wheel)
+  else none
+
+theorem repair_plan_uses_only_names_missing_from_the_listing (required visible planned : List Nat)
+    (verified : Nat → Bool) (eligible : repairPlan required visible verified = some planned)
+    (wheel : Nat) (selected : wheel ∈ planned) : wheel ∈ required ∧ wheel ∉ visible := by
+  unfold repairPlan at eligible
+  split at eligible
+  · have same := Option.some.inj eligible
+    subst planned
+    simpa using selected
+  · contradiction
+
+theorem repair_plan_requires_verified_existing_files (required visible planned : List Nat)
+    (verified : Nat → Bool) (eligible : repairPlan required visible verified = some planned)
+    (wheel : Nat) (present : wheel ∈ visible) : verified wheel = true := by
+  unfold repairPlan at eligible
+  split at eligible
+  · rename_i admissible
+    have checked := List.all_eq_true.mp admissible.2.2 wheel present
+    cases result : verified wheel <;> simp_all
+  · contradiction
+
 /-- The batch sees the distributions at `twine check`, and the sidecars that
     are present later when `twine upload --attestations` prepares its inputs. -/
 inductive LocalInput

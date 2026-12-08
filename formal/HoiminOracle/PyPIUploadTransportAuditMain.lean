@@ -86,13 +86,57 @@ private def outputJson (fixture : Fixture) (observed : Observation) : Json := Js
   ("requests", .arr (observed.requests.map (fun (wheel, signal) => Json.arr #[toJson wheel, .str (signalName signal)])).toArray),
   ("next_inspection", .str (nextInspection fixture observed))]
 
-private def corpus : String := String.join <| fixtures.map fun fixture =>
+private def transportRows : String := String.join <| fixtures.map fun fixture =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("existing", toJson fixture.existing),
     ("final_input", .str (inputName fixture.finalInput)),
     ("last_wheel", .str (lastWheelName fixture.lastWheel)),
     ("replies", toJson ([fixture.first, fixture.second, fixture.third].map (·.map effectName))),
     ("expected", outputJson fixture (evaluate fixture))]).compress ++ "\n"
+
+private inductive Evidence | verified | wrongDigest | missingProof
+  deriving DecidableEq
+
+private structure RepairFixture where
+  id : String
+  visible : List Nat := [0, 1]
+  retained : List Nat := [0, 1]
+  evidence : Evidence := .verified
+
+private def repairFixtures : List RepairFixture := [
+  { id := "repair_uploads_only_the_missing_wheel" },
+  { id := "repair_complete_release_skips_transmission", visible := [0, 1, 2], retained := [0, 1, 2] },
+  { id := "repair_refuses_an_existing_wrong_digest", evidence := .wrongDigest },
+  { id := "repair_refuses_an_existing_missing_proof", evidence := .missingProof },
+  { id := "repair_refuses_an_unexpected_file", visible := [0, 1, 3], retained := [0, 1, 3] },
+  { id := "repair_stale_listing_refuses_a_duplicate_submission", retained := [0, 1, 2] }
+]
+
+private def evidenceName : Evidence → String
+  | .verified => "verified" | .wrongDigest => "wrong_digest" | .missingProof => "missing_proof"
+
+private def repairObservation (fixture : RepairFixture) (verified : Nat → Bool) : Json :=
+  let known := [0, 1, 2]
+  let initial := fixture.retained.foldl store (fun _ => none)
+  let plan := repairPlan known fixture.visible verified
+  let observed := plan.bind fun missing => if missing.isEmpty then none
+    else some (upload requestLimit initial (missing.map (fun wheel => (wheel, []))))
+  let final := (observed.map (·.files)).getD initial
+  Json.mkObj [("plan", toJson plan), ("upload", toJson (observed.map (resultName ∘ Observation.result))),
+    ("requests", .arr (((observed.map (·.requests)).getD []).map
+      (fun (wheel, signal) => Json.arr #[toJson wheel, .str (signalName signal)])).toArray),
+    ("retained", toJson ((known ++ [3]).filter fun wheel => (final wheel).isSome))]
+
+private def verifyExisting (fixture : RepairFixture) (wheel : Nat) : Bool :=
+  wheel != 0 || fixture.evidence == .verified
+
+private def repairRows : String := String.join <| repairFixtures.map fun fixture =>
+  (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("repair", Json.mkObj [("visible", toJson fixture.visible), ("retained", toJson fixture.retained),
+      ("evidence", .str (evidenceName fixture.evidence))]),
+    ("expected", repairObservation fixture (verifyExisting fixture))]).compress ++ "\n"
+
+private def corpus : String := transportRows ++ repairRows
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("stop_before_fifth_attempt", fun fixture => evaluate fixture 4),
@@ -137,6 +181,11 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed PyPI upload transport variant: {name}"
         return 2
       IO.println s!"{name}: {fixture.id}"
+    let some witness := repairFixtures.find? (fun fixture =>
+        repairObservation fixture (fun _ => true) != repairObservation fixture (verifyExisting fixture)) | do
+      IO.eprintln "missed PyPI repair variant: trust_listed_wheels_without_verifying"
+      return 2
+    IO.println s!"trust_listed_wheels_without_verifying: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_upload_transport --output PATH | --check PATH | --sensitivity"
