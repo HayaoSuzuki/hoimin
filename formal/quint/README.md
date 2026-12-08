@@ -373,6 +373,17 @@ across the intervening call. It proves the mixed output for the exercised
 schedule and generates the expected source call for each final file. The
 sensitivity check detects replacing that schedule with serial execution.
 
+The POSIX lock replay opens a stable checkout directory or the `Cargo.toml`
+file and holds an exclusive `flock` through staged preparation and all four
+replacements. It pauses after the first replacement and starts a second
+process. When the lock is on `Cargo.toml`, that process opens the newly
+installed file and acquires its lock while the first process still holds
+the old file's lock. The resulting versions mix as in the overlap replay.
+With the directory lock, the second process reports that the checkout is
+busy. Retrying after the first update completes installs the exact bytes of
+the second version. The proposal assumes that both writers acquire the same
+directory lock and that the directory keeps its identity during the update.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
   --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
@@ -382,7 +393,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py \
-  -k overlapping_version_updates
+  -k 'overlapping_version_updates or lock_tracks_the_checkout'
 ```
 
 ### Standalone release packaging

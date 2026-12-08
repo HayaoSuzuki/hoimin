@@ -2,20 +2,24 @@ from __future__ import annotations
 
 import errno
 import json
+import os
 import re
 import shutil
+import sys
 import tomllib
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
+from subprocess import CompletedProcess
 from tempfile import TemporaryDirectory
 from threading import Event
 from typing import Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
+from test_release import command
 from test_release import release as run_release
 
 from tools import release
@@ -579,3 +583,119 @@ def test_overlapping_version_updates_follow_each_files_last_write(
     sources = overlap["final_sources"]
     expected = {name: references[source][name] for name, source in sources.items()}
     assert version_file_bytes(checkout) == expected
+
+
+def install_version_files_with_lock(root: Path, target: Path, version: str) -> bool:
+    fcntl = pytest.importorskip("fcntl")
+    descriptor = os.open(target, os.O_RDONLY)
+    try:
+        try:
+            fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return False
+        install_validated_version_files(root, version)
+        return True
+    finally:
+        os.close(descriptor)
+
+
+def install_locked_version_in_subprocess(
+    root: Path, target: Path, version: str
+) -> CompletedProcess[str]:
+    return command(
+        sys.executable,
+        "-c",
+        """\
+import sys
+from pathlib import Path
+
+sys.path.insert(0, sys.argv[1])
+from test_release_version_write_oracle import install_version_files_with_lock
+
+root, lock_path = map(Path, sys.argv[2:4])
+installed = install_version_files_with_lock(root, lock_path, sys.argv[4])
+raise SystemExit(0 if installed else 75)
+""",
+        str(ROOT / "tests"),
+        str(root),
+        str(target),
+        version,
+        cwd=ROOT,
+    )
+
+
+@pytest.mark.parametrize("lock_directory", [False, True], ids=["manifest", "checkout"])
+def test_version_update_lock_tracks_the_checkout_across_replacement(
+    tmp_path: Path, *, lock_directory: bool
+) -> None:
+    pytest.importorskip("fcntl")
+    checkout = tmp_path / "checkout"
+    first_reference = tmp_path / "first"
+    second_reference = tmp_path / "second"
+    for directory in (checkout, first_reference, second_reference):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+
+    fixture = next(
+        row
+        for row in version_fixtures()
+        if row["id"] == "overlapping_distinct_versions_mix_files"
+    )
+    first_version = fixture["version"]
+    second_version = fixture["overlap"]["second_version"]
+    release.set_version(first_reference, first_version)
+    release.set_version(second_reference, second_version)
+    first_bytes = version_file_bytes(first_reference)
+    second_bytes = version_file_bytes(second_reference)
+    original = version_file_bytes(checkout)
+
+    manifest = checkout / "Cargo.toml"
+    lock_path = checkout if lock_directory else manifest
+    replaced_manifest = Event()
+    finish_first = Event()
+    replace = Path.replace
+
+    def pause_after_replacement(source: Path, target: Path) -> Path:
+        moved = replace(source, target)
+        if target == manifest:
+            replaced_manifest.set()
+            assert finish_first.wait(timeout=20), "competing process did not finish"
+        return moved
+
+    with (
+        patch.object(
+            Path, "replace", autospec=True, side_effect=pause_after_replacement
+        ),
+        ThreadPoolExecutor(max_workers=1) as pool,
+    ):
+        first = pool.submit(
+            install_version_files_with_lock, checkout, lock_path, first_version
+        )
+        try:
+            assert replaced_manifest.wait(timeout=10), "first manifest not replaced"
+            competing = install_locked_version_in_subprocess(
+                checkout, lock_path, second_version
+            )
+            observed = {name: (checkout / name).read_bytes() for name in FILES}
+            if lock_directory:
+                assert competing.returncode == 75, competing.stderr
+                assert observed == original | {"Cargo.toml": first_bytes["Cargo.toml"]}
+            else:
+                assert competing.returncode == 0, competing.stderr
+                assert observed == second_bytes
+        finally:
+            finish_first.set()
+        assert first.result(timeout=10)
+
+    if lock_directory:
+        assert version_file_bytes(checkout) == first_bytes
+        retry = install_locked_version_in_subprocess(
+            checkout, lock_path, second_version
+        )
+        assert retry.returncode == 0, retry.stderr
+        assert version_file_bytes(checkout) == second_bytes
+    else:
+        references = {"first": first_bytes, "second": second_bytes}
+        sources = fixture["overlap"]["final_sources"]
+        expected = {name: references[source][name] for name, source in sources.items()}
+        assert version_file_bytes(checkout) == expected
