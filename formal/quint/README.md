@@ -1395,14 +1395,24 @@ the bytes the reader actually consumed and differs from the fingerprint of
 either version. The test orders the write between reads across the archive
 reader's buffer boundary. This is a limitation of the descriptor-length
 contract, which bounds consumption and detects length changes seen by its
-reads. The test exercises the archive envelope. Report event validation is
-outside this replay.
+reads.
+
+A second `internal-fixture` replay extends the schedule through the progress
+report decoder. Both complete versions pass when read independently. The first
+buffer holds every event through the mutant results. A same-length in-place
+rewrite supplies `run_finished` from the next buffer. With matching run IDs
+and coherent counts and sequences, the decoder returns the original baseline
+and the replacement summary. With a different run ID, the decoder returns
+`RunIdMismatch`. Hoimin's normal report publisher installs a new destination
+without replacing an existing file. This replay supplies the in-place rewrite
+explicitly.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --check corpus/report-archive-stored.jsonl)
 (cd formal/HoiminOracle && lake exe generate_report_archive_stored -- --sensitivity)
 cargo test --locked -p hoimin-cli --lib artifacts::report_archive::stored_oracle_tests
 cargo test --locked -p hoimin-cli --lib same_length_archive_rewrite_can_mix_frames_from_two_versions
+cargo test --locked -p hoimin-cli --lib same_length_rewrite_respects_run_id_validation
 ```
 
 `ReportJsonlBudget` specifies parser limits for reports read from compressed
