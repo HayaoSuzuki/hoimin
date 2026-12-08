@@ -115,6 +115,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_sbom_finalize": "corpus/sbom-finalize.jsonl",
     "generate_sbom_assembly": "corpus/sbom-assembly.jsonl",
     "generate_release_package": "corpus/release-package.jsonl",
+    "generate_release_version_write": "corpus/release-version-write.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
@@ -1443,6 +1444,7 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
         "tests/test_sbom_finalize_oracle.py",
         "tests/test_sbom_assembly_oracle.py",
         "tests/test_release_package_oracle.py",
+        "tests/test_release_version_write_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 
 

@@ -2389,6 +2389,23 @@ MODELS = (
         test_suite=("release_package_test.qnt", "ReleasePackageTest"),
     ),
     Model(
+        "release_version_write.qnt",
+        "ReleaseVersionWrite",
+        "release_version_write",
+        scenarios=(
+            "devCrlfStep",
+            "failedCachedReadStep",
+            "changedCachedReadStep",
+            "thirdWriteTruncatedStep",
+            "fullLastWriteErrorStep",
+            "retryAfterRefusalStep",
+            "retryAfterTailLossStep",
+        ),
+        scenario_steps=27,
+        simulation_mutant_step="usesCachedReadStep",
+        test_suite=("release_version_write_test.qnt", "ReleaseVersionWriteTest"),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",

@@ -1,0 +1,214 @@
+from __future__ import annotations
+
+import errno
+import json
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import TypedDict
+
+import pytest
+
+from tools import release
+
+ROOT = Path(__file__).resolve().parents[1]
+READ_PLAN = (
+    ("workspace", "Cargo.toml"),
+    ("project", "pyproject.toml"),
+    ("cli", "Cargo.lock"),
+    ("budget_math", "Cargo.lock"),
+    ("core", "Cargo.lock"),
+    ("python", "Cargo.lock"),
+    ("lock_project", "uv.lock"),
+)
+FILES = ("Cargo.toml", "pyproject.toml", "Cargo.lock", "uv.lock")
+HEADERS = {
+    "workspace": "[workspace.package]",
+    "project": '[project]\nname = "hoimin"',
+    "cli": '[[package]]\nname = "hoimin-cli"',
+    "budget_math": '[[package]]\nname = "hoimin-budget-math"',
+    "core": '[[package]]\nname = "hoimin-core"',
+    "python": '[[package]]\nname = "hoimin-python"',
+    "lock_project": '[[package]]\nname = "hoimin"',
+}
+TRAILER = '# Existing unrelated metadata\nother-version = "0.16.0"\n'
+PREFIX = b"["
+
+
+class Row(TypedDict):
+    target: str
+    version: str
+    adjacent: bool
+    in_literal: bool
+
+
+class Contents(TypedDict, total=False):
+    kind: str
+    crlf: bool
+    rows: list[Row]
+    trailing_data: bool
+
+
+class Expected(TypedDict):
+    disk: dict[str, Contents]
+    reads: list[str]
+    writes: list[str]
+    result: str
+
+
+class Fixture(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    version: str
+    initial: dict[str, Contents]
+    read_overrides: dict[str, Contents]
+    transfers: dict[str, str]
+    expected: Expected
+    retry_expected: Expected | None
+
+
+class WriteError(OSError):
+    """The scripted write reported an error at the selected file."""
+
+
+def cases() -> list[object]:
+    path = ROOT / "formal/HoiminOracle/corpus/release-version-write.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+def render_row(row: Row) -> str:
+    separator = "\n" if row["adjacent"] else "\n# existing comment between keys\n"
+    text = HEADERS[row["target"]] + separator + f'version = "{row["version"]}"\n'
+    if row["in_literal"]:
+        return "existing-note = '''\n" + text + "'''\n\n"
+    return text + "\n"
+
+
+def render(contents: Contents) -> bytes | None:
+    if contents["kind"] != "document":
+        return {"fragment": PREFIX, "absent": None, "invalid_utf8": b"\xff"}[
+            contents["kind"]
+        ]
+    text = "".join(map(render_row, contents["rows"]))
+    if contents["trailing_data"]:
+        text += TRAILER
+    if contents["crlf"]:
+        text = text.replace("\n", "\r\n")
+    return text.encode("utf-8")
+
+
+@dataclass
+class Replay:
+    root: Path
+    overrides: dict[str, Contents]
+    transfers: dict[str, str]
+    reads: list[str] = field(default_factory=list)
+    writes: list[str] = field(default_factory=list)
+
+    def run(self, version: str, monkeypatch: pytest.MonkeyPatch) -> str:
+        read_text = Path.read_text
+        write_text = Path.write_text
+
+        def read_at_edit(path: Path, *, encoding: str) -> str:
+            edit, filename = READ_PLAN[len(self.reads)]
+            assert path == self.root / filename
+            self.reads.append(edit)
+            if edit not in self.overrides:
+                return read_text(path, encoding=encoding)
+            content = render(self.overrides[edit])
+            if content is None:
+                msg = "scripted unavailable read"
+                raise FileNotFoundError(errno.ENOENT, msg, path)
+            return content.decode(encoding).replace("\r\n", "\n")
+
+        def write_with_fault(
+            path: Path, text: str, *, encoding: str, newline: str | None = None
+        ) -> int:
+            assert path.parent == self.root
+            assert path.name in FILES
+            self.writes.append(path.name)
+            transfer = self.transfers.get(path.name, "saved")
+            if transfer == "refused":
+                msg = path.name
+                raise WriteError(msg)
+            payload = payload_before_fault(transfer, text)
+            length = write_text(
+                path,
+                payload,
+                encoding=encoding,
+                newline="\r\n" if newline is None else newline,
+            )
+            if transfer != "saved":
+                msg = path.name
+                raise WriteError(msg)
+            return length
+
+        with monkeypatch.context() as patch:
+            patch.setattr(Path, "read_text", read_at_edit)
+            patch.setattr(Path, "write_text", write_with_fault)
+            try:
+                release.set_version(self.root, version)
+            except (OSError, ValueError) as error:
+                return self.classify(error)
+        return "updated"
+
+    def classify(self, error: OSError | ValueError) -> str:
+        if isinstance(error, WriteError):
+            return f"write_failed:{error}"
+        if str(error).startswith("invalid release version:"):
+            return "invalid_version"
+        edit, filename = READ_PLAN[len(self.reads) - 1]
+        if isinstance(error, FileNotFoundError) and error.filename is not None:
+            assert Path(error.filename) == self.root / filename
+            return f"missing_file:{filename}"
+        if isinstance(error, UnicodeDecodeError):
+            return f"invalid_encoding:{filename}"
+        if str(error) == f"expected exactly one package version in {filename}":
+            return f"wrong_count:{edit}"
+        raise error
+
+
+def payload_before_fault(transfer: str, text: str) -> str:
+    if transfer == "truncated":
+        return ""
+    if transfer == "wrote_prefix":
+        assert text.startswith(PREFIX.decode("utf-8"))
+        return text[: len(PREFIX)]
+    if transfer == "lost_trailing_data":
+        assert text.endswith(TRAILER)
+        return text.removesuffix(TRAILER)
+    assert transfer in {"saved", "saved_then_failed"}
+    return text
+
+
+def compare(replay: Replay, result: str, expected: Expected) -> None:
+    assert result == expected["result"]
+    assert replay.reads == expected["reads"]
+    assert replay.writes == expected["writes"]
+    for filename in FILES:
+        path = replay.root / filename
+        wanted = render(expected["disk"][filename])
+        if wanted is None:
+            assert not path.exists()
+        else:
+            assert path.read_bytes() == wanted
+
+
+@pytest.mark.parametrize("fixture", cases())
+def test_release_version_write_matches_lean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
+) -> None:
+    assert fixture["schema"] == 1
+    assert fixture["mode"] == "internal-fixture"
+    for filename in FILES:
+        payload = render(fixture["initial"][filename])
+        if payload is not None:
+            (tmp_path / filename).write_bytes(payload)
+    replay = Replay(tmp_path, fixture["read_overrides"], fixture["transfers"])
+    first = replay.run(fixture["version"], monkeypatch)
+    compare(replay, first, fixture["expected"])
+    if fixture["retry_expected"] is not None:
+        retry = Replay(tmp_path, {}, {})
+        retry_result = retry.run(fixture["version"], monkeypatch)
+        compare(retry, retry_result, fixture["retry_expected"])

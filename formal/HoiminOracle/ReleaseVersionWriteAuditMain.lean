@@ -1,0 +1,145 @@
+import HoiminOracle.ReleaseVersionWriteModel
+import Lean.Data.Json
+
+open HoiminOracle.ReleaseVersionWrite
+
+private structure Fixture where
+  id : String
+  attempt : Attempt
+  retry : Bool := false
+
+private def changed (file : File) (change : Document → Document) : Disk :=
+  match baseline file with
+  | .document doc => setFile baseline file (.document (change doc))
+  | other => setFile baseline file other
+
+private def oneWrite (file : File) (transfer : Transfer) : File → Transfer :=
+  setFile (fun _ => .saved) file transfer
+
+private def oneRead (edit : Edit) (replacement : Contents) : Edit → Option Contents :=
+  fun key => if key = edit then some replacement else none
+
+private def fixtureCases : List Fixture := [
+  ⟨"stable_success_is_idempotent", regular, true⟩,
+  ⟨"dev_renders_cargo_and_python_versions_and_normalizes_line_endings", { regular with
+    request := .dev
+    disk := fun file => match baseline file with
+      | .document doc => .document { doc with ending := .crlf }
+      | other => other }, true⟩,
+  ⟨"invalid_version_precedes_absent_manifest", { regular with
+    request := .invalid, disk := setFile baseline .cargoManifest .absent }, false⟩,
+  ⟨"absent_python_lock_rejects_entire_plan", { regular with disk := setFile baseline .pythonLock .absent }, false⟩,
+  ⟨"invalid_utf8_cargo_lock_rejects_entire_plan", { regular with disk := setFile baseline .cargoLock .invalidUtf8 }, false⟩,
+  ⟨"intervening_comment_makes_workspace_version_unrecognizable", { regular with
+    disk := changed .cargoManifest (fun doc => { doc with rows := doc.rows.map (fun row => { row with adjacent := false }) }) }, false⟩,
+  ⟨"duplicate_core_entry_rejects_entire_plan", { regular with
+    disk := changed .cargoLock (fun doc => { doc with rows := doc.rows ++ [{ target := .core }] }) }, false⟩,
+  ⟨"missing_final_edit_rejects_entire_plan", { regular with
+    disk := changed .pythonLock (fun doc => { doc with rows := [] }) }, false⟩,
+  ⟨"empty_existing_version_is_not_an_edit_match", { regular with
+    disk := changed .pythonManifest (fun doc => { doc with rows := doc.rows.map (fun row => { row with version := "" }) }) }, false⟩,
+  ⟨"matching_text_in_multiline_string_is_edited", { regular with disk := changed .cargoManifest (fun doc =>
+    { doc with rows := [{ target := .workspace, adjacent := false }, { target := .workspace, inLiteral := true }] }) }, false⟩,
+  ⟨"late_cargo_lock_read_failure_also_rejects_plan", { regular with readOverride := oneRead .core .absent }, false⟩,
+  ⟨"late_cargo_lock_decode_failure_also_rejects_plan", { regular with readOverride := oneRead .python .invalidUtf8 }, false⟩,
+  ⟨"different_successful_later_read_does_not_replace_cached_plan", { regular with
+    readOverride := oneRead .core (.document ⟨[], .lf, false⟩) }, false⟩,
+  ⟨"same_input_package_order_is_preserved", { regular with
+    disk := changed .cargoLock (fun doc => { doc with rows := doc.rows.reverse }) }, false⟩,
+  ⟨"first_write_refused_leaves_all_files", { regular with transfer := oneWrite .cargoManifest .refused }, true⟩,
+  ⟨"second_write_refused_leaves_only_cargo_manifest_updated", { regular with transfer := oneWrite .pythonManifest .refused }, true⟩,
+  ⟨"third_write_refused_leaves_two_manifests_updated", { regular with transfer := oneWrite .cargoLock .refused }, true⟩,
+  ⟨"truncated_cargo_lock_prevents_retry", { regular with transfer := oneWrite .cargoLock .truncated }, true⟩,
+  ⟨"prefix_of_cargo_lock_prevents_retry", { regular with transfer := oneWrite .cargoLock .wrotePrefix }, true⟩,
+  ⟨"full_cargo_lock_write_can_report_failure", { regular with transfer := oneWrite .cargoLock .savedThenFailed }, true⟩,
+  ⟨"full_final_write_can_report_failure", { regular with transfer := oneWrite .pythonLock .savedThenFailed }, true⟩,
+  ⟨"retry_with_intact_version_records_cannot_restore_lost_data", { regular with transfer := oneWrite .pythonLock .lostTrailingData }, true⟩,
+  ⟨"dev_retry_repairs_mixed_manifest_versions", { regular with request := .dev, transfer := oneWrite .pythonLock .refused }, true⟩
+]
+
+private def fileName : File → String
+  | .cargoManifest => "Cargo.toml" | .pythonManifest => "pyproject.toml"
+  | .cargoLock => "Cargo.lock" | .pythonLock => "uv.lock"
+
+private def editName : Edit → String
+  | .workspace => "workspace" | .project => "project" | .cli => "cli"
+  | .budgetMath => "budget_math" | .core => "core" | .python => "python" | .lockProject => "lock_project"
+
+private def requestName : Request → String
+  | .stable => "1.2.3" | .dev => "1.2.3-dev.7" | .invalid => "invalid"
+
+private def transferName : Transfer → String
+  | .saved => "saved" | .refused => "refused" | .truncated => "truncated" | .wrotePrefix => "wrote_prefix"
+  | .lostTrailingData => "lost_trailing_data" | .savedThenFailed => "saved_then_failed"
+
+private def errorName : Error → String
+  | .invalidVersion => "invalid_version"
+  | .missingFile file => "missing_file:" ++ fileName file
+  | .invalidEncoding file => "invalid_encoding:" ++ fileName file
+  | .wrongCount edit => "wrong_count:" ++ editName edit
+  | .writeFailed file => "write_failed:" ++ fileName file
+
+private def rowJson (row : Row) : Lean.Json := Lean.Json.mkObj [
+  ("target", .str (editName row.target)), ("version", .str row.version),
+  ("adjacent", Lean.toJson row.adjacent), ("in_literal", Lean.toJson row.inLiteral)]
+
+private def contentsJson : Contents → Lean.Json
+  | .document doc => Lean.Json.mkObj [
+    ("kind", .str "document"), ("crlf", Lean.toJson (doc.ending == .crlf)),
+    ("trailing_data", Lean.toJson doc.trailingData), ("rows", .arr (doc.rows.map rowJson).toArray)]
+  | .absent => Lean.Json.mkObj [("kind", .str "absent")]
+  | .invalidUtf8 => Lean.Json.mkObj [("kind", .str "invalid_utf8")]
+  | .fragment => Lean.Json.mkObj [("kind", .str "fragment")]
+
+private def diskJson (disk : Disk) : Lean.Json :=
+  Lean.Json.mkObj (files.map fun file => (fileName file, contentsJson (disk file)))
+
+private def observationJson (observed : Observation) : Lean.Json := Lean.Json.mkObj [
+  ("disk", diskJson observed.disk), ("reads", Lean.toJson (observed.reads.map editName)),
+  ("writes", Lean.toJson (observed.writes.map fileName)),
+  ("result", .str (observed.issue.map errorName |>.getD "updated"))]
+
+private def fixtureJson (fixture : Fixture) : Lean.Json :=
+  let attempt := fixture.attempt
+  let observed := stamp attempt
+  let retry := if fixture.retry then observationJson (stamp { request := attempt.request, disk := observed.disk }) else .null
+  Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("version", .str (requestName attempt.request)), ("initial", diskJson attempt.disk),
+    ("read_overrides", Lean.Json.mkObj (edits.filterMap (fun edit =>
+      (attempt.readOverride edit).map (fun content => (editName edit, contentsJson content))))),
+    ("transfers", Lean.Json.mkObj (files.map (fun file => (fileName file, .str (transferName (attempt.transfer file)))))),
+    ("expected", observationJson observed), ("retry_expected", retry)]
+
+private def corpus : String := String.join (fixtureCases.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+
+private def variants : List (String × (Attempt → Observation)) := [
+  ("ignore_cached_reread_fault", fun attempt => stamp { attempt with readOverride := fun edit =>
+    if edit == .budgetMath || edit == .core || edit == .python then none else attempt.readOverride edit }),
+  ("rollback_persisted_prefix", fun attempt =>
+    let actual := stamp attempt
+    if actual.issue.isSome then { actual with disk := attempt.disk } else actual),
+  ("treat_failed_write_as_no_effect", fun attempt => stamp { attempt with
+    transfer := fun file => if attempt.transfer file = .saved then .saved else .refused })
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale release version write corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, evaluate) in variants do
+      if let some witness := fixtureCases.find? (fun f => observationJson (evaluate f.attempt) != observationJson (stamp f.attempt)) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed release version write variant: {name}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_release_version_write --output PATH | --check PATH | --sensitivity"
+    return 2

@@ -38,6 +38,7 @@ jobs:
           tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
           tests/test_sbom_finalize_oracle.py tests/test_sbom_assembly_oracle.py
           tests/test_release_package_oracle.py
+          tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         run: >-
           uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py

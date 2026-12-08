@@ -213,6 +213,39 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_graph_test.qnt \
 uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 ```
 
+### Release version writes
+
+`ReleaseVersionWrite` models seven text edits across four files. Each edit
+reads its path, including later edits to `Cargo.lock` that use the cached
+document. A read, decoding, or match-count error aborts the edit plan before
+the first write. The write order is `Cargo.toml`, `pyproject.toml`,
+`Cargo.lock`, and `uv.lock`. Cargo retains the development suffix `-dev.N`,
+Python uses `.devN`, and written files use LF. [Version update implementation](../../tools/release.py#L187).
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
+proves that a rejected plan leaves the files intact, attempted writes form
+a prefix of the four-file order, and unattempted files keep their bytes in
+the model. The model assumes four distinct file objects and represents the
+text recognized by the regular expressions. An intervening comment or an
+empty quoted version can prevent a match. A matching block inside a
+multiline string can be edited even if the actual TOML version field is
+unchanged.
+
+The 23 generated cases exercise `set_version` using temporary files. They
+compare the read and write order and the exact file bytes. The write faults
+cover refusal before writing, truncation, a partial write, and an error
+reported after the full write. A retry can finish after a refused write,
+reject an incomplete version record, or succeed with existing trailing
+data still missing.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
+  --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
+```
+
 ### Standalone release packaging
 
 `ReleasePackage` models the checks before opening the archive, the five

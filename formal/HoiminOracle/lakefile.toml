@@ -155,6 +155,10 @@ name = "generate_release_package"
 root = "ReleasePackageAuditMain"
 
 [[lean_exe]]
+name = "generate_release_version_write"
+root = "ReleaseVersionWriteAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 
