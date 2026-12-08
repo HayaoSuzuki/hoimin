@@ -5,7 +5,10 @@ module ReleasePackage {
   type Platform = Windows | Linux | Macos | Other
   type Member = Executable | Readme | License | RuffLicense | ZstdLicense
   type Source = File | Empty | Directory | LinkToFile | LinkToEmpty | Missing
-  type Stored = StoredFile | EmptyFile | StoredDirectory | StoredLink
+  type Stored = StoredFile | EmptyFile | StoredDirectory | StoredLink | StoredHardLink(Member)
+  // Shared layouts represent distinct hard-linked paths with observable file identity.
+  type Layout = Distinct | SharedLicenses | ExecutableReadme | LicenseAndRuff
+  type Target = NoTarget | Earlier(Member)
   type Probe = Present | EmptyExecutable | MissingExecutable
   type Destination = Absent | Previous | DirectoryAtPath
   type Phase = Idle | Start | Writing | Closing | Done
@@ -16,10 +19,12 @@ module ReleasePackage {
     TarLink | TarBinaryLink | LateEmptyBinary | ZipCloseFailure |
     TarCloseFailure | TarBodyFailureWithCloseFault | ZipBodyFailureWithCloseFault |
     TarGzipCloseFailure | TarGzipExitFailure |
+    TarHardLinkedLicenses | ZipHardLinkedLicenses | TarHardLinkedEmpty | TarLinkedExecutable |
+    TarSymbolicBeforeHardLink | TarHardLinkInFailedPrefix |
     BadVersion | BadPlatform | NoBinary | ZeroBinary | CannotMakeDirectory | CannotOpenArchive
   type Inputs = { versionOK: bool, platform: Platform, probe: Probe, mkdirOK: bool,
     prior: Destination, specialMember: Member, specialSource: Source,
-    readmeEmpty: bool, closeOK: bool, gzipCloseOK: bool }
+    readmeEmpty: bool, closeOK: bool, gzipCloseOK: bool, layout: Layout }
   type Entry = { member: Member, kind: Stored, forcedMode: bool }
   type State = { scenario: Scenario, phase: Phase, opened: bool, entries: List[Entry],
     error: Result, sealed: bool, result: Result }
@@ -28,7 +33,7 @@ module ReleasePackage {
   pure val inventory = [Executable, Readme, License, RuffLicense, ZstdLicense]
   pure val regular: Inputs = { versionOK: true, platform: Linux, probe: Present, mkdirOK: true,
     prior: Previous, specialMember: License, specialSource: File, readmeEmpty: false,
-    closeOK: true, gzipCloseOK: true }
+    closeOK: true, gzipCloseOK: true, layout: Distinct }
 
   pure def inputs(scenario: Scenario): Inputs = match scenario {
     | CanonicalZip => { ...regular, platform: Windows }
@@ -51,6 +56,12 @@ module ReleasePackage {
     | ZipBodyFailureWithCloseFault => { ...regular, platform: Windows, specialSource: Missing, closeOK: false }
     | TarGzipCloseFailure => { ...regular, gzipCloseOK: false }
     | TarGzipExitFailure => { ...regular, specialSource: Missing, gzipCloseOK: false }
+    | TarHardLinkedLicenses => { ...regular, layout: SharedLicenses }
+    | ZipHardLinkedLicenses => { ...regular, platform: Windows, layout: SharedLicenses }
+    | TarHardLinkedEmpty => { ...regular, layout: SharedLicenses, readmeEmpty: true }
+    | TarLinkedExecutable => { ...regular, layout: ExecutableReadme }
+    | TarSymbolicBeforeHardLink => { ...regular, layout: LicenseAndRuff, specialMember: Readme, specialSource: LinkToFile }
+    | TarHardLinkInFailedPrefix => { ...regular, layout: SharedLicenses, specialMember: ZstdLicense, specialSource: Missing }
     | BadVersion => { ...regular, versionOK: false, platform: Other, probe: MissingExecutable }
     | BadPlatform => { ...regular, platform: Other, probe: MissingExecutable }
     | NoBinary => { ...regular, probe: MissingExecutable }
@@ -62,6 +73,28 @@ module ReleasePackage {
   val spec = inputs(s.scenario)
   val format = if (spec.platform == Windows) Zip else TarGz
   val outputIsPrevious = not(s.opened) and spec.prior == Previous
+
+  pure def identity(layout: Layout, member: Member): Member = match layout {
+    | Distinct => member
+    | SharedLicenses => if (member.in(Set(License, RuffLicense))) Readme else member
+    | ExecutableReadme => if (member == Readme) Executable else member
+    | LicenseAndRuff => if (member == RuffLicense) License else member
+  }
+
+  pure def regularEntry(entry: Entry): bool = entry.kind.in(Set(StoredFile, EmptyFile))
+
+  pure def sameSource(layout: Layout, left: Member, right: Member): bool =
+    identity(layout, left) == identity(layout, right)
+
+  pure def sourceFor(spec: Inputs, member: Member): Source =
+    if (spec.specialMember == member) spec.specialSource
+    else if (sameSource(spec.layout, member, Readme) and spec.readmeEmpty) Empty else File
+
+  pure def firstData(layout: Layout, member: Member, prior: List[Entry]): Target =
+    prior.foldl(NoTarget, (found, earlier) =>
+      if (found == NoTarget and regularEntry(earlier) and sameSource(layout, earlier.member, member))
+        Earlier(earlier.member)
+      else found)
 
   pure def preflight(i: Inputs): Result =
     if (not(i.versionOK)) InvalidVersion
@@ -87,22 +120,29 @@ module ReleasePackage {
       else { ...s, phase: Done, result: result },
   }
 
-  pure def stored(source: Source, format: Format): Stored = match source {
-    | Empty => EmptyFile
+  pure def dataMember(format: Format, target: Target, kind: Stored): Stored = match target {
+    | NoTarget => kind
+    | Earlier(member) => if (format == TarGz) StoredHardLink(member) else kind
+  }
+
+  pure def stored(source: Source, format: Format, target: Target): Stored = match source {
+    | Empty => dataMember(format, target, EmptyFile)
     | Directory => StoredDirectory
     | LinkToFile => if (format == Zip) StoredFile else StoredLink
     | LinkToEmpty => if (format == Zip) EmptyFile else StoredLink
-    | _ => StoredFile
+    | File => dataMember(format, target, StoredFile)
+    | Missing => StoredFile
   }
 
   action writeNext = all {
     s.phase == Writing,
     val member = inventory.nth(s.entries.length())
-    val source = if (spec.specialMember == member) spec.specialSource
-      else if (member == Readme and spec.readmeEmpty) Empty else File
+    val source = sourceFor(spec, member)
     val outcome = if (source == Missing) MissingMember
       else if (source == Directory and format == TarGz) DirectoryMember else Pending
-    val entry = { member: member, kind: stored(source, format), forcedMode: member == Executable and format == TarGz }
+    val target = firstData(spec.layout, member, s.entries)
+    val entry = { member: member, kind: stored(source, format, target),
+      forcedMode: member == Executable and format == TarGz }
     s' = if (outcome != Pending) { ...s, phase: Closing, error: outcome }
       else { ...s, entries: s.entries.append(entry),
         phase: if (s.entries.length() + 1 == inventory.length()) Closing else Writing },
@@ -128,7 +168,8 @@ module ReleasePackage {
     ZipDirectory, TarDirectory, ZipBinaryDirectory, TarBinaryDirectory, ZipLink, ZipEmptyLink, TarLink,
     TarBinaryLink, LateEmptyBinary, ZipCloseFailure, TarCloseFailure,
     TarBodyFailureWithCloseFault, ZipBodyFailureWithCloseFault, TarGzipCloseFailure, TarGzipExitFailure, BadVersion, BadPlatform, NoBinary,
-    ZeroBinary, CannotMakeDirectory, CannotOpenArchive)
+    ZeroBinary, CannotMakeDirectory, CannotOpenArchive, TarHardLinkedLicenses, ZipHardLinkedLicenses,
+    TarHardLinkedEmpty, TarLinkedExecutable, TarSymbolicBeforeHardLink, TarHardLinkInFailedPrefix)
 
   action step = if (s.phase == Idle) {
     nondet scenario = cases.oneOf()
@@ -144,13 +185,24 @@ module ReleasePackage {
   action tarDirectoryStep = scenarioStep(TarDirectory)
   action completeBytesWithCloseErrorStep = scenarioStep(TarCloseFailure)
   action invalidVersionStep = scenarioStep(BadVersion)
+  action tarHardLinkStep = scenarioStep(TarHardLinkedLicenses)
+  action zipHardLinkedInputsStep = scenarioStep(ZipHardLinkedLicenses)
+  action tarHardLinkInPrefixStep = scenarioStep(TarHardLinkInFailedPrefix)
   action acceptsPartialPackageStep = if (s.phase == Idle) begin(MissingZipLicense) else advance(true)
 
   val Safety = all {
     s.entries.length() <= inventory.length(),
     s.entries.indices().forall(i => {
       val entry = s.entries.nth(i)
-      entry.member == inventory.nth(i)
+      val targetOk = match entry.kind {
+        | StoredHardLink(target) => format == TarGz and s.entries.indices().exists(j => {
+          val earlier = s.entries.nth(j)
+          j < i and earlier.member == target and regularEntry(earlier)
+            and sameSource(spec.layout, entry.member, target)
+        })
+        | _ => true
+      }
+      entry.member == inventory.nth(i) and targetOk
         and (entry.forcedMode == (entry.member == Executable and format == TarGz))
     }),
     (s.phase == Done) iff s.result != Pending,

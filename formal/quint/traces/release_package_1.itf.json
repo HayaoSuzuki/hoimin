@@ -64,7 +64,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -98,7 +98,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -113,7 +113,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -148,7 +148,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -163,7 +163,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -180,9 +180,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -213,7 +216,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -228,7 +231,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -245,9 +248,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -293,7 +299,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -308,7 +314,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -325,9 +331,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -388,7 +397,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -403,7 +412,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -420,9 +429,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -498,7 +510,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -513,7 +525,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -530,9 +542,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -608,7 +623,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -623,7 +638,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -640,9 +655,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -718,7 +736,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -733,7 +751,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -750,9 +768,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -828,7 +849,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -843,7 +864,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -860,9 +881,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -938,7 +962,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -953,7 +977,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -970,9 +994,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1048,7 +1075,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1063,7 +1090,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1080,9 +1107,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1158,7 +1188,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1173,7 +1203,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1190,9 +1220,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1268,7 +1301,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1283,7 +1316,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1300,9 +1333,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1378,7 +1414,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1393,7 +1429,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1410,9 +1446,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1488,7 +1527,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1503,7 +1542,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1520,9 +1559,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1598,7 +1640,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1613,7 +1655,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1630,9 +1672,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1708,7 +1753,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1723,7 +1768,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1740,9 +1785,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1818,7 +1866,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1833,7 +1881,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1850,9 +1898,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1928,7 +1979,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -1943,7 +1994,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1960,9 +2011,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2038,7 +2092,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -2053,7 +2107,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2070,9 +2124,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2148,7 +2205,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -2163,7 +2220,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2180,9 +2237,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2258,7 +2318,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }
@@ -2273,7 +2333,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2290,9 +2350,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Executable",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2368,7 +2431,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipLink",
+          "tag": "TarLinkedExecutable",
           "value": {
             "#tup": []
           }

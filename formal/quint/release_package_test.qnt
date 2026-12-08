@@ -43,4 +43,20 @@ module ReleasePackageTest {
 
   run zipLinkToEmptyFileStoresEmptyBytesTest = init.then(begin(ZipEmptyLink)).then(complete)
     .expect(s.result == Packaged and s.entries.nth(2).kind == EmptyFile and Safety)
+
+  run tarHardLinksReferToFirstRegularMemberTest = init.then(begin(TarHardLinkedLicenses)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == StoredFile
+      and s.entries.nth(2).kind == StoredHardLink(Readme)
+      and s.entries.nth(3).kind == StoredHardLink(Readme) and Safety)
+
+  run zipHardLinkedInputsRemainRegularMembersTest = init.then(begin(ZipHardLinkedLicenses)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == StoredFile
+      and s.entries.nth(3).kind == StoredFile and Safety)
+
+  run emptyTarDataMemberCanAnchorHardLinksTest = init.then(begin(TarHardLinkedEmpty)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == EmptyFile
+      and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run tarHardLinkSurvivesInFailedPrefixTest = init.then(begin(TarHardLinkInFailedPrefix)).then(complete)
+    .expect(s.result == MissingMember and not(s.sealed) and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
 }

@@ -64,7 +64,7 @@
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -92,13 +92,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -126,13 +126,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -160,13 +160,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -194,13 +194,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -228,13 +228,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -262,13 +262,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -296,13 +296,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -330,13 +330,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -364,13 +364,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -398,13 +398,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -432,13 +432,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -466,13 +466,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -500,13 +500,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -534,13 +534,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -568,13 +568,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -602,13 +602,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -636,13 +636,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -670,13 +670,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -704,13 +704,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -738,13 +738,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -772,13 +772,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -806,13 +806,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }
@@ -840,13 +840,13 @@
           }
         },
         "result": {
-          "tag": "BinaryEmpty",
+          "tag": "UnknownPlatform",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZeroBinary",
+          "tag": "BadPlatform",
           "value": {
             "#tup": []
           }

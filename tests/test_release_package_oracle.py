@@ -6,8 +6,10 @@ import sys
 import tarfile
 import zipfile
 from dataclasses import dataclass, field
+from os import readlink
+from os.path import relpath
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import pytest
 
@@ -34,6 +36,7 @@ class Attempt(TypedDict):
     inputs: dict[str, str]
     close_ok: bool
     gzip_close_ok: bool
+    hardlinks: NotRequired[dict[str, str]]
 
 
 class Fixture(TypedDict):
@@ -59,12 +62,13 @@ def cases() -> list[object]:
     return [pytest.param(row, id=row["id"]) for row in rows]
 
 
-def prepare_source(path: Path, kind: str, *, payload: bytes) -> None:
+def prepare_source(path: Path, kind: str, *, root: Path, payload: bytes) -> None:
     if kind == "missing":
         path.unlink(missing_ok=True)
     elif kind == "link":
+        target = root / ("LICENSE" if path.name == "README.md" else "README.md")
         try:
-            path.symlink_to("README.md")
+            path.symlink_to(relpath(target, start=path.parent))
         except OSError as error:
             if sys.platform == "win32" and getattr(error, "winerror", None) == 1314:
                 pytest.skip("Windows test process lacks symbolic link privilege")
@@ -133,11 +137,17 @@ class PackageReplay:
         for name in MEMBERS[1:]:
             source = self.sources[name]
             source.parent.mkdir(parents=True, exist_ok=True)
-            prepare_source(source, self.attempt["inputs"][name], payload=name.encode())
+            prepare_source(
+                source,
+                self.attempt["inputs"][name],
+                root=self.root,
+                payload=name.encode(),
+            )
         initial_binary = {"present": "file", "empty": "empty", "missing": "missing"}[
             self.attempt["binary_probe"]
         ]
         self.prepare_binary(initial_binary)
+        self.materialize_hardlinks()
         if not self.attempt["mkdir_ok"]:
             self.directory.write_bytes(b"a file at the directory path")
         else:
@@ -155,7 +165,7 @@ class PackageReplay:
         binary = self.sources["hoimin"]
         if kind in {"directory", "link"}:
             binary.unlink(missing_ok=True)
-        prepare_source(binary, kind, payload=b"compiled executable")
+        prepare_source(binary, kind, root=self.root, payload=b"compiled executable")
         if binary.is_file() and not binary.is_symlink():
             binary.chmod(0o600)
 
@@ -169,6 +179,16 @@ class PackageReplay:
         else:
             assert previous == "previous"
             self.output.write_bytes(PREVIOUS)
+
+    def materialize_hardlinks(self) -> None:
+        for name, anchor in self.attempt.get("hardlinks", {}).items():
+            kind = self.attempt["inputs"][name]
+            assert kind in {"file", "empty"}
+            assert self.attempt["inputs"][anchor] == kind
+            path, source = self.sources[name], self.sources[anchor]
+            path.unlink()
+            path.hardlink_to(source)
+            assert path.samefile(source)
 
     def instrument(self, patch: pytest.MonkeyPatch) -> None:
         mkdir = Path.mkdir
@@ -301,17 +321,25 @@ def tar_entry(
     expected_mode = 0o755 if executable else source.lstat().st_mode & 0o777
     assert info.mode == expected_mode
     if info.issym():
-        assert info.linkname == source.readlink().as_posix()
+        assert info.linkname == readlink(source)  # noqa: PTH115 - TAR keeps the raw target
         kind = "link"
     else:
-        assert info.isfile()
+        assert info.isfile() or info.islnk()
         stream = archive.extractfile(info)
         assert stream is not None
         with stream:
             contents = stream.read()
         assert contents == source.read_bytes()
-        kind = "file" if contents else "empty"
-    return {"name": info.name, "kind": kind, "forced_executable_mode": executable}
+        kind = "hardlink" if info.islnk() else ("file" if contents else "empty")
+    observed = {"name": info.name, "kind": kind, "forced_executable_mode": executable}
+    if info.islnk():
+        assert info.size == 0
+        anchor = archive.getmember(info.linkname)
+        assert anchor.isfile()
+        assert anchor.offset < info.offset
+        assert source.samefile(sources[info.linkname])
+        observed["target"] = info.linkname
+    return observed
 
 
 @pytest.mark.parametrize("fixture", cases())
@@ -325,7 +353,9 @@ def test_release_package_matches_lean(
     assert {"result": result, "output": replay.observe_output()} == fixture["expected"]
     if fixture["retry_expected"] is not None:
         for name in MEMBERS:
-            prepare_source(replay.sources[name], "file", payload=name.encode())
+            prepare_source(
+                replay.sources[name], "file", root=tmp_path, payload=name.encode()
+            )
         replay.package()
         assert {"result": "packaged", "output": replay.observe_output()} == fixture[
             "retry_expected"

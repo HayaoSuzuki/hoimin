@@ -270,18 +270,24 @@ the destination writes a new archive there. [Package implementation](../../tools
 ZIP closes when a member read fails and retains the completed entry records.
 The tar context leaves out the end-of-archive blocks after a member error.
 The gzip stream still closes on a tar member error. A late gzip close error
-can replace the reported member error. With a directory in place of a source
-file, ZIP emits a directory entry and
-the tar path fails on opening that input. ZIP stores the contents of a
-file link's target, while tar stores the link entry. The tar executable
-entry receives mode `0755`.
+can replace the reported member error. Given a directory as input, ZIP
+emits a directory entry and the tar path fails when it opens that input. ZIP
+follows symbolic links to files. TAR stores those links as symbolic link
+entries and sets the executable entry's TAR header mode to `0755`.
 
-The 31 generated cases exercise the real packager and decode the outputs.
+When several regular-file inputs share an identity, TAR stores the data
+under the first name in archive order and writes hard-link entries for
+later names. ZIP stores data under each name. Lean proves that every modeled
+TAR hard link references an earlier data entry for the same file identity,
+and that relabeling the file identities preserves the archive body.
+
+The 40 generated cases exercise the real packager and decode the outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Close faults are injected after the library
 finishes writing the archive or closing the gzip stream. The model covers
-member errors before the current entry is written, regular inputs with
-distinct file identities, and symbolic links.
+member errors before the current entry is written. Its shared identities
+represent distinct hard-linked paths with a stable device and nonzero inode
+and a link count greater than one during an attempt.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
