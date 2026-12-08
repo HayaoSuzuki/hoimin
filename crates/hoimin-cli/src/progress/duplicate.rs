@@ -110,10 +110,9 @@ fn identical_regular_files(
     budget: &ProgressBudget,
 ) -> io::Result<bool> {
     budget.begin_attempt()?;
-    let mut left = BufReader::new(FingerprintReader::new(ArchiveReader::open(
-        left,
-        PROGRESS_BYTES,
-        Some(budget),
+    let mut left = BufReader::new(FingerprintReader::new(crate::io_faults::checked_io!(
+        "progress.duplicate.open",
+        ArchiveReader::open(left, PROGRESS_BYTES, Some(budget))
     )?));
     let mut right = BufReader::new(FingerprintReader::new(ArchiveReader::open(
         right,
@@ -496,5 +495,67 @@ mod tests {
 
         // Assert.
         assert!(!result.unwrap());
+    }
+
+    #[test]
+    fn changed_duplicate_rereads_preserve_progress_comparisons() {
+        use crate::artifacts::run_report::test_support::{current_report_view, jsonl_bytes};
+        use crate::cli::ProgressArgs;
+        use std::num::NonZeroUsize;
+
+        let directory = tempfile::tempdir().unwrap();
+        let paths = [
+            directory.path().join("first.zst"),
+            directory.path().join("second.zst"),
+        ];
+        let mut report = current_report_view();
+        let complete = jsonl_bytes(&report);
+        for path in &paths {
+            write_saved(path, &complete);
+        }
+        let run = || {
+            let mut stdout = Vec::new();
+            let mut stderr = Vec::new();
+            crate::progress::run(
+                ProgressArgs {
+                    reports: paths.to_vec(),
+                    patience: NonZeroUsize::new(2).unwrap(),
+                    details: true,
+                    details_limit: 10,
+                },
+                &mut stdout,
+                &mut stderr,
+            )
+            .unwrap();
+            (stdout, String::from_utf8(stderr).unwrap())
+        };
+        let (original_result, original_warnings) = run();
+        assert!(original_warnings.contains("identical bytes"));
+        let original: serde_json::Value = serde_json::from_slice(&original_result).unwrap();
+        assert_eq!(original["comparisons"][0]["common"], 1);
+
+        report["summary"]["complete"] = false.into();
+        report["summary"]["exit_code"] = 4.into();
+        let incomplete = jsonl_bytes(&report);
+        let updated_paths = paths.clone();
+        let change = crate::io_faults::arm_action("progress.duplicate.open", 0, move || {
+            for path in updated_paths {
+                write_saved(&path, &incomplete);
+            }
+            Ok(())
+        });
+
+        let (comparison_after_edit, warnings_after_edit) = run();
+
+        assert!(change.triggered());
+        assert!(warnings_after_edit.is_empty(), "{warnings_after_edit}");
+        assert_eq!(comparison_after_edit, original_result);
+        let (new_result, new_warnings) = run();
+        assert!(new_warnings.contains("identical bytes"));
+        let new_report: serde_json::Value = serde_json::from_slice(&new_result).unwrap();
+        for input in new_report["inputs"].as_array().unwrap() {
+            assert_eq!(input["usable"], false);
+            assert_eq!(input["reason"], "incomplete");
+        }
     }
 }

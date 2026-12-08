@@ -1513,6 +1513,18 @@ model preserves the identities of the bytes actually consumed. Its guarantee
 does not extend to an atomic filesystem snapshot during concurrent in-place
 edits or to authentication of the report producer.
 
+The Rust `internal-fixture` replay runs the progress command with two
+identical complete reports, then overwrites both with the same incomplete
+report just before the optional reopen. The duplicate warning is absent and
+the progress JSON is byte-for-byte equal to the result from the unchanged
+inputs. A fresh invocation sees the incomplete replacements and confirms
+them as identical. The replay uses actual compressed files and orders only
+the overwrite.
+
+```sh
+cargo test --locked -p hoimin-cli --lib changed_duplicate_rereads_preserve_progress_comparisons
+```
+
 TLC checks the consumer transitions. One negative control hands a report
 off before end-of-input validation. A second confirms substituted rereads
 by checking equality alone. Fixed histories cover both successful and refused
