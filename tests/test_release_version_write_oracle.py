@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
-from typing import NotRequired, TypedDict
+from typing import Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
@@ -66,6 +66,13 @@ class Expected(TypedDict):
     result: str
 
 
+class Overlap(TypedDict):
+    second_version: str
+    first_result: str
+    second_result: str
+    final_sources: dict[str, Literal["first", "second"]]
+
+
 class Fixture(TypedDict):
     schema: int
     mode: str
@@ -77,16 +84,16 @@ class Fixture(TypedDict):
     shared_paths: NotRequired[dict[str, str]]
     expected: Expected
     retry_expected: Expected | None
+    overlap: NotRequired[Overlap]
 
 
 class WriteError(OSError):
     """The scripted write reported an error at the selected file."""
 
 
-def cases() -> list[object]:
+def version_fixtures() -> list[Fixture]:
     path = ROOT / "formal/HoiminOracle/corpus/release-version-write.jsonl"
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def render_row(row: Row) -> str:
@@ -229,7 +236,9 @@ def materialize_initial_files(root: Path, fixture: Fixture) -> None:
         assert path.samefile(target)
 
 
-@pytest.mark.parametrize("fixture", cases())
+@pytest.mark.parametrize(
+    "fixture", [pytest.param(row, id=row["id"]) for row in version_fixtures()]
+)
 def test_release_version_write_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -500,9 +509,12 @@ def test_version_staging_retry_after_replacement_error(
 
 
 @pytest.mark.parametrize("staged", [False, True], ids=["direct", "staged"])
-@pytest.mark.parametrize("second_version", ["1.2.3-dev.4", "1.2.4"])
+@pytest.mark.parametrize(
+    "fixture",
+    [pytest.param(row, id=row["id"]) for row in version_fixtures() if "overlap" in row],
+)
 def test_overlapping_version_updates_follow_each_files_last_write(
-    tmp_path: Path, second_version: str, *, staged: bool
+    tmp_path: Path, fixture: Fixture, *, staged: bool
 ) -> None:
     checkout = tmp_path / "checkout"
     first_reference = tmp_path / "first"
@@ -511,7 +523,10 @@ def test_overlapping_version_updates_follow_each_files_last_write(
         directory.mkdir()
         copy_repository_version_files(directory)
 
-    first_version = "1.2.3-dev.4"
+    overlap = fixture["overlap"]
+    first_version = fixture["version"]
+    second_version = overlap["second_version"]
+    assert overlap["first_result"] == overlap["second_result"] == "updated"
     release.set_version(first_reference, first_version)
     release.set_version(second_reference, second_version)
     first_bytes = version_file_bytes(first_reference)
@@ -560,8 +575,7 @@ def test_overlapping_version_updates_follow_each_files_last_write(
             finish_first.set()
         first.result(timeout=10)
 
-    observed = version_file_bytes(checkout)
-    assert observed == first_bytes | {"Cargo.toml": second_bytes["Cargo.toml"]}
-    if first_version != second_version:
-        assert observed != first_bytes
-        assert observed != second_bytes
+    references = {"first": first_bytes, "second": second_bytes}
+    sources = overlap["final_sources"]
+    expected = {name: references[source][name] for name, source in sources.items()}
+    assert version_file_bytes(checkout) == expected

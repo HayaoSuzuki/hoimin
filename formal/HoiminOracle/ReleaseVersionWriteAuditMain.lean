@@ -77,6 +77,11 @@ private def fixtureCases : List Fixture := [
       | other => other }, false⟩
 ]
 
+private def overlapCases : List (Fixture × Request) := [
+  (⟨"overlapping_distinct_versions_mix_files", { regular with request := .dev }, false⟩, .stable),
+  (⟨"overlapping_same_version_converges", { regular with request := .dev }, false⟩, .dev)
+]
+
 private def fileName : File → String
   | .cargoManifest => "Cargo.toml" | .pythonManifest => "pyproject.toml"
   | .cargoLock => "Cargo.lock" | .pythonLock => "uv.lock"
@@ -114,10 +119,13 @@ private def contentsJson : Contents → Lean.Json
 private def diskJson (disk : Disk) : Lean.Json :=
   Lean.Json.mkObj (files.map fun file => (fileName file, contentsJson (disk file)))
 
+private def resultName (observed : Observation) : String :=
+  observed.issue.map errorName |>.getD "updated"
+
 private def observationJson (observed : Observation) : Lean.Json := Lean.Json.mkObj [
   ("disk", diskJson observed.disk), ("reads", Lean.toJson (observed.reads.map editName)),
   ("writes", Lean.toJson (observed.writes.map fileName)),
-  ("result", .str (observed.issue.map errorName |>.getD "updated"))]
+  ("result", .str (resultName observed))]
 
 /-- Layout values are equality labels. The corpus points to the first real
     path of each class so replay can create all links after creating files. -/
@@ -126,7 +134,21 @@ private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
     let representative := (files.find? (fun candidate => layout candidate == layout file)).getD file
     if representative = file then none else some (fileName file, .str (fileName representative))
 
-private def fixtureJson (fixture : Fixture) : Lean.Json :=
+private def overlapJson (attempt : Attempt) (second : Request) : Lean.Json :=
+  match overlapAfterCargoWrite attempt.disk attempt.request second with
+  | .error error => Lean.Json.mkObj [("prepare_error", .str (errorName error))]
+  | .ok (finished, middle) =>
+    let firstReference := stamp attempt
+    let secondReference := stamp { attempt with request := second }
+    let origin (file : File) :=
+      if finished.disk file == firstReference.disk file then "first"
+      else if finished.disk file == secondReference.disk file then "second"
+      else "neither"
+    Lean.Json.mkObj [("second_version", .str (requestName second)),
+      ("first_result", .str (resultName finished)), ("second_result", .str (resultName middle)),
+      ("final_sources", Lean.Json.mkObj (files.map fun file => (fileName file, .str (origin file))))]
+
+private def fixtureJson (fixture : Fixture) (overlap : Option Request := none) : Lean.Json :=
   let attempt := fixture.attempt
   let observed := stamp attempt
   let retry := if fixture.retry then observationJson
@@ -138,9 +160,15 @@ private def fixtureJson (fixture : Fixture) : Lean.Json :=
       (attempt.readOverride edit).map (fun content => (editName edit, contentsJson content))))),
     ("transfers", Lean.Json.mkObj (files.map (fun file => (fileName file, .str (transferName (attempt.transfer file)))))),
     ("expected", observationJson observed), ("retry_expected", retry)] ++
-    if linked.isEmpty then [] else [("shared_paths", Lean.Json.mkObj linked)])
+    (if linked.isEmpty then [] else [("shared_paths", Lean.Json.mkObj linked)]) ++
+    (match overlap with
+      | none => []
+      | some second => [("overlap", overlapJson attempt second)]))
 
-private def corpus : String := String.join (fixtureCases.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+private def corpus : String :=
+  let observations := fixtureCases.map (fun fixture => fixtureJson fixture) ++
+    overlapCases.map (fun (fixture, second) => fixtureJson fixture (some second))
+  String.join (observations.map fun observation => observation.compress ++ "\n")
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("ignore_cached_reread_fault", fun attempt => stamp { attempt with readOverride := fun edit =>
@@ -170,6 +198,18 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed release version write variant: {name}"
         return 2
+    for (fixture, second) in overlapCases do
+      let first := fixture.attempt.request
+      let disk := fixture.attempt.disk
+      let sequential := stamp { request := second, disk := (stamp fixture.attempt).disk }
+      match overlapAfterCargoWrite disk first second with
+      | .error _ => return 2
+      | .ok (overlapped, _) =>
+        let sameDisk := diskJson overlapped.disk == diskJson sequential.disk
+        if sameDisk != (first == second) then
+          IO.eprintln s!"unexpected overlap result: {fixture.id}"
+          return 2
+        if !sameDisk then IO.println s!"assuming_serial_execution: {fixture.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_version_write --output PATH | --check PATH | --sensitivity"

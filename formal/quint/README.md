@@ -328,12 +328,12 @@ retry repeats the same result. Lean proves that shared views remain equal
 and that each file's final bytes follow its ordered write history. The
 model treats the mapping from names to file objects as stable during the call.
 
-The 31 generated cases exercise `set_version` using temporary files. They
-compare the read and write order and the exact file bytes. The write faults
-cover refusal before writing, truncation, a partial write, and an error
-reported after the full write. A retry can finish after a refused write,
-reject an incomplete version record, or succeed with existing trailing
-data still missing.
+The 31 generated single-call and retry cases exercise `set_version` using
+temporary files. They compare the read and write order and the exact file
+bytes. The write faults cover refusal before writing, truncation, a partial
+write, and an error reported after the full write. A retry can finish after a
+refused write, reject an incomplete version record, or succeed with existing
+trailing data still missing.
 
 The repository replay cuts the `Cargo.lock` write just before `zstd-sys`.
 A clean retry reports success and completes the other files, while the
@@ -368,7 +368,10 @@ calls succeed. This occurs with the direct writer and with the test-only
 validated stage. The same-version controls produce the bytes of a single
 complete call. Locked Cargo accepts both complete reference updates and
 rejects the mixed output with exit `101`. The replay shares one temporary
-checkout between calls.
+checkout between calls. The Lean model reuses the first call's prepared edits
+across the intervening call. It proves the mixed output for the exercised
+schedule and generates the expected source call for each final file. The
+sensitivity check detects replacing that schedule with serial execution.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \

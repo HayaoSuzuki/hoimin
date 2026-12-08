@@ -262,6 +262,16 @@ def stamp (attempt : Attempt) : Observation :=
     let result := persist attempt.layout attempt.transfer staged attempt.disk files
     ⟨result.disk, planned.reads, result.writes, result.issue⟩
 
+/-- Distinct paths and successful transfers. The second call runs after the
+    first call writes `Cargo.toml`, while the first retains its edit plan. -/
+def overlapAfterCargoWrite (disk : Disk) (first second : Request) : Except Error (Observation × Observation) := do
+  let planned := prepare { request := first, disk }
+  let pending ← planned.pending
+  let firstWrite := persist id (fun _ => .saved) pending disk [.cargoManifest]
+  let middle := stamp { request := second, disk := firstWrite.disk }
+  let tail := persist id (fun _ => .saved) pending middle.disk files.tail
+  return (⟨tail.disk, planned.reads, firstWrite.writes ++ tail.writes, tail.issue⟩, middle)
+
 theorem rejected_plan_does_not_write (attempt : Attempt) (error : Error)
     (rejected : (prepare attempt).pending = .error error) :
     (stamp attempt).writes = [] ∧ (stamp attempt).disk = attempt.disk := by
@@ -297,6 +307,15 @@ def baseline : Disk := fun file =>
   .document ⟨(edits.filter (fun edit => edit.file == file)).map (fun edit => { target := edit }), .lf, true⟩
 
 def regular : Attempt := { request := .stable, disk := baseline }
+
+theorem overlapping_successes_mix_distinct_requests :
+    match overlapAfterCargoWrite baseline .dev .stable with
+    | .error _ => False
+    | .ok (first, second) =>
+      first.issue = none ∧ second.issue = none ∧
+        ∀ file, first.disk file = if file = .cargoManifest then (stamp regular).disk file
+          else (stamp { regular with request := .dev }).disk file :=
+  ⟨rfl, rfl, by intro file; cases file <;> rfl⟩
 
 def sharing (representative : File) (others : List File) : Attempt :=
   let members := representative :: others
