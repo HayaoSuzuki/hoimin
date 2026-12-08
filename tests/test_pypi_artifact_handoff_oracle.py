@@ -23,6 +23,7 @@ from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_release import command
 
 from tools import pypi_provenance
+from tools.release_policy import RELEASE_PLATFORMS
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTION_SHA = "9000827ccba6bdab643e8b6fd33ac0654aef8333"
@@ -33,13 +34,19 @@ UPSTREAM_SOURCES = {
     ),
     "constants.ts": "be897649fd58f194827d17d933b2a08c529f53bb1c4a6284b38b10073ba0e4c9",
 }
-FILES = {
+STAGED_FILES = {
     entry: path
     for index, wheel in enumerate(NAMES)
     for entry, path in [
         (f"wheel:{index}", wheel),
         (f"attestation:{index}", wheel + ".slsa.attestation"),
     ]
+}
+UNEXPECTED_WHEEL = f"hoimin-{TAG[1:]}-py3-none-win_arm64.whl"
+FILES = STAGED_FILES | {
+    "wheel:3": UNEXPECTED_WHEEL,
+    "attestation:3": UNEXPECTED_WHEEL + ".slsa.attestation",
+    "unexpected": f"hoimin-{TAG[1:]}.tar.gz",
 }
 
 
@@ -60,6 +67,7 @@ class Fixture(TypedDict):
     layout: str
     visible: bool
     expected: Expected
+    with_upload_layout_check: str
 
 
 def cases() -> list[object]:
@@ -69,15 +77,17 @@ def cases() -> list[object]:
 
 
 def write_archive(path: Path, layout: str) -> dict[str, bytes]:
-    omit = {"missing_wheel": "wheel:2", "missing_attestation": "attestation:2"}.get(
-        layout
-    )
-    if omit is None:
-        assert layout == "complete"
+    omitted, extra = {
+        "complete": ((), ()),
+        "missing_wheel": (("wheel:2",), ()),
+        "missing_attestation": (("attestation:2",), ()),
+        "wrong_platform": (("wheel:2", "attestation:2"), ("wheel:3", "attestation:3")),
+        "extra_distribution": ((), ("unexpected",)),
+    }[layout]
     payload = {
-        name: CONTENTS["original"] if entry.startswith("wheel:") else b"{}"
-        for entry, name in FILES.items()
-        if entry != omit
+        FILES[entry]: CONTENTS["original"] if entry.startswith("wheel:") else b"{}"
+        for entry in (*STAGED_FILES, *extra)
+        if entry not in omitted
     }
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for name, content in payload.items():
@@ -154,6 +164,50 @@ def inspect_download(
     return inspection[published], eligible
 
 
+class InvalidUploadLayoutError(ValueError):
+    """The proposed inspection rule refused the staged inventory."""
+
+
+def inspect_with_upload_layout_check(
+    directory: Path,
+    tmp_path: Path,
+    patch: pytest.MonkeyPatch,
+    *,
+    visible: bool,
+    index: IndexName,
+) -> str:
+    verify = pypi_provenance.verify_with_propagation
+
+    def check_layout(
+        index: str, tag: str, commit: str, directory: Path, *, allow_missing: bool
+    ) -> bool:
+        published = verify(index, tag, commit, directory, allow_missing=allow_missing)
+        if allow_missing and not published:
+            wheels = {
+                f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
+                for platform in RELEASE_PLATFORMS
+            }
+            expected = wheels | {name + ".slsa.attestation" for name in wheels}
+            paths = list(directory.iterdir())
+            if {path.name for path in paths} != expected or any(
+                not path.is_file() for path in paths
+            ):
+                raise InvalidUploadLayoutError
+        return published
+
+    tmp_path.mkdir()
+    with patch.context() as context:
+        context.setattr(pypi_provenance, "verify_with_propagation", check_layout)
+        try:
+            observed, _ = inspect_download(
+                directory, tmp_path, context, visible=visible, index=index
+            )
+        except InvalidUploadLayoutError:
+            assert not (tmp_path / "inspection-outputs").exists()
+            observed = "invalid_upload_layout"
+    return observed
+
+
 def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
     fixture: Fixture,
     tmp_path: Path,
@@ -189,6 +243,18 @@ def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
         }
         == fixture["expected"]
     )
+    guarded = (
+        inspect_with_upload_layout_check(
+            destination,
+            tmp_path / "guarded",
+            patch,
+            visible=fixture["visible"],
+            index=index,
+        )
+        if transfer["download"] == "downloaded"
+        else "blocked"
+    )
+    assert guarded == fixture["with_upload_layout_check"]
 
 
 @pytest.mark.parametrize("fixture", cases())

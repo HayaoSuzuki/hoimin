@@ -966,7 +966,7 @@ reports absence, which satisfies the workflow's upload condition. With a visible
 release, the same files fail the count check. When the wheel inventory is complete,
 the verification uses attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py#L205) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
 
-The nine Lean-generated cases cover named artifact lookup, ZIP extraction,
+Eleven Lean-generated cases cover named artifact lookup, ZIP extraction,
 digest outcomes, and the release workflow's inspection CLI. The local replay
 uses the command and environment inputs from each index's inspection job,
 then compares the value written to `GITHUB_OUTPUT` with the publisher's step
@@ -975,6 +975,16 @@ production inspection runs. The optional upstream
 replay uses the pinned action and SDK with local lookup and ZIP responses. It
 compares their output or failure report and the extracted bytes before running
 Hoimin's inspection. [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+
+The proposed check requires exactly the wheel and build attestation filenames
+for the three release platforms before writing `published=false`. The replay
+adds that check at the inspection boundary in the test. It rejects a missing
+wheel, a missing build attestation, a wheel for an unexpected platform, and an
+extra source distribution. A complete archive can still publish on a 404.
+An existing release can still be verified from the index when only a local
+attestation is missing. The check covers staged filenames and file types.
+Cryptographic validation remains the separate responsibility of staging and
+index verification. [Candidate replay](../../tests/test_pypi_artifact_handoff_oracle.py).
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --check corpus/pypi-artifact-handoff.jsonl)

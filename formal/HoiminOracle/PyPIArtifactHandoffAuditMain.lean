@@ -18,6 +18,8 @@ private def fixtures : List Fixture := [
   { id := "matching_archive_with_missing_local_attestation_and_absent_release", layout := .missingAttestation },
   { id := "matching_archive_with_missing_local_attestation_and_existing_release", layout := .missingAttestation,
     visible := true },
+  { id := "unexpected_wheel_platform_and_absent_release", layout := .wrongPlatform },
+  { id := "extra_source_distribution_and_absent_release", layout := .extraDistribution },
   { id := "different_digest_leaves_extracted_files_without_admitting_inspection", digest := .mismatches },
   { id := "missing_archive_digest_does_not_block_extraction", digest := .missing, layout := .missingWheel },
   { id := "missing_named_artifact_blocks_before_download", digest := .notFound }
@@ -28,15 +30,17 @@ private def digestName : Digest → String
 
 private def layoutName : Layout → String
   | .complete => "complete" | .missingWheel => "missing_wheel" | .missingAttestation => "missing_attestation"
+  | .wrongPlatform => "wrong_platform" | .extraDistribution => "extra_distribution"
 
 private def statusName : Status → String
   | .downloaded => "downloaded" | .digestError => "digest_error" | .notFound => "not_found"
 
 private def inspectionName : Inspection → String
   | .blocked => "blocked" | .absent => "absent" | .verified => "verified" | .stagedWheelCount => "staged_wheel_count"
+  | .invalidUploadLayout => "invalid_upload_layout"
 
 private def entryName : Entry → String
-  | .wheel index => s!"wheel:{index}" | .attestation index => s!"attestation:{index}"
+  | .wheel index => s!"wheel:{index}" | .attestation index => s!"attestation:{index}" | .unexpected => "unexpected"
 
 private def outputJson (download : Download) (inspection : Inspection) : Json := Json.mkObj [
   ("download", .str (statusName download.status)), ("entries", toJson (download.entries.map entryName)),
@@ -50,7 +54,9 @@ private def observe (fixture : Fixture) : Json :=
 private def corpus : String := String.join <| fixtures.map fun fixture =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("digest", .str (digestName fixture.digest)), ("layout", .str (layoutName fixture.layout)),
-    ("visible", toJson fixture.visible), ("expected", observe fixture)]).compress ++ "\n"
+    ("visible", toJson fixture.visible), ("expected", observe fixture),
+    ("with_upload_layout_check", .str (inspectionName (inspectWithUploadLayoutCheck
+      (receive fixture.digest fixture.layout) fixture.visible)))]).compress ++ "\n"
 
 private def variants : List (String × (Fixture → Json)) := [
   ("continue_on_digest_mismatch", fun fixture =>
@@ -77,6 +83,26 @@ def main (args : List String) : IO UInt32 := do
     for (label, broken) in variants do
       let some fixture := fixtures.find? (fun fixture => broken fixture != observe fixture) | do
         IO.eprintln s!"missed PyPI artifact handoff variant: {label}"
+        return 2
+      IO.println s!"{label}: {fixture.id}"
+    let guards : List (String × (Download → Bool → Inspection)) := [
+      ("guard_checks_only_wheel_count", fun download visible =>
+        let observed := inspect download visible
+        if observed = .absent && wheelCount download.entries != 3 then .invalidUploadLayout else observed),
+      ("guard_accepts_six_entries_without_matching_platforms", fun download visible =>
+        let observed := inspect download visible
+        if observed = .absent && download.entries.length = 6 then .absent
+        else inspectWithUploadLayoutCheck download visible),
+      ("guard_requires_local_attestations_to_reuse_a_verified_release", fun download visible =>
+        let observed := inspect download visible
+        if observed = .verified && !uploadLayoutValid download.entries then .invalidUploadLayout
+        else inspectWithUploadLayoutCheck download visible)
+    ]
+    for (label, broken) in guards do
+      let some fixture := fixtures.find? (fun fixture =>
+          let download := receive fixture.digest fixture.layout
+          broken download fixture.visible != inspectWithUploadLayoutCheck download fixture.visible) | do
+        IO.eprintln s!"missed PyPI upload layout variant: {label}"
         return 2
       IO.println s!"{label}: {fixture.id}"
     return 0

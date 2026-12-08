@@ -1,9 +1,9 @@
 namespace HoiminOracle.PyPIArtifactHandoff
 
-inductive Entry | wheel (platform : Nat) | attestation (platform : Nat)
+inductive Entry | wheel (platform : Nat) | attestation (platform : Nat) | unexpected
   deriving DecidableEq, Repr
 
-inductive Layout | complete | missingWheel | missingAttestation
+inductive Layout | complete | missingWheel | missingAttestation | wrongPlatform | extraDistribution
   deriving DecidableEq, Repr
 
 inductive Digest | matches | mismatches | missing | notFound
@@ -12,7 +12,7 @@ inductive Digest | matches | mismatches | missing | notFound
 inductive Status | downloaded | digestError | notFound
   deriving DecidableEq, Repr
 
-inductive Inspection | blocked | absent | verified | stagedWheelCount
+inductive Inspection | blocked | absent | verified | stagedWheelCount | invalidUploadLayout
   deriving DecidableEq, Repr
 
 structure Download where
@@ -28,6 +28,8 @@ def entries (layout : Layout) : List Entry :=
   | .complete => [.wheel 2, .attestation 2]
   | .missingWheel => [.attestation 2]
   | .missingAttestation => [.wheel 2]
+  | .wrongPlatform => [.wheel 3, .attestation 3]
+  | .extraDistribution => [.wheel 2, .attestation 2, .unexpected]
 
 /-- The pinned action validates the digest after extraction. A record with
     no digest supplies no expected hash. The modeled archives are valid ZIPs. -/
@@ -40,7 +42,7 @@ def receiveEntries (digest : Digest) (files : List Entry) : Download :=
 def receive (digest : Digest) (layout : Layout) : Download := receiveEntries digest (entries layout)
 
 def wheelCount (files : List Entry) : Nat :=
-  (files.filter fun | .wheel _ => true | .attestation _ => false).length
+  (files.filter fun | .wheel _ => true | _ => false).length
 
 /-- A metadata 404 in inspection happens before any local inventory checks.
     A visible release here supplies valid wheel bytes and attestations. -/
@@ -51,6 +53,33 @@ def inspect (download : Download) (visible : Bool) : Inspection :=
   else .verified
 
 def uploadEligible (observed : Inspection) : Bool := observed == .absent
+
+/-- The staged directory contains one wheel and one build attestation per
+    required platform, with no extra entries. The consumer observes each
+    path at most once after extraction. -/
+def uploadLayoutValid (files : List Entry) : Bool :=
+  files.length == (entries .complete).length && (entries .complete).all files.contains
+
+/-- The proposed inventory check runs after an absent-release verdict and
+    before exposing permission to publish. An existing-release verification
+    still uses the index's attestations. -/
+def inspectWithUploadLayoutCheck (download : Download) (visible : Bool) : Inspection :=
+  match inspect download visible with
+  | .absent => if uploadLayoutValid download.entries then .absent else .invalidUploadLayout
+  | observed => observed
+
+theorem guarded_upload_requires_absence_and_exact_layout (download : Download) (visible : Bool) :
+    uploadEligible (inspectWithUploadLayoutCheck download visible) = true ↔
+      inspect download visible = .absent ∧ uploadLayoutValid download.entries = true := by
+  cases reply : inspect download visible <;>
+    simp [inspectWithUploadLayoutCheck, reply, uploadEligible]
+
+theorem guard_preserves_existing_release_inspection (download : Download) :
+    inspectWithUploadLayoutCheck download true = inspect download true := by
+  by_cases available : download.status = .downloaded
+  · by_cases count : wheelCount download.entries = 3 <;>
+      simp [inspectWithUploadLayoutCheck, inspect, available, count]
+  · simp [inspectWithUploadLayoutCheck, inspect, available]
 
 theorem digest_mismatch_blocks_inspection_after_extraction (layout : Layout) (visible : Bool) :
     (receive .mismatches layout).entries = entries layout ∧

@@ -23,7 +23,7 @@ private def fixtures : List Fixture := [
 ]
 
 private def entryName : Entry → String
-  | .wheel n => s!"wheel:{n}" | .attestation n => s!"attestation:{n}"
+  | .wheel n => s!"wheel:{n}" | .attestation n => s!"attestation:{n}" | .unexpected => "unexpected"
 
 private def changeJson : SourceChange → Json
   | .stable => Json.mkObj [("when", .str "stable")]
@@ -38,6 +38,7 @@ private def callName : UploadCall → String
 
 private def inspectionName : Inspection → String
   | .blocked => "blocked" | .absent => "absent" | .verified => "verified" | .stagedWheelCount => "staged_wheel_count"
+  | .invalidUploadLayout => "invalid_upload_layout"
 
 private def outputJson (upload : Upload) (visible : Bool) : Json :=
   let inspection := inspectUploaded upload visible
