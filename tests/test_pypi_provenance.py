@@ -6,10 +6,13 @@ import hashlib
 import io
 import json
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import urllib.error
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager, nullcontext
 from email.message import Message
 from operator import setitem
 from pathlib import Path
@@ -194,6 +197,43 @@ def test_propagation_does_not_start_verification_at_expired_deadline() -> None:
     assert raised.value is unavailable
     verify.assert_called_once()
     sleep.assert_called_once_with(1)
+
+
+def test_admitted_propagation_attempt_can_start_after_deadline() -> None:
+    unavailable = urllib.error.HTTPError(
+        "https://pypi.org/", 404, "Not Found", Message(), None
+    )
+    clock = [0.0]
+    starts: list[float] = []
+
+    def advance(seconds: float) -> None:
+        clock[0] += seconds
+
+    def monotonic() -> float:
+        sampled = clock[0]
+        if sampled == 10:
+            # The wake check admits the retry before scheduling delays its call.
+            clock[0] = 601.0
+        return sampled
+
+    def verify(*_args: object, **_kwargs: object) -> bool:
+        starts.append(clock[0])
+        if len(starts) == 1:
+            raise unavailable
+        return True
+
+    with (
+        patch.object(pypi_provenance, "verify_index", side_effect=verify),
+        patch.object(pypi_provenance.time, "sleep", side_effect=advance) as sleep,
+        patch.object(pypi_provenance.time, "monotonic", side_effect=monotonic),
+    ):
+        result = pypi_provenance.verify_with_propagation(
+            "pypi", "v0.4.2", "a" * 40, Path("dist"), allow_missing=False
+        )
+
+    assert result is True
+    assert starts == [0, 601]
+    sleep.assert_called_once_with(10)
 
 
 def test_propagation_does_not_retry_invalid_publication() -> None:
@@ -579,6 +619,28 @@ def test_inspection_404_means_not_published(
     assert result is False
 
 
+def test_inspection_rejects_visible_prefix_of_a_release(tmp_path: Path) -> None:
+    wheel_bytes = b"wheel"
+    for index, _ in enumerate(PLATFORMS):
+        (tmp_path / f"package-{index}.whl").write_bytes(wheel_bytes)
+    partial_index = {
+        "urls": [
+            {
+                "filename": "package-0.whl",
+                "digests": {"sha256": hashlib.sha256(wheel_bytes).hexdigest()},
+                "yanked": False,
+            }
+        ]
+    }
+    with (
+        patch.object(pypi_provenance, "fetch_json", return_value=partial_index),
+        pytest.raises(ValueError, match="Partial or mismatching index publication"),
+    ):
+        pypi_provenance.verify_index(
+            "pypi", "v1.2.3", "a" * 40, tmp_path, allow_missing=True
+        )
+
+
 @pytest.mark.parametrize("status", [403, 500])
 def test_inspection_propagates_http_errors(
     tmp_path: Path, unavailable_index: Callable[[int], None], status: int
@@ -599,6 +661,61 @@ def test_required_index_propagates_http_errors(
 
     with pytest.raises(urllib.error.HTTPError):
         pypi_provenance.verify_index("pypi", "v1.2.3", "a" * 40, tmp_path)
+
+
+@pytest.mark.parametrize("allow_missing", [True, False], ids=["inspect", "verify"])
+def test_provenance_404_refuses_inspection_and_retries_verification(
+    tmp_path: Path, *, allow_missing: bool
+) -> None:
+    data = b"wheel"
+    records = []
+    for index, _ in enumerate(PLATFORMS):
+        wheel = tmp_path / f"package-{index}.whl"
+        wheel.write_bytes(data)
+        records.append(
+            {
+                "filename": wheel.name,
+                "url": f"https://files.pythonhosted.org/packages/{wheel.name}",
+                "digests": {"sha256": hashlib.sha256(data).hexdigest()},
+                "yanked": False,
+            }
+        )
+    unavailable = urllib.error.HTTPError(
+        "https://pypi.org/integrity/hoimin/1.2.3/wheel/provenance",
+        404,
+        "Not Found",
+        Message(),
+        None,
+    )
+    denied = urllib.error.HTTPError(
+        "https://pypi.org/pypi/hoimin/1.2.3/json", 403, "Denied", Message(), None
+    )
+    with (
+        patch.object(
+            pypi_provenance,
+            "fetch_json",
+            side_effect=[{"urls": records}, unavailable, denied],
+        ) as fetch,
+        patch.object(
+            pypi_provenance.urllib.request, "urlopen", return_value=io.BytesIO(data)
+        ),
+        patch.object(pypi_provenance.time, "sleep") as sleep,
+        patch.object(pypi_provenance.time, "monotonic", return_value=0),
+        pytest.raises(urllib.error.HTTPError) as raised,
+    ):
+        pypi_provenance.verify_with_propagation(
+            "pypi", "v1.2.3", "a" * 40, tmp_path, allow_missing=allow_missing
+        )
+
+    assert fetch.call_args_list[1].args[0].endswith("/provenance")
+    if allow_missing:
+        assert raised.value is unavailable
+        assert fetch.call_count == 2
+        sleep.assert_not_called()
+    else:
+        assert raised.value is denied
+        assert fetch.call_count == 3
+        sleep.assert_called_once_with(10)
 
 
 @pytest.mark.parametrize("commit", ["main", "-x", "a" * 39, "a" * 41])
@@ -651,6 +768,23 @@ def accept_signature(_arguments: list[str]) -> None:
     pass
 
 
+def downloaded_bundle_lines(raw: dict[str, object], mode: str) -> str:
+    if mode in {"ascending", "descending", "late-invalid"}:
+        envelope = object_mapping(raw["dsseEnvelope"])
+        signatures = envelope["signatures"]
+        assert isinstance(signatures, list)
+        signature = object_mapping(signatures[0])
+        order = ["Wg==", "QQ=="] if mode == "descending" else ["QQ==", "Wg=="]
+        lines = []
+        for encoded in order:
+            envelope["signatures"] = [{**signature, "sig": encoded}, *signatures[1:]]
+            lines.append(json.dumps({**raw, "dsseEnvelope": envelope}))
+        return "\n".join(lines) + "\n"
+    line = json.dumps(raw) + "\n"
+    prefix = {"aggregate": json.dumps(recorded_bundle()) + "\n"}.get(mode, "")
+    return (prefix + line) * {"duplicate": 2}.get(mode, 1)
+
+
 @pytest.fixture
 def stage_environment(
     request: pytest.FixtureRequest, mocker: MockerFixture, tmp_path: Path
@@ -690,10 +824,13 @@ def stage_environment(
         verified_bundle = Bundle.from_json(
             Path(arguments[arguments.index("--bundle") + 1]).read_text(encoding="utf-8")
         )
-        assert (
-            Attestation.from_bundle(verified_bundle).envelope.statement
-            == source_statements[wheel.name]
-        )
+        envelope = Attestation.from_bundle(verified_bundle).envelope
+        assert envelope.statement == source_statements[wheel.name]
+        if mode == "signature-race":
+            mark_staging_destination(tmp_path / "dist")
+            reject_signature(arguments)
+        if mode == "late-invalid" and envelope.signature == b"Z":
+            reject_signature(arguments)
         {"signature": reject_signature}.get(mode, accept_signature)(arguments)
 
     def download_bundle(arguments: list[str], *, cwd: Path | None = None) -> None:
@@ -722,11 +859,7 @@ def stage_environment(
         raw["dsseEnvelope"] = envelope
         source_statements[wheel.name] = payload
         # gh attestation download writes bare Sigstore bundles, unlike the API.
-        line = json.dumps(raw) + "\n"
-        prefix = {"aggregate": json.dumps(recorded_bundle()) + "\n"}.get(mode, "")
-        (cwd / "download.jsonl").write_text(
-            (prefix + line) * {"duplicate": 2}.get(mode, 1)
-        )
+        (cwd / "download.jsonl").write_text(downloaded_bundle_lines(raw, mode))
 
     def missing_download(_arguments: list[str], *, cwd: Path | None = None) -> None:
         pass
@@ -759,9 +892,11 @@ def stage_environment(
 
 
 @pytest.mark.parametrize(
-    "stage_environment", ["missing", "digest", "signature"], indirect=True
+    "stage_environment",
+    ["missing", "digest", "signature", "late-invalid"],
+    indirect=True,
 )
-def test_stage_failure_is_atomic(
+def test_stage_verification_failure_leaves_destination_absent(
     tmp_path: Path, stage_environment: tuple[Path, Path, dict[str, bytes]]
 ) -> None:
     assets, release_json, _source_statements = stage_environment
@@ -773,6 +908,153 @@ def test_stage_failure_is_atomic(
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
     assert not output.exists()
+
+
+def staging_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/build-attestation-staging.jsonl"
+    cases = []
+    for line in corpus.read_text().splitlines():
+        case = object_mapping(json.loads(line))
+        mode = "signature-race" if case["claim"] == "occupied" else "signature"
+        cases.append(
+            pytest.param(
+                "valid" if case["verified"] else mode, case, id=str(case["id"])
+            )
+        )
+    return cases
+
+
+def mark_staging_destination(output: Path) -> None:
+    output.mkdir()
+    (output / "other-owner").write_bytes(b"other run")
+
+
+def copy_staging_entry(src: str, dst: str, fault: object) -> str:
+    if fault == "copied":
+        return shutil.copy2(src, dst)
+    if fault == "failed_with_prefix":
+        Path(dst).write_bytes(Path(src).read_bytes()[:1])
+    elif fault == "failed_after_bytes":
+        shutil.copy2(src, dst)
+    else:
+        assert fault == "failed_before_write"
+    msg = "fixture file copy"
+    raise OSError(msg)
+
+
+def install_staging_copy_faults(
+    output: Path,
+    case: dict[str, object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> dict[str, bytes]:
+    source: dict[str, bytes] = {}
+    transfers = case["transfers"]
+    assert isinstance(transfers, list)
+    copytree, copystat, make_directories = shutil.copytree, shutil.copystat, os.makedirs
+
+    def mkdir(path: str, mode: int = 0o777, *, exist_ok: bool = False) -> None:
+        if Path(path) == output and case["claim"] == "denied":
+            msg = "fixture destination denied"
+            raise PermissionError(msg)
+        make_directories(path, mode, exist_ok=exist_ok)
+
+    def attributes(
+        src: str | Path, dst: str | Path, *, follow_symlinks: bool = True
+    ) -> None:
+        if Path(dst) == output and not case["directory_attributes_ok"]:
+            msg = "fixture directory attributes"
+            raise OSError(msg)
+        copystat(src, dst, follow_symlinks=follow_symlinks)
+
+    def copy_entry(src: str, dst: str) -> str:
+        fault = transfers[len(source)]
+        entry = Path(src)
+        source[entry.name] = entry.read_bytes()
+        return copy_staging_entry(src, dst, fault)
+
+    def copy_out(src: Path, dst: Path) -> Path:
+        assert dst == output
+        if case["claim"] == "occupied":
+            mark_staging_destination(output)
+        return copytree(src, dst, copy_function=copy_entry)
+
+    if case["occupied_at_check"]:
+        mark_staging_destination(output)
+    monkeypatch.setattr(os, "makedirs", mkdir)
+    monkeypatch.setattr(shutil, "copystat", attributes)
+    monkeypatch.setattr(shutil, "copytree", copy_out)
+    return source
+
+
+def install_staging_cleanup_fault(monkeypatch: pytest.MonkeyPatch) -> None:
+    temporary_directory = tempfile.TemporaryDirectory
+
+    @contextmanager
+    def temp_root(*, prefix: str) -> Generator[str]:
+        try:
+            with temporary_directory(prefix=prefix) as path:
+                yield path
+        finally:
+            msg = "fixture cleanup failed"
+            raise OSError(msg)
+
+    monkeypatch.setattr(tempfile, "TemporaryDirectory", temp_root)
+
+
+@pytest.mark.parametrize(
+    ("stage_environment", "case"), staging_cases(), indirect=["stage_environment"]
+)
+def test_stage_output_after_filesystem_faults(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    case: dict[str, object],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+    source = install_staging_copy_faults(output, case, monkeypatch)
+    if not case["cleanup_ok"]:
+        install_staging_cleanup_fault(monkeypatch)
+    expected = object_mapping(case["expected"])
+    expected_output = object_mapping(expected["output"])
+
+    error = {
+        "already_exists": (ValueError, "Output already exists"),
+        "validation_failed": (subprocess.CalledProcessError, "non-zero"),
+        "claim_failed": (PermissionError, "fixture destination denied")
+        if case["claim"] == "denied"
+        else (FileExistsError, "exists"),
+        "copy_failed": (shutil.Error, "fixture (file copy|directory attributes)"),
+        "cleanup_failed": (OSError, "fixture cleanup failed"),
+        "staged": None,
+    }[str(expected["result"])]
+    with nullcontext() if error is None else pytest.raises(error[0], match=error[1]):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    if expected_output["kind"] == "absent":
+        assert not output.exists()
+    elif expected_output["kind"] == "foreign":
+        sentinel = output / "other-owner"
+        assert list(output.iterdir()) == [sentinel]
+        assert sentinel.read_bytes() == b"other run"
+    else:
+        assert expected_output["kind"] == "owned"
+        entries = expected_output["entries"]
+        assert isinstance(entries, list)
+        assert set(entries) <= {"absent", "prefix", "complete"}
+        expected_bytes = {
+            name: data if entry == "complete" else data[:1]
+            for (name, data), entry in zip(source.items(), entries, strict=True)
+            if entry != "absent"
+        }
+        assert {
+            entry.name: entry.read_bytes() for entry in output.iterdir()
+        } == expected_bytes
+        if expected["result"] == "copy_failed":
+            with pytest.raises(ValueError, match="Output already exists"):
+                pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
 
 @pytest.mark.parametrize(
@@ -799,6 +1081,26 @@ def test_stage_preserves_signed_statement_bytes(
         wheel.name: (assets / wheel.name).read_bytes() for wheel in wheels
     }
     assert statements == {wheel.name: source_statements[wheel.name] for wheel in wheels}
+
+
+@pytest.mark.parametrize(
+    "stage_environment", ["ascending", "descending"], indirect=True
+)
+def test_stage_chooses_the_least_verified_serialization(
+    tmp_path: Path, stage_environment: tuple[Path, Path, dict[str, bytes]]
+) -> None:
+    assets, release_json, source_statements = stage_environment
+    output = tmp_path / "dist"
+
+    pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    selected = {
+        wheel.name: Attestation.model_validate_json(
+            wheel.with_suffix(".whl.slsa.attestation").read_text(encoding="utf-8")
+        ).envelope.signature
+        for wheel in output.glob("*.whl")
+    }
+    assert selected == dict.fromkeys(source_statements, b"A")
 
 
 def index_data(

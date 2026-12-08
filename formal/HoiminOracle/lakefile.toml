@@ -111,6 +111,10 @@ name = "generate_release_tag_push"
 root = "ReleaseTagPushAuditMain"
 
 [[lean_exe]]
+name = "generate_build_attestation_staging"
+root = "BuildAttestationStagingAuditMain"
+
+[[lean_exe]]
 name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 

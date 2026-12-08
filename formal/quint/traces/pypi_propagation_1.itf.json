@@ -1,0 +1,333 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "0"
+        },
+        "backoff": {
+          "#bigint": "1"
+        },
+        "lastReply": {
+          "tag": "NoReply",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Unstarted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "0"
+        },
+        "wakeAfter": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "backoff": {
+          "#bigint": "1"
+        },
+        "lastReply": {
+          "tag": "NoReply",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "0"
+        },
+        "wakeAfter": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "backoff": {
+          "#bigint": "1"
+        },
+        "lastReply": {
+          "tag": "NoReply",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "0"
+        },
+        "wakeAfter": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "0"
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "backoff": {
+          "#bigint": "1"
+        },
+        "lastReply": {
+          "tag": "MetadataMissing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Sleeping",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "0"
+        },
+        "wakeAfter": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "4"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "backoff": {
+          "#bigint": "2"
+        },
+        "lastReply": {
+          "tag": "MetadataMissing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Admitted",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "4"
+        },
+        "wakeAfter": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "4"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "backoff": {
+          "#bigint": "2"
+        },
+        "lastReply": {
+          "tag": "MetadataMissing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "10"
+        },
+        "wakeAfter": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "admittedAt": {
+          "#bigint": "4"
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "backoff": {
+          "#bigint": "2"
+        },
+        "lastReply": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "time": {
+          "#bigint": "11"
+        },
+        "wakeAfter": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

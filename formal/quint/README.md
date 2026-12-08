@@ -190,6 +190,135 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_dispatch_test.qnt
 uv run --frozen --no-sync pytest tests/test_release_dispatch_oracle.py
 ```
 
+### PyPI verification and propagation
+
+`PyPIPropagation` models the clock samples and retry policy in
+`verify_with_propagation`. The Quint instance uses a six-tick deadline and
+four attempts to reach the deadline, the capped backoff, and the attempt
+limit independently. The [Lean model](../HoiminOracle/HoiminOracle/PyPIPropagationModel.lean)
+uses configurable limits and records the production configuration of 600
+seconds, 61 attempts, and backoff from 10 seconds up to 60 seconds.
+
+Inspection returns absent only on HTTP 404 from the release metadata request.
+An escaping 404 from a later operation, such as downloading a wheel or its
+provenance, fails inspection. Post-upload verification may retry either
+404 and restarts the full verification attempt. Other HTTP errors and
+invalid publications terminate immediately. A verified result stands for a
+successful full inventory, wheel, and provenance check. An absent result
+describes the metadata lookup at inspection and can become stale while jobs wait
+to upload.
+
+Lean proves the attempt bound, the clipped backoff, and the deadline check
+on the observed retry admission time. Once admitted, a verification can be
+scheduled or finish after the deadline. The Python tests exercise the actual
+verifier with a simulated clock and service replies for these edges.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_propagation_test.qnt \
+  --main=PyPIPropagationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPropagationModel:o)
+uv run --frozen --no-sync pytest tests/test_pypi_provenance.py
+```
+
+### Concurrent PyPI publication
+
+`PyPIPublication` follows three dispatches of one immutable release across
+TestPyPI and PyPI. Each index has a separate upload concurrency group for the
+tag. A new pending upload replaces a prior pending upload. A running upload
+keeps its slot. Inspection and post-upload verification can run while another
+dispatch holds the slot. [GitHub Actions concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency).
+
+Each upload uses its own earlier inspection result. If two inspections report
+absence, the second uploader can encounter filenames already accepted by the
+index. The pinned action rejects duplicates with `skip-existing` disabled.
+Each modeled reply is the uploader's terminal result for one file after any
+transport retries. Each accepted wheel remains stored if a later transfer
+fails or its response is lost. When the client exits with an unresolved
+submission, the model allows that file to be accepted while another job holds
+the slot. A fresh inspection can reuse an existing release only after
+complete verification. Even a skipped upload job must pass the separate
+TestPyPI verification before its dispatch can progress to PyPI.
+[Pinned upload action](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/action.yml),
+[PyPI file immutability](https://docs.pypi.org/publishing/troubleshooting/).
+
+The [Lean model](../HoiminOracle/HoiminOracle/PyPIPublicationModel.lean)
+proves how the running and pending slots change, that a batch preserves
+previously accepted files, and that stale absence fails on a duplicate even
+when its digest matches. A dispatch can enter production only after its own
+successful TestPyPI verification. The workflow tests check both index groups, the
+stored inspection guard, and the TestPyPI dependency. The verifier test
+replays a visible partial inventory through the real inspection path. The
+interleavings model the runner and index locally. It takes the outcomes of
+authentication and cryptographic verification as inputs.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt \
+  --main=PyPIPublicationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPublicationModel:o)
+uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py
+```
+
+### Original build attestation selection
+
+[The Lean chooser](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean)
+models the selection of one original build attestation for a wheel. Every
+record must decode, and only attestations with the exact single wheel subject
+can qualify. Every candidate with that subject must pass authentication.
+On success, Lean proves that the chosen attestation is the least serialized
+candidate and remains the same when records are reordered. The model uses
+a rank that preserves the serialization order, and a verification result
+that combines the two calls made by the staging code. The staging tests use
+distinct candidate serializations in both orders and check rejection of an
+invalid matching candidate that follows a valid one. They exercise the real
+bundle conversion with signature services substituted locally.
+
+```sh
+(cd formal/HoiminOracle && lake build +HoiminOracle.BuildAttestationChoiceModel:o)
+```
+
+### Staging verified wheels for PyPI
+
+`BuildAttestationStaging` follows verification of the three wheel and
+attestation pairs, claiming `dist`, copying files, cleaning the private
+directory, writing job outputs, and uploading the artifact. A pre-existing
+destination or a competing creator can block the claim. The model treats the
+six staged files as regular files and assumes exclusive access to a destination
+once staging creates it. If verification fails after another process creates
+the destination, that process keeps its files.
+
+The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
+proves that successful staging requires verification, all six complete files
+and successful cleanup. A file copy can fail before writing bytes, leave a
+prefix or fail after writing the complete contents. Python's copy loop can
+finish the sibling copies before reporting the error. A directory metadata
+error or a cleanup error can also leave all six files in place. The generated
+corpus replays twelve cases through the Python staging entry point with
+filesystem faults injected locally. The cleanup fault is raised after the
+test removes the private directory, so this case observes `dist` and the
+propagated error. [CPython copy implementation](https://github.com/python/cpython/blob/3.14/Lib/shutil.py).
+
+The workflow proceeds to TestPyPI inspection after `pypi-prepare` succeeds.
+That job requires the staging command, output writing and artifact upload to
+succeed. The Quint model includes an upload that stores the artifact and then
+reports failure. The `trustsCopiedBytesStep` check violates `Safety` by
+allowing inspection after a metadata error. The workflow test checks the step
+order and the job dependency locally. [Release workflow](../../.github/workflows/release.yml).
+
+The artifact name includes `GITHUB_RUN_ID` and the release commit. A rerun of
+the failed job still uses that name. If the original artifact was stored and
+is still retained, the upload reports a name conflict because replacement is
+disabled. A separate dispatch has a new run ID and can upload into its own
+namespace. Quint and Lean model both retries from a fresh workspace.
+[GitHub Actions run variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging_test.qnt \
+  --main=BuildAttestationStagingTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --check corpus/build-attestation-staging.jsonl)
+(cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py
+```
+
 `DiskObservation` adds three-input histories of threshold observations,
 measurement failures, and dispatch requests. Its six measurement representatives
 include both exact thresholds, simultaneous limits, a changed duration, and changed

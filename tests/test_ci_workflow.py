@@ -104,6 +104,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
+    "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",

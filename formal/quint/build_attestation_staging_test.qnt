@@ -1,0 +1,63 @@
+module BuildAttestationStagingTest {
+  import BuildAttestationStaging.* from "./build_attestation_staging"
+
+  action verifyAll = verifyWheel(1, true).then(verifyWheel(2, true)).then(verifyWheel(3, true))
+  action verified = start.then(verifyAll)
+  action fullCopy = claim(true)
+    .then(copy(1, Copied)).then(copy(2, Copied)).then(copy(3, Copied))
+    .then(copy(4, Copied)).then(copy(5, Copied)).then(copy(6, Copied))
+  action prepareUpload = verifyAll.then(fullCopy).then(finishCopy(true))
+    .then(cleanup(true)).then(writeOutputs(true))
+
+  run invalidCandidateLeavesOutputAbsentTest = init.then(start)
+    .then(verifyWheel(1, true)).then(verifyWheel(2, false)).then(cleanup(true))
+    .expect(s.target == Absent and s.failure == ValidationFailed and Safety)
+
+  run invalidCandidateLeavesContendersOutputIntactTest = init.then(start).then(contend)
+    .then(verifyWheel(1, false)).then(cleanup(true))
+    .expect(s.target == Foreign and s.failure == ValidationFailed and Safety)
+
+  run sameNameWonDuringVerificationTest = init.then(verified).then(contend).then(claim(true)).then(cleanup(true))
+    .expect(s.target == Foreign and s.failure == ClaimFailed and Safety)
+
+  run remainingEntriesAreCopiedAfterAPartialWriteTest = init.then(verified).then(claim(true))
+    .then(copy(1, FailedWithPrefix))
+    .then(copy(2, Copied)).then(copy(3, Copied)).then(copy(4, Copied)).then(copy(5, Copied))
+    .then(copy(6, Copied)).then(finishCopy(true)).then(cleanup(true))
+    .expect(s.failure == CopyFailed and s.entries.get(1) == Prefix and s.entries.get(6) == Complete and Safety)
+    .then(start).expect(s.failure == AlreadyExists and s.entries.get(1) == Prefix and Safety)
+
+  run directoryAttributesCanFailAfterAllBytesExistTest = init.then(verified).then(fullCopy)
+    .then(finishCopy(false)).then(cleanup(true))
+    .expect(s.failure == CopyFailed and fullBytes and Safety)
+    .then(writeOutputs(true).fail())
+
+  run cleanupFailureDoesNotAuthorizeTheArtifactTest = init.then(verified).then(fullCopy)
+    .then(finishCopy(true)).then(cleanup(false))
+    .expect(s.failure == CleanupFailed and fullBytes and Safety)
+
+  run cleanupMayFailAfterInterruptedCopyTest = init.then(verified).then(claim(true))
+    .then(copy(1, Copied)).then(interruptCopy).then(cleanup(false))
+    .expect(s.failure == CleanupFailed and s.entries.get(1) == Complete
+      and s.entries.get(2) == Unvisited and Safety)
+
+  run failedOutputsPreventTheArtifactStepTest = init.then(verified).then(fullCopy)
+    .then(finishCopy(true)).then(cleanup(true)).then(writeOutputs(false))
+    .expect(s.failure == OutputFailed and fullBytes and Safety)
+    .then(upload(Accepted).fail())
+
+  run acceptedArtifactWithoutJobReceiptCannotEnableIndexJobsTest = init.then(verified)
+    .then(fullCopy).then(finishCopy(true)).then(cleanup(true)).then(writeOutputs(true))
+    .then(upload(StoredWithoutReply))
+    .expect(s.stored and not(indexEligible) and s.failure == UploadFailed and Safety)
+
+  run onlyACompletedPreparationEnablesIndexJobsTest = init.then(verified).then(fullCopy)
+    .then(finishCopy(true)).then(cleanup(true)).then(writeOutputs(true)).then(upload(Accepted))
+    .expect(s.stored and indexEligible and fullBytes and Safety)
+
+  run lostArtifactReceiptCollidesWithSameRunRetryTest = init.then(start).then(prepareUpload)
+    .then(upload(StoredWithoutReply)).then(retryJob(true)).then(prepareUpload)
+    .then(upload(Accepted)).expect(s.stored and s.failure == ArtifactConflict and Safety)
+    .then(retryJob(false)).then(prepareUpload).then(upload(Accepted))
+    .expect(indexEligible and Safety)
+}
