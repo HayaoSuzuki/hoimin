@@ -213,6 +213,39 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_graph_test.qnt \
 uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 ```
 
+### Standalone release packaging
+
+`ReleasePackage` models the checks before opening the archive, the five
+members written in order, and the close outcome. The [Lean model](../HoiminOracle/HoiminOracle/ReleasePackageModel.lean)
+proves that a successful call produces the complete ordered inventory, that
+members retained after a source error form a prefix of the inventory, and
+that an error before opening preserves any earlier output. A retry that opens
+the destination writes a new archive there. [Package implementation](../../tools/release.py#L238).
+
+ZIP closes when a member read fails and retains the completed entry records.
+The tar context leaves out the end-of-archive blocks after a member error.
+The gzip stream still closes on a tar member error. A late gzip close error
+can replace the reported member error. With a directory in place of a source
+file, ZIP emits a directory entry and
+the tar path fails on opening that input. ZIP stores the contents of a
+file link's target, while tar stores the link entry. The tar executable
+entry receives mode `0755`.
+
+The 31 generated cases exercise the real packager and decode the outputs.
+They compare member order, payloads, modes, TAR end blocks, retry results,
+and the bytes left after failures. Close faults are injected after the library
+finishes writing the archive or closing the gzip stream. The model covers
+member errors before the current entry is written, regular inputs with
+distinct file identities, and symbolic links.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
+  --main=ReleasePackageTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_package -- --check corpus/release-package.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_package -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
+```
+
 ### SBOM capture
 
 `SbomCapture` models removal of stale workspace documents, command outcomes,

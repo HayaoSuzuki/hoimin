@@ -1,0 +1,953 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "entries": [],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "CanonicalLinux",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "entries": [],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
+        "phase": {
+          "tag": "Start",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "entries": [],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Closing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Packaged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Packaged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Packaged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "entries": [
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredDirectory",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "error": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Packaged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "scenario": {
+          "tag": "ZipDirectory",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sealed": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

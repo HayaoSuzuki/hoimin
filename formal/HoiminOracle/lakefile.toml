@@ -151,6 +151,10 @@ name = "generate_sbom_assembly"
 root = "SbomAssemblyAuditMain"
 
 [[lean_exe]]
+name = "generate_release_package"
+root = "ReleasePackageAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 
