@@ -16,6 +16,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Idle",
@@ -50,6 +56,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Start",
@@ -64,7 +76,7 @@
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -84,21 +96,27 @@
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Writing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -111,44 +129,34 @@
         "index": 3
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Writing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -161,59 +169,34 @@
         "index": 4
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Writing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -226,77 +209,34 @@
         "index": 5
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Writing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -309,95 +249,34 @@
         "index": 6
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Writing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -410,110 +289,34 @@
         "index": 7
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
-          "tag": "Closing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
@@ -526,96 +329,20 @@
         "index": 8
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -623,18 +350,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -642,96 +369,20 @@
         "index": 9
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -739,18 +390,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -758,96 +409,20 @@
         "index": 10
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -855,18 +430,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -874,96 +449,20 @@
         "index": 11
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -971,18 +470,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -990,96 +489,20 @@
         "index": 12
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1087,18 +510,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1106,96 +529,20 @@
         "index": 13
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1203,18 +550,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1222,96 +569,20 @@
         "index": 14
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1319,18 +590,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1338,96 +609,20 @@
         "index": 15
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1435,18 +630,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1454,96 +649,20 @@
         "index": 16
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1551,18 +670,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1570,96 +689,20 @@
         "index": 17
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1667,18 +710,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1686,96 +729,20 @@
         "index": 18
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1783,18 +750,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1802,96 +769,20 @@
         "index": 19
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -1899,18 +790,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -1918,96 +809,20 @@
         "index": 20
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -2015,18 +830,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -2034,96 +849,20 @@
         "index": 21
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -2131,18 +870,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -2150,96 +889,20 @@
         "index": 22
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -2247,18 +910,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -2266,96 +929,20 @@
         "index": 23
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -2363,18 +950,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     },
     {
@@ -2382,96 +969,20 @@
         "index": 24
       },
       "s": {
-        "entries": [
-          {
-            "forcedMode": true,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Executable",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "EmptyFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "Readme",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "License",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredHardLink",
-              "value": {
-                "tag": "Readme",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            "member": {
-              "tag": "RuffLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "forcedMode": false,
-            "kind": {
-              "tag": "StoredFile",
-              "value": {
-                "#tup": []
-              }
-            },
-            "member": {
-              "tag": "ZstdLicense",
-              "value": {
-                "#tup": []
-              }
-            }
-          }
-        ],
+        "entries": [],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": true,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": false,
         "phase": {
           "tag": "Done",
           "value": {
@@ -2479,18 +990,18 @@
           }
         },
         "result": {
-          "tag": "Packaged",
+          "tag": "MkdirFailed",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "TarHardLinkedEmpty",
+          "tag": "CannotMakeDirectory",
           "value": {
             "#tup": []
           }
         },
-        "sealed": true
+        "sealed": false
       }
     }
   ],

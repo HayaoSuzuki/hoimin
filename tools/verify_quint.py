@@ -2386,6 +2386,8 @@ MODELS = (
             "tarHardLinkStep",
             "zipHardLinkedInputsStep",
             "tarHardLinkInPrefixStep",
+            "zipPartialReadStep",
+            "tarPartialReadStep",
         ),
         scenario_steps=11,
         simulation_mutant_step="acceptsPartialPackageStep",

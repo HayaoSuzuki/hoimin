@@ -16,6 +16,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Idle",
@@ -50,6 +56,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Start",
@@ -80,6 +92,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -130,6 +148,12 @@
         ],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -195,6 +219,12 @@
         ],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -278,6 +308,12 @@
         ],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -383,6 +419,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Writing",
@@ -480,6 +522,12 @@
         ],
         "error": {
           "tag": "MissingMember",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -585,6 +633,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -682,6 +736,12 @@
         ],
         "error": {
           "tag": "MissingMember",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -787,6 +847,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -884,6 +950,12 @@
         ],
         "error": {
           "tag": "MissingMember",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }

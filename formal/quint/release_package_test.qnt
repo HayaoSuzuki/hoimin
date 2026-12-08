@@ -59,4 +59,42 @@ module ReleasePackageTest {
 
   run tarHardLinkSurvivesInFailedPrefixTest = init.then(begin(TarHardLinkInFailedPrefix)).then(complete)
     .expect(s.result == MissingMember and not(s.sealed) and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run zipCommitsBytesCopiedBeforeReadFailureTest = init.then(begin(ZipPartialRead)).then(missingThird)
+    .expect(s.result == MemberReadFailed and s.sealed and s.entries.length() == 2
+      and s.interrupted == InterruptedMember({ member: License, written: 32768, declaredSize: 32768 }) and Safety)
+
+  run tarRetainsHeaderSizeAfterReadFailureTest = init.then(begin(TarPartialRead)).then(missingThird)
+    .expect(s.result == MemberReadFailed and not(s.sealed) and s.entries.length() == 2
+      and s.interrupted == InterruptedMember({ member: License, written: 32768, declaredSize: 48000 }) and Safety)
+
+  run zipFirstReadFailureLeavesZeroByteEntryTest = init.then(begin(ZipFirstReadError))
+    .then(openArchive).then(writeNext).then(finish(false))
+    .expect(s.result == MemberReadFailed and s.sealed and s.entries == []
+      and s.interrupted == InterruptedMember({ member: Executable, written: 0, declaredSize: 0 }) and Safety)
+
+  run tarFirstReadFailureLeavesHeaderOnlyTest = init.then(begin(TarFirstReadError))
+    .then(openArchive).then(writeNext).then(finish(false))
+    .expect(s.result == MemberReadFailed and not(s.sealed) and s.entries == []
+      and s.interrupted == InterruptedMember({ member: Executable, written: 0, declaredSize: 11 }) and Safety)
+
+  run zipFinalMemberReadFailureFailsThePackageTest = init.then(begin(ZipFinalReadError)).then(complete)
+    .expect(s.result == MemberReadFailed and s.sealed and s.entries.length() == 4
+      and s.interrupted == InterruptedMember({ member: ZstdLicense, written: 32768, declaredSize: 32768 }) and Safety)
+
+  run zipCloseFaultWinsOverReadFaultTest = init.then(begin(ZipPartialReadWithCloseFault)).then(missingThird)
+    .expect(s.result == CloseFailed and s.error == MemberReadFailed and s.sealed and Safety)
+
+  run tarCopyErrorSkipsTarCloseTest = init.then(begin(TarPartialReadWithCloseFault)).then(missingThird)
+    .expect(s.result == MemberReadFailed and not(s.sealed) and Safety)
+
+  run gzipCloseFaultWinsOverReadFaultTest = init.then(begin(TarPartialReadWithGzipFault)).then(missingThird)
+    .expect(s.result == GzipCloseFailed and s.error == MemberReadFailed and not(s.sealed) and Safety)
+
+  run tarHardLinkNeedsNoPayloadReadTest = init.then(begin(TarHardLinkSkipsRead)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run zipHardLinkedInputStillReadsPayloadTest = init.then(begin(ZipHardLinkedReadError)).then(missingThird)
+    .expect(s.result == MemberReadFailed and s.sealed and s.entries.length() == 2
+      and s.interrupted == InterruptedMember({ member: License, written: 0, declaredSize: 0 }) and Safety)
 }

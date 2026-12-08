@@ -16,6 +16,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Idle",
@@ -50,6 +56,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Start",
@@ -64,7 +76,7 @@
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -84,21 +96,27 @@
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -111,28 +129,50 @@
         "index": 3
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -145,28 +185,65 @@
         "index": 4
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -179,28 +256,80 @@
         "index": 5
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -213,28 +342,95 @@
         "index": 6
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Writing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -247,28 +443,110 @@
         "index": 7
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Closing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
@@ -281,14 +559,96 @@
         "index": 8
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -296,18 +656,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -315,14 +675,96 @@
         "index": 9
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -330,18 +772,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -349,14 +791,96 @@
         "index": 10
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -364,18 +888,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -383,14 +907,96 @@
         "index": 11
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -398,18 +1004,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -417,14 +1023,96 @@
         "index": 12
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -432,18 +1120,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -451,14 +1139,96 @@
         "index": 13
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -466,18 +1236,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -485,14 +1255,96 @@
         "index": 14
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -500,18 +1352,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -519,14 +1371,96 @@
         "index": 15
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -534,18 +1468,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -553,14 +1487,96 @@
         "index": 16
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -568,18 +1584,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -587,14 +1603,96 @@
         "index": 17
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -602,18 +1700,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -621,14 +1719,96 @@
         "index": 18
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -636,18 +1816,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -655,14 +1835,96 @@
         "index": 19
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -670,18 +1932,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -689,14 +1951,96 @@
         "index": 20
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -704,18 +2048,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -723,14 +2067,96 @@
         "index": 21
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -738,18 +2164,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -757,14 +2183,96 @@
         "index": 22
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -772,18 +2280,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -791,14 +2299,96 @@
         "index": 23
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -806,18 +2396,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     },
     {
@@ -825,14 +2415,96 @@
         "index": 24
       },
       "s": {
-        "entries": [],
+        "entries": [
+          {
+            "forcedMode": true,
+            "kind": {
+              "tag": "EmptyFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Executable",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "Readme",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "License",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "RuffLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "forcedMode": false,
+            "kind": {
+              "tag": "StoredFile",
+              "value": {
+                "#tup": []
+              }
+            },
+            "member": {
+              "tag": "ZstdLicense",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
         "error": {
           "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "opened": false,
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
+        "opened": true,
         "phase": {
           "tag": "Done",
           "value": {
@@ -840,18 +2512,18 @@
           }
         },
         "result": {
-          "tag": "UnknownPlatform",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "BadPlatform",
+          "tag": "LateEmptyBinary",
           "value": {
             "#tup": []
           }
         },
-        "sealed": false
+        "sealed": true
       }
     }
   ],

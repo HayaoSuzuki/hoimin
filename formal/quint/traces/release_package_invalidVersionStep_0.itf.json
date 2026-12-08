@@ -16,6 +16,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Idle",
@@ -46,6 +52,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -84,6 +96,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Done",
@@ -114,6 +132,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -152,6 +176,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Done",
@@ -182,6 +212,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -220,6 +256,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Done",
@@ -250,6 +292,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -288,6 +336,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Done",
@@ -318,6 +372,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -356,6 +416,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Done",
@@ -386,6 +452,12 @@
         "entries": [],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }

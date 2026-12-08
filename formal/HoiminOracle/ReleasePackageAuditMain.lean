@@ -16,6 +16,10 @@ private def withSharedSource (attempt : Attempt) (first : Member) (others : List
     inputs := fun member => if others.contains member then attempt.inputs first else attempt.inputs member
     layout := fun member => if others.contains member then attempt.layout first else attempt.layout member }
 
+private def withReadFault (attempt : Attempt) (member : Member) (written remainingAfterFirst : Nat) : Attempt :=
+  { attempt with
+    readFaults := fun key => if key = member then some ⟨written, remainingAfterFirst⟩ else attempt.readFaults key }
+
 private def fixtures : List Fixture := [
   ⟨"windows_normal_inventory", windows, false⟩,
   ⟨"linux_normal_inventory", linux, false⟩,
@@ -61,7 +65,19 @@ private def fixtures : List Fixture := [
   ⟨"tar_uses_regular_target_even_after_a_symbolic_link", withSharedSource
     (withSource linux .readme .linkToFile) .license [.ruffLicense], false⟩,
   ⟨"tar_keeps_hardlink_in_failed_prefix_and_retry", withSource
-    (withSharedSource linux .readme [.license]) .zstdLicense .missing, true⟩
+    (withSharedSource linux .readme [.license]) .zstdLicense .missing, true⟩,
+  ⟨"zip_commits_copied_prefix_when_read_fails", withReadFault windows .license 32768 15231, true⟩,
+  ⟨"tar_keeps_original_header_and_partial_payload", withReadFault linux .license 32768 15231, true⟩,
+  ⟨"zip_first_read_failure_commits_zero_byte_member", withReadFault windows .executable 0 10, false⟩,
+  ⟨"tar_first_read_failure_leaves_header_only", withReadFault linux .executable 0 10, false⟩,
+  ⟨"zip_final_member_read_failure_still_fails_package", withReadFault windows .zstdLicense 32768 15231, false⟩,
+  ⟨"zip_close_error_masks_member_read_error", withReadFault { windows with closeOK := false } .license 32768 15231, false⟩,
+  ⟨"tar_copy_error_skips_tar_close", withReadFault { linux with closeOK := false } .license 32768 15231, false⟩,
+  ⟨"gzip_exit_error_masks_tar_read_error", withReadFault { linux with gzipCloseOK := false } .license 32768 15231, false⟩,
+  ⟨"tar_link_to_earlier_data_avoids_payload_read", withReadFault (withSharedSource linux .readme [.license])
+    .license 0 10, false⟩,
+  ⟨"zip_hardlinked_input_still_reads_payload", withReadFault (withSharedSource windows .readme [.license])
+    .license 0 10, false⟩
 ]
 
 private def platformName : Platform → String
@@ -90,14 +106,18 @@ private def issueName : Issue → String
   | .mkdirFailed => "mkdir_failed" | .openFailed => "open_failed"
   | .missingMember member => "missing_member:" ++ memberName member
   | .directoryMember member => "directory_member:" ++ memberName member
+  | .readFailed member => "read_failed:" ++ memberName member
   | .closeFailed => "close_failed"
   | .gzipCloseFailed => "gzip_close_failed"
 
 private def outcomeName : Outcome → String
   | .packaged => "packaged" | .failed issue => issueName issue
 
+private def archiveName (format : Format) (member : Member) : String :=
+  if format = .zip ∧ member = .executable then "hoimin.exe" else memberName member
+
 private def entryJson (format : Format) (entry : Entry) : Lean.Json :=
-  let name := if format = .zip ∧ entry.member = .executable then "hoimin.exe" else memberName entry.member
+  let name := archiveName format entry.member
   let (actualName, kind) := match entry.kind with
     | .file => (name, "file") | .emptyFile => (name, "empty")
     | .directory => (name ++ "/", "directory") | .link => (name, "link")
@@ -112,9 +132,14 @@ private def outputJson : Output → Lean.Json
   | .absent => Lean.Json.mkObj [("kind", .str "absent")]
   | .previous => Lean.Json.mkObj [("kind", .str "previous")]
   | .directory => Lean.Json.mkObj [("kind", .str "directory")]
-  | .archive format entries sealed => Lean.Json.mkObj [
+  | .archive format entries sealed interrupted => Lean.Json.mkObj ([
     ("kind", .str "archive"), ("format", .str (formatName format)),
-    ("entries", .arr (entries.map (entryJson format)).toArray), ("sealed", Lean.toJson sealed)]
+    ("entries", .arr (entries.map (entryJson format)).toArray), ("sealed", Lean.toJson sealed)] ++
+    match interrupted with
+    | none => []
+    | some entry => [("interrupted", Lean.Json.mkObj [
+      ("name", .str (archiveName format entry.member)), ("written", Lean.toJson entry.written),
+      ("declared_size", Lean.toJson entry.declaredSize)])])
 
 private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
   inventory.filterMap fun member =>
@@ -123,12 +148,16 @@ private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
 
 private def attemptJson (attempt : Attempt) : Lean.Json :=
   let links := sharedPaths attempt.layout
+  let faults := inventory.filterMap fun member => (attempt.readFaults member).map fun fault =>
+    (memberName member, Lean.Json.mkObj [("written", Lean.toJson fault.written),
+      ("bytes", Lean.toJson fault.sourceSize)])
   Lean.Json.mkObj ([("version_ok", Lean.toJson attempt.versionOK), ("platform", .str (platformName attempt.platform)),
     ("binary_probe", .str (probeName attempt.binary)), ("mkdir_ok", Lean.toJson attempt.mkdirOK),
     ("initial_output", outputJson attempt.output),
     ("inputs", Lean.Json.mkObj (inventory.map fun member => (memberName member, .str (inputName (attempt.inputs member))))),
     ("close_ok", Lean.toJson attempt.closeOK), ("gzip_close_ok", Lean.toJson attempt.gzipCloseOK)] ++
-    if links.isEmpty then [] else [("hardlinks", Lean.Json.mkObj links)])
+    (if links.isEmpty then [] else [("hardlinks", Lean.Json.mkObj links)]) ++
+    (if faults.isEmpty then [] else [("read_faults", Lean.Json.mkObj faults)]))
 
 private def observationJson (observation : Observation) : Lean.Json := Lean.Json.mkObj [
   ("result", .str (outcomeName observation.outcome)), ("output", outputJson observation.output)]
@@ -153,17 +182,29 @@ private def variants : List (String × (Attempt → Observation)) := [
   ("seal_tar_on_body_error", fun attempt =>
     let actual := package attempt
     match actual.output with
-    | .archive .tarGz entries false => { actual with output := .archive .tarGz entries true }
+    | .archive .tarGz entries false interrupted => { actual with output := .archive .tarGz entries true interrupted }
     | _ => actual),
   ("ignore_close_error", fun attempt => package { attempt with closeOK := true }),
   ("ignore_gzip_close_error", fun attempt => package { attempt with gzipCloseOK := true }),
   ("ignore_shared_input_identity", fun attempt => package { attempt with layout := id }),
+  ("ignore_member_read_fault", fun attempt => package { attempt with readFaults := fun _ => none }),
+  ("discard_interrupted_member", fun attempt =>
+    let actual := package attempt
+    match actual.output with
+    | .archive format entries sealed _ => { actual with output := .archive format entries sealed none }
+    | _ => actual),
+  ("assume_partial_tar_size_equals_bytes_written", fun attempt =>
+    let actual := package attempt
+    match actual.output with
+    | .archive .tarGz entries sealed (some interrupted) =>
+      { actual with output := .archive .tarGz entries sealed (some { interrupted with declaredSize := interrupted.written }) }
+    | _ => actual),
   ("dereference_tar_input", fun attempt =>
     let actual := package attempt
     match actual.output with
-    | .archive .tarGz entries sealed =>
+    | .archive .tarGz entries sealed interrupted =>
       let dereferenced := entries.map fun entry => if entry.kind = .link then { entry with kind := .file } else entry
-      { actual with output := .archive .tarGz dereferenced sealed }
+      { actual with output := .archive .tarGz dereferenced sealed interrupted }
     | _ => actual)
 ]
 

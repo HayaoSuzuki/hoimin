@@ -16,6 +16,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Idle",
@@ -50,6 +56,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": false,
         "phase": {
           "tag": "Start",
@@ -64,7 +76,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -84,6 +96,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Writing",
@@ -98,7 +116,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -113,7 +131,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -134,6 +152,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Writing",
@@ -148,7 +172,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -163,7 +187,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -199,6 +223,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Writing",
@@ -213,7 +243,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -228,7 +258,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -260,9 +290,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -275,6 +308,12 @@
         ],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -293,7 +332,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -308,7 +347,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -340,9 +379,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -355,9 +397,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -374,6 +419,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Writing",
@@ -388,7 +439,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -403,7 +454,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -435,9 +486,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -450,9 +504,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -480,6 +537,12 @@
         ],
         "error": {
           "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "interrupted": {
+          "tag": "NoInterruption",
           "value": {
             "#tup": []
           }
@@ -498,7 +561,7 @@
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -513,7 +576,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -545,9 +608,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -560,9 +626,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -594,6 +663,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -602,13 +677,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -623,7 +698,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -655,9 +730,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -670,9 +748,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -704,6 +785,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -712,13 +799,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -733,7 +820,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -765,9 +852,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -780,9 +870,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -814,6 +907,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -822,13 +921,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -843,7 +942,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -875,9 +974,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -890,9 +992,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -924,6 +1029,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -932,13 +1043,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -953,7 +1064,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -985,9 +1096,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1000,9 +1114,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1034,6 +1151,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1042,13 +1165,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1063,7 +1186,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1095,9 +1218,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1110,9 +1236,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1144,6 +1273,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1152,13 +1287,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1173,7 +1308,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1205,9 +1340,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1220,9 +1358,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1254,6 +1395,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1262,13 +1409,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1283,7 +1430,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1315,9 +1462,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1330,9 +1480,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1364,6 +1517,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1372,13 +1531,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1393,7 +1552,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1425,9 +1584,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1440,9 +1602,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1474,6 +1639,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1482,13 +1653,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1503,7 +1674,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1535,9 +1706,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1550,9 +1724,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1584,6 +1761,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1592,13 +1775,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1613,7 +1796,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1645,9 +1828,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1660,9 +1846,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1694,6 +1883,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1702,13 +1897,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1723,7 +1918,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1755,9 +1950,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1770,9 +1968,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1804,6 +2005,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1812,13 +2019,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1833,7 +2040,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1865,9 +2072,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1880,9 +2090,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1914,6 +2127,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -1922,13 +2141,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -1943,7 +2162,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -1975,9 +2194,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -1990,9 +2212,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2024,6 +2249,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -2032,13 +2263,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -2053,7 +2284,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2085,9 +2316,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2100,9 +2334,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2134,6 +2371,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -2142,13 +2385,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -2163,7 +2406,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2195,9 +2438,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2210,9 +2456,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2244,6 +2493,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -2252,13 +2507,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }
@@ -2273,7 +2528,7 @@
       "s": {
         "entries": [
           {
-            "forcedMode": false,
+            "forcedMode": true,
             "kind": {
               "tag": "StoredFile",
               "value": {
@@ -2305,9 +2560,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2320,9 +2578,12 @@
           {
             "forcedMode": false,
             "kind": {
-              "tag": "StoredFile",
+              "tag": "StoredHardLink",
               "value": {
-                "#tup": []
+                "tag": "Readme",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             "member": {
@@ -2354,6 +2615,12 @@
             "#tup": []
           }
         },
+        "interrupted": {
+          "tag": "NoInterruption",
+          "value": {
+            "#tup": []
+          }
+        },
         "opened": true,
         "phase": {
           "tag": "Done",
@@ -2362,13 +2629,13 @@
           }
         },
         "result": {
-          "tag": "CloseFailed",
+          "tag": "Packaged",
           "value": {
             "#tup": []
           }
         },
         "scenario": {
-          "tag": "ZipCloseFailure",
+          "tag": "TarHardLinkedLicenses",
           "value": {
             "#tup": []
           }

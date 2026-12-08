@@ -281,13 +281,22 @@ later names. ZIP stores data under each name. Lean proves that every modeled
 TAR hard link references an earlier data entry for the same file identity,
 and that relabeling the file identities preserves the archive body.
 
-The 40 generated cases exercise the real packager and decode the outputs.
+If a read fails with input data still unread after its archive entry opens,
+ZIP closes the entry and records the copied size in the local header and
+central directory for the seekable archive output.
+TAR leaves the original size in its header and retains the copied data
+without end blocks. Lean proves that an interrupted entry immediately
+follows the completed prefix and that its recorded size equals the bytes
+written for ZIP and exceeds them for TAR. A TAR hard-link entry needs no
+payload read, so a fault that only affects reading its data cannot stop it.
+
+The 50 generated cases exercise the real packager and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
-and the bytes left after failures. Close faults are injected after the library
-finishes writing the archive or closing the gzip stream. The model covers
-member errors before the current entry is written. Its shared identities
-represent distinct hard-linked paths with a stable device and nonzero inode
-and a link count greater than one during an attempt.
+and the bytes left after failures. Read faults are injected at chunk boundaries
+before any bytes or after 32 KiB has been copied. Close faults are injected
+after the library finishes writing the archive or closing the gzip stream.
+Shared identities represent distinct hard-linked paths with a stable device,
+a nonzero inode, and a link count greater than one during an attempt.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \

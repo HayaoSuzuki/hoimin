@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import errno
 import gzip
+import io
 import json
 import sys
 import tarfile
@@ -9,7 +11,8 @@ from dataclasses import dataclass, field
 from os import readlink
 from os.path import relpath
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from struct import Struct
+from typing import IO, Any, NotRequired, TypedDict, override
 
 import pytest
 
@@ -25,6 +28,12 @@ MEMBERS = (
 )
 PREVIOUS = b"previous package bytes"
 VERSION = "1.2.3"
+ZIP_LOCAL_HEADER = Struct("<4s2xH6xIII")
+
+
+class ReadFault(TypedDict):
+    written: int
+    bytes: int
 
 
 class Attempt(TypedDict):
@@ -37,6 +46,7 @@ class Attempt(TypedDict):
     close_ok: bool
     gzip_close_ok: bool
     hardlinks: NotRequired[dict[str, str]]
+    read_faults: NotRequired[dict[str, ReadFault]]
 
 
 class Fixture(TypedDict):
@@ -54,6 +64,27 @@ class PackageCloseError(OSError):
 
 class GzipCloseError(OSError):
     """A reported failure after closing the gzip stream."""
+
+
+class MemberReadError(OSError):
+    """A reported failure while an archive copies an input file."""
+
+
+class InterruptedInput(io.BufferedReader):
+    def __init__(self, path: Path, written: int) -> None:
+        super().__init__(io.FileIO(path, "r"))
+        self.remaining = written
+
+    @override
+    def read(self, size: int | None = -1, /) -> bytes:
+        if not self.remaining:
+            msg = "injected input read failure"
+            raise MemberReadError(errno.EIO, msg, self.name)
+        assert size is not None
+        assert 0 < size <= self.remaining
+        payload = super().read(size)
+        self.remaining -= len(payload)
+        return payload
 
 
 def cases() -> list[object]:
@@ -192,6 +223,7 @@ class PackageReplay:
 
     def instrument(self, patch: pytest.MonkeyPatch) -> None:
         mkdir = Path.mkdir
+        faults = self.attempt.get("read_faults", {})
 
         def mkdir_after_probe(
             path: Path,
@@ -204,12 +236,45 @@ class PackageReplay:
             if path == self.directory:
                 self.passed_probe = True
                 self.prepare_binary(self.attempt["inputs"]["hoimin"])
+                for role, fault in faults.items():
+                    assert self.attempt["inputs"][role] == "file"
+                    size = fault["bytes"]
+                    assert 0 <= fault["written"] < size
+                    pattern = role.encode()
+                    self.sources[role].write_bytes(
+                        (pattern * (size // len(pattern) + 1))[:size]
+                    )
 
         patch.setattr(Path, "mkdir", mkdir_after_probe)
         if not self.attempt["close_ok"]:
             inject_close_failure(patch)
         if not self.attempt["gzip_close_ok"]:
             inject_gzip_close_failure(patch)
+        if faults:
+            self.inject_read_failures(patch, faults)
+
+    def inject_read_failures(
+        self, patch: pytest.MonkeyPatch, faults: dict[str, ReadFault]
+    ) -> None:
+        by_path = {
+            self.sources[role]: fault["written"] for role, fault in faults.items()
+        }
+        original_open = io.open
+
+        def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
+            path: Path,
+            mode: str = "r",
+            buffering: int = -1,
+            encoding: str | None = None,
+            errors: str | None = None,
+            newline: str | None = None,
+        ) -> IO[Any]:
+            if mode == "rb" and path in by_path:
+                return InterruptedInput(path, by_path[path])
+            return original_open(path, mode, buffering, encoding, errors, newline)
+
+        patch.setattr(io, "open", open_for_archive)
+        patch.setattr(zipfile, "open", open_for_archive, raising=False)
 
     def package(self) -> None:
         release.package(
@@ -221,10 +286,12 @@ class PackageReplay:
         )
 
     def classify_io_error(self, error: OSError) -> str:
-        if isinstance(error, PackageCloseError):
-            return "close_failed"
-        if isinstance(error, GzipCloseError):
-            return "gzip_close_failed"
+        if isinstance(error, (PackageCloseError, GzipCloseError)):
+            return (
+                "gzip_close_failed"
+                if isinstance(error, GzipCloseError)
+                else "close_failed"
+            )
         if error.filename is not None:
             path = Path(error.filename)
             if path == self.directory:
@@ -233,6 +300,8 @@ class PackageReplay:
                 return "open_failed"
             roles = {path: role for role, path in self.sources.items()}
             if path in roles:
+                if isinstance(error, MemberReadError):
+                    return f"read_failed:{roles[path]}"
                 if path.is_dir() and isinstance(
                     error, (IsADirectoryError, PermissionError)
                 ):
@@ -263,23 +332,83 @@ class PackageReplay:
                 raise
         return "packaged"
 
-    def entries(self) -> tuple[list[dict[str, object]], bool]:
+    def zip_contents(self) -> tuple[list[dict[str, object]], dict[str, object] | None]:
+        entries: list[dict[str, object]] = []
+        with zipfile.ZipFile(self.output) as archive:
+            members = archive.infolist()
+            for index, info in enumerate(members):
+                name = info.filename.removesuffix("/")
+                role = "hoimin" if name == "hoimin.exe" else name
+                source = self.sources[role]
+                assert ((info.external_attr >> 16) & 0o777) == (
+                    source.stat().st_mode & 0o777
+                )
+                if info.is_dir():
+                    kind = "directory"
+                else:
+                    data = archive.read(info)
+                    expected = source.read_bytes()
+                    if len(data) < len(expected):
+                        assert index == len(members) - 1
+                        assert data == expected[: len(data)]
+                        self.check_zip_local_header(info)
+                        return entries, interrupted_entry(
+                            info.filename, len(data), info.file_size
+                        )
+                    assert data == expected
+                    kind = "file" if data else "empty"
+                entries.append(
+                    {
+                        "name": info.filename,
+                        "kind": kind,
+                        "forced_executable_mode": False,
+                    }
+                )
+        return entries, None
+
+    def check_zip_local_header(self, info: zipfile.ZipInfo) -> None:
+        with self.output.open("rb") as stream:
+            stream.seek(info.header_offset)
+            header = stream.read(ZIP_LOCAL_HEADER.size)
+        signature, flags, crc, compressed, size = ZIP_LOCAL_HEADER.unpack(header)
+        assert signature == b"PK\x03\x04"
+        assert flags == info.flag_bits
+        assert flags & 0x08 == 0  # Seekable output stores sizes in the local header.
+        assert (crc, compressed, size) == (info.CRC, info.compress_size, info.file_size)
+
+    def contents(
+        self,
+    ) -> tuple[list[dict[str, object]], bool, dict[str, object] | None]:
         if self.format == "zip":
-            with zipfile.ZipFile(self.output) as archive:
-                return [
-                    zip_entry(info, archive, self.sources)
-                    for info in archive.infolist()
-                ], True
+            entries, interrupted = self.zip_contents()
+            return entries, True, interrupted
 
         uncompressed = gzip.decompress(self.output.read_bytes())
         if not uncompressed:
-            return [], False
+            return [], False, None
+        entries = []
+        end = 0
         with tarfile.open(self.output) as archive:
-            members = archive.getmembers()
-            entries = [tar_entry(info, archive, self.sources) for info in members]
-        last_member = members[-1]
-        end = last_member.offset_data + ((last_member.size + 511) // 512) * 512
-        return entries, uncompressed[end:].startswith(bytes(1024))
+            for info in archive:
+                available = len(uncompressed) - info.offset_data
+                if info.isfile() and available < info.size:
+                    source = self.sources[info.name]
+                    expected = source.read_bytes()
+                    assert info.size == len(expected)
+                    assert uncompressed[info.offset_data :] == expected[:available]
+                    assert info.mode == tar_mode(info, source)
+                    with pytest.raises(
+                        tarfile.ReadError, match="unexpected end of data"
+                    ):
+                        archive.next()
+                    return (
+                        entries,
+                        False,
+                        interrupted_entry(info.name, available, info.size),
+                    )
+                entries.append(tar_entry(info, archive, self.sources))
+                end = info.offset_data + ((info.size + 511) // 512) * 512
+        return entries, uncompressed[end:].startswith(bytes(1024)), None
 
     def observe_output(self) -> dict[str, object]:
         if not self.output.exists():
@@ -288,29 +417,24 @@ class PackageReplay:
             return {"kind": "directory"}
         if self.output.read_bytes() == PREVIOUS:
             return {"kind": "previous"}
-        entries, sealed = self.entries()
-        return {
+        entries, sealed, interrupted = self.contents()
+        output = {
             "kind": "archive",
             "format": self.format,
             "sealed": sealed,
             "entries": entries,
         }
+        if interrupted is not None:
+            output["interrupted"] = interrupted
+        return output
 
 
-def zip_entry(
-    info: zipfile.ZipInfo, archive: zipfile.ZipFile, sources: dict[str, Path]
-) -> dict[str, object]:
-    name = info.filename.removesuffix("/")
-    role = "hoimin" if name == "hoimin.exe" else name
-    source = sources[role]
-    assert ((info.external_attr >> 16) & 0o777) == (source.stat().st_mode & 0o777)
-    if info.is_dir():
-        kind = "directory"
-    else:
-        contents = archive.read(info)
-        assert contents == source.read_bytes()
-        kind = "file" if contents else "empty"
-    return {"name": info.filename, "kind": kind, "forced_executable_mode": False}
+def interrupted_entry(name: str, written: int, declared_size: int) -> dict[str, object]:
+    return {"name": name, "written": written, "declared_size": declared_size}
+
+
+def tar_mode(info: tarfile.TarInfo, source: Path) -> int:
+    return 0o755 if info.name == "hoimin" else source.lstat().st_mode & 0o777
 
 
 def tar_entry(
@@ -318,8 +442,7 @@ def tar_entry(
 ) -> dict[str, object]:
     source = sources[info.name]
     executable = info.name == "hoimin"
-    expected_mode = 0o755 if executable else source.lstat().st_mode & 0o777
-    assert info.mode == expected_mode
+    assert info.mode == tar_mode(info, source)
     if info.issym():
         assert info.linkname == readlink(source)  # noqa: PTH115 - TAR keeps the raw target
         kind = "link"
