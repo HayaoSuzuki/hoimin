@@ -1664,6 +1664,12 @@ the destination before the worker resumes, installation fails and preserves
 that file. In both cases, the worker cleans up the stage and a subsequent
 attempt to open the occupied destination fails.
 
+The replay also requests a new write reservation just below the owned-workspace
+limit. While installation is unconfirmed, admission rejects the request and
+reports the exact staged file length in the planned total. Once installation
+and cleanup settle, the same reservation is admitted, including when a
+competing file caused installation to fail.
+
 ```sh
 cargo test --locked -p hoimin-cli --lib an_unconfirmed_archive_installation_can_settle_after_cutoff
 ```

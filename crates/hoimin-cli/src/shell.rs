@@ -6633,7 +6633,7 @@ mod tests {
         #[case] expected_exit: i32,
     ) {
         use crate::report::archive::{ArchiveOutput, CommitGate, Destination};
-        use crate::workspace::{DiskMeter, DiskWriteBudget, SystemAvailableSpace};
+        use crate::workspace::{DiskMeter, DiskWriteBudget, SystemAvailableSpace, WorkspaceError};
 
         let project = tempfile::tempdir().unwrap();
         let config = shell_setup_test_config(&project)
@@ -6641,12 +6641,17 @@ mod tests {
             .unwrap();
         let output = project.path().join("report.zst");
         let destination = Destination::open(&config, &[], &output).unwrap();
+        let policy = DiskPolicy {
+            max_owned_bytes: 8192.try_into().unwrap(),
+            ..shell_disk_policy(&config)
+        };
+        let owned_limit = policy.max_owned_bytes.get();
         let budget = Arc::new(DiskWriteBudget::new(
-            shell_disk_policy(&config),
+            policy,
             Some(0),
             DiskMeter::new(Vec::new(), SystemAvailableSpace),
         ));
-        let mut archive = ArchiveOutput::start(destination, budget);
+        let mut archive = ArchiveOutput::start(destination, Arc::clone(&budget));
         let jsonl = include_bytes!("../tests/golden/events/schema-v10-current.jsonl");
         archive.feed(jsonl);
         archive.mark_summary();
@@ -6697,6 +6702,17 @@ mod tests {
         );
         assert!(stage.is_dir());
         assert!(!output.exists());
+        let staged_size = std::fs::metadata(stage.join("report.zst")).unwrap().len();
+        assert!(staged_size > 0);
+        let probe_path = config.selection.root.join("target.py");
+        let probe_file = std::fs::File::open(&probe_path).unwrap();
+        let probe_write = || budget.reserve(&probe_path, owned_limit - 1, &probe_file, false);
+        let WorkspaceError::OwnedWorkspaceLimit { planned, limit } = probe_write().unwrap_err()
+        else {
+            panic!("unconfirmed report must still count toward the workspace limit");
+        };
+        assert_eq!(limit, owned_limit);
+        assert_eq!(planned, owned_limit - 1 + staged_size);
         if competing_destination {
             std::fs::write(&output, b"competing report").unwrap();
         }
@@ -6705,6 +6721,7 @@ mod tests {
         let receipt = work.await.unwrap();
 
         assert!(receipt.cleanup.is_ok());
+        drop(probe_write().unwrap());
         assert!(!stage.exists());
         if competing_destination {
             assert!(receipt.save.is_err());
