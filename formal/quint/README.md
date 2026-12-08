@@ -1633,6 +1633,19 @@ admission prevents any later installation. A late sync or readback result
 cannot authorize work after that stop. The worker holds the stage until the
 operation settles.
 
+The Rust `internal-fixture` replay uses the staged file and orders the stop
+after read admission and before the actual read. When it stops on the first
+read, the next read fails with a timeout. When it stops on the EOF probe,
+readback completes and the installation admission check returns the timeout.
+Both cases retain the stage during the read and remove it when the writer
+returns. A separate paused-clock test checks the exact installation deadline.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/report_export_test.qnt \
+  --main=ReportExportTest --backend=typescript --seed=1172 --max-samples=250
+cargo test --locked -p hoimin-cli --lib report::archive::tests
+```
+
 An already admitted installation can complete after the wait cutoff. If the
 command reaches that cutoff without a receipt, it returns exit `2`, or `130`
 on interruption, and reports the installation as unconfirmed. The worker

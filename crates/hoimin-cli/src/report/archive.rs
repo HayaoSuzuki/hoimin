@@ -325,7 +325,7 @@ struct CheckedRead<'a> {
 impl std::io::Read for CheckedRead<'_> {
     fn read(&mut self, bytes: &mut [u8]) -> io::Result<usize> {
         self.gate.check()?;
-        self.file.read(bytes)
+        crate::io_faults::checked_io!("report.archive.readback", self.file.read(bytes))
     }
 }
 
@@ -541,6 +541,65 @@ mod tests {
 
         // Assert.
         assert!(unconfirmed);
+    }
+
+    #[tokio::test(start_paused = true)]
+    async fn install_admission_rejects_the_exact_deadline() {
+        let until_deadline = std::time::Duration::from_secs(1);
+        let gate = CommitGate::new(Instant::now() + until_deadline);
+        gate.check().unwrap();
+
+        tokio::time::advance(until_deadline).await;
+
+        assert_eq!(Instant::now(), gate.deadline);
+        assert_eq!(
+            gate.begin_install().unwrap_err().kind(),
+            io::ErrorKind::TimedOut
+        );
+        assert!(!gate.stop());
+    }
+
+    #[rstest::rstest]
+    #[case::first_read(0, "readback")]
+    #[case::eof_probe(1, "publish")]
+    fn stopping_during_a_staged_read_prevents_installation(
+        #[case] previous_reads: usize,
+        #[case] failure_phase: &str,
+    ) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        archive.feed(include_bytes!(
+            "../../tests/golden/events/schema-v10-current.jsonl"
+        ));
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        let stop = Arc::clone(&gate);
+        let pending_stage = stage.join(STAGED_FILE);
+        let destination = path.clone();
+        // The small archive uses one data read and one EOF probe. Stop after
+        // admission of the chosen read, so that read may still return normally.
+        let hook =
+            crate::io_faults::arm_action("report.archive.readback", previous_reads, move || {
+                assert!(!stop.stop());
+                assert!(pending_stage.is_file());
+                assert!(!destination.exists());
+                Ok(())
+            });
+
+        let receipt = archive.finish(&gate);
+
+        assert!(hook.triggered());
+        let error = receipt.save.unwrap_err();
+        assert_eq!(error.phase, failure_phase);
+        assert!(error.is_timeout());
+        assert!(!gate.stop());
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        assert!(!path.exists());
     }
 
     #[test]
