@@ -1658,8 +1658,15 @@ frame closure. With `--report-out`, the command exits `2` and emits
 staging directory survives. The same test command with stdout output alone
 exits `0`.
 
+The Unix integration case uses a larger command argument so the encoder
+attempts a write during `run_started`. The baseline observes an empty staged
+file. The run still executes the mutant, counts it as killed and ends stdout
+with a complete report and exit `0`. The command exits `2` with a `write`
+phase diagnostic on stderr and removes the stage.
+
 ```sh
 cargo test --locked -p hoimin-cli --test report_archive footer_capacity_failure_preserves_the_live_run_summary
+cargo test --locked -p hoimin-cli --test report_archive archive_write_failure_at_run_start_keeps_running_tests
 ```
 
 `ReportExport` joins the staging ledger and the named publication model. Final

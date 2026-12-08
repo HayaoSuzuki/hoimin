@@ -374,13 +374,20 @@ async fn late_save_conflict_preserves_the_completed_run_summary() {
 }
 
 #[rstest::rstest]
-#[case::stdout_only(false, 0)]
-#[case::archive_requested(true, 2)]
+#[case::stdout_only(None)]
+#[case::archive_requested(Some("close frame"))]
 #[tokio::test]
-async fn footer_capacity_failure_preserves_the_live_run_summary(
-    #[case] save: bool,
-    #[case] expected_exit: i32,
-) {
+async fn footer_capacity_failure_preserves_the_live_run_summary(#[case] failure: Option<&str>) {
+    verify_report_capacity_failure(256, failure).await;
+}
+
+#[cfg(unix)]
+#[tokio::test]
+async fn archive_write_failure_at_run_start_keeps_running_tests() {
+    verify_report_capacity_failure(768, Some("write")).await;
+}
+
+async fn verify_report_capacity_failure(comment_lines: u32, failure: Option<&str>) {
     use std::fmt::Write as _;
 
     let root = tempfile::tempdir().unwrap();
@@ -390,26 +397,44 @@ async fn footer_capacity_failure_preserves_the_live_run_summary(
         "def add(a, b):\n    return a + b\n",
     )
     .unwrap();
-    let mut script = String::from(
-        "import sys; sys.dont_write_bytecode = True; from calc import add; assert add(2, 3) == 5\n",
-    );
+    let mut script = String::from("import sys; sys.dont_write_bytecode = True\n");
+    let observe_failed_write = failure == Some("write");
+    if observe_failed_write {
+        // The first staged write has already been refused when the baseline starts.
+        script.push_str(concat!(
+            "from pathlib import Path\n",
+            "staged = Path(sys.argv[1]).glob('.hoimin-report-*/report.zst')\n",
+            "assert [path.stat().st_size for path in staged] == [0]\n",
+        ));
+    }
+    script.push_str("from calc import add; assert add(2, 3) == 5\n");
     // The argument is recorded in the report. Comments grow that record without
     // adding files to the workspace or changing the test outcome.
-    for index in 0_u32..256 {
+    for index in 0..comment_lines {
         writeln!(script, "# {}", blake3::hash(&index.to_le_bytes())).unwrap();
     }
     let mut command = project_command(root.path(), "run");
     command.args(["--max-workspace-size", "8KiB"]);
-    if save {
+    if failure.is_some() {
         command.arg("--report-out").arg(&report);
     }
     test_argv(&mut command, &script);
+    if observe_failed_write {
+        command.arg(root.path());
+    }
 
     let output = execute(&mut command).await;
 
     let stderr = String::from_utf8_lossy(&output.stderr);
+    let expected_exit = if failure.is_some() { 2 } else { 0 };
     assert_eq!(output.status.code(), Some(expected_exit), "{stderr}");
     let stdout = String::from_utf8_lossy(&output.stdout);
+    if observe_failed_write {
+        let first = stdout.lines().next().unwrap();
+        assert!(first.len() > 128 * 1024);
+        let started: serde_json::Value = serde_json::from_str(first).unwrap();
+        assert_eq!(started["kind"], "run_started");
+    }
     let summary: serde_json::Value = serde_json::from_str(stdout.lines().last().unwrap()).unwrap();
     assert_eq!(summary["kind"], "run_finished");
     assert_eq!(summary["complete"], true);
@@ -420,12 +445,12 @@ async fn footer_capacity_failure_preserves_the_live_run_summary(
         .lines()
         .filter_map(|line| serde_json::from_str::<serde_json::Value>(line).ok())
         .find(|event| event["code"] == "report.archive.save_failed");
-    if save {
+    if let Some(phase) = failure {
         let diagnostic = diagnostic.unwrap_or_else(|| panic!("missing save failure: {stderr}"));
         assert_eq!(diagnostic["run_id"], summary["run_id"]);
         let message = diagnostic["message"].as_str().unwrap();
         assert!(
-            message.starts_with("close frame: planned owned workspace reaches "),
+            message.starts_with(&format!("{phase}: planned owned workspace reaches ")),
             "{message}"
         );
     } else {
