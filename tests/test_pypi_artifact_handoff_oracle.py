@@ -104,7 +104,7 @@ def test_release_pypi_jobs_download_the_named_archive_with_default_validation() 
 
 
 def inspect_download(
-    directory: Path, tmp_path: Path, fixture: Fixture, patch: pytest.MonkeyPatch
+    directory: Path, tmp_path: Path, patch: pytest.MonkeyPatch, *, visible: bool
 ) -> str:
     reference = tmp_path / "reference-index-files"
     reference.mkdir()
@@ -113,10 +113,7 @@ def inspect_download(
     replay.instrument(patch)
 
     def fetch(url: str) -> dict[str, object]:
-        if (
-            url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json"
-            and not fixture["visible"]
-        ):
+        if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json" and not visible:
             raise HTTPError(url, 404, "Not Found", Message(), None)
         return replay.fetch_json(url)
 
@@ -150,7 +147,7 @@ def assert_handoff(
     }
     entries = [entry for entry, filename in FILES.items() if filename in retained]
     inspection = (
-        inspect_download(destination, tmp_path, fixture, patch)
+        inspect_download(destination, tmp_path, patch, visible=fixture["visible"])
         if transfer["download"] == "downloaded"
         else "blocked"
     )

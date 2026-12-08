@@ -893,6 +893,45 @@ formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py tests/test_release_dispatch_oracle.py
 ```
 
+### Creating the PyPI publication artifact
+
+The preparation job gives the pinned upload action `dist/*` with
+`if-no-files-found: error`. The action rejects an empty selection. A nonempty
+selection can lack a wheel or an original build attestation. The SDK rejects a
+selected file that disappears before it builds the ZIP specification. A file
+that disappears after the specification can instead produce an `ENOENT`
+warning and be omitted while the ZIP is finalized. This can finalize even an
+empty ZIP if the only selected file disappears. [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/src/upload/upload-artifact.ts#L22) · [Artifact SDK version](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/package-lock.json#L40).
+
+Nine generated cases compare selected entries, the resulting archive, and
+Hoimin's inspection. The upstream replay runs the pinned Action and SDK on
+local files, removes a file at the specified boundary, and captures the real
+ZIP bytes in place of blob storage. It compares the digest sent to simulated
+finalization with the archive's digest. A finalized ZIP with two wheels still
+meets the upload condition when the index reports the release absent.
+[Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_pypi_artifact_producer -- --check corpus/pypi-artifact-producer.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_artifact_producer -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_artifact_producer_oracle.py
+```
+
+For the upstream replay, use Node 24 or newer and install the action's locked
+runtime dependencies into a temporary directory.
+
+```sh
+replay_root=$(mktemp -d)
+trap 'rm -rf -- "$replay_root"' EXIT
+action_source=https://raw.githubusercontent.com/actions/upload-artifact/cf430e030ddbb5b0abf93d22962f4752f3646cd9
+mkdir -p "$replay_root/src/upload" "$replay_root/src/shared"
+for file in package.json package-lock.json src/upload/{upload-artifact,input-helper,constants}.ts src/shared/{search,upload-artifact}.ts; do
+  curl -fsS "$action_source/$file" -o "$replay_root/$file" || exit 1
+done
+npm ci --prefix "$replay_root" --omit=dev --ignore-scripts --no-audit --no-fund
+HOIMIN_ARTIFACT_PRODUCER_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync pytest tests/test_pypi_artifact_producer_oracle.py
+```
+
 ### Downloading the PyPI publication artifact
 
 The release jobs download a named ZIP with the pinned action's default digest

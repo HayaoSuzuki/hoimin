@@ -135,6 +135,10 @@ name = "generate_pypi_artifact_handoff"
 root = "PyPIArtifactHandoffAuditMain"
 
 [[lean_exe]]
+name = "generate_pypi_artifact_producer"
+root = "PyPIArtifactProducerAuditMain"
+
+[[lean_exe]]
 name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 

@@ -31,11 +31,13 @@ def entries (layout : Layout) : List Entry :=
 
 /-- The pinned action validates the digest after extraction. A record with
     no digest supplies no expected hash. The modeled archives are valid ZIPs. -/
-def receive (digest : Digest) (layout : Layout) : Download :=
+def receiveEntries (digest : Digest) (files : List Entry) : Download :=
   match digest with
   | .notFound => ⟨.notFound, [], false, false⟩
-  | .mismatches => ⟨.digestError, entries layout, false, true⟩
-  | .matches | .missing => ⟨.downloaded, entries layout, true, true⟩
+  | .mismatches => ⟨.digestError, files, false, true⟩
+  | .matches | .missing => ⟨.downloaded, files, true, true⟩
+
+def receive (digest : Digest) (layout : Layout) : Download := receiveEntries digest (entries layout)
 
 def wheelCount (files : List Entry) : Nat :=
   (files.filter fun | .wheel _ => true | .attestation _ => false).length
@@ -54,7 +56,7 @@ theorem digest_mismatch_blocks_inspection_after_extraction (layout : Layout) (vi
     (receive .mismatches layout).entries = entries layout ∧
       (receive .mismatches layout).reportsOutput = false ∧
       inspect (receive .mismatches layout) visible = .blocked := by
-  simp [receive, inspect]
+  simp [receive, receiveEntries, inspect]
 
 theorem valid_archive_digest_does_not_establish_wheel_completeness :
     wheelCount (receive .matches .missingWheel).entries = 2 ∧
@@ -65,5 +67,52 @@ theorem raw_archive_hash_is_independent_of_local_attestation_presence :
     (receive .matches .missingAttestation).reportsOutput = true ∧
       Entry.attestation 2 ∉ (receive .matches .missingAttestation).entries ∧
       inspect (receive .matches .missingAttestation) true = .verified := by decide
+
+inductive SourceChange | stable | missingBeforeSpecification (file : Entry) | missingDuringZip (file : Entry)
+  deriving DecidableEq, Repr
+
+inductive UploadStatus | archived | noFiles | sourceMissing
+  deriving DecidableEq, Repr
+
+inductive UploadCall | create | write | finalize
+  deriving DecidableEq, Repr
+
+structure Upload where
+  status : UploadStatus
+  archive : Option (List Entry) := none
+  calls : List UploadCall := []
+  warned : Bool := false
+  deriving DecidableEq, Repr
+
+/-- The input list is the glob's visible regular files. A disappearance before
+    it is observed changes that list. Once selected, a disappearance at the SDK
+    specification is an error, but an ENOENT warning during ZIP creation is not. -/
+def produce (selected : List Entry) (change : SourceChange) : Upload :=
+  if selected.isEmpty then { status := .noFiles }
+  else
+    let sealed := fun files warning => Upload.mk .archived (some files) [.create, .write, .finalize] warning
+    match change with
+    | .stable => sealed selected false
+    | .missingBeforeSpecification file =>
+      if file ∈ selected then { status := .sourceMissing } else sealed selected false
+    | .missingDuringZip file => sealed (selected.filter (· != file)) (selected.contains file)
+
+def inspectUploaded (uploaded : Upload) (visible : Bool) : Inspection :=
+  match uploaded.archive with
+  | none => .blocked
+  | some files => inspect (receiveEntries .matches files) visible
+
+theorem selected_file_missing_at_specification_blocks_upload (selected : List Entry) (file : Entry)
+    (member : file ∈ selected) :
+    produce selected (.missingBeforeSpecification file) = { status := .sourceMissing } := by
+  cases selected with
+  | nil => simp at member
+  | cons first rest => simp [produce, member]
+
+theorem losing_a_wheel_during_zip_can_finalize_an_incomplete_archive :
+    let upload := produce (entries .complete) (.missingDuringZip (.wheel 2))
+    upload.archive = some (entries .missingWheel) ∧ upload.warned = true ∧
+      uploadEligible (inspectUploaded upload false) = true ∧
+      inspectUploaded upload true = .stagedWheelCount := by decide
 
 end HoiminOracle.PyPIArtifactHandoff
