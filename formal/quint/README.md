@@ -350,11 +350,14 @@ rejection with all four originals intact. An interrupted write to the
 staged `Cargo.lock` also preserves every original. Retrying after that
 write fault installs the same bytes as an uninterrupted update.
 
-Replacement itself is sequential. A refusal on the second replacement
-leaves the new `Cargo.toml` alongside the other three original files and
-removes the temporary stage. Preflight validation therefore covers the
-preparation phase. Coherence across replacement failures requires a separate
-installation and recovery design.
+Replacement itself is sequential. Eight replays inject a reported error
+immediately before or after each of the four replacement operations. The
+completed prefix has the new bytes, and the remaining files have their old
+bytes. The temporary stage is removed. An error after the last replacement
+can therefore be reported with all four new files already present. In every
+case, retrying the staged update with the same requested version produces
+the exact bytes of an uninterrupted update. The replays assume distinct
+regular files and stable inputs between attempts.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \

@@ -454,29 +454,44 @@ def test_version_staging_preserves_the_checkout_after_partial_write(
     assert version_file_bytes(checkout) == version_file_bytes(reference)
 
 
-def test_version_staging_can_lose_consistency_during_replacement(
-    tmp_path: Path,
+@pytest.mark.parametrize("filename", FILES)
+@pytest.mark.parametrize("after_replace", [False, True], ids=["before", "after"])
+def test_version_staging_retry_after_replacement_error(
+    tmp_path: Path, filename: str, *, after_replace: bool
 ) -> None:
-    copy_repository_version_files(tmp_path)
-    original = version_file_bytes(tmp_path)
+    checkout = tmp_path / "checkout"
+    reference = tmp_path / "reference"
+    for directory in (checkout, reference):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+    original = version_file_bytes(checkout)
     version = "1.2.3-dev.4"
+    release.set_version(reference, version)
+    updated = version_file_bytes(reference)
+    assert all(original[name] != updated[name] for name in FILES)
     replace = Path.replace
 
-    def refuse_second_replacement(source: Path, target: Path) -> Path:
-        if target == tmp_path / "pyproject.toml":
-            raise WriteError(target.name)
-        return replace(source, target)
+    def fail_at_selected_replacement(source: Path, target: Path) -> Path:
+        if target != checkout / filename:
+            return replace(source, target)
+        if after_replace:
+            replace(source, target)
+        raise WriteError(target.name)
 
+    error_match = rf"^{re.escape(filename)}$"
     with (
         patch.object(
-            Path, "replace", autospec=True, side_effect=refuse_second_replacement
+            Path, "replace", autospec=True, side_effect=fail_at_selected_replacement
         ),
-        pytest.raises(WriteError, match=r"^pyproject\.toml$"),
+        pytest.raises(WriteError, match=error_match),
     ):
-        install_validated_version_files(tmp_path, version)
+        install_validated_version_files(checkout, version)
 
-    observed = version_file_bytes(tmp_path)
-    cargo = tomllib.loads(observed.pop("Cargo.toml").decode("utf-8"))
-    assert cargo["workspace"]["package"]["version"] == version
-    del original["Cargo.toml"]
-    assert observed == original
+    replaced = FILES[: FILES.index(filename) + int(after_replace)]
+    assert version_file_bytes(checkout) == original | {
+        name: updated[name] for name in replaced
+    }
+
+    install_validated_version_files(checkout, version)
+
+    assert version_file_bytes(checkout) == updated
