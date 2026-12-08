@@ -82,6 +82,7 @@ import HoiminOracle.WheelValidationModel
 import HoiminOracle.ReleaseAdmissionModel
 import HoiminOracle.SbomGraphModel
 import HoiminOracle.SbomCaptureModel
+import HoiminOracle.SbomFinalizeModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs
 import HoiminOracle.CompoundPatternGuardCases

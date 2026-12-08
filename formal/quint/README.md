@@ -242,6 +242,41 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_capture_test.qnt \
 uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
 ```
 
+### SBOM finalization
+
+`sbom.finalize` uses a temporary pathname derived from the final SBOM name.
+Two calls for different artifacts in the same directory can share both paths
+when their version, platform, and kind agree. In a controlled replay, call A
+validated its document and paused immediately before `Path.replace`. Call B
+wrote and validated its own document at the same temporary path, then paused
+at its `Path.replace`. A resumed and returned success, moving B's document
+into the final path. B resumed and raised `FileNotFoundError`. Validation
+of the final file succeeded against B's artifact and failed against A's
+artifact. [SBOM finalization](../../tools/sbom.py#L212).
+
+`SbomFinalize` tracks the document read by validation and the document moved
+by replacement. The driver also exercises a caller publishing malformed
+content written after its validation and unlinking another caller's pending
+candidate. The [Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean)
+proves that per-call temporary paths preserve the binding from validation to
+replacement for any schedule of the two modeled calls. Both calls still use
+the same final pathname. The model starts after capture verification and
+assumes each file operation is scheduled as one step. A failed write can
+retain the earlier document or leave a prefix.
+
+The 15 generated schedules replay the real finalizer with real file I/O and
+schema validation. The test scheduler orders the filesystem and validation
+calls and injects write, rename, and unlink errors at those boundaries. It
+compares each result and the remaining candidate and final files.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \
+  --main=SbomFinalizeTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_sbom_finalize -- --check corpus/sbom-finalize.jsonl)
+(cd formal/HoiminOracle && lake exe generate_sbom_finalize -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_sbom_finalize_oracle.py
+```
+
 ### Release checksum manifest
 
 `ReleaseChecksum` compares two consumers of `SHA256SUMS`. The GitHub Release

@@ -82,6 +82,7 @@ jobs:
         run: >-
           uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
           tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
+          tests/test_sbom_finalize_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
         run: >-
@@ -459,6 +460,7 @@ jobs:
             HoiminOracle.ReleaseAdmissionModel
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
+            HoiminOracle.SbomFinalizeModel
             ReleaseTagPushAuditMain
             BuildAttestationStagingAuditMain
             GitHubReleasePublicationAuditMain
@@ -468,6 +470,7 @@ jobs:
             ReleaseAdmissionAuditMain
             SbomGraphAuditMain
             SbomCaptureAuditMain
+            SbomFinalizeAuditMain
             ReportArchiveFrameAuditMain
             ReportArchiveByteAuditMain
             ReportArchiveStoredAuditMain
@@ -998,6 +1001,7 @@ jobs:
             'generate_release_admission|corpus/release-admission.jsonl|sensitivity'
             'generate_sbom_graph|corpus/sbom-graph.jsonl|sensitivity'
             'generate_sbom_capture|corpus/sbom-capture.jsonl|sensitivity'
+            'generate_sbom_finalize|corpus/sbom-finalize.jsonl|sensitivity'
             'generate_compound_pattern_guards|corpus/compound-pattern-guards.jsonl|sensitivity'
             'generate_except_star_flow|corpus/except-star-flow.jsonl|sensitivity'
             'generate_bounded_candidate_discovery|corpus/bounded-candidate-discovery.jsonl|sensitivity'

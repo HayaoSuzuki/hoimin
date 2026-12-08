@@ -2338,6 +2338,20 @@ MODELS = (
         test_suite=("sbom_capture_test.qnt", "SbomCaptureTest"),
     ),
     Model(
+        "sbom_finalize.qnt",
+        "SbomFinalize",
+        "sbom_finalize",
+        scenarios=(
+            "sharedReplacementStep",
+            "privateReplacementStep",
+            "invalidReplacementStep",
+            "lateCleanupStep",
+            "cleanupFailureStep",
+        ),
+        scenario_steps=12,
+        test_suite=("sbom_finalize_test.qnt", "SbomFinalizeTest"),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",

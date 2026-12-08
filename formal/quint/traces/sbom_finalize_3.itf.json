@@ -1,0 +1,3456 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "Shared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": false,
+        "steps": {
+          "#bigint": "0"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Waiting",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Waiting",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "0"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Waiting",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Waiting",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "1"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Validating",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Waiting",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "2"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Validating",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Validating",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "3"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "Pending",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Validating",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "4"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "5"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "5"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "5"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "InvalidDocument",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Cleaning",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "candidates": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "A",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "File",
+                "value": {
+                  "owner": {
+                    "tag": "B",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  "valid": false
+                }
+              }
+            ]
+          ]
+        },
+        "layout": {
+          "tag": "PrivatePaths",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "started": true,
+        "steps": {
+          "#bigint": "6"
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "tag": "A",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "B",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "checked": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "moved": {
+                  "tag": "Absent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "outcome": {
+                  "tag": "CleanupFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

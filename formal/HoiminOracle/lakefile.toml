@@ -143,6 +143,10 @@ name = "generate_sbom_capture"
 root = "SbomCaptureAuditMain"
 
 [[lean_exe]]
+name = "generate_sbom_finalize"
+root = "SbomFinalizeAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 

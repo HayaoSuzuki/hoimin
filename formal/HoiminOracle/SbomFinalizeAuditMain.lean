@@ -1,0 +1,119 @@
+import HoiminOracle.SbomFinalizeModel
+import Lean.Data.Json
+
+open HoiminOracle.SbomFinalize
+
+private def serial (caller : Caller) (write := Write.valid) (replaceOK := true) (unlinkOK := true) : List Event :=
+  [⟨caller, .write write⟩, ⟨caller, .validate⟩, ⟨caller, .replace replaceOK⟩, ⟨caller, .unlink unlinkOK⟩]
+
+private def fixtures : List (String × List Event) := [
+  ("one_successful_rename", serial .a),
+  ("serial_replacement_keeps_last_document", serial .a ++ serial .b),
+  ("validated_candidate_replaced_with_other_valid_document", foreignReplacement),
+  ("validated_candidate_replaced_with_invalid_document", invalidReplacement),
+  ("validated_candidate_replaced_with_partial_write", [⟨.a, .write .valid⟩, ⟨.a, .validate⟩,
+    ⟨.b, .write .prefixFailure⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩, ⟨.b, .unlink true⟩]),
+  ("overwrite_before_validation_causes_artifact_mismatch", [⟨.a, .write .valid⟩, ⟨.b, .write .valid⟩,
+    ⟨.a, .validate⟩, ⟨.a, .unlink true⟩, ⟨.b, .validate⟩, ⟨.b, .unlink true⟩]),
+  ("late_success_cleanup_removes_other_candidate", lateCleanup),
+  ("failed_write_cleanup_removes_other_candidate", [⟨.a, .write .valid⟩, ⟨.b, .write .refused⟩,
+    ⟨.b, .unlink true⟩, ⟨.a, .validate⟩, ⟨.a, .unlink true⟩]),
+  ("refused_write_leaves_other_candidate_until_cleanup", [⟨.a, .write .valid⟩, ⟨.b, .write .refused⟩,
+    ⟨.a, .validate⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩, ⟨.b, .unlink true⟩]),
+  ("refused_write_leaves_candidate_for_validated_caller", [⟨.a, .write .valid⟩, ⟨.a, .validate⟩,
+    ⟨.b, .write .refused⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩, ⟨.b, .unlink true⟩]),
+  ("partial_write_can_be_read_before_cleanup", [⟨.a, .write .valid⟩, ⟨.b, .write .prefixFailure⟩,
+    ⟨.a, .validate⟩, ⟨.a, .unlink true⟩, ⟨.b, .unlink true⟩]),
+  ("invalid_document_preserves_existing_release_file", [⟨.a, .write .invalid⟩, ⟨.a, .validate⟩, ⟨.a, .unlink true⟩]),
+  ("rename_failure_preserves_existing_release_file", serial .a .valid false),
+  ("cleanup_error_after_success_leaves_published_document", serial .a .valid true false),
+  ("cleanup_error_masks_validation_failure", [⟨.a, .write .invalid⟩, ⟨.a, .validate⟩, ⟨.a, .unlink false⟩])
+]
+
+private def callerName : Caller → String | .a => "a" | .b => "b"
+
+private def documentName : Document → String
+  | .file owner valid => (if valid then "valid_" else "invalid_") ++ callerName owner
+  | .fragment => "prefix"
+
+private def operationName : Operation → String
+  | .write .valid => "write_valid"
+  | .write .invalid => "write_invalid"
+  | .write .prefixFailure => "write_prefix"
+  | .write .refused => "write_refused"
+  | .validate => "validate"
+  | .replace true => "replace"
+  | .replace false => "replace_refused"
+  | .unlink true => "unlink"
+  | .unlink false => "unlink_refused"
+
+private def status (name : String) : Lean.Json := Lean.Json.mkObj [("result", .str name)]
+
+private def terminal : Phase → Except String Lean.Json
+  | .waiting => .ok (status "not_started")
+  | .done result => .ok <| match result with
+    | .published checked moved => Lean.Json.mkObj [("result", .str "published"),
+      ("checked", .str (documentName checked)), ("moved", .str (documentName moved))]
+    | .writeFailed => status "write_failed"
+    | .missingCandidate => status "missing_candidate"
+    | .invalidDocument => status "invalid_document"
+    | .otherArtifact => status "other_artifact"
+    | .renameFailed => status "rename_failed"
+    | .cleanupFailed => status "cleanup_failed"
+  | _ => .error "unfinished finalizer"
+
+private def observe (layout : Layout) (events : List Event) : Except String Lean.Json := do
+  let some final := run layout initial events | throw "inapplicable event"
+  let a ← terminal (final.phase .a)
+  let b ← terminal (final.phase .b)
+  return Lean.Json.mkObj [("a", a), ("b", b),
+    ("candidate", .str ((final.candidates .a).map documentName |>.getD "absent")),
+    ("published", .str (final.published.map documentName |>.getD "original"))]
+
+private def corpus : Except String String := do
+  let rows ← fixtures.mapM fun (id, events) => do
+    let expected ← (observe .shared events).mapError (fun reason => s!"{id}: {reason}")
+    return (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+      ("id", .str id), ("events", .arr (events.map fun e => Lean.Json.mkObj [
+        ("caller", .str (callerName e.caller)), ("action", .str (operationName e.operation))]).toArray),
+      ("expected", expected)]).compress ++ "\n"
+  return String.join rows
+
+private def convert (transform : Operation → Operation) (events : List Event) : List Event :=
+  events.map (fun event => { event with operation := transform event.operation })
+
+private def variants : List (String × (List Event → Except String Lean.Json)) := [
+  ("assume_private_temp_paths", observe .privatePaths),
+  ("collapse_refusal_and_partial_write", fun events => observe .shared <| convert (fun op =>
+    match op with | .write .refused => .write .prefixFailure | other => other) events),
+  ("ignore_cleanup_failure", fun events => observe .shared <| convert (fun op =>
+    match op with | .unlink false => .unlink true | other => other) events)
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  let .ok rows := corpus | do
+    if let .error reason := corpus then IO.eprintln reason
+    return 2
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path rows
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == rows then return 0
+    IO.eprintln s!"stale SBOM finalization corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, evaluate) in variants do
+      let witness := fixtures.find? fun (_, events) =>
+        match evaluate events, observe .shared events with
+        | .ok changed, .ok actual => changed != actual
+        | _, _ => false
+      if let some (id, _) := witness then IO.println s!"{name}: {id}"
+      else
+        IO.eprintln s!"missed SBOM finalization variant: {name}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_sbom_finalize --output PATH | --check PATH | --sensitivity"
+    return 2
