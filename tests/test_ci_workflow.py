@@ -106,6 +106,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
+    "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
     "generate_release_checksum": "corpus/release-checksum.jsonl",
@@ -1452,6 +1453,7 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
         "tests/test_release_wheel_stage_oracle.py",
         "tests/test_pypi_wheel_preparation_oracle.py",
         "tests/test_pypi_index_verification_oracle.py",
+        "tests/test_pypi_propagation_oracle.py",
         "tests/test_release_version_write_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 

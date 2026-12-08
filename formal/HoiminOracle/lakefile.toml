@@ -119,6 +119,10 @@ name = "generate_pypi_index_verification"
 root = "PyPIIndexVerificationAuditMain"
 
 [[lean_exe]]
+name = "generate_pypi_propagation"
+root = "PyPIPropagationAuditMain"
+
+[[lean_exe]]
 name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 

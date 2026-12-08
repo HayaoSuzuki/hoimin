@@ -606,14 +606,22 @@ to upload.
 
 Lean proves the attempt bound, the clipped backoff, and the deadline check
 on the observed retry admission time. Once admitted, a verification can be
-scheduled or finish after the deadline. The Python tests exercise the actual
-verifier with a simulated clock and service replies for these edges.
+scheduled or finish after the deadline. The 13 generated replays join the
+propagation state machine to the index-verification operations below. With a
+simulated clock and local service replies, they run the actual inspection and
+verification entry points. A late 404 on the second wheel causes a retry to
+fetch the release metadata and verify the first wheel again. An incomplete
+inventory on that retry ends verification immediately. The deadline cases
+check the sleep requests and which attempt's error is returned, including a
+sleep that overshoots the deadline. The signature services are substituted.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_propagation_test.qnt \
   --main=PyPIPropagationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPropagationModel:o)
-uv run --frozen --no-sync pytest tests/test_pypi_provenance.py
+(cd formal/HoiminOracle && lake exe generate_pypi_propagation -- --check corpus/pypi-propagation.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_propagation -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_propagation_oracle.py
 ```
 
 ### PyPI index wheel observations
