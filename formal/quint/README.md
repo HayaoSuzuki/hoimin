@@ -744,7 +744,16 @@ publish attestation for the last wheel, Hoimin's fresh inspection rejects it.
 The replay supplies publish attestation files at the point where the action
 would write them. [Publisher attestation generation](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/attestations.py#L83) · [Index inspection](../../tools/pypi_provenance.py#L55).
 
-Sixteen fixtures compare request order, multipart wheel bytes and parsed attestations,
+An archive with only two wheels can pass the first inspection when the index
+returns 404. Twine's metadata check and upload then complete for those two
+wheels, whether or not the third wheel's build attestation was in the archive.
+The signer is represented by publish attestation files for the wheels that
+exist. After the simulated index accepts the two uploads, verification with
+the same archive fails the local wheel count. A later inspection with all
+three local wheels rejects the index's partial inventory and leaves the upload
+step ineligible. [Twine input grouping](https://github.com/pypa/twine/blob/7.0.0/twine/commands/__init__.py#L61) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
+
+Eighteen fixtures compare request order, multipart wheel bytes and parsed attestations,
 command outcome, and the retained inventory against Twine with its HTTP
 requests intercepted locally. The normal Python suite exercises the real
 inspection of each generated inventory. The Twine command replay runs when the

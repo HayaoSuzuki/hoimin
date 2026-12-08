@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import zipfile
 from collections import deque
@@ -15,6 +16,7 @@ from urllib.error import HTTPError
 import pytest
 import requests
 import yaml
+from test_pypi_artifact_handoff_oracle import inspect_download
 from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay
 from test_pypi_propagation_oracle import NORMAL
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
@@ -47,6 +49,7 @@ class Fixture(TypedDict):
     id: str
     existing: list[int]
     final_input: str
+    last_wheel: Literal["present", "absent", "orphan_attestation"]
     replies: list[list[str]]
     expected: Expected
 
@@ -194,7 +197,7 @@ def run_pinned_batch(
     check = pytest.importorskip("twine.commands.check")
     upload = pytest.importorskip("twine.commands.upload")
     exceptions = pytest.importorskip("twine.exceptions")
-    paths = {name: dist / name for name in NAMES}
+    paths = {path.name: path for path in dist.glob("*.whl")}
     config.write_text(
         "[distutils]\nindex-servers =\n    pypi\n[pypi]\n", encoding="utf-8"
     )
@@ -263,17 +266,82 @@ def run_pinned_batch(
     return preparation, result
 
 
+def prepare_upload_files(fixture: Fixture, directory: Path) -> dict[str, Path]:
+    directory.mkdir()
+    names = NAMES if fixture["last_wheel"] == "present" else NAMES[:-1]
+    for name in names:
+        write_wheel_input(
+            directory / name,
+            fixture["final_input"] if name == NAMES[-1] else "complete",
+        )
+    if fixture["last_wheel"] == "orphan_attestation":
+        (directory / (NAMES[-1] + ".slsa.attestation")).write_text(
+            json.dumps(BUILD_ATTESTATION), encoding="utf-8"
+        )
+    return {name: directory / name for name in names}
+
+
+def assert_partial_release_blocks_verification_and_reinspection(
+    tmp_path: Path, patch: pytest.MonkeyPatch, retained: dict[str, bytes]
+) -> None:
+    jobs = yaml.safe_load(
+        (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )["jobs"]
+
+    def fetch(url: str) -> dict[str, object]:
+        assert url == f"https://test.pypi.org/pypi/hoimin/{TAG[1:]}/json"
+        return {
+            "urls": [
+                {
+                    "filename": name,
+                    "digests": {"sha256": hashlib.sha256(data).hexdigest()},
+                    "yanked": False,
+                }
+                for name, data in retained.items()
+            ]
+        }
+
+    patch.setattr(pypi_provenance, "fetch_json", fetch)
+    patch.chdir(tmp_path)
+    with pytest.raises(ValueError, match=r"^Expected 3 staged wheels$"):
+        invoke_release_cli(patch, jobs["testpypi"]["steps"][-1], "testpypi", "verify")
+
+    retry = tmp_path / "retry"
+    dist = retry / "dist"
+    dist.mkdir(parents=True)
+    for name, data in retained.items():
+        (dist / name).write_bytes(data)
+    write_wheel(dist / NAMES[-1])
+    patch.chdir(retry)
+    output = retry / "job-outputs"
+    patch.setenv("GITHUB_OUTPUT", str(output))
+    with pytest.raises(ValueError, match=r"^Partial or mismatching index publication"):
+        invoke_release_cli(
+            patch, jobs["testpypi-inspect"]["steps"][-1], "testpypi", "inspect"
+        )
+    assert not output.exists()
+
+
 @pytest.mark.parametrize("fixture", cases())
 def test_pinned_twine_batch_matches_lean(
     fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     dist = tmp_path / "dist"
-    dist.mkdir()
-    paths = {name: dist / name for name in NAMES}
-    for name, path in paths.items():
-        write_wheel_input(
-            path, fixture["final_input"] if name == NAMES[-1] else "complete"
-        )
+    incomplete = fixture["last_wheel"] != "present"
+    staging = tmp_path / "staged" if incomplete else dist
+    paths = prepare_upload_files(fixture, staging)
+    if incomplete:
+        # Recreate the download of the incomplete staged artifact before inspection.
+        archive = tmp_path / "prepared.zip"
+        with zipfile.ZipFile(archive, "w") as output:
+            for path in sorted(staging.iterdir()):
+                output.write(path, path.name)
+        with zipfile.ZipFile(archive) as packaged:
+            packaged.extractall(dist)
+        paths = {name: dist / name for name in paths}
+        assert inspect_download(
+            dist, tmp_path, monkeypatch, visible=False, index="testpypi"
+        ) == ("absent", True)
     replay = RepositoryReplay(paths, fixture)
     preparation, result = run_pinned_batch(
         dist, tmp_path / "pypirc", replay, monkeypatch
@@ -283,6 +351,10 @@ def test_pinned_twine_batch_matches_lean(
     assert replay.requests == expected["requests"]
     assert sorted(NAMES.index(name) for name in replay.retained) == expected["retained"]
     assert result == expected["result"]
+    if incomplete:
+        assert_partial_release_blocks_verification_and_reinspection(
+            tmp_path, monkeypatch, replay.retained
+        )
 
 
 @pytest.mark.parametrize("second_visible", [False, True], ids=["stale-404", "visible"])

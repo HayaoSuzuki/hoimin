@@ -5,6 +5,9 @@ open HoiminOracle
 open HoiminOracle.PyPIUploadTransport
 open Lean (Json toJson)
 
+private inductive LastWheel | present | absent | orphanAttestation
+  deriving DecidableEq
+
 private structure Fixture where
   id : String
   existing : List Nat := []
@@ -12,9 +15,12 @@ private structure Fixture where
   second : List Effect := []
   third : List Effect := []
   finalInput : LocalInput := .complete
+  lastWheel : LastWheel := .present
 
 private def fixtures : List Fixture := [
   { id := "all_wheels_accepted" },
+  { id := "two_wheels_upload_when_third_wheel_and_proof_are_missing", lastWheel := .absent },
+  { id := "orphan_build_proof_does_not_block_two_wheel_upload", lastWheel := .orphanAttestation },
   { id := "transient_503_resends_the_same_wheel", first := [.unavailable] },
   { id := "fifth_request_can_succeed", first := List.replicate 4 .unavailable },
   { id := "fifth_503_stops_the_batch", first := List.replicate 5 .unavailable },
@@ -32,11 +38,17 @@ private def fixtures : List Fixture := [
   { id := "publish_only_sidecar_permits_upload_but_fails_fresh_inspection", finalInput := .publishOnly }
 ]
 
-private def inputs (fixture : Fixture) : List LocalInput := [.complete, .complete, fixture.finalInput]
+private def inputs (fixture : Fixture) : List LocalInput :=
+  [.complete, .complete] ++ if fixture.lastWheel = .present then [fixture.finalInput] else []
 
 private def evaluate (fixture : Fixture) (limit := requestLimit) : Observation :=
   let files := fixture.existing.foldl store (fun _ => none)
-  uploadAfterPreparation limit files (inputs fixture) [(0, fixture.first), (1, fixture.second), (2, fixture.third)]
+  let uploads := [(0, fixture.first), (1, fixture.second)] ++
+    if fixture.lastWheel = .present then [(2, fixture.third)] else []
+  uploadAfterPreparation limit files (inputs fixture) uploads
+
+private def lastWheelName : LastWheel → String
+  | .present => "present" | .absent => "absent" | .orphanAttestation => "orphan_attestation"
 
 private def inputName : LocalInput → String
   | .complete => "complete" | .invalidMetadata => "invalid_metadata" | .invalidDescription => "invalid_description"
@@ -78,6 +90,7 @@ private def corpus : String := String.join <| fixtures.map fun fixture =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("existing", toJson fixture.existing),
     ("final_input", .str (inputName fixture.finalInput)),
+    ("last_wheel", .str (lastWheelName fixture.lastWheel)),
     ("replies", toJson ([fixture.first, fixture.second, fixture.third].map (·.map effectName))),
     ("expected", outputJson fixture (evaluate fixture))]).compress ++ "\n"
 
@@ -100,6 +113,10 @@ private def variants : List (String × (Fixture → Observation)) := [
       { early with result := .requestFailed }),
   ("requires_original_build_attestation_at_upload", fun fixture =>
     if fixture.finalInput = .publishOnly then evaluate { fixture with finalInput := .noAttestations }
+    else evaluate fixture),
+  ("rejects_an_unmatched_build_attestation", fun fixture =>
+    if fixture.lastWheel = .orphanAttestation then
+      { files := (fun _ => none), result := .requestFailed }
     else evaluate fixture)
 ]
 

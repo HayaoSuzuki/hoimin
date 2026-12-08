@@ -80,6 +80,12 @@ theorem rejected_preparation_preserves_index (limit : Nat) (files : Files) (inpu
 theorem publish_only_attestation_permits_local_preparation :
     prepare [.complete, .complete, .publishOnly] = .ready := by decide
 
+theorem two_present_wheels_can_complete_an_upload :
+    let result := uploadAfterPreparation requestLimit (fun _ => none) [.complete, .complete]
+      [(0, [.accepted]), (1, [.accepted])]
+    result.result = .completed ∧ result.files 0 = some 0 ∧
+      result.files 1 = some 0 ∧ result.files 2 = none := by decide
+
 theorem send_respects_attempt_limit (wheel : Nat) (files : Files) (effects : List Effect) (limit : Nat) :
     (send wheel files effects limit).requests.length ≤ limit := by
   induction limit generalizing files effects with
