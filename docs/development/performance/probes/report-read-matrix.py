@@ -19,6 +19,7 @@ MAX_INPUTS = 128
 OPTIONAL_ATTEMPTS = 64
 OPTIONAL_BYTES = 512 * 1024**2
 REQUIRED_BYTES = 2 * 1024**3
+CANDIDATE_LIMIT = 100_000
 SAMPLES = 5
 
 
@@ -57,7 +58,8 @@ def invoke(argv, root, stdout, timeout, *, expected_exit=0):
     )
 
 
-def generate(binary, directory, count, timeout):
+def generate(binary, directory, count, timeout, *, selected=None):
+    selected = count if selected is None else selected
     root = directory / "project"
     root.mkdir()
     source = "".join(f"value_{index:05} = 1 + 2\n" for index in range(count))
@@ -95,7 +97,7 @@ def generate(binary, directory, count, timeout):
     report = directory / "report.zst"
     live = directory / "live.jsonl"
     invoke(
-        [binary, "verify", plan, "--top", str(count), "--report-out", report],
+        [binary, "verify", plan, "--top", str(selected), "--report-out", report],
         root,
         live,
         timeout + 30,
@@ -104,7 +106,7 @@ def generate(binary, directory, count, timeout):
         summary = json.loads(
             next(line for line in events if b'"kind":"run_finished"' in line)
         )
-    assert summary["complete"] and summary["counts"]["survived"] == count
+    assert summary["complete"] and summary["counts"]["survived"] == selected
     return root, plan, report, live.stat().st_size
 
 
@@ -253,6 +255,92 @@ def measure_required_byte_limits(binary):
         return observations
 
 
+def write_candidate_fixture(path, seed, candidates, count):
+    started = seed["run_started"].copy()
+    started.pop("verification_selection", None)
+    baseline = seed["baseline_finished"]
+    first_sequence = baseline["sequence"] + 1
+    mutant_started = seed["mutant_started"]
+    mutant_finished = seed["mutant_finished"]
+    summary = seed["run_finished"].copy()
+    summary.pop("verification_selection", None)
+    summary["sequence"] = first_sequence + 2 * count
+    summary["counts"] = dict(summary["counts"], survived=count)
+
+    with path.open("w", encoding="utf-8", newline="\n") as output:
+
+        def emit(event):
+            output.write(json.dumps(event, separators=(",", ":")) + "\n")
+
+        emit(started)
+        emit(baseline)
+        for index, ranked in enumerate(candidates[:count]):
+            sequence = first_sequence + 2 * index
+            candidate = {key: ranked[key] for key in mutant_finished["candidate"]}
+            emit(
+                dict(
+                    mutant_started,
+                    sequence=sequence,
+                    mutant_id=candidate["id"],
+                    mutant_sequence=candidate["sequence"],
+                )
+            )
+            emit(dict(mutant_finished, sequence=sequence + 1, candidate=candidate))
+        emit(summary)
+
+
+def measure_candidate_limit(binary):
+    with tempfile.TemporaryDirectory(prefix="hoimin-report-count-") as scratch:
+        directory = Path(scratch)
+        root, plan, _, _ = generate(
+            binary, directory, CANDIDATE_LIMIT + 1, 60, selected=1
+        )
+        candidates = json.loads(plan.read_bytes())["candidates"]
+        with (directory / "live.jsonl").open("rb") as live:
+            seed = {event["kind"]: event for event in map(json.loads, live)}
+
+        archives = []
+        for count in (CANDIDATE_LIMIT, CANDIDATE_LIMIT + 1):
+            plain = directory / "candidate-fixture.jsonl"
+            write_candidate_fixture(plain, seed, candidates, count)
+            decoded = plain.stat().st_size
+            assert decoded < 128 * 1024**2
+            archive = directory / f"candidates-{count}.zst"
+            invoke(["zstd", "-q", "-c", plain], root, archive, 20)
+            archives.append((archive, decoded))
+
+        (exact, exact_decoded), (over, over_decoded) = archives
+        result = directory / "progress.json"
+        accepted, _ = invoke([binary, "progress", exact, exact], root, result, 45)
+        comparison = json.loads(result.read_bytes())
+        assert len(comparison["inputs"]) == 2
+        assert all(row["usable"] for row in comparison["inputs"])
+        assert [row["common"] for row in comparison["comparisons"]] == [CANDIDATE_LIMIT]
+
+        refused, diagnostic = invoke(
+            [binary, "progress", exact, over], root, result, 45, expected_exit=2
+        )
+        assert str(over) in diagnostic
+        assert "report candidate identity limit exceeded" in diagnostic
+        assert not result.stat().st_size
+
+        store = directory / "reviews.sqlite3"
+        _, diagnostic = invoke(
+            [binary, "review", "list", plan, "--report", exact, "--store", store],
+            root,
+            result,
+            45,
+            expected_exit=2,
+        )
+        assert "decoded report byte limit exceeded" in diagnostic
+        assert not result.stat().st_size and not store.exists()
+        return {
+            "candidate_limit": CANDIDATE_LIMIT,
+            "exact": dict(accepted, decoded_bytes=exact_decoded),
+            "one_over": dict(refused, decoded_bytes=over_decoded),
+        }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
@@ -267,14 +355,21 @@ def main():
         action="store_true",
         help="check the 2 GiB stored and decoded progress budgets at exact fit and one byte over",
     )
+    mode.add_argument(
+        "--candidate-limit",
+        action="store_true",
+        help="check the progress candidate identity limit",
+    )
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("this probe uses macOS wait4 resource measurements in bytes")
     binary = args.binary.resolve(strict=True)
+    if (args.required_byte_limits or args.candidate_limit) and not shutil.which("zstd"):
+        parser.error("the boundary probes need zstd on PATH")
     if args.required_byte_limits:
-        if not shutil.which("zstd"):
-            parser.error("the required-byte-limits probe needs zstd on PATH")
         observations = measure_required_byte_limits(binary)
+    elif args.candidate_limit:
+        observations = [measure_candidate_limit(binary)]
     elif args.aggregate:
         observations = [measure(binary, AGGREGATE_CANDIDATES, aggregate=True)]
     else:

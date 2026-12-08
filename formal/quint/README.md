@@ -1536,7 +1536,7 @@ budget error and exits `2` with empty stdout.
 
 These single observations used the same macOS release build. The probe repeats
 the same path for the first 127 inputs so content confirmation does not
-reread them. Candidate-count measurements at the production limit remain open.
+reread them.
 
 | Required byte counter | Total | Wall (ms) | CPU (ms) | Peak RSS (MiB) |
 | --- | --- | ---: | ---: | ---: |
@@ -1547,6 +1547,27 @@ reread them. Candidate-count measurements at the production limit remain open.
 
 ```sh
 python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --required-byte-limits
+```
+
+The `--candidate-limit` mode takes candidate descriptors and IDs from `plan`
+and uses a one-candidate `verify` run as the event template. It synthesizes
+matching start and finish events for each candidate. Both reports stay below
+the 128 MiB progress retained-byte budget even before excluding line endings.
+`progress` compares all 100,000 candidates from the exact-fit archive. Adding
+one candidate yields the candidate identity limit error with exit `2` and
+empty stdout. `review list` rejects the exact-fit archive at its 64 MiB decoded
+byte limit and leaves the review store absent.
+
+| Candidate count in final input | Decoded bytes | Wall (ms) | CPU (ms) | Peak RSS (MiB) |
+| ---: | ---: | ---: | ---: | ---: |
+| 100,000 | 91,602,955 | 2,327.8 | 2,321.2 | 184.2 |
+| 100,001 | 91,603,876 | 2,175.6 | 2,171.2 | 148.3 |
+
+The table records one observation per case on the same macOS release build.
+Both commands read the 100,000-candidate archive as the first input.
+
+```sh
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --candidate-limit
 ```
 
 `ReportUse` specifies how `progress` and all `review --report` routes consume
