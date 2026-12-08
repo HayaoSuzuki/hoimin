@@ -30,7 +30,16 @@ private def fixtures : List (String × List Event) := [
   ("cleanup_error_masks_validation_failure", [⟨.a, .write .invalid⟩, ⟨.a, .validate⟩, ⟨.a, .unlink false⟩])
 ]
 
+private def privateOnly : List (String × List Event) := [
+  ("late_cleanup_leaves_the_other_candidate_available", lateCleanup.dropLast ++
+    [⟨.b, .replace true⟩, ⟨.b, .unlink true⟩]),
+  ("failed_write_cleanup_leaves_the_other_candidate_available", [⟨.a, .write .valid⟩,
+    ⟨.b, .write .refused⟩, ⟨.b, .unlink true⟩, ⟨.a, .validate⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩])
+]
+
 private def callerName : Caller → String | .a => "a" | .b => "b"
+
+private def layoutName : Layout → String | .shared => "shared" | .privatePaths => "private"
 
 private def documentName : Document → String
   | .file owner valid => (if valid then "valid_" else "invalid_") ++ callerName owner
@@ -66,18 +75,29 @@ private def observe (layout : Layout) (events : List Event) : Except String Lean
   let some final := run layout initial events | throw "inapplicable event"
   let a ← terminal (final.phase .a)
   let b ← terminal (final.phase .b)
+  let candidate := fun caller => (final.candidates caller).map documentName |>.getD "absent"
   return Lean.Json.mkObj [("a", a), ("b", b),
-    ("candidate", .str ((final.candidates .a).map documentName |>.getD "absent")),
+    ("candidate_a", .str (candidate .a)), ("candidate_b", .str (candidate .b)),
     ("published", .str (final.published.map documentName |>.getD "original"))]
 
+private def render (layout : Layout) (id : String) (events : List Event) (expected : Lean.Json) : String :=
+  (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("id", .str id), ("layout", .str (layoutName layout)), ("events", .arr (events.map fun e => Lean.Json.mkObj [
+      ("caller", .str (callerName e.caller)), ("action", .str (operationName e.operation))]).toArray),
+    ("expected", expected)]).compress ++ "\n"
+
 private def corpus : Except String String := do
-  let rows ← fixtures.mapM fun (id, events) => do
+  let shared ← fixtures.mapM fun (id, events) => do
     let expected ← (observe .shared events).mapError (fun reason => s!"{id}: {reason}")
-    return (Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
-      ("id", .str id), ("events", .arr (events.map fun e => Lean.Json.mkObj [
-        ("caller", .str (callerName e.caller)), ("action", .str (operationName e.operation))]).toArray),
-      ("expected", expected)]).compress ++ "\n"
-  return String.join rows
+    return render .shared id events expected
+  -- A different validation result can change the next operation. Replay a
+  -- shared schedule verbatim only when both layouts admit the whole history.
+  let comparable := fixtures.filterMap fun (id, events) =>
+    (observe .privatePaths events).toOption.map (render .privatePaths id events)
+  let isolated ← privateOnly.mapM fun (id, events) => do
+    let expected ← (observe .privatePaths events).mapError (fun reason => s!"{id}: {reason}")
+    return render .privatePaths id events expected
+  return String.join (shared ++ comparable ++ isolated)
 
 private def convert (transform : Operation → Operation) (events : List Event) : List Event :=
   events.map (fun event => { event with operation := transform event.operation })

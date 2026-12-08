@@ -465,10 +465,21 @@ the same final pathname. The model starts after capture verification and
 assumes each file operation is scheduled as one step. A failed write can
 retain the earlier document or leave a prefix.
 
-The 15 generated schedules replay the real finalizer with real file I/O and
-schema validation. The test scheduler orders the filesystem and validation
-calls and injects write, rename, and unlink errors at those boundaries. It
-compares each result and the remaining candidate and final files.
+The driver replays 15 schedules against the shared path and 13 against a
+proposed layout with one temporary path per caller. Eleven schedules run in
+both layouts. Two more follow the private-path execution after a cleanup would
+have removed the other caller's file in the shared layout. The test changes
+only the temporary path selection for the proposed layout. Both layouts run
+the real finalizer, schema validation, and filesystem operations. The replay
+compares the document validated, the document renamed, the caller's result,
+and the bytes left at both candidate paths and the final path.
+
+With separate paths, both valid callers can succeed and the last rename
+determines the final SBOM. An invalid or interrupted write by B leaves A's
+validated document available for publication. Cleanup by a successful or
+failed call can no longer remove the other caller's candidate. The model
+assumes the temporary paths are unique and each remains under its caller's
+control during the operation. [Replay](../../tests/test_sbom_finalize_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \

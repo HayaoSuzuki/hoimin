@@ -8,7 +8,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Condition
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 import pytest
 from sbom_fixtures import COMMIT, capture_file, source_tree
@@ -32,6 +32,7 @@ class Fixture(TypedDict):
     schema: int
     mode: str
     id: str
+    layout: Literal["shared", "private"]
     events: list[Event]
     expected: dict[str, object]
 
@@ -45,7 +46,7 @@ def cases() -> list[object]:
     rows = [
         json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
     ]
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [pytest.param(row, id=f"{row['layout']}-{row['id']}") for row in rows]
 
 
 def document_at(path: Path) -> str:
@@ -69,15 +70,27 @@ def document_at(path: Path) -> str:
 class Replay:
     events: list[Event]
     output: Path
-    candidate: Path = field(init=False)
+    layout: Literal["shared", "private"]
     caller: ContextVar[str] = field(default_factory=lambda: ContextVar("sbom-caller"))
     changed: Condition = field(default_factory=Condition)
     cursor: int = 0
     checked: dict[str, str] = field(default_factory=dict)
     moved: dict[str, str] = field(default_factory=dict)
 
-    def __post_init__(self) -> None:
-        self.candidate = self.output.with_suffix(".tmp")
+    def candidate_for(self, who: str) -> Path:
+        if self.layout == "private":
+            return self.output.with_name(f".{self.output.name}.{who}.tmp")
+        return self.output.with_name(self.output.stem + ".tmp")
+
+    def use_private_candidate_paths(self, patch: pytest.MonkeyPatch) -> None:
+        with_suffix = Path.with_suffix
+
+        def choose_path(path: Path, suffix: str) -> Path:
+            if path == self.output and suffix == ".tmp":
+                return self.candidate_for(self.caller.get())
+            return with_suffix(path, suffix)
+
+        patch.setattr(Path, "with_suffix", choose_path)
 
     def is_turn(self) -> bool:
         return self.cursor == len(self.events) or (
@@ -108,7 +121,7 @@ class Replay:
         unlink = Path.unlink
 
         def write_candidate(path: Path, data: str, *, encoding: str) -> int:
-            assert path == self.candidate
+            assert path == self.candidate_for(self.caller.get())
             with self.operation("write") as action:
                 match action:
                     case "write_refused":
@@ -127,13 +140,13 @@ class Replay:
                         return write(path, data, encoding=encoding)
 
         def validate_candidate(path: Path, asset: Path, *identity: str) -> None:
-            assert path == self.candidate
+            assert path == self.candidate_for(self.caller.get())
             with self.operation("validate"):
                 validate(path, asset, *identity)
                 self.checked[self.caller.get()] = document_at(path)
 
         def replace_candidate(path: Path, target: Path) -> Path:
-            assert path == self.candidate
+            assert path == self.candidate_for(self.caller.get())
             assert target == self.output
             with self.operation("replace") as action:
                 if action == "replace_refused":
@@ -144,7 +157,7 @@ class Replay:
                 return published
 
         def unlink_candidate(path: Path, *, missing_ok: bool = False) -> None:
-            assert path == self.candidate
+            assert path == self.candidate_for(self.caller.get())
             with self.operation("unlink") as action:
                 if action == "unlink_refused":
                     msg = "cleanup_failed"
@@ -157,16 +170,15 @@ class Replay:
         patch.setattr(Path, "unlink", unlink_candidate)
 
     def classify(self, error: OSError | ValueError) -> str:
+        candidate = self.candidate_for(self.caller.get())
         if isinstance(error, FinalizeIOError):
             return str(error)
-        if isinstance(error, FileNotFoundError) and error.filename == str(
-            self.candidate
-        ):
+        if isinstance(error, FileNotFoundError) and error.filename == str(candidate):
             return "missing_candidate"
         if str(error) == "SBOM metadata/artifact mismatch":
             return "other_artifact"
         if isinstance(error, json.JSONDecodeError) or str(error).startswith(
-            f"invalid SBOM {self.candidate.name}:"
+            f"invalid SBOM {candidate.name}:"
         ):
             return "invalid_document"
         raise error
@@ -204,8 +216,10 @@ def test_finalize_schedule_matches_lean(
     for caller, asset in assets.items():
         asset.write_bytes(f"artifact {caller}".encode())
 
-    replay = Replay(fixture["events"], output)
+    replay = Replay(fixture["events"], output, fixture["layout"])
     with monkeypatch.context() as patch, ThreadPoolExecutor(max_workers=2) as pool:
+        if replay.layout == "private":
+            replay.use_private_candidate_paths(patch)
         replay.instrument(patch)
         started = {event["caller"] for event in fixture["events"]}
         calls = {
@@ -219,7 +233,10 @@ def test_finalize_schedule_matches_lean(
         }
     assert replay.cursor == len(fixture["events"])
     results |= {
-        "candidate": document_at(replay.candidate),
+        "candidate_a": document_at(replay.candidate_for("a")),
+        "candidate_b": document_at(replay.candidate_for("b"))
+        if replay.layout == "private"
+        else "absent",
         "published": document_at(output),
     }
     assert results == fixture["expected"]
