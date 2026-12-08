@@ -103,6 +103,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_frame": "corpus/report-archive-frame.jsonl",
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
+    "generate_release_tag_push": "corpus/release-tag-push.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
@@ -2232,7 +2233,12 @@ def test_manual_non_linux_job_preserves_automatic_steps(job_name: str) -> None:
         {
             key: value
             for key, value in step.items()
-            if key != "if" or value != "needs.changes.outputs.rust == 'true'"
+            if key != "if"
+            or value
+            not in {
+                "needs.changes.outputs.rust == 'true'",
+                "needs.changes.outputs.formal == 'true'",
+            }
         }
         for step in job_steps(automatic[job_name])
     ]

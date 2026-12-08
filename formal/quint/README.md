@@ -57,6 +57,62 @@ are unchanged; committed ITF files retain their complete input records.
 
 ## Models and implementation correspondence
 
+### Release tag reservation
+
+`ReleaseTagReservation` models three reservation jobs for two commits on
+the same history. It covers the remote read, version proposal, ref
+advertisement, atomic application, lost response, retry, and final tag lookup.
+The normal step uses the
+[release workflow's concurrency group](../../.github/workflows/release.yml)
+to serialize jobs for a single main-push SHA. Jobs releasing different commits
+can overlap. The model uses two attempts in place of five, and ordered integers
+in place of stable version tuples. A lost response represents a completed push
+process that returned failure after writing the refs. The retry path excludes
+exceptions such as a subprocess timeout. Artifact publication is outside the
+model.
+
+The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
+proves that changing the state ref to a different commit requires a matching
+lease and that an accepted push preserves existing version tags. It also
+captures Git's treatment of an unchanged destination ref. If the state ref
+already points at the requested commit, Git can omit its update and create an
+unused tag even though the request observed an older state ref. The split
+transition retains the commands selected at advertisement. If a competing
+push changes the expected old value of any sent command, the whole receive is
+rejected. An omitted state ref retains its current value, including an advance
+after advertisement. With no intervening change, Lean proves that the split
+transition agrees with the single push step.
+
+The Lean-generated corpus checks twelve cases against local bare Git
+repositories. A [pre-receive hook](https://git-scm.com/docs/githooks#pre-receive)
+records the old and new values sent by the client and runs a competing push
+before the first transaction applies. The test compares the emitted commands,
+success or failure, and the resulting refs. Fixtures exercise Git directly
+with lightweight tags and model the overlap at the receive boundary.
+
+The `overlappingSameCommitStep` negative control removes SHA serialization.
+One clean checkout prepares a low tag for the newer commit. A second job
+reserves the older commit at its higher version floor. A third job reserves
+the newer commit at the next version. The first job then creates its original
+tag because the shared state ref already points at the newer commit. In a
+local bare Git repository, `reserve_tag` returned `v2.0.0` for the older
+commit, then `v2.0.1` and `v1.0.0` for the two reservations of the newer
+commit. The workflow's same-SHA concurrency group excludes this schedule
+from the normal model. The model also retains the separate witness with
+different local manifest floors.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_tag_reservation_test.qnt \
+  --main=ReleaseTagReservationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
+  --main=ReleaseTagReservation --step=overlappingSameCommitStep --invariant=Safety \
+  --backend=typescript --seed=1172 --max-steps=8 --max-samples=1
+(cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
+(cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
+```
+
 `DiskObservation` adds three-input histories of threshold observations,
 measurement failures, and dispatch requests. Its six measurement representatives
 include both exact thresholds, simultaneous limits, a changed duration, and changed

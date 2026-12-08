@@ -1,0 +1,1190 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Staged",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Staged",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Retry",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Staged",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "3"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "3"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "2"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "2"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "1"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "3"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

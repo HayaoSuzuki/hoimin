@@ -2215,6 +2215,20 @@ MODELS = (
         simulation_mutant_step="keepsConsumedHandleStep",
     ),
     Model(
+        "release_tag_reservation.qnt",
+        "ReleaseTagReservation",
+        "release_tag_reservation",
+        scenarios=(
+            "sameCommitStep",
+            "newerWinsStep",
+            "lostAcknowledgementStep",
+            "receiveConflictStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="overlappingSameCommitStep",
+        test_suite=("release_tag_reservation_test.qnt", "ReleaseTagReservationTest"),
+    ),
+    Model(
         "report_archive.qnt",
         "ReportArchive",
         "report_archive",
