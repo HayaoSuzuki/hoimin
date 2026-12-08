@@ -484,6 +484,24 @@ impl Write for Stage {
 mod tests {
     use super::*;
 
+    fn archive_in(directory: &Path) -> ArchiveOutput {
+        let parent = Dir::open_ambient_dir(directory, cap_std::ambient_authority()).unwrap();
+        let destination = Destination {
+            parent: Arc::new(parent),
+            name: "report.zst".into(),
+            path: directory.join("report.zst"),
+        };
+        let budget = Arc::new(DiskWriteBudget::new(
+            hoimin_core::DiskPolicy {
+                max_owned_bytes: 8192.try_into().unwrap(),
+                min_free_bytes: 1.try_into().unwrap(),
+            },
+            Some(0),
+            crate::workspace::DiskMeter::new(Vec::new(), crate::workspace::SystemAvailableSpace),
+        ));
+        ArchiveOutput::start(destination, budget)
+    }
+
     #[test]
     fn a_timeout_while_parsing_the_staged_frame_remains_a_timeout() {
         // Arrange.
@@ -529,22 +547,8 @@ mod tests {
     fn a_finished_frame_with_invalid_jsonl_never_reaches_the_final_name() {
         // Arrange.
         let temporary = tempfile::tempdir().unwrap();
-        let parent = Dir::open_ambient_dir(temporary.path(), cap_std::ambient_authority()).unwrap();
-        let path = temporary.path().join("report.zst");
-        let destination = Destination {
-            parent: Arc::new(parent),
-            name: "report.zst".into(),
-            path: path.clone(),
-        };
-        let budget = Arc::new(DiskWriteBudget::new(
-            hoimin_core::DiskPolicy {
-                max_owned_bytes: 1024.try_into().unwrap(),
-                min_free_bytes: 1.try_into().unwrap(),
-            },
-            Some(0),
-            crate::workspace::DiskMeter::new(Vec::new(), crate::workspace::SystemAvailableSpace),
-        ));
-        let mut archive = ArchiveOutput::start(destination, budget);
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
         let stage = archive.staging_path().to_owned();
         archive.feed(b"{}\n");
         archive.mark_summary();
@@ -560,5 +564,50 @@ mod tests {
         assert!(receipt.cleanup.is_ok());
         assert!(!path.exists());
         assert!(!stage.exists());
+    }
+
+    #[rstest::rstest]
+    #[case::matching_output(b'\n', true)]
+    #[case::same_length_whitespace_change(b' ', false)]
+    fn readback_requires_exact_stdout_bytes(#[case] staged_byte: u8, #[case] should_save: bool) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        archive.feed(jsonl);
+        // Schedule the final emitted byte and the corresponding encoder write independently.
+        archive.emitted.update(b"\n");
+        archive.bytes += 1;
+        archive
+            .encoder
+            .as_mut()
+            .unwrap()
+            .write_all(&[staged_byte])
+            .unwrap();
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+
+        let receipt = archive.finish(&gate);
+
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        if should_save {
+            receipt.save.unwrap();
+            assert_eq!(
+                crate::test_report::read_saved(&path),
+                [jsonl.as_slice(), b"\n"].concat()
+            );
+        } else {
+            let error = receipt.save.unwrap_err();
+            assert_eq!(error.phase, "readback");
+            assert_eq!(
+                error.source.to_string(),
+                "decoded report differs from stdout"
+            );
+            assert!(!path.exists());
+        }
     }
 }

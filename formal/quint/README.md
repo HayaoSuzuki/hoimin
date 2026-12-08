@@ -1566,6 +1566,20 @@ duplicate confirmation. The guarantee covers input validation for one file.
 budget for a collection of inputs. A structurally valid report can record an
 incomplete run and still be saved.
 
+The `differentDecodedBytesCannotPublishTest` model case supplies successful
+report validation for bytes that differ from the delivered stream. The Rust
+`internal-fixture` replay gives the actual encoder and stdout digest inputs
+different trailing whitespace of the same length. The staged JSONL passes
+the report parser, then readback rejects the digest mismatch, leaves the
+destination vacant, and removes the stage. With matching bytes the same writer
+publishes an archive that decodes to the delivered stream.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/report_publication_test.qnt \
+  --main=ReportPublicationTest --backend=typescript --seed=1172 --max-samples=250
+cargo test --locked -p hoimin-cli --lib report::archive::tests::readback_requires_exact_stdout_bytes
+```
+
 `ReportStagingBudget` specifies admission of writes to the private archive.
 The encoder counts JSONL bytes before accepting them. Before each write,
 including frame headers and final encoder output, the writer reserves the
