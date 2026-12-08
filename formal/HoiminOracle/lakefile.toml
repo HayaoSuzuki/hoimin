@@ -123,6 +123,18 @@ name = "generate_release_dispatch"
 root = "ReleaseDispatchAuditMain"
 
 [[lean_exe]]
+name = "generate_release_checksum"
+root = "ReleaseChecksumAuditMain"
+
+[[lean_exe]]
+name = "generate_wheel_validation"
+root = "WheelValidationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_admission"
+root = "ReleaseAdmissionAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 

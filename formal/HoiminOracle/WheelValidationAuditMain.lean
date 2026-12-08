@@ -1,0 +1,186 @@
+import HoiminOracle.WheelValidationModel
+import Lean.Data.Json
+
+open HoiminOracle.WheelValidation
+
+private def noticeNames := ["LICENSE", "vendor/ruff_python_parser/LICENSE", "licenses/zstandard.txt"]
+
+private def referenceNotice : List UInt8 := [65, 10, 66, 10]
+
+private def policy : Policy := ⟨"1.2.3", ">=3.14,<3.16", noticeNames.map (·, referenceNotice)⟩
+
+private inductive Style | lf | crlf | bareCr | modified
+
+private def Style.contents : Style → List UInt8
+  | .lf => referenceNotice
+  | .crlf => lfToCrlf referenceNotice
+  | .bareCr => referenceNotice.map (fun byte => if byte = 10 then 13 else byte)
+  | .modified => [67]
+
+private def Style.label : Style → String
+  | .lf => "lf"
+  | .crlf => "crlf"
+  | .bareCr => "cr"
+  | .modified => "modified"
+
+private inductive Content
+  | headers (headers : List Header)
+  | invalidUtf8
+  | readError
+  | license (name : String) (style : Style)
+  | other
+
+private structure Entry where
+  path : String
+  content : Content
+
+private structure Wheel where
+  entries : Option (List Entry)
+  digestOK : Bool := true
+
+private def metadata : List Header :=
+  ("Metadata-Version", "2.4") :: requiredHeaders policy ++ noticeNames.map ("License-File", ·)
+
+private def regular : List Entry :=
+  ⟨metadataPath policy, .headers metadata⟩ :: noticeNames.map (fun name => ⟨licensePath policy name, .license name .lf⟩)
+
+private def good : Wheel := ⟨some regular, true⟩
+
+private def withHeaders (headers : List Header) : Wheel :=
+  ⟨some (⟨metadataPath policy, .headers headers⟩ :: regular.drop 1), true⟩
+
+private def replaceHeader (field value : String) : Wheel :=
+  withHeaders (metadata.map (fun original => if original.1 == field then (field, value) else original))
+
+private def replaceNotice (name : String) (style : Style) : Wheel :=
+  ⟨some (regular.map (fun entry => if entry.path == licensePath policy name then
+    { entry with content := .license name style } else entry)), true⟩
+
+private def badName : Wheel := withHeaders (("Name", "hoimin") :: metadata)
+private def badZip : Wheel := ⟨none, true⟩
+private def badDigest : Wheel := { good with digestOK := false }
+
+private structure Fixture where
+  id : String
+  wheels : List Wheel
+
+private def single (id : String) (wheel : Wheel) : Fixture := ⟨id, [wheel, good, good]⟩
+
+private def fixtures : List Fixture := [
+  single "canonical" good,
+  single "unreadable_zip" badZip,
+  single "missing_metadata" ⟨some (regular.drop 1), true⟩,
+  single "metadata_wrong_version_path" ⟨some (⟨"hoimin-1.2.4.dist-info/METADATA", .headers metadata⟩ :: regular.drop 1), true⟩,
+  single "second_metadata_path" ⟨some (regular ++ [⟨"other.dist-info/METADATA", .headers metadata⟩]), true⟩,
+  single "duplicate_archive_member" ⟨some (regular ++ [⟨"notice.txt", .other⟩, ⟨"notice.txt", .other⟩]), true⟩,
+  single "extra_archive_member" ⟨some (regular ++ [⟨"notice.txt", .other⟩]), true⟩,
+  single "undecodable_metadata" ⟨some (⟨metadataPath policy, .invalidUtf8⟩ :: regular.drop 1), true⟩,
+  single "metadata_crc_read_failure" ⟨some (⟨metadataPath policy, .readError⟩ :: regular.drop 1), true⟩,
+  single "repeated_name" badName,
+  single "case_insensitive_headers" (withHeaders (metadata.map fun (name, value) => (name.toLower, value))),
+  single "version_before_python" (withHeaders (metadata.map fun header =>
+    if header.1 == "Version" then (header.1, "1.2.4")
+    else if header.1 == "Requires-Python" then (header.1, ">=2") else header)),
+  single "reordered_python_specifiers" (replaceHeader "Requires-Python" "<3.16, >=3.14"),
+  single "tab_in_python_specifiers" (replaceHeader "Requires-Python" ">=3.14,\t<3.16"),
+  single "repeated_python_specifier" (replaceHeader "Requires-Python" ">=3.14,>=3.14,<3.16"),
+  single "duplicate_python_header" (withHeaders (("Requires-Python", "<3.16, >=3.14") :: metadata)),
+  single "wrong_license_expression" (replaceHeader "License-Expression" "MIT"),
+  single "duplicate_license_declaration" (withHeaders (("license-file", "LICENSE") :: metadata)),
+  single "extra_license_declaration" (withHeaders (("License-File", "README.md") :: metadata)),
+  single "missing_license_declaration" (withHeaders (metadata.filter (· != ("License-File", "LICENSE")))),
+  single "missing_license_body" ⟨some (regular.filter (·.path != licensePath policy "LICENSE")), true⟩,
+  single "crlf_license" (replaceNotice "LICENSE" .crlf),
+  single "bare_cr_license" (replaceNotice "LICENSE" .bareCr),
+  single "changed_later_license" (replaceNotice "licenses/zstandard.txt" .modified),
+  single "license_crc_read_failure" ⟨some (regular.map (fun entry =>
+    if entry.path == licensePath policy "LICENSE" then { entry with content := .readError } else entry)), true⟩,
+  ⟨"metadata_failure_precedes_later_digest", [good, badName, badDigest]⟩,
+  ⟨"earlier_digest_precedes_later_metadata", [good, badDigest, badName]⟩,
+  single "digest_precedes_own_zip" ({ badZip with digestOK := false })
+]
+
+private def Entry.toMember (entry : Entry) : Member :=
+  ⟨entry.path, match entry.content with
+    | .headers headers => .metadata headers
+    | .license _ style => .bytes style.contents
+    | .invalidUtf8 => .undecodable
+    | .readError => .readError
+    | .other => .bytes [79]⟩
+
+private def Wheel.encode (wheel : Wheel) : Bool × Archive :=
+  ⟨wheel.digestOK, match wheel.entries with
+    | none => .unreadable
+    | some entries => .readable (entries.map Entry.toMember)⟩
+
+private def Entry.json (entry : Entry) : Lean.Json := Lean.Json.mkObj [
+  ("path", .str entry.path), ("payload", Lean.Json.mkObj (match entry.content with
+    | .headers headers => [("kind", .str "headers"), ("headers", Lean.toJson headers)]
+    | .invalidUtf8 => [("kind", .str "undecodable")]
+    | .readError => [("kind", .str "read_error")]
+    | .license name style => [("kind", .str "license"), ("name", .str name), ("style", .str style.label)]
+    | .other => [("kind", .str "other")]))]
+
+private def Wheel.json (wheel : Wheel) : Lean.Json := Lean.Json.mkObj [
+  ("digest_ok", Lean.toJson wheel.digestOK), ("entries", match wheel.entries with
+    | none => .null
+    | some entries => .arr (entries.map Entry.json).toArray)]
+
+private def reasonJson : Outcome → Lean.Json
+  | .badHeader field => Lean.Json.mkObj [("kind", .str "header"), ("item", .str field)]
+  | .missingLicense name => Lean.Json.mkObj [("kind", .str "missing_license"), ("item", .str name)]
+  | .unreadableLicense name => Lean.Json.mkObj [("kind", .str "unreadable_license"), ("item", .str name)]
+  | .wrongLicense name => Lean.Json.mkObj [("kind", .str "wrong_license"), ("item", .str name)]
+  | .badZip => Lean.Json.mkObj [("kind", .str "bad_zip")]
+  | .ambiguousMetadata => Lean.Json.mkObj [("kind", .str "ambiguous")]
+  | .undecodableMetadata => Lean.Json.mkObj [("kind", .str "undecodable")]
+  | .unreadableMetadata => Lean.Json.mkObj [("kind", .str "unreadable_metadata")]
+  | .licenseDeclarations => Lean.Json.mkObj [("kind", .str "declarations")]
+  | .accepted => Lean.Json.mkObj [("kind", .str "accepted")]
+
+private def resultJson : BatchOutcome → Lean.Json
+  | .readyToStage => Lean.Json.mkObj [("kind", .str "ready")]
+  | .badDigest index => Lean.Json.mkObj [("kind", .str "digest"), ("index", Lean.toJson index)]
+  | .badWheel index reason => Lean.Json.mkObj [("kind", .str "wheel"), ("index", Lean.toJson index),
+      ("reason", reasonJson reason)]
+
+private def evaluate (wheels : List Wheel) : BatchOutcome := validateBatch policy 0 (wheels.map Wheel.encode)
+
+private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+  ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+  ("wheels", .arr (fixture.wheels.map Wheel.json).toArray),
+  ("expected", resultJson (evaluate fixture.wheels))]).compress ++ "\n")
+
+private def variants : List (String × (List Wheel → BatchOutcome)) := [
+  ("ignore_repeated_archive_paths", fun wheels => evaluate (wheels.map fun wheel =>
+    { wheel with entries := wheel.entries.map (List.eraseDupsBy (fun a b => a.path == b.path)) })),
+  ("deduplicate_metadata_headers", fun wheels => evaluate (wheels.map fun wheel =>
+    { wheel with entries := wheel.entries.map (List.map fun entry => match entry.content with
+      | .headers values => { entry with content := .headers values.eraseDups }
+      | _ => entry) })),
+  ("check_all_digests_first", fun wheels => match wheels.findIdx? (fun wheel => !wheel.digestOK) with
+    | some index => .badDigest index
+    | none => evaluate wheels)
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale wheel validation corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, simulate) in variants do
+      if let some witness := fixtures.find? (fun fixture => simulate fixture.wheels != evaluate fixture.wheels) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed wheel validation variant: {name}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_wheel_validation --output PATH | --check PATH | --sensitivity"
+    return 2

@@ -147,6 +147,79 @@ formal/quint/node_modules/.bin/quint test formal/quint/github_release_publicatio
 uv run --frozen --no-sync pytest tests/test_release.py::test_publish_script_matches_draft_publication_model
 ```
 
+### Release and PyPI file admission
+
+`ReleaseAdmission` models the checks before SBOM and manifest validation.
+Release assembly accepts stable and `-dev.N` versions, maps preview versions
+to `.devN` for wheel matching, and requires one compatible wheel per platform.
+It then compares the whole directory inventory, excluding `SHA256SUMS`.
+PyPI preparation requires a stable `v` tag, the same tag in the decoded
+release object, and Boolean `false` for both draft and prerelease. The wheel
+names must use the stable workflow's exact interpreter, ABI, and platform tags.
+[Release naming policy](../../tools/release_policy.py), [PyPI admission](../../tools/pypi_release.py).
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseAdmissionModel.lean)
+proves the release inventory and per-platform count requirements, and proves
+that an admitted PyPI input passed the metadata and wheel inventory gates.
+The Quint model preserves the order of those checks and the first platform
+whose count fails in assembly. Its negative control accepts a false-like
+value as a published-release flag.
+
+The 29 generated cases replay the actual Python checks on local inventories.
+They include compatibility aliases, preview versions, multiple failures,
+and uppercase `.WHL` discovery through the platform's normal glob rules.
+The Lean metadata model takes a decoded object. Raw duplicate-key fixtures
+also exercise the Python parser's use of the final value. The replay records
+the wheel-to-SBOM pairings in assembly and stops at the manifest read in the
+PyPI job. [Python JSON decoding](https://docs.python.org/3.14/library/json.html#repeated-names-within-an-object), [Python glob casing](https://docs.python.org/3.14/library/pathlib.html#pathlib.Path.glob).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_admission_test.qnt \
+  --main=ReleaseAdmissionTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_admission -- --check corpus/release-admission.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_admission -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_admission_oracle.py
+```
+
+### Release checksum manifest
+
+`ReleaseChecksum` compares two consumers of `SHA256SUMS`. The GitHub Release
+verification step recomputes the SHA-256 digests of the validated release
+inventory and requires the canonical bytes. The writer sorts filenames and
+emits one lowercase hexadecimal digest, two spaces, a filename, and LF per
+row. The PyPI preparation step parses all rows and checks for duplicate names
+before comparing the wheel names and digests against the downloaded wheels.
+It accepts reordered rows and alternate line breaks. Syntactically valid rows
+for other assets participate in the duplicate check, and their digest values
+are outside the wheel comparison. [Release verifier](../../tools/release.py), [PyPI preparation](../../tools/pypi_release.py).
+
+The [Lean model](../HoiminOracle/HoiminOracle/ReleaseChecksumModel.lean) proves
+that a canonical manifest from well-formed entries with unique names passes
+both checks when the downloaded wheel digests match. It checks the text grammar
+and models Python's line boundaries, including CRLF and Unicode separators.
+For parsed manifests the PyPI result depends on the wheel entries and their
+digests, irrespective of their order. The Quint model compares a row-by-row
+validator against the corresponding complete inventory rule. Its negative
+control skips validation of non-wheel rows and admits a duplicate.
+[Python `str.splitlines`](https://docs.python.org/3.14/library/stdtypes.html#str.splitlines).
+
+The 21 generated cases supply validated release assets and wheels to both
+entry points. The canonical case compares the bytes written by `checksums`
+with the Lean rendering. The replay uses UTF-8 decoding for the PyPI process, matching
+the model. It also checks that GitHub's verification leaves the manifest
+bytes intact and that failed PyPI verification leaves the output absent.
+The manifest model assumes the preceding release and wheel inventory checks
+succeed. Wheel metadata validation and staging filesystem errors are
+separate from the manifest comparison.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_checksum_test.qnt \
+  --main=ReleaseChecksumTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_checksum -- --check corpus/release-checksum.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_checksum -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_checksum_oracle.py
+```
+
 ### Dispatch from GitHub Release to PyPI
 
 `ReleaseDispatch` keeps the GitHub Release publish job result, the dispatch
@@ -256,6 +329,42 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt
   --main=PyPIPublicationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPublicationModel:o)
 uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py
+```
+
+### PyPI wheel validation
+
+`WheelValidation` models the checks inside `prepare_wheels` after release
+metadata, filenames, and the checksum manifest have been admitted. It processes
+the wheels in filename order, checking each digest before opening that wheel.
+An error in an earlier wheel can therefore precede a later digest mismatch.
+The batch reaches staging only after every wheel passes. The Quint transitions
+track validation steps and retain a failure reason for the first rejected
+wheel. [PyPI preparation](../../tools/pypi_release.py).
+
+The [Lean model](../HoiminOracle/HoiminOracle/WheelValidationModel.lean) proves
+that accepted archives have unique member paths and exactly the expected
+`.dist-info/METADATA` path. The scalar metadata fields require one value each.
+`Requires-Python` is compared after removing ASCII spaces and sorting the
+comma-separated parts, preserving the number of parts and header values.
+`License-File` declarations are compared as a set, so repeating an existing
+declaration gives the same set. License bodies are compared byte for byte
+after replacing CRLF with LF. The model uses the headers returned by the
+email parser and ZIP member names as inputs. [Python email parser](https://docs.python.org/3.14/library/email.parser.html).
+
+The 28 generated cases replay the actual preparation entry point with ZIP
+fixtures. The replay checks the first error and whether `dist` exists. A
+successful case compares the staged files byte for byte with the input wheels.
+The checks cover duplicate members unrelated to metadata, CRC failures while
+reading metadata or license files, invalid metadata encoding, duplicate
+fields, license declaration and body differences, and ordering between file
+digest and wheel validation errors.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/wheel_validation_test.qnt \
+  --main=WheelValidationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_wheel_validation -- --check corpus/wheel-validation.jsonl)
+(cd formal/HoiminOracle && lake exe generate_wheel_validation -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_wheel_validation_oracle.py
 ```
 
 ### Original build attestation selection

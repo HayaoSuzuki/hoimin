@@ -77,6 +77,9 @@ import HoiminOracle.BuildAttestationChoiceModel
 import HoiminOracle.BuildAttestationStagingModel
 import HoiminOracle.GitHubReleasePublicationModel
 import HoiminOracle.ReleaseDispatchModel
+import HoiminOracle.ReleaseChecksumModel
+import HoiminOracle.WheelValidationModel
+import HoiminOracle.ReleaseAdmissionModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs
 import HoiminOracle.CompoundPatternGuardCases

@@ -1,0 +1,238 @@
+/- The model takes ZIP member names and the headers emitted by Python's email
+parser as inputs. It retains occurrence counts and license bytes. -/
+namespace HoiminOracle.WheelValidation
+
+abbrev Header := String × String
+
+inductive Payload
+  | bytes (contents : List UInt8)
+  | metadata (headers : List Header)
+  | undecodable
+  | readError
+
+structure Member where
+  path : String
+  payload : Payload
+
+inductive Archive
+  | unreadable
+  | readable (members : List Member)
+
+structure Policy where
+  version : String
+  requiresPython : String
+  licenses : List (String × List UInt8)
+
+inductive Outcome
+  | badZip
+  | ambiguousMetadata
+  | unreadableMetadata
+  | undecodableMetadata
+  | badHeader (field : String)
+  | licenseDeclarations
+  | missingLicense (name : String)
+  | unreadableLicense (name : String)
+  | wrongLicense (name : String)
+  | accepted
+  deriving DecidableEq, Repr
+
+def normalizePython (value : String) : String :=
+  let compact := String.ofList (value.toList.filter (· != ' '))
+  String.intercalate "," ((compact.splitOn ",").mergeSort (· ≤ ·))
+
+def crlfToLf : List UInt8 → List UInt8
+  | 13 :: 10 :: rest => 10 :: crlfToLf rest
+  | byte :: rest => byte :: crlfToLf rest
+  | [] => []
+
+def lfToCrlf (bytes : List UInt8) : List UInt8 :=
+  bytes.flatMap (fun byte => if byte = 10 then [13, 10] else [byte])
+
+private theorem crlfToLf_cons_noncr (byte : UInt8) (rest : List UInt8) (ordinary : byte ≠ 13) :
+    crlfToLf (byte :: rest) = byte :: crlfToLf rest := by
+  cases rest <;> simp [crlfToLf, ordinary]
+
+theorem license_lf_crlf_agree (bytes : List UInt8) (noCR : (13 : UInt8) ∉ bytes) :
+    crlfToLf (lfToCrlf bytes) = bytes ∧ crlfToLf bytes = bytes := by
+  induction bytes with
+  | nil => simp [lfToCrlf, crlfToLf]
+  | cons byte rest ih =>
+    have ordinary : byte ≠ 13 := fun h => noCR (by simp [h])
+    have clean : (13 : UInt8) ∉ rest := fun h => noCR (List.mem_cons_of_mem _ h)
+    have ⟨expanded, normalized⟩ := ih clean
+    refine ⟨?_, by rw [crlfToLf_cons_noncr byte rest ordinary, normalized]⟩
+    by_cases lineFeed : byte = 10
+    · subst byte
+      simp [lfToCrlf, crlfToLf] at expanded ⊢
+      exact expanded
+    · simp [lfToCrlf, lineFeed, crlfToLf_cons_noncr, ordinary, lfToCrlf] at expanded ⊢
+      exact expanded
+
+def metadataDirectory (policy : Policy) : String := "hoimin-" ++ policy.version ++ ".dist-info/"
+
+def metadataPath (policy : Policy) : String := metadataDirectory policy ++ "METADATA"
+
+def licensePath (policy : Policy) (name : String) : String := metadataDirectory policy ++ "licenses/" ++ name
+
+def metadataPaths (members : List Member) : List String :=
+  (members.map Member.path).filter (·.endsWith ".dist-info/METADATA")
+
+def fieldValues (headers : List Header) (field : String) : List String :=
+  headers.filterMap (fun (name, value) => if name.toLower == field.toLower then some value else none)
+
+def requiredHeaders (policy : Policy) : List Header := [
+  ("Name", "hoimin"), ("Version", policy.version),
+  ("Requires-Python", policy.requiresPython), ("License-Expression", "Elastic-2.0")
+]
+
+def fieldMatches (headers : List Header) (required : Header) : Bool :=
+  let actual := fieldValues headers required.1
+  if required.1 == "Requires-Python" then
+    actual.map normalizePython == [normalizePython required.2]
+  else actual == [required.2]
+
+def sameDeclarations (actual expected : List String) : Bool :=
+  actual.all expected.contains && expected.all actual.contains
+
+def checkLicenseContents (policy : Policy) (members : List Member) : List (String × List UInt8) → Outcome
+  | [] => .accepted
+  | (name, expected) :: rest =>
+    match members.find? (fun m => m.path == licensePath policy name) with
+    | some ⟨_, .bytes actual⟩ =>
+      if crlfToLf actual == crlfToLf expected then checkLicenseContents policy members rest
+      else .wrongLicense name
+    | some ⟨_, .readError⟩ => .unreadableLicense name
+    | _ => .missingLicense name
+
+def checkHeaders (policy : Policy) (members : List Member) (headers : List Header) : Outcome :=
+  match (requiredHeaders policy).find? (fun field => !fieldMatches headers field) with
+  | some (field, _) => .badHeader field
+  | none =>
+    if sameDeclarations (fieldValues headers "License-File") (policy.licenses.map Prod.fst) then
+      checkLicenseContents policy members policy.licenses
+    else .licenseDeclarations
+
+def validate (policy : Policy) : Archive → Outcome
+  | .unreadable => .badZip
+  | .readable members =>
+    if metadataPaths members = [metadataPath policy] ∧ (members.map Member.path).Nodup then
+      match members.find? (fun m => m.path == metadataPath policy) with
+      | some ⟨_, .metadata headers⟩ => checkHeaders policy members headers
+      | some ⟨_, .readError⟩ => .unreadableMetadata
+      | _ => .undecodableMetadata
+    else .ambiguousMetadata
+
+theorem accepted_wheel_has_unique_paths_and_metadata (policy : Policy) (members : List Member)
+    (accepted : validate policy (.readable members) = .accepted) :
+    metadataPaths members = [metadataPath policy] ∧ (members.map Member.path).Nodup := by
+  simp only [validate] at accepted
+  split at accepted
+  · assumption
+  · contradiction
+
+theorem accepted_wheel_checks_every_required_header (policy : Policy) (members : List Member)
+    (headers : List Header) (accepted : checkHeaders policy members headers = .accepted) :
+    ∀ field ∈ requiredHeaders policy, fieldMatches headers field = true := by
+  unfold checkHeaders at accepted
+  split at accepted
+  case h_1 => contradiction
+  case h_2 noBadHeader =>
+    intro field required
+    have good := List.find?_eq_none.mp noBadHeader field required
+    simpa using good
+
+theorem accepted_license_check_compares_each_body (policy : Policy) (members : List Member)
+    (licenses : List (String × List UInt8))
+    (accepted : checkLicenseContents policy members licenses = .accepted) :
+    ∀ name expected, (name, expected) ∈ licenses →
+      ∃ path actual, members.find? (fun m => m.path == licensePath policy name) = some ⟨path, .bytes actual⟩ ∧
+        crlfToLf actual = crlfToLf expected := by
+  induction licenses with
+  | nil => simp
+  | cons license rest ih =>
+    obtain ⟨filename, contents⟩ := license
+    simp only [checkLicenseContents] at accepted
+    split at accepted
+    case h_1 path actual found =>
+      split at accepted
+      case isTrue same =>
+        intro name expected present
+        rcases List.mem_cons.mp present with equal | inRest
+        · cases equal
+          exact ⟨path, actual, found, by simpa using same⟩
+        · exact ih accepted name expected inRest
+      case isFalse => contradiction
+    case h_2 => contradiction
+    case h_3 => contradiction
+
+theorem scalar_field_acceptance_requires_exactly_one_value (headers : List Header) (field value : String)
+    (ordinary : field ≠ "Requires-Python") (accepted : fieldMatches headers (field, value) = true) :
+    fieldValues headers field = [value] := by
+  simpa [fieldMatches, ordinary] using accepted
+
+theorem python_field_acceptance_requires_one_normalized_value (headers : List Header) (expected : String)
+    (accepted : fieldMatches headers ("Requires-Python", expected) = true) :
+    ∃ actual, fieldValues headers "Requires-Python" = [actual] ∧
+      normalizePython actual = normalizePython expected := by
+  simp [fieldMatches] at accepted
+  cases observed : fieldValues headers "Requires-Python" with
+  | nil => simp [observed] at accepted
+  | cons actual rest =>
+    cases rest with
+    | nil => exact ⟨actual, rfl, by simpa [observed] using accepted⟩
+    | cons next rest => simp [observed] at accepted
+
+theorem repeating_a_license_declaration_preserves_set_check (actual expected : List String)
+    (license : String) (declared : license ∈ actual) :
+    sameDeclarations (actual ++ [license]) expected = sameDeclarations actual expected := by
+  have membership (name : String) : name ∈ actual ++ [license] ↔ name ∈ actual := by
+    simp only [List.mem_append, List.mem_singleton]
+    exact ⟨fun h => h.elim id (fun equal => equal ▸ declared), Or.inl⟩
+  have lookup : (actual ++ [license]).contains = actual.contains := by
+    funext name
+    exact Bool.eq_iff_iff.mpr (by simpa only [List.contains_iff_mem] using membership name)
+  simp only [sameDeclarations, lookup, List.all_append]
+  apply Bool.eq_iff_iff.mpr
+  simp only [Bool.and_eq_true, List.all_cons, List.all_nil, Bool.and_true]
+  exact ⟨fun h => ⟨h.1.1, h.2⟩, fun h => ⟨⟨h.1, List.all_eq_true.mp h.1 license declared⟩, h.2⟩⟩
+
+inductive BatchOutcome
+  | badDigest (index : Nat)
+  | badWheel (index : Nat) (reason : Outcome)
+  | readyToStage
+  deriving DecidableEq, Repr
+
+/-- Input order is the sorted wheel filenames. Hash confirmation and metadata
+validation are interleaved for each wheel. No staging begins on a prefix. -/
+def validateBatch (policy : Policy) (index : Nat) : List (Bool × Archive) → BatchOutcome
+  | [] => .readyToStage
+  | (digestOK, wheel) :: rest =>
+    if digestOK then
+      match validate policy wheel with
+      | .accepted => validateBatch policy (index + 1) rest
+      | other => .badWheel index other
+    else .badDigest index
+
+theorem wheel_error_precedes_every_later_digest (policy : Policy) (index : Nat) (wheel : Archive)
+    (later : List (Bool × Archive)) (reason : Outcome) (observed : validate policy wheel = reason)
+    (failed : reason ≠ .accepted) :
+    validateBatch policy index ((true, wheel) :: later) = .badWheel index reason := by
+  cases reason <;> simp_all [validateBatch]
+
+theorem stage_ready_requires_each_digest_and_wheel (policy : Policy) (index : Nat)
+    (wheels : List (Bool × Archive)) (ready : validateBatch policy index wheels = .readyToStage) :
+    ∀ wheel ∈ wheels, wheel.1 = true ∧ validate policy wheel.2 = .accepted := by
+  induction wheels generalizing index with
+  | nil => simp
+  | cons current rest ih =>
+    obtain ⟨digest, wheel⟩ := current
+    cases digest with
+    | false => simp [validateBatch] at ready
+    | true =>
+      cases valid : validate policy wheel <;> simp [validateBatch, valid] at ready
+      intro entry member
+      rcases List.mem_cons.mp member with rfl | present
+      · trivial
+      · exact ih (index + 1) ready entry present
+
+end HoiminOracle.WheelValidation

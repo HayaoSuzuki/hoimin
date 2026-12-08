@@ -107,6 +107,9 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
+    "generate_release_checksum": "corpus/release-checksum.jsonl",
+    "generate_wheel_validation": "corpus/wheel-validation.jsonl",
+    "generate_release_admission": "corpus/release-admission.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
