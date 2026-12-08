@@ -1,0 +1,122 @@
+import HoiminOracle.SbomCaptureModel
+import Lean.Data.Json
+
+open HoiminOracle.SbomCapture
+
+deriving instance Lean.ToJson for Lock, Sidecar, Body, Write, Output
+
+private def regular : Attempt := {
+  stale := List.replicate 4 .file
+  generated := List.replicate 4 .file
+}
+
+private def directFixtures : List (String × Attempt) := [
+  ("regular_capture", regular),
+  ("lock_changed_after_successful_commands", { regular with lock := .changed }),
+  ("lock_deleted_after_successful_commands", { regular with lock := .missing }),
+  ("lock_deleted_before_cargo_error", { regular with lock := .missing, body := .cargoFailure }),
+  ("lock_changed_before_invalid_json", { regular with lock := .changed, body := .badBom }),
+  ("wrong_generator_removes_stale_files", { regular with body := .wrongVersion, generated := List.replicate 4 .missing }),
+  ("missing_new_bom_does_not_use_stale_file", { regular with body := .missingBom, generated := [.missing, .file, .file, .file] }),
+  ("rustc_error_removes_generated_documents", { regular with body := .rustcFailure }),
+  ("stale_directory_stops_preclean", { regular with stale := [.file, .blocked, .file, .file] }),
+  ("lock_inspection_failure_stops_cleanup", { regular with lock := .changed, inspectOK := false, body := .cargoFailure }),
+  ("partial_restoration_stops_cleanup", { regular with lock := .changed, restoreFailedWith := some .prefix, body := .cargoFailure }),
+  ("cleanup_failure_masks_cargo_error", { regular with
+    lock := .changed, body := .cargoFailure, generated := [.file, .blocked, .file, .file] }),
+  ("cleanup_failure_precedes_changed_lock", { regular with
+    lock := .changed, generated := [.file, .blocked, .file, .file] }),
+  ("output_parent_is_file", { regular with write := .mkdirFailed }),
+  ("output_write_before_bytes", { regular with write := .failed }),
+  ("output_truncated_before_bytes", { regular with write := .truncated }),
+  ("output_write_leaves_prefix", { regular with write := .prefixWritten }),
+  ("written_output_followed_by_exception", { regular with write := .writtenWithoutSuccess }),
+  ("output_overwrites_cargo_lock", aliasAttempt .lock),
+  ("output_recreates_cli_sidecar", aliasAttempt (.sidecar 0)),
+  ("output_never_overwrites_lock_after_body_error", { (aliasAttempt .lock) with lock := .changed, body := .cargoFailure })
+]
+
+private structure Fixture where
+  id : String
+  attempt : Attempt
+  hardlinked : Bool := false
+
+private def fixtures : List Fixture :=
+  directFixtures.map (fun (id, attempt) => Fixture.mk id attempt false) ++
+    [{ id := "distinct_output_path_hardlinks_lock", attempt := aliasAttempt .lock, hardlinked := true }]
+
+private def bodyName : Body → String
+  | .complete => "complete"
+  | .wrongVersion => "wrongVersion"
+  | .cargoFailure => "cargoFailure"
+  | .missingBom => "missingBom"
+  | .badBom => "badBom"
+  | .rustcFailure => "rustcFailure"
+
+private def outcomeName : Outcome → String
+  | .precleanFailed => "precleanFailed"
+  | .inspectFailed => "inspectFailed"
+  | .restoreFailed => "restoreFailed"
+  | .cleanupFailed => "cleanupFailed"
+  | .bodyFailed failure => "bodyFailed:" ++ bodyName failure
+  | .changedLock => "changedLock"
+  | .mkdirFailed => "mkdirFailed"
+  | .writeFailed => "writeFailed"
+  | .success => "success"
+
+private def destinationName : Destination → String
+  | .separate => "separate"
+  | .lock => "lock"
+  | .sidecar _ => "cliSidecar"
+
+private def attemptJson (a : Attempt) : Lean.Json := Lean.Json.mkObj [
+  ("stale", Lean.toJson a.stale), ("body", Lean.toJson a.body),
+  ("lock", Lean.toJson a.lock), ("generated", Lean.toJson a.generated),
+  ("inspect_ok", Lean.toJson a.inspectOK), ("restore_failed_with", Lean.toJson a.restoreFailedWith),
+  ("destination", .str (destinationName a.destination)), ("write", Lean.toJson a.write)]
+
+private def observationJson (result : Observation) : Lean.Json := Lean.Json.mkObj [
+  ("result", .str (outcomeName result.result)), ("lock", Lean.toJson result.lock),
+  ("sidecars", Lean.toJson result.sidecars), ("output", Lean.toJson result.output)]
+
+private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+  ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+  ("id", .str fixture.id), ("attempt", attemptJson fixture.attempt),
+  ("hardlinked", Lean.toJson fixture.hardlinked),
+  ("expected", observationJson (capture fixture.attempt))]).compress ++ "\n")
+
+private def variants : List (String × (Attempt → Observation)) := [
+  ("accept_restored_lock", fun a =>
+    let result := capture a
+    if result.result = .changedLock then finish result.sidecars a.destination a.write else result),
+  ("report_lock_change_before_command_error", fun a =>
+    let result := capture a
+    if result.result = .bodyFailed a.body && a.lock != .original then { result with result := .changedLock } else result),
+  ("continue_unlink_after_failure", fun a =>
+    let result := capture a
+    if result.result = .cleanupFailed then { result with sidecars := result.sidecars.map (fun p =>
+      if p = .blocked then p else .missing) } else result),
+  ("assume_output_is_separate", fun a => capture { a with destination := .separate })
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale SBOM capture corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (name, evaluate) in variants do
+      if let some witness := fixtures.find? (fun f => evaluate f.attempt != capture f.attempt) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed SBOM capture variant: {name}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_sbom_capture --output PATH | --check PATH | --sensitivity"
+    return 2

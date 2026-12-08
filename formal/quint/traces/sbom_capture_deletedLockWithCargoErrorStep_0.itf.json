@@ -1,0 +1,533 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "body": {
+          "tag": "Complete",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": false,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "body": {
+          "tag": "Complete",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": false,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "RunningCommands",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": false,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "InspectingLock",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "RestoringLock",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CleaningSidecars",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CheckingResult",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "BodyFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "BodyFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "BodyFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "body": {
+          "tag": "CargoError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "changed": true,
+        "destination": {
+          "tag": "Separate",
+          "value": {
+            "#tup": []
+          }
+        },
+        "lock": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "BodyFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sidecars": {
+          "#set": []
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -135,6 +135,14 @@ name = "generate_release_admission"
 root = "ReleaseAdmissionAuditMain"
 
 [[lean_exe]]
+name = "generate_sbom_graph"
+root = "SbomGraphAuditMain"
+
+[[lean_exe]]
+name = "generate_sbom_capture"
+root = "SbomCaptureAuditMain"
+
+[[lean_exe]]
 name = "generate_compound_pattern_guards"
 root = "CompoundPatternGuardAuditMain"
 

@@ -78,8 +78,10 @@ jobs:
       - run: uv run --frozen --no-sync ruff format --check .
       - run: uv run --frozen --no-sync ruff check --no-fix .
       - run: uv run --frozen --no-sync ty check
-      - name: Release SBOM generative tests
-        run: uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
+      - name: Release SBOM tests
+        run: >-
+          uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
+          tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
         run: >-
@@ -455,6 +457,8 @@ jobs:
             HoiminOracle.ReleaseChecksumModel
             HoiminOracle.WheelValidationModel
             HoiminOracle.ReleaseAdmissionModel
+            HoiminOracle.SbomGraphModel
+            HoiminOracle.SbomCaptureModel
             ReleaseTagPushAuditMain
             BuildAttestationStagingAuditMain
             GitHubReleasePublicationAuditMain
@@ -462,6 +466,8 @@ jobs:
             ReleaseChecksumAuditMain
             WheelValidationAuditMain
             ReleaseAdmissionAuditMain
+            SbomGraphAuditMain
+            SbomCaptureAuditMain
             ReportArchiveFrameAuditMain
             ReportArchiveByteAuditMain
             ReportArchiveStoredAuditMain
@@ -990,6 +996,8 @@ jobs:
             'generate_release_checksum|corpus/release-checksum.jsonl|sensitivity'
             'generate_wheel_validation|corpus/wheel-validation.jsonl|sensitivity'
             'generate_release_admission|corpus/release-admission.jsonl|sensitivity'
+            'generate_sbom_graph|corpus/sbom-graph.jsonl|sensitivity'
+            'generate_sbom_capture|corpus/sbom-capture.jsonl|sensitivity'
             'generate_compound_pattern_guards|corpus/compound-pattern-guards.jsonl|sensitivity'
             'generate_except_star_flow|corpus/except-star-flow.jsonl|sensitivity'
             'generate_bounded_candidate_discovery|corpus/bounded-candidate-discovery.jsonl|sensitivity'

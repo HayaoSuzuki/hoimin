@@ -110,6 +110,8 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_checksum": "corpus/release-checksum.jsonl",
     "generate_wheel_validation": "corpus/wheel-validation.jsonl",
     "generate_release_admission": "corpus/release-admission.jsonl",
+    "generate_sbom_graph": "corpus/sbom-graph.jsonl",
+    "generate_sbom_capture": "corpus/sbom-capture.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
@@ -1419,6 +1421,23 @@ def test_quality_checks_use_frozen_dev_tools_without_editing_sources(
 
     assert "uv run --frozen pytest" in wheel_commands
     assert not any("unittest discover" in cmd for cmd in wheel_commands)
+
+
+@pytest.mark.parametrize(
+    "path", [CI_WORKFLOW, NON_LINUX_CI_WORKFLOW], ids=lambda path: path.name
+)
+def test_sbom_replays_run_without_formal_changes(path: Path) -> None:
+    quality = workflow_jobs(workflow_document(path.read_text(encoding="utf-8")))[
+        "quality"
+    ]
+    step = named_step(quality, "Release SBOM tests")
+
+    assert "if" not in quality
+    assert "if" not in step
+    assert {
+        "tests/test_sbom_graph_oracle.py",
+        "tests/test_sbom_capture_oracle.py",
+    } <= set(shlex.split(string(step["run"])))
 
 
 def test_boundary_contracts_run_pytest_after_frozen_environment_sync() -> None:

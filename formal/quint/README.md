@@ -181,6 +181,67 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_admission_test.qn
 uv run --frozen --no-sync pytest tests/test_release_admission_oracle.py
 ```
 
+### SBOM dependency graph
+
+`SbomGraph` separates component reference uniqueness from the dependency-node
+set. The uniqueness check includes all nested components. The graph rows and
+their edge targets must refer to the root or a direct component. The graph
+check precedes the version checks for workspace members and the vendored Ruff
+identity check. [SBOM validator](../../tools/sbom.py).
+
+The [Lean model](../HoiminOracle/HoiminOracle/SbomGraphModel.lean) follows the
+validator's LIFO traversal. A vertex is expanded on its first pop. The proof
+bounds the total number of pops by one plus the number of edge occurrences
+and proves that the visited set equals reachability from the root. A reachable
+cycle therefore passes the traversal, while a disconnected cycle leaves
+unvisited vertices. Quint checks the explicit traversal against repeated
+successor expansion and detects a negative control that rejects a repeated pop.
+
+The 26 generated cases replay both the dependency-graph validation and the
+release checksum entry point. The replay exercises nested reference collisions,
+edge and node errors, reachable and unreachable cycles, and member and vendor
+checks. It checks that rejected releases preserve their previous manifest.
+The Lean model consumes structured component fields and a flattened list of
+nested references. The full replay also runs the CycloneDX schema and checks
+vendor properties through the production code.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_graph_test.qnt \
+  --main=SbomGraphTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_sbom_graph -- --check corpus/sbom-graph.jsonl)
+(cd formal/HoiminOracle && lake exe generate_sbom_graph -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
+```
+
+### SBOM capture
+
+`SbomCapture` models removal of stale workspace documents, command outcomes,
+lock comparison and restoration, ordered sidecar cleanup, and the final
+capture write. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
+proves that a successful capture to an output file that aliases neither the
+lock nor a sidecar leaves the original lock and removes the sidecars. It also
+proves that a command or parse error remains
+the result when cleanup succeeds, including when the lock had to be restored.
+An inspection, restoration, or unlink error within cleanup becomes the reported
+error. An unlink error leaves later sidecars unvisited. The output write can
+leave a prefix or the entire document even if it raises an error. The models
+begin with a readable original lock and treat command side effects and I/O
+errors as inputs. [Capture implementation](../../tools/capture_sbom.py).
+
+The 22 Lean cases exercise the actual capture function with temporary files
+and scripted Cargo and rustc replies. The alias cases overwrite `Cargo.lock`
+directly and through a hard link, or recreate the removed CLI sidecar.
+Release jobs supply `target/sbom` paths. The replay checks the digest
+against the original lock bytes when the full capture is present.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_capture_test.qnt \
+  --main=SbomCaptureTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_sbom_capture -- --check corpus/sbom-capture.jsonl)
+(cd formal/HoiminOracle && lake exe generate_sbom_capture -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
+```
+
 ### Release checksum manifest
 
 `ReleaseChecksum` compares two consumers of `SHA256SUMS`. The GitHub Release

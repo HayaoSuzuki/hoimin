@@ -1,0 +1,298 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "1"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "2"
+            }
+          ],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "1"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "CheckComponents",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "graph": {
+          "identitiesOK": true,
+          "membersOK": true,
+          "nested": [
+            {
+              "#bigint": "4"
+            },
+            {
+              "#bigint": "2"
+            }
+          ],
+          "rootOK": true,
+          "rows": [
+            {
+              "edges": [
+                {
+                  "#bigint": "1"
+                },
+                {
+                  "#bigint": "2"
+                }
+              ],
+              "ref": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "edges": [
+                {
+                  "#bigint": "3"
+                }
+              ],
+              "ref": {
+                "#bigint": "2"
+              }
+            },
+            {
+              "edges": [],
+              "ref": {
+                "#bigint": "3"
+              }
+            }
+          ],
+          "top": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ],
+          "vendorCount": {
+            "#bigint": "1"
+          },
+          "vendorOK": true
+        },
+        "pending": [],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "pops": {
+          "#bigint": "0"
+        },
+        "result": {
+          "tag": "DuplicateComponent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "seen": {
+          "#set": []
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}
