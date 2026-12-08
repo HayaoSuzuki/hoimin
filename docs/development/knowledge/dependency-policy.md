@@ -17,9 +17,9 @@ sources:
   sha256: 109eef5f64d1bb7382556b277162e1d8931407ac91d3070daf2a1e350783bccc
 - id: inventory
   resource: ../dependencies/build-scripts.md
-  revision: 1705035bcadfc247a80702862ed98f01fdb9024c
+  revision: 9cb1c764963842c7054196e7286f4794274104db
   working_tree: modified
-  sha256: fdf5481fe82d753e8760a75b5ddef85c8f33152296aef8de703ae7ad34496137
+  sha256: d79bf742711e4f1a9f2b369c8f0c93daaa424e4f336663ebb6a400ea41755433
 - id: policy
   resource: ../dependencies/policy.md
   revision: 62dce78380a24c79b9e13d90ac9b72ec42bb7a0b
@@ -102,7 +102,7 @@ determine the versions used by frozen Python syncs and locked Cargo builds.
 Version ranges define the versions available to
 future updates. Dependency audits remain separate checks.[^update-rules][^policy][^development]
 
-The December 7 inventory records 192 main-workspace packages and 108 fuzz packages
+The December 8 inventory records 192 main-workspace packages and 108 fuzz packages
 from locked, all-feature metadata. Its changed build-script list is review
 input, not a certification of dependency code.[^inventory]
 

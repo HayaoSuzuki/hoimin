@@ -21,7 +21,7 @@ serde = { version = "1.0", features = ["derive"], optional = true }
 [dev-dependencies]
 rstest.workspace = true
 proptest = "1.7"
-serde_json = "1.0"
+serde_json = "1.0.157"
 
 [[test]]
 name = "serialization"

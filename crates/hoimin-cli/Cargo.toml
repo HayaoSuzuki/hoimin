@@ -31,7 +31,7 @@ humantime = "2.2"
 ignore = ">=0.4, <1"
 rusqlite = { version = ">=0.40.2, <1", default-features = false, features = ["bundled"] }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+serde_json = "1.0.157"
 tempfile = "3.20"
 thiserror = "2.0"
 tokio = { version = "1.47", features = ["fs", "io-util", "macros", "process", "rt-multi-thread", "signal", "sync", "time"] }

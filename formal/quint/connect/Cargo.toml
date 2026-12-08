@@ -18,7 +18,7 @@ hoimin-cli = { path = "../../../crates/hoimin-cli" }
 hoimin-core = { path = "../../../crates/hoimin-core" }
 quint-connect = "=0.1.2"
 serde = { version = "1.0", features = ["derive"] }
-serde_json = { version = "1.0", features = ["raw_value", "arbitrary_precision"] }
+serde_json = { version = "1.0.157", features = ["raw_value", "arbitrary_precision"] }
 itf = "0.4"
 anyhow = "1.0"
 proptest = "1.7"
