@@ -381,21 +381,30 @@ impl Stage {
             use rustix::fs::{RenameFlags, renameat_with};
             use rustix::io::Errno;
             gate.begin_install()?;
-            match renameat_with(
-                source,
-                STAGED_FILE,
-                output.parent.as_ref(),
-                &output.name,
-                RenameFlags::NOREPLACE,
+            match crate::io_faults::checked_io!(
+                "report.archive.rename",
+                renameat_with(
+                    source,
+                    STAGED_FILE,
+                    output.parent.as_ref(),
+                    &output.name,
+                    RenameFlags::NOREPLACE,
+                )
+                .map_err(io::Error::from)
             ) {
                 Ok(()) => true,
-                Err(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP) => {
+                Err(error)
+                    if matches!(
+                        Errno::from_io_error(&error),
+                        Some(Errno::NOSYS | Errno::INVAL | Errno::OPNOTSUPP)
+                    ) =>
+                {
                     gate.failed_rename();
                     gate.begin_install()?;
                     source.hard_link(STAGED_FILE, &output.parent, &output.name)?;
                     false
                 }
-                Err(error) => return Err(error.into()),
+                Err(error) => return Err(error),
             }
         };
         #[cfg(all(unix, not(any(target_os = "linux", target_os = "macos"))))]
@@ -428,7 +437,10 @@ impl Stage {
             self.release_charge()?;
         }
         if self.staging_name {
-            self.directory().remove_file(STAGED_FILE)?;
+            crate::io_faults::checked_io!(
+                "report.archive.unlink_stage",
+                self.directory().remove_file(STAGED_FILE)
+            )?;
             self.staging_name = false;
         }
         self.release_charge()?;
@@ -485,6 +497,8 @@ impl Write for Stage {
 mod tests {
     use super::*;
 
+    const TEST_OWNED_LIMIT: u64 = 8192;
+
     fn archive_in(directory: &Path) -> ArchiveOutput {
         let parent = Dir::open_ambient_dir(directory, cap_std::ambient_authority()).unwrap();
         let destination = Destination {
@@ -494,7 +508,7 @@ mod tests {
         };
         let budget = Arc::new(DiskWriteBudget::new(
             hoimin_core::DiskPolicy {
-                max_owned_bytes: 8192.try_into().unwrap(),
+                max_owned_bytes: TEST_OWNED_LIMIT.try_into().unwrap(),
                 min_free_bytes: 1.try_into().unwrap(),
             },
             Some(0),
@@ -624,6 +638,74 @@ mod tests {
         assert!(receipt.cleanup.is_ok());
         assert!(!path.exists());
         assert!(!stage.exists());
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[rstest::rstest]
+    #[case::after_hard_link(true)]
+    #[case::after_destination_collision(false)]
+    fn failed_stage_unlink_keeps_only_unpublished_bytes_charged(#[case] published: bool) {
+        use crate::workspace::WorkspaceError;
+        use std::os::unix::fs::MetadataExt;
+
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let output = archive.destination.path().to_owned();
+        let staged = archive.staging_path().join(STAGED_FILE);
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        archive.feed(jsonl);
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        if published {
+            let no_exclusive_rename =
+                crate::io_faults::arm_action("report.archive.rename", 0, || {
+                    Err(rustix::io::Errno::NOSYS.into())
+                });
+            archive.install(&gate).unwrap();
+            assert!(no_exclusive_rename.triggered());
+            assert_eq!(
+                std::fs::metadata(&staged).unwrap().ino(),
+                std::fs::metadata(&output).unwrap().ino()
+            );
+        } else {
+            std::fs::write(&output, b"competing report").unwrap();
+            let error = archive.install(&gate).unwrap_err();
+            assert_eq!(error.phase, "publish");
+            assert_eq!(error.source.kind(), io::ErrorKind::AlreadyExists);
+        }
+
+        let staged_size = std::fs::metadata(&staged).unwrap().len();
+        let probe_path = Utf8PathBuf::from_path_buf(temporary.path().join("probe")).unwrap();
+        let probe_file = File::create_new(&probe_path).unwrap();
+        let budget = Arc::clone(&archive.budget);
+        let probe_write = || budget.reserve(&probe_path, TEST_OWNED_LIMIT - 1, &probe_file, false);
+        let stage = archive.encoder.as_mut().unwrap().get_mut();
+        let unlink = crate::io_faults::arm("report.archive.unlink_stage");
+
+        let cleanup = stage.discard();
+
+        assert!(unlink.triggered());
+        assert!(cleanup.is_err());
+        assert!(staged.is_file());
+        if published {
+            drop(probe_write().unwrap());
+            assert_eq!(crate::test_report::read_saved(&output), jsonl);
+        } else {
+            let WorkspaceError::OwnedWorkspaceLimit { planned, limit } = probe_write().unwrap_err()
+            else {
+                panic!("failed cleanup must retain the staged charge");
+            };
+            assert_eq!(limit, TEST_OWNED_LIMIT);
+            assert_eq!(planned, TEST_OWNED_LIMIT - 1 + staged_size);
+            assert_eq!(std::fs::read(&output).unwrap(), b"competing report");
+        }
+
+        stage.discard().unwrap();
+        assert!(!staged.exists());
+        drop(probe_write().unwrap());
+        assert!(output.is_file());
     }
 
     #[rstest::rstest]

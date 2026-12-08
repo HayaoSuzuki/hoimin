@@ -1614,6 +1614,18 @@ private staging behind. File sync and atomic installation cover ordinary
 completion and error behavior. Power-loss durability of the directory entry
 requires separate guarantees.
 
+The Rust `internal-fixture` replay on macOS and Linux makes the exclusive
+rename return `ENOSYS` and exercises the real hard-link fallback. It checks
+the published and staging entries refer to the same file, then injects a
+single unlink failure. A new reservation can use the released owned capacity
+while the staging alias remains. In the competing-destination case, the same
+unlink failure leaves the unpublished bytes charged. A successful cleanup
+retry removes the staging entry and admits the reservation in that case too.
+
+```sh
+cargo test --locked -p hoimin-cli --lib failed_stage_unlink_keeps_only_unpublished_bytes_charged
+```
+
 Successful publication preserves the run's exit status. A requested save
 failure is an infrastructure error with exit `2`, except that interruption
 uses `130` and a save deadline uses `4` if the run had no infrastructure error.
