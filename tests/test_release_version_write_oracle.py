@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import errno
 import json
+import shutil
+import tomllib
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -234,3 +236,52 @@ def test_release_version_write_matches_lean(tmp_path: Path, fixture: Fixture) ->
         compare(retry, retry_result, fixture["retry_expected"])
     for filename, representative in fixture.get("shared_paths", {}).items():
         assert (tmp_path / filename).samefile(tmp_path / representative)
+
+
+def test_retry_updates_versions_without_restoring_a_missing_cargo_dependency(
+    tmp_path: Path,
+) -> None:
+    complete = tmp_path / "complete"
+    interrupted = tmp_path / "interrupted"
+    for directory in (complete, interrupted):
+        directory.mkdir()
+        for filename in FILES:
+            shutil.copyfile(ROOT / filename, directory / filename)
+    version = "1.2.3-dev.4"
+    release.set_version(complete, version)
+
+    cargo_lock = interrupted / "Cargo.lock"
+    dependency_header = '\n[[package]]\nname = "zstd-sys"\n'
+    write = Path.write_text
+
+    def stop_before_dependency(
+        path: Path, text: str, *, encoding: str, newline: str | None = None
+    ) -> int:
+        if path == cargo_lock:
+            prefix, separator, _ = text.partition(dependency_header)
+            assert separator == dependency_header
+            write(path, prefix, encoding=encoding, newline=newline)
+            raise WriteError(path.name)
+        return write(path, text, encoding=encoding, newline=newline)
+
+    with (
+        patch.object(
+            Path, "write_text", autospec=True, side_effect=stop_before_dependency
+        ),
+        pytest.raises(WriteError, match=r"^Cargo\.lock$"),
+    ):
+        release.set_version(interrupted, version)
+    assert (interrupted / "uv.lock").read_bytes() == (ROOT / "uv.lock").read_bytes()
+
+    release.set_version(interrupted, version)
+
+    for filename in ("Cargo.toml", "pyproject.toml", "uv.lock"):
+        expected = (complete / filename).read_bytes()
+        assert (interrupted / filename).read_bytes() == expected
+    original = (complete / "Cargo.lock").read_text(encoding="utf-8")
+    retried = cargo_lock.read_text(encoding="utf-8")
+    assert retried == original.partition(dependency_header)[0]
+    packages = tomllib.loads(retried)["package"]
+    assert not any(package["name"] == "zstd-sys" for package in packages)
+    (zstd_safe,) = (package for package in packages if package["name"] == "zstd-safe")
+    assert "zstd-sys" in zstd_safe["dependencies"]
