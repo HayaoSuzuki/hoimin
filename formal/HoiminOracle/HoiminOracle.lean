@@ -83,6 +83,7 @@ import HoiminOracle.ReleaseAdmissionModel
 import HoiminOracle.SbomGraphModel
 import HoiminOracle.SbomCaptureModel
 import HoiminOracle.SbomFinalizeModel
+import HoiminOracle.SbomAssemblyModel
 import HoiminOracle.CompoundPatternGuardModel
 import HoiminOracle.CompoundPatternGuardProofs
 import HoiminOracle.CompoundPatternGuardCases

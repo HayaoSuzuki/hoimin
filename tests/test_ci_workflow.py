@@ -113,6 +113,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_sbom_graph": "corpus/sbom-graph.jsonl",
     "generate_sbom_capture": "corpus/sbom-capture.jsonl",
     "generate_sbom_finalize": "corpus/sbom-finalize.jsonl",
+    "generate_sbom_assembly": "corpus/sbom-assembly.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
     "generate_bounded_candidate_discovery": (
@@ -1439,6 +1440,7 @@ def test_sbom_replays_run_without_formal_changes(path: Path) -> None:
         "tests/test_sbom_graph_oracle.py",
         "tests/test_sbom_capture_oracle.py",
         "tests/test_sbom_finalize_oracle.py",
+        "tests/test_sbom_assembly_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 
 

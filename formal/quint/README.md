@@ -277,6 +277,44 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \
 uv run --frozen --no-sync pytest tests/test_sbom_finalize_oracle.py
 ```
 
+### SBOM assembly and manifest verification
+
+`SbomAssembly` models three observations after inventory admission. Validation
+reads the SBOM and checks the companion artifact digest. Assembly reopens the
+SBOM to collect its reported Cargo.lock digest, then hashes the inventory and
+writes or verifies `SHA256SUMS`. Digest agreement compares the strings from
+those second reads. The normal workflow finalizes the SBOMs against the local
+lock file before assembly. Assembly itself has no checkout digest input.
+[Assembly implementation](../../tools/release.py#L273).
+
+The [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean) proves
+that when files remain stable between observations, an accepted manifest
+covers SBOMs that bind their companion artifacts and report the same lock
+digest. It also proves that manifest verification compares the canonical
+manifest of the hashed byte versions. The replay demonstrates that a changed
+SBOM or artifact can be hashed after validation succeeded on earlier bytes,
+and that a matching manifest of changed bytes passes `--verify`. Uniform
+malformed strings on the second read pass the agreement check. Distinct
+malformed strings disagree.
+
+The size probe and hash read are also separate observations. Truncating a
+regular file after its positive size probe can produce a manifest row for an
+empty file. Removing it after that probe fails when the hash read opens it.
+
+The 26 generated cases run the real schema validator, lock collection, hashing,
+and manifest writer or verifier against temporary files. The models use
+symbols for byte versions and for readable claim strings. Quint traces record
+the input scenario and count hashed pairs. The implementation hashes individual
+names in lexical order, and the Python replay compares the exact manifest bytes.
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_assembly_test.qnt \
+  --main=SbomAssemblyTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_sbom_assembly -- --check corpus/sbom-assembly.jsonl)
+(cd formal/HoiminOracle && lake exe generate_sbom_assembly -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_sbom_assembly_oracle.py
+```
+
 ### Release checksum manifest
 
 `ReleaseChecksum` compares two consumers of `SHA256SUMS`. The GitHub Release
