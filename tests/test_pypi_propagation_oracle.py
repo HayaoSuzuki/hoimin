@@ -10,11 +10,10 @@ from urllib.error import HTTPError
 
 import pytest
 from test_pypi_index_verification_oracle import (
-    BASE,
     COMMIT,
     NAMES,
-    PACKAGES,
     TAG,
+    IndexName,
     IndexReplay,
     Wheel,
 )
@@ -55,8 +54,10 @@ def cases() -> list[object]:
 
 
 class PropagationReplay(IndexReplay):
-    def __init__(self, directory: Path, attempts: list[Attempt]) -> None:
-        super().__init__(directory, [NORMAL] * len(NAMES))
+    def __init__(
+        self, directory: Path, attempts: list[Attempt], index: IndexName = "testpypi"
+    ) -> None:
+        super().__init__(directory, [NORMAL] * len(NAMES), index)
         self.attempts = attempts
         self.now = 0.0
         self.starts: list[float] = []
@@ -83,7 +84,7 @@ class PropagationReplay(IndexReplay):
 
     @override
     def fetch_json(self, url: str) -> dict[str, object]:
-        if url == f"{BASE}/pypi/hoimin/{TAG[1:]}/json":
+        if url == f"{self.base}/pypi/hoimin/{TAG[1:]}/json":
             assert all(not root.exists() for root in self.download_roots)
             self.now += self.attempts[len(self.starts)]["start_lag"]
             self.starts.append(self.now)
@@ -95,7 +96,7 @@ class PropagationReplay(IndexReplay):
                 self.events.append(["release_metadata", 0])
                 return {"urls": self.records[:-1]}
         elif (
-            url == f"{BASE}/integrity/hoimin/{TAG[1:]}/{NAMES[1]}/provenance"
+            url == f"{self.base}/integrity/hoimin/{TAG[1:]}/{NAMES[1]}/provenance"
             and self.current_attempt["response"] == "provenance_404"
         ):
             self.emit("provenance", NAMES[1])
@@ -105,7 +106,7 @@ class PropagationReplay(IndexReplay):
     @override
     def urlopen(self, url: str, *, timeout: int) -> io.BytesIO:
         if (
-            url == PACKAGES + NAMES[1]
+            url == self.packages + NAMES[1]
             and self.current_attempt["response"] == "download_404"
         ):
             self.emit("download", NAMES[1])

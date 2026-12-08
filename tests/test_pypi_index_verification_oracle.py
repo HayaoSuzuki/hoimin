@@ -19,8 +19,14 @@ from tools import pypi_provenance
 ROOT = Path(__file__).resolve().parents[1]
 TAG = "v1.2.3"
 COMMIT = "a" * 40
-BASE = "https://test.pypi.org"
-PACKAGES = "https://test-files.pythonhosted.org/packages/"
+IndexName = Literal["testpypi", "pypi"]
+ENDPOINTS: dict[IndexName, tuple[str, str]] = {
+    "testpypi": (
+        "https://test.pypi.org",
+        "https://test-files.pythonhosted.org/packages/",
+    ),
+    "pypi": ("https://pypi.org", "https://files.pythonhosted.org/packages/"),
+}
 NAMES = tuple(sorted(f"hoimin-1.2.3-py3-none-{p}.whl" for p in PLATFORMS))
 Digest = Literal["original", "updated"]
 CONTENTS: dict[Digest, bytes] = {
@@ -56,22 +62,26 @@ def digest(observed: Digest) -> str:
     return hashlib.sha256(CONTENTS[observed]).hexdigest()
 
 
-def record(name: str, wheel: Wheel) -> dict[str, object]:
+def record(name: str, wheel: Wheel, packages: str) -> dict[str, object]:
     return {
         "filename": name,
         "digests": {"sha256": digest(wheel["reported"])},
         "yanked": False,
-        "url": PACKAGES + name,
+        "url": packages + name,
     }
 
 
 class IndexReplay:
-    def __init__(self, directory: Path, wheels: list[Wheel]) -> None:
+    def __init__(
+        self, directory: Path, wheels: list[Wheel], index: IndexName = "testpypi"
+    ) -> None:
         self.directory = directory
+        self.base, self.packages = ENDPOINTS[index]
         self.wheels = dict(zip(NAMES, wheels, strict=True))
         self.events: list[list[str | int]] = []
         self.records = [
-            record(name, wheel) for name, wheel in reversed(self.wheels.items())
+            record(name, wheel, self.packages)
+            for name, wheel in reversed(self.wheels.items())
         ]
         self.attestation = Attestation.from_bundle(
             Bundle.from_json(json.dumps(recorded_bundle()))
@@ -83,11 +93,11 @@ class IndexReplay:
         self.events.append([operation, NAMES.index(name)])
 
     def fetch_json(self, url: str) -> dict[str, object]:
-        if url == f"{BASE}/pypi/hoimin/{TAG[1:]}/json":
+        if url == f"{self.base}/pypi/hoimin/{TAG[1:]}/json":
             self.events.append(["release_metadata", 0])
             return {"urls": self.records}
         name = url.split("/")[-2]
-        assert url == f"{BASE}/integrity/hoimin/{TAG[1:]}/{name}/provenance"
+        assert url == f"{self.base}/integrity/hoimin/{TAG[1:]}/{name}/provenance"
         self.emit("provenance", name)
         wheel = self.wheels[name]
         (self.directory / name).write_bytes(CONTENTS[wheel["at_statement_check"]])
@@ -101,8 +111,8 @@ class IndexReplay:
 
     def urlopen(self, url: str, *, timeout: int) -> io.BytesIO:
         assert timeout == 120
-        name = url.removeprefix(PACKAGES)
-        assert url == PACKAGES + name
+        name = url.removeprefix(self.packages)
+        assert url == self.packages + name
         self.emit("download", name)
         wheel = self.wheels[name]
         (self.directory / name).write_bytes(CONTENTS[wheel["at_download_check"]])

@@ -684,11 +684,25 @@ replays a visible partial inventory through the real inspection path. The
 interleavings model the runner and index locally. It takes the outcomes of
 authentication and cryptographic verification as inputs.
 
+Twelve generated workflow cases exercise the actual `inspect` and `verify`
+CLI with the arguments from each index's workflow steps. The cases compare
+the inspection output, upload-step eligibility, and job dependencies with
+the Lean publication state machine. A successful publish job with skipped
+upload steps still leads to verification. A failed, cancelled or skipped
+publish job blocks verification. A failed inspection output write also
+blocks upload, even after an absent response. The cases include a successful
+TestPyPI inspection followed by failed verification, and a successful
+TestPyPI verification without the production opt-in. The replay checks the
+workflow conditions and supplies publish job results locally.
+[GitHub Actions job dependencies](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs).
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt \
   --main=PyPIPublicationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake build +HoiminOracle.PyPIPublicationModel:o)
-uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py
+(cd formal/HoiminOracle && lake exe generate_pypi_publication -- --check corpus/pypi-publication.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_publication -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py tests/test_pypi_publication_oracle.py
 ```
 
 ### PyPI wheel validation

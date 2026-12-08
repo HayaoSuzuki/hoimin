@@ -123,6 +123,10 @@ name = "generate_pypi_propagation"
 root = "PyPIPropagationAuditMain"
 
 [[lean_exe]]
+name = "generate_pypi_publication"
+root = "PyPIPublicationAuditMain"
+
+[[lean_exe]]
 name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 

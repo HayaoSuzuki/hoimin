@@ -1177,7 +1177,9 @@ def index_data(
                     if damage == "publisher"
                     else "HayaoSuzuki/hoimin",
                     "workflow": "release.yml",
-                    "environment": "testpypi",
+                    "environment": "pypi"
+                    if url.startswith("https://pypi.org/")
+                    else "testpypi",
                 },
                 "attestations": values,
             }
