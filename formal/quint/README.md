@@ -83,6 +83,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
+| Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The writer receives a transfer fault and the replay inspects the resulting on-disk bytes. [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
 
@@ -470,6 +471,15 @@ the size check even when the report describes it. A retained nonempty wheel
 with a matching report can be selected and hashed. The replay builds real
 SBOM fixtures and checks that rejection leaves the earlier manifest intact.
 [Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
+
+The retry replay starts with a readable fixture wheel and fails its copy after
+four bytes. An empty retry rebuilds the standalone archive and keeps those four
+bytes under the original wheel name. The real `tools.sbom` CLI selects that
+sole wheel in the platform output and records its digest. Release checksum
+generation and `--verify` succeed with that fresh report and the companion
+fixture assets. The metadata reader used by the Linux wheel smoke script then
+rejects the staged file as an invalid ZIP. The replay exercises this parser
+locally before installation or executable tests.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \

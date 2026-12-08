@@ -15,10 +15,12 @@ from typing import BinaryIO, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
-from sbom_fixtures import COMMIT, attach_sboms
-from test_release import release_assets
+from sbom_fixtures import COMMIT, attach_sboms, capture_file, source_tree
+from test_pypi_release import write_wheel
+from test_release import command, release_assets
+from wheel_smoke import wheel_metadata
 
-from tools import release
+from tools import release, sbom
 
 ROOT = Path(__file__).resolve().parents[1]
 PREVIOUS = b"previous archive"
@@ -114,10 +116,9 @@ class ArchiveCloseError(OSError):
     """A ZIP close error reported after writing the central directory."""
 
 
-def cases() -> list[object]:
+def wheel_stage_rows() -> Iterator[Fixture]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-wheel-stage.jsonl"
-    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    yield from map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
 
 
 def materialize(path: Path, entry: File) -> None:
@@ -417,7 +418,11 @@ def classify_validation(error: ValueError) -> dict[str, object]:
 
 
 def validate_staged_release(
-    replay: StageReplay, result: str, validation: Validation
+    replay: StageReplay,
+    result: str,
+    validation: Validation,
+    *,
+    finalized_wheel_report: Path | None = None,
 ) -> dict[str, object]:
     if result != "ok":
         return {"kind": "skipped"}
@@ -433,6 +438,9 @@ def validate_staged_release(
     # exactly as staged, even if no Linux wheel was copied on the last call.
     for asset in [assets[0], assets[2], assets[3], assets[5], *attach_sboms(assets)]:
         destination = replay.directory / asset.name
+        if destination == finalized_wheel_report:
+            assert destination.is_file()
+            continue
         assert not destination.exists()
         shutil.copyfile(asset, destination)
 
@@ -476,7 +484,9 @@ def validate_staged_release(
     return {"kind": "manifest", "names": names}
 
 
-@pytest.mark.parametrize("fixture", cases())
+@pytest.mark.parametrize(
+    "fixture", [pytest.param(row, id=row["id"]) for row in wheel_stage_rows()]
+)
 def test_release_cli_wheel_stage_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -496,3 +506,74 @@ def test_release_cli_wheel_stage_matches_lean(tmp_path: Path, fixture: Fixture) 
             validate_staged_release(replay, result, validation)
             == validation["expected"]
         )
+
+
+def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
+    tmp_path: Path,
+) -> None:
+    fixture = next(
+        row
+        for row in wheel_stage_rows()
+        if row["id"] == "sole_partial_wheel_is_rejected_by_its_report"
+    )
+    replay = StageReplay(tmp_path, fixture)
+    (name,) = fixture["order"]
+    source = replay.wheels / name
+    write_wheel(source)
+    assert wheel_metadata(source).license_expression == "Elastic-2.0"
+    complete = source.read_bytes()
+    fragment = complete[: fixture["fail_after"][name]]
+
+    assert replay.execute() == f"transfer_error:{name}"
+    wheel = replay.directory / name
+    assert wheel.read_bytes() == fragment
+
+    replay.prepare_retry(fixture["retry"])
+    result = replay.execute()
+    assert result == "ok"
+    assert replay.attempted == []
+    assert wheel.read_bytes() == fragment
+
+    platform = fixture["archive"]["platform"]
+    graph_root = tmp_path / "sbom-source"
+    source_tree(graph_root)
+    raw = capture_file(graph_root, sbom.TARGETS[platform])
+    finalized = command(
+        sys.executable,
+        "-m",
+        "tools.sbom",
+        "--root",
+        str(graph_root),
+        "--raw",
+        str(raw),
+        "--directory",
+        str(replay.directory),
+        "--platform",
+        platform,
+        "--kind",
+        "wheel",
+        "--version",
+        VERSION,
+        "--commit",
+        COMMIT,
+        cwd=ROOT,
+    )
+    assert finalized.returncode == 0, finalized.stderr
+    report = replay.directory / sbom.filename(VERSION, platform, "wheel")
+    props = sbom.properties(
+        json.loads(report.read_text(encoding="utf-8"))["metadata"]["properties"]
+    )
+    assert props["hoimin:artifact:sha256"] == hashlib.sha256(fragment).hexdigest()
+
+    validation: Validation = {
+        **fixture["validation"],
+        "payload": list(complete),
+    }
+    accepted = validate_staged_release(
+        replay, result, validation, finalized_wheel_report=report
+    )
+    assert accepted["kind"] == "manifest"
+    release.checksums(replay.directory, VERSION, COMMIT, verify=True)
+
+    with pytest.raises(zipfile.BadZipFile):
+        wheel_metadata(wheel)
