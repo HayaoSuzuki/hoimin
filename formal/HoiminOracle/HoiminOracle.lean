@@ -74,6 +74,7 @@ import HoiminOracle.ReleaseTagPushModel
 import HoiminOracle.PyPIPropagationModel
 import HoiminOracle.PyPIIndexVerificationModel
 import HoiminOracle.PyPIPublicationModel
+import HoiminOracle.PyPIUploadTransportModel
 import HoiminOracle.BuildAttestationChoiceModel
 import HoiminOracle.BuildAttestationStagingModel
 import HoiminOracle.GitHubReleasePublicationModel

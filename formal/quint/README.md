@@ -705,6 +705,33 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt
 uv run --frozen --no-sync pytest tests/test_pypi_release.py tests/test_pypi_provenance.py tests/test_pypi_publication_oracle.py
 ```
 
+### Retrying wheel upload requests
+
+The pinned publication action uses Twine 7.0.0 and leaves `skip-existing`
+disabled. Twine issues up to five upload requests for a wheel when it receives
+5xx responses. A connection error returned by the HTTP session ends the batch.
+These observations start at Twine's request boundary, after any connection
+handling inside the HTTP adapter. [Publisher pin](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/requirements/runtime.txt#L593) · [Twine retry loop](https://github.com/pypa/twine/blob/7.0.0/twine/repository.py#L148).
+
+The Lean model proves the per-wheel request bound and that a stored filename
+survives a duplicate response. In a scripted case, the index records the last
+wheel before the client receives a 503. The retry gets a duplicate response,
+so the upload command fails with all three wheels retained. A fresh inspection
+can verify that complete inventory. If only some wheels were retained and are
+already visible, a fresh inspection rejects the incomplete inventory.
+
+Ten fixtures compare request order, multipart wheel bytes and parsed attestations,
+command outcome, and the retained inventory against Twine with its HTTP
+requests intercepted locally. The normal Python suite exercises the real
+inspection of each generated inventory. The Twine command replay runs when the
+pinned dependency is available. [Lean model](../HoiminOracle/HoiminOracle/PyPIUploadTransportModel.lean) · [Twine batch loop](https://github.com/pypa/twine/blob/7.0.0/twine/commands/upload.py#L168).
+
+```sh
+(cd formal/HoiminOracle && lake exe generate_pypi_upload_transport -- --check corpus/pypi-upload-transport.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_upload_transport -- --sensitivity)
+uv run --frozen --no-sync --with 'twine==7.0.0' pytest tests/test_pypi_upload_transport_oracle.py
+```
+
 ### PyPI wheel validation
 
 `WheelValidation` models the checks inside `prepare_wheels` after release

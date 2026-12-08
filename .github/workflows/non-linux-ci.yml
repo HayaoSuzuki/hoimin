@@ -44,6 +44,7 @@ jobs:
           tests/test_pypi_index_verification_oracle.py
           tests/test_pypi_propagation_oracle.py
           tests/test_pypi_publication_oracle.py
+          tests/test_pypi_upload_transport_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         run: >-

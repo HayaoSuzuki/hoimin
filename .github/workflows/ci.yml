@@ -90,6 +90,7 @@ jobs:
           tests/test_pypi_index_verification_oracle.py
           tests/test_pypi_propagation_oracle.py
           tests/test_pypi_publication_oracle.py
+          tests/test_pypi_upload_transport_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
@@ -460,6 +461,7 @@ jobs:
             HoiminOracle.PyPIPropagationModel
             HoiminOracle.PyPIIndexVerificationModel
             HoiminOracle.PyPIPublicationModel
+            HoiminOracle.PyPIUploadTransportModel
             HoiminOracle.BuildAttestationChoiceModel
             HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.GitHubReleasePublicationModel
@@ -482,6 +484,7 @@ jobs:
             PyPIIndexVerificationAuditMain
             PyPIPropagationAuditMain
             PyPIPublicationAuditMain
+            PyPIUploadTransportAuditMain
             GitHubReleasePublicationAuditMain
             ReleaseDispatchAuditMain
             ReleaseChecksumAuditMain
@@ -1022,6 +1025,7 @@ jobs:
             'generate_pypi_index_verification|corpus/pypi-index-verification.jsonl|sensitivity'
             'generate_pypi_propagation|corpus/pypi-propagation.jsonl|sensitivity'
             'generate_pypi_publication|corpus/pypi-publication.jsonl|sensitivity'
+            'generate_pypi_upload_transport|corpus/pypi-upload-transport.jsonl|sensitivity'
             'generate_github_release_publication|corpus/github-release-publication.jsonl|sensitivity'
             'generate_release_dispatch|corpus/release-dispatch.jsonl|sensitivity'
             'generate_release_checksum|corpus/release-checksum.jsonl|sensitivity'
