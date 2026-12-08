@@ -20,24 +20,21 @@ class Job(TypedDict):
     upload: list[str]
     lookup_id: bool
     publish: str
+    asset_listing_available: bool
 
 
 def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
     assert release["phase"] == "draft"
     tracked = Path("tracked-assets.txt").read_text().splitlines()
-    verified = {
-        name: digest
-        for digest, name in (
-            row.split("  ", 1)
-            for row in Path("dist/SHA256SUMS").read_text().splitlines()
-        )
-    }
+    verified = cast(
+        "dict[str, str]", json.loads(Path("verified-digests.json").read_text())
+    )
     assert arguments[-1] == "--clobber"
-    expected = {str(Path("dist") / name) for name in verified.keys() | {"SHA256SUMS"}}
+    expected = {str(Path("dist") / name) for name in verified}
     assert len(arguments) == len(expected) + 1
     assert set(arguments[:-1]) == expected
     observed = {
-        name: hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
+        name: "sha256:" + hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
         for name in verified
     }
     assert all(
@@ -54,7 +51,37 @@ def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
             "stored_without_reply": stored,
             "acknowledged": stored,
         }[outcome]
-    return all(reply == "acknowledged" for reply in job["upload"])
+    acknowledged = all(reply == "acknowledged" for reply in job["upload"])
+    if acknowledged:
+        rows = [
+            {"name": name, "state": "uploaded", "digest": digest}
+            for name, digest in observed.items()
+        ]
+        if release["extra_asset"]:
+            rows.append({"name": "older-extra-file", "state": "uploaded", "digest": ""})
+        # Put later required entries on a different page.
+        Path("asset-listing.json").write_text(json.dumps([rows[:4], rows[4:]]))
+    return acknowledged
+
+
+def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
+    assert release["phase"] == "draft"
+    if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
+        if job["asset_listing_available"]:
+            sys.stdout.write(Path("asset-listing.json").read_text())
+        return "inspect_draft_assets", job["asset_listing_available"]
+    assert arguments == [
+        "--method",
+        "PATCH",
+        "repos/owner/project/releases/42",
+        "-F",
+        "draft=false",
+        "-f",
+        "make_latest=legacy",
+    ]
+    if job["publish"] != "rejected":
+        release["phase"] = "published"
+    return "publish", job["publish"] == "acknowledged"
 
 
 def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
@@ -93,20 +120,8 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
             if job["lookup_id"]:
                 sys.stdout.write("42\n")
             return "lookup_id", job["lookup_id"]
-        case [
-            "api",
-            "--method",
-            "PATCH",
-            "repos/owner/project/releases/42",
-            "-F",
-            "draft=false",
-            "-f",
-            "make_latest=legacy",
-        ]:
-            assert release["phase"] == "draft"
-            if job["publish"] != "rejected":
-                release["phase"] = "published"
-            return "publish", job["publish"] == "acknowledged"
+        case ["api", *parameters]:
+            return invoke_api(parameters, release, job)
         case _:
             msg = f"unsupported fixture command: {arguments}"
             raise ValueError(msg)

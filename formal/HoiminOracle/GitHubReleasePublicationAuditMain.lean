@@ -21,6 +21,10 @@ private def fixtures : List Fixture := [
   ⟨"fresh_release", .missing, [normal]⟩,
   ⟨"asset_changes_after_verification_and_is_published", .missing,
     [{ normal with changedAfterVerification := fun name => name.val == 0 }, normal]⟩,
+  ⟨"manifest_changes_after_verification", .missing,
+    [{ normal with changedAfterVerification := fun name => name.val == 2 }, normal]⟩,
+  ⟨"draft_asset_listing_unavailable_then_retry", .missing,
+    [{ normal with assetListingAvailable := false }, normal]⟩,
   ⟨"create_rejected", .missing, [{ normal with create := .rejected }]⟩,
   ⟨"create_reply_lost", .missing, [{ normal with create := .appliedWithoutReply }, normal]⟩,
   ⟨"clobber_loses_previous_asset", populatedDraft, [
@@ -59,13 +63,15 @@ private def commandName : Command → String
   | .createDraft => "create"
   | .upload => "upload"
   | .lookupId => "lookup_id"
+  | .inspectDraftAssets => "inspect_draft_assets"
   | .publish => "publish"
 
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
   ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
   ("changed_assets", Lean.toJson (((List.finRange assetCount).filter job.changedAfterVerification).map Fin.val)),
-  ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish))]
+  ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish)),
+  ("asset_listing_available", Lean.toJson job.assetListingAvailable)]
 
 private def releaseJson (release : Release assetCount) : Lean.Json :=
   let (phase, assets) := match release with
@@ -85,10 +91,17 @@ private def replay (step : Release assetCount → Job assetCount → Result asse
       ("succeeded", Lean.toJson result.succeeded), ("calls", Lean.toJson (result.calls.map commandName))] ::
       replay step result.release jobs
 
+private def unchecked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
+  run release job
+
+private def checked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
+  run release job true
+
 private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
-  ("expected", .arr (replay run fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+  ("expected", .arr (replay unchecked fixture.initial fixture.jobs).toArray),
+  ("with_draft_asset_check", .arr (replay checked fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
 
 private def variants : List (String × (Release assetCount → Job assetCount → Result assetCount)) := [
   ("assume_uploaded_bytes_equal_verified_bytes", fun release job =>
@@ -115,7 +128,7 @@ def main (args : List String) : IO UInt32 := do
   | ["--sensitivity"] =>
     for (name, variant) in variants do
       if let some witness := fixtures.find? (fun fixture =>
-          replay variant fixture.initial fixture.jobs != replay run fixture.initial fixture.jobs) then
+          replay variant fixture.initial fixture.jobs != replay unchecked fixture.initial fixture.jobs) then
         IO.println s!"{name}: {witness.id}"
       else
         IO.eprintln s!"missed GitHub release publication variant: {name}"

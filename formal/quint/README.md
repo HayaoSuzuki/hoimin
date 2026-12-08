@@ -184,20 +184,31 @@ run again. The retry leaves the already published release untouched. This
 case supplies the local file change and successful remote replies through the
 test fixture.
 
-The ten generated cases run the real verification CLI and the workflow shell
+The twelve generated cases run the real verification CLI and the workflow shell
 against a local `gh` double. The replay compares command order, exit status,
-and release state projected onto the three standalone archives. The upload
-arguments cover the entire validated inventory and `SHA256SUMS`. Quint assumes
-stable inputs while modeling the order of individual asset transfers. The
-publish request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
+and release state projected onto two standalone archives and `SHA256SUMS`. The
+upload arguments cover the entire validated inventory. Quint assumes stable
+inputs while modeling the order of individual asset transfers. The publish
+request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
 [GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
+
+The proposed check captures the digests from the bytes that the verifier
+actually accepted, including the digest of `SHA256SUMS` itself. After the
+upload it compares the required assets with the draft's listed digests before
+requesting publication. The replay inserts the check only in a local copy of
+the workflow script. A changed archive, a changed manifest, or an unavailable
+asset listing leaves the release as a draft. A fresh run can upload the
+original files, check the listing, and publish. The check retains unrelated
+assets on an existing draft. The model assumes the listing reports the uploaded
+bytes and that no other job edits the draft between the listing and publication.
+[GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) · [Draft check replay](../../tests/github_release_draft_guard.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \
   --main=GitHubReleasePublicationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_release.py::test_publish_script_matches_draft_publication_model
+uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or draft_asset_check'
 ```
 
 ### Release and PyPI file admission

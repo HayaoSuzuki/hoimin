@@ -34,7 +34,7 @@ def Upload.apply (before : Asset) (changed : Bool) : Upload → Asset
   | .leftStarter => .starter
   | .storedWithoutReply | .acknowledged => uploadedAsset changed
 
-inductive Command | inspect | createDraft | upload | lookupId | publish
+inductive Command | inspect | createDraft | upload | lookupId | inspectDraftAssets | publish
   deriving DecidableEq, Repr
 
 structure Job (count : Nat) where
@@ -43,6 +43,7 @@ structure Job (count : Nat) where
   lookupId : Bool
   publish : Reply
   changedAfterVerification : Fin count → Bool := fun _ => false
+  assetListingAvailable : Bool := true
 
 structure Result (count : Nat) where
   release : Release count
@@ -53,18 +54,23 @@ def transfer (assets : Assets count) (job : Job count) : Assets count :=
   { assets with required := fun name =>
       (job.upload name).apply (assets.required name) (job.changedAfterVerification name) }
 
-private def continueDraft (assets : Assets count) (job : Job count) (calls : List Command) :
-    Result count :=
+private def continueDraft (assets : Assets count) (job : Job count) (calls : List Command)
+    (checkDraftAssets := false) : Result count :=
   let updated := transfer assets job
   let calls := calls ++ [.upload]
   if ∀ name, job.upload name = .acknowledged then
     let calls := calls ++ [.lookupId]
     if job.lookupId then
-      let calls := calls ++ [.publish]
-      match job.publish with
-      | .rejected => ⟨.draft updated, false, calls⟩
-      | .appliedWithoutReply => ⟨.published updated, false, calls⟩
-      | .acknowledged => ⟨.published updated, true, calls⟩
+      let calls := if checkDraftAssets then calls ++ [.inspectDraftAssets] else calls
+      if checkDraftAssets ∧ (job.assetListingAvailable = false ∨
+          ∃ name, updated.required name ≠ .verified) then
+        ⟨.draft updated, false, calls⟩
+      else
+        let calls := calls ++ [.publish]
+        match job.publish with
+        | .rejected => ⟨.draft updated, false, calls⟩
+        | .appliedWithoutReply => ⟨.published updated, false, calls⟩
+        | .acknowledged => ⟨.published updated, true, calls⟩
     else ⟨.draft updated, false, calls⟩
   else ⟨.draft updated, false, calls⟩
 
@@ -72,15 +78,45 @@ def emptyAssets (count : Nat) : Assets count := ⟨fun _ => .missing, false⟩
 
 /-- Lookup identifies a missing release, a draft, or a published release.
 The job exits on an unacknowledged create, upload, ID lookup, or publish. -/
-def run (release : Release count) (job : Job count) : Result count :=
+def run (release : Release count) (job : Job count) (checkDraftAssets := false) : Result count :=
   match release with
   | .published assets => ⟨.published assets, true, [.inspect]⟩
-  | .draft assets => continueDraft assets job [.inspect]
+  | .draft assets => continueDraft assets job [.inspect] checkDraftAssets
   | .missing =>
     match job.create with
     | .rejected => ⟨.missing, false, [.inspect, .createDraft]⟩
     | .appliedWithoutReply => ⟨.draft (emptyAssets count), false, [.inspect, .createDraft]⟩
-    | .acknowledged => continueDraft (emptyAssets count) job [.inspect, .createDraft]
+    | .acknowledged => continueDraft (emptyAssets count) job [.inspect, .createDraft] checkDraftAssets
+
+private theorem guarded_draft_only_publishes_verified_assets (before after : Assets count)
+    (job : Job count) (calls : List Command)
+    (published : (continueDraft before job calls true).release = .published after) :
+    job.assetListingAvailable = true ∧ ∀ name, after.required name = .verified := by
+  unfold continueDraft at published
+  simp only [if_true, true_and] at published
+  split at published
+  · split at published
+    · split at published
+      · contradiction
+      · rename_i matching
+        cases response : job.publish <;> simp [response] at published
+        all_goals
+          subst after
+          simpa using matching
+    · contradiction
+  · contradiction
+
+theorem new_guarded_publication_requires_verified_asset_listing (before : Release count)
+    (after : Assets count) (job : Job count) (needsPublication : ∀ assets, before ≠ .published assets)
+    (published : (run before job true).release = .published after) :
+    job.assetListingAvailable = true ∧ ∀ name, after.required name = .verified := by
+  cases before with
+  | draft assets => exact guarded_draft_only_publishes_verified_assets assets after job [.inspect] published
+  | missing =>
+    cases created : job.create <;> simp [run, created] at published
+    exact guarded_draft_only_publishes_verified_assets (emptyAssets count) after job
+      [.inspect, .createDraft] published
+  | published assets => exact False.elim (needsPublication assets rfl)
 
 theorem published_run_preserves_assets (assets : Assets count) (job : Job count) :
     run (.published assets) job = ⟨.published assets, true, [.inspect]⟩ := rfl
