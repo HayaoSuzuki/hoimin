@@ -17,6 +17,7 @@ private def name (wheel : Wheel) : String :=
 
 private def completeSize : Nat := 64
 private def complete : File := .bytes (List.replicate completeSize 7)
+private def changedBytes : List UInt8 := List.replicate (completeSize - 1) 7 ++ [9]
 
 private structure Fixture where
   id : String
@@ -24,6 +25,7 @@ private structure Fixture where
   validation : WheelValidation.BatchOutcome := .readyToStage
   claimOK : Bool := true
   missing : Option Wheel := none
+  changed : Option Wheel := none
   failed : Option (Wheel × Nat) := none
   retry : Retry := .none
 
@@ -46,11 +48,14 @@ private def fixtures : List Fixture := [
   { partialCopy with id := "same_destination_retry_refuses_partial_directory", retry := .same },
   { partialCopy with id := "fresh_destination_retry_recopies_all_wheels", retry := .fresh },
   { id := "last_transfer_error_keeps_all_bytes_but_retry_is_refused", failed := some (.gamma, 1000000), retry := .same },
-  { id := "same_destination_retry_refuses_successful_directory", retry := .same }
+  { id := "same_destination_retry_refuses_successful_directory", retry := .same },
+  { id := "same_size_source_update_copies_new_bytes_then_fails_fresh_retry",
+    changed := some .gamma, retry := .fresh }
 ]
 
-private def sources (missing : Option Wheel) : Files :=
-  fun wheel => if missing = some wheel then .absent else complete
+private def sources (missing changed : Option Wheel) : Files :=
+  fun wheel => if missing = some wheel then .absent
+    else if changed = some wheel then .bytes changedBytes else complete
 
 private def initial : Existing → Output
   | .absent => .absent
@@ -60,7 +65,8 @@ private def failAfter (fixture : Fixture) (wheel : Wheel) : Option Nat :=
   fixture.failed.filter (·.1 == wheel) |>.map Prod.snd
 
 private def evaluate (fixture : Fixture) : Observation :=
-  prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing) (failAfter fixture)
+  prepare fixture.validation (initial fixture.prior) fixture.claimOK
+    (sources fixture.missing fixture.changed) (failAfter fixture)
 
 private def validationName : WheelValidation.BatchOutcome → String
   | .readyToStage => "valid" | .badDigest _ => "digest_failed" | .badWheel .. => "wheel_failed"
@@ -77,7 +83,8 @@ private def resultName : Result → String
 private def fileJson : File → Json
   | .absent => Json.mkObj [("kind", .str "absent")]
   | .directory => Json.mkObj [("kind", .str "directory")]
-  | .bytes data => if data.length = completeSize then Json.mkObj [("kind", .str "complete")]
+  | .bytes data => if data == changedBytes then Json.mkObj [("kind", .str "complete_changed")]
+    else if data.length = completeSize then Json.mkObj [("kind", .str "complete")]
     else Json.mkObj [("kind", .str "prefix"), ("count", toJson data.length)]
 
 private def outputJson : Output → Json
@@ -91,7 +98,10 @@ private def observedJson (observed : Observation) : Json := Json.mkObj [
   ("claim_attempted", toJson observed.claimAttempted), ("copies", toJson (observed.copies.map name))]
 
 private def retryJson (fixture : Fixture) (observed : Observation) : List (String × Json) :=
-  let result before := observedJson (prepare .readyToStage before true (sources none) (fun _ => none))
+  let validation := match fixture.changed with
+    | some wheel => WheelValidation.BatchOutcome.badDigest (inventory.idxOf wheel)
+    | none => .readyToStage
+  let result before := observedJson (prepare validation before true (sources none fixture.changed) (fun _ => none))
   match fixture.retry with
   | .none => []
   | .same => [("retry", Json.mkObj [("destination", .str "same"), ("expected", result observed.output)])]
@@ -103,25 +113,32 @@ private def fixtureJson (fixture : Fixture) : Json :=
   let transfer := match fixture.failed with
     | none => []
     | some (wheel, count) => [("transfer", Json.mkObj [("name", .str (name wheel)), ("count", toJson count)])]
+  let change := match fixture.changed with
+    | none => []
+    | some wheel => [("changed", .str (name wheel))]
   Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("prior", .str prior), ("validation", .str (validationName fixture.validation)), ("claim_ok", toJson fixture.claimOK),
-    ("missing", toJson (fixture.missing.map name)), ("expected", observedJson observed)] ++ transfer ++ retryJson fixture observed)
+    ("missing", toJson (fixture.missing.map name)), ("expected", observedJson observed)] ++
+    transfer ++ change ++ retryJson fixture observed)
 
 private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 private def variants : List (String × (Fixture → Observation)) := [
   ("claim_before_all_wheels_validate", fun fixture =>
-    prepare .readyToStage (initial fixture.prior) fixture.claimOK (sources fixture.missing) (failAfter fixture)),
+    prepare .readyToStage (initial fixture.prior) fixture.claimOK
+      (sources fixture.missing fixture.changed) (failAfter fixture)),
   ("reuse_existing_output", fun fixture =>
-    prepare fixture.validation .absent fixture.claimOK (sources fixture.missing) (failAfter fixture)),
+    prepare fixture.validation .absent fixture.claimOK (sources fixture.missing fixture.changed) (failAfter fixture)),
   ("remove_partially_copied_directory", fun fixture =>
     let observed := evaluate fixture
     match observed.result with
     | .copyFailed .. => { observed with output := .absent }
     | _ => observed),
   ("ignore_transfer_error_after_complete_copy", fun fixture =>
-    prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing)
-      (fun wheel => (failAfter fixture wheel).filter (· < completeSize)))
+    prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing fixture.changed)
+      (fun wheel => (failAfter fixture wheel).filter (· < completeSize))),
+  ("assume_copy_reads_validated_bytes", fun fixture =>
+    prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing none) (failAfter fixture))
 ]
 
 def main (args : List String) : IO UInt32 := do

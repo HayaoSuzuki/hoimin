@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import zipfile
 from collections.abc import Callable, Generator
 from contextlib import contextmanager, nullcontext
 from email.message import Message
@@ -800,6 +801,11 @@ def stage_environment(
     for platform in PLATFORMS:
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
+    original_digests = (
+        {wheel.name: pypi_provenance.sha256(wheel) for wheel in assets.glob("*.whl")}
+        if mode == "original-digest"
+        else {}
+    )
     release_json = tmp_path / "release.json"
     release_json.write_text(
         json.dumps({"tagName": "v1.2.3", "isDraft": False, "isPrerelease": False})
@@ -849,7 +855,11 @@ def stage_environment(
                 "name": wheel.name,
                 "digest": {
                     "sha256": {"digest": lambda _wheel: "0" * 64}.get(
-                        mode, pypi_provenance.sha256
+                        mode,
+                        lambda path: (
+                            original_digests.get(path.name)
+                            or pypi_provenance.sha256(path)
+                        ),
                     )(wheel)
                 },
             }
@@ -907,6 +917,36 @@ def test_stage_verification_failure_leaves_destination_absent(
     ):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
+    assert not output.exists()
+
+
+@pytest.mark.parametrize("stage_environment", ["original-digest"], indirect=True)
+def test_stage_rejects_wheel_changed_between_validation_and_copy(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    assets, release_json, statements = stage_environment
+    wheels = sorted(assets.glob("*.whl"))
+    updated = wheels[-1]
+    original = updated.read_bytes()
+    output = tmp_path / "dist"
+    copyfile = shutil.copyfile
+
+    def copy_updated_wheel(source: Path, destination: Path) -> Path:
+        if source == updated:
+            with zipfile.ZipFile(source, "a") as archive:
+                archive.comment = b"Local copy from a different build"
+        return copyfile(source, destination)
+
+    monkeypatch.setattr(shutil, "copyfile", copy_updated_wheel)
+    with pytest.raises(
+        ValueError, match="Missing original single-wheel build attestation"
+    ):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    assert updated.read_bytes() != original
+    assert set(statements) == {wheel.name for wheel in wheels}
     assert not output.exists()
 
 

@@ -77,4 +77,26 @@ theorem prepared_output_uses_current_wheel_bytes (sources : Files) (failAfter : 
     cases status : staged.issue <;> simp_all [staged, prepare]
   exact ⟨staged.files, rfl, ReleaseWheelStage.successful_stage_uses_current_source _ _ _ _ _ listed copied⟩
 
+/-- A successful validation batch and a successful copy bind the staged bytes
+    to the validated snapshot when the source bytes agree at both observations. -/
+theorem prepared_output_matches_validated_snapshot (validated sources : Files) (failAfter : Wheel → Option Nat)
+    (wheel : Wheel) (listed : wheel ∈ inventory) (stable : sources wheel = validated wheel)
+    (success : (prepare .readyToStage .absent true sources failAfter).result = .prepared) :
+    ∃ staged, (prepare .readyToStage .absent true sources failAfter).output = .owned staged ∧
+      staged wheel = validated wheel := by
+  obtain ⟨staged, output, bytes⟩ := prepared_output_uses_current_wheel_bytes sources failAfter wheel listed success
+  exact ⟨staged, output, bytes.trans stable⟩
+
+/-- A same-length update can preserve copy success without preserving bytes. -/
+theorem same_size_update_can_stage_different_bytes :
+    let validated : List UInt8 := [7, 7]
+    let changed : List UInt8 := [7, 9]
+    let sources : Files := fun wheel => .bytes (if wheel = .gamma then changed else validated)
+    let observed := prepare .readyToStage .absent true sources (fun _ => none)
+    observed.result = .prepared ∧
+      (∃ staged, observed.output = .owned staged ∧ staged .gamma = .bytes changed) ∧
+      changed.length = validated.length ∧ changed ≠ validated := by
+  refine ⟨rfl, ⟨_, rfl, rfl⟩, rfl, ?_⟩
+  decide
+
 end HoiminOracle.PyPIWheelPreparation

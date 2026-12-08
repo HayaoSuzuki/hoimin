@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
@@ -43,6 +44,7 @@ class Fixture(TypedDict):
     validation: str
     claim_ok: bool
     missing: str | None
+    changed: NotRequired[str]
     transfer: NotRequired[Transfer]
     retry: NotRequired[Retry]
     expected: dict[str, object]
@@ -59,7 +61,7 @@ def cases() -> list[object]:
 
 
 def make_release_inputs(
-    root: Path, validation: str
+    root: Path, validation: str, changed: str | None = None
 ) -> tuple[Path, Path, dict[str, bytes]]:
     assets = root / "assets"
     assets.mkdir()
@@ -70,6 +72,9 @@ def make_release_inputs(
             else "Elastic-2.0"
         )
         write_wheel(assets / name, license_expression=expression)
+        if name == changed:
+            with zipfile.ZipFile(assets / name, "a") as wheel:
+                wheel.comment = b"Local build A"
     write_checksums(assets)
     if validation == "digest_failed":
         sums = assets / "SHA256SUMS"
@@ -90,7 +95,10 @@ def make_release_inputs(
 
 
 def observe_output(
-    directory: Path, sources: dict[str, bytes], prior: str = "absent"
+    directory: Path,
+    sources: dict[str, bytes],
+    prior: str = "absent",
+    replacement: tuple[str, bytes] | None = None,
 ) -> dict[str, object]:
     if not directory.exists():
         return {"kind": "absent"}
@@ -111,6 +119,9 @@ def observe_output(
             files[name] = {"kind": "absent"}
         else:
             data = path.read_bytes()
+            if replacement == (name, data):
+                files[name] = {"kind": "complete_changed"}
+                continue
             assert data == original[: len(data)]
             files[name] = (
                 {"kind": "complete"}
@@ -127,6 +138,7 @@ class PreparationReplay:
     source_bytes: dict[str, bytes]
     output: Path
     prior: str = "absent"
+    replacement: tuple[str, bytes] | None = None
     claim_attempted: bool = field(default=False, init=False)
     copies: list[str] = field(default_factory=list, init=False)
     validated: list[str] = field(default_factory=list, init=False)
@@ -165,6 +177,10 @@ class PreparationReplay:
             self.copies.append(source.name)
             if source.name == missing:
                 source.unlink()
+            if self.replacement is not None:
+                name, payload = self.replacement
+                if source.name == name:
+                    source.write_bytes(payload)
             return copyfile(source, target)
 
         patch.setattr(Path, "mkdir", claim_directory)
@@ -222,7 +238,9 @@ class PreparationReplay:
             "result": result,
             "claim_attempted": self.claim_attempted,
             "copies": self.copies.copy(),
-            "output": observe_output(self.output, self.source_bytes, self.prior),
+            "output": observe_output(
+                self.output, self.source_bytes, self.prior, self.replacement
+            ),
         }
 
 
@@ -232,9 +250,15 @@ def test_prepare_wheel_destination_matches_lean(
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
+    changed = fixture.get("changed")
     assets, release_state, source_bytes = make_release_inputs(
-        tmp_path, fixture["validation"]
+        tmp_path, fixture["validation"], changed
     )
+    replacement = None
+    if changed is not None:
+        original = source_bytes[changed]
+        assert original.endswith(b"Local build A")
+        replacement = (changed, original[:-1] + b"B")
     output = tmp_path / "staging/nested/dist"
     prior = fixture["prior"]
     if prior == "directory":
@@ -243,7 +267,9 @@ def test_prepare_wheel_destination_matches_lean(
     elif prior == "file":
         output.parent.mkdir(parents=True)
         output.write_bytes(OWNER)
-    replay = PreparationReplay(assets, release_state, source_bytes, output, prior)
+    replay = PreparationReplay(
+        assets, release_state, source_bytes, output, prior, replacement
+    )
     actual = replay.run(
         monkeypatch,
         claim_ok=fixture["claim_ok"],
@@ -251,6 +277,8 @@ def test_prepare_wheel_destination_matches_lean(
         transfer=fixture.get("transfer"),
     )
     assert actual == fixture["expected"]
+    if changed is not None:
+        pypi_release.validate_wheel(output / changed, VERSION)
 
     if "retry" in fixture:
         if fixture["missing"] is not None:
@@ -264,7 +292,9 @@ def test_prepare_wheel_destination_matches_lean(
         )
         retried = PreparationReplay(assets, release_state, source_bytes, other, prior)
         assert retried.run(monkeypatch) == retry["expected"]
-        assert observe_output(output, source_bytes, prior) == actual["output"]
+        assert (
+            observe_output(output, source_bytes, prior, replacement) == actual["output"]
+        )
 
 
 def test_failed_private_preparation_is_cleaned_before_attestation_or_public_output(

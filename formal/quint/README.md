@@ -703,14 +703,25 @@ copies the whole batch. [Wheel preparation](../../tools/pypi_release.py#L74).
 The Lean model composes batch validation with the release wheel copy model.
 It proves that a rejected batch never attempts directory creation, the
 attempted copies form a prefix after a copy failure, and a retry preserves
-files in an already claimed directory. The 14 fixtures use real wheel ZIPs,
+files in an already claimed directory. The 15 fixtures use real wheel ZIPs,
 checksums, metadata checks, and destination files. The model covers the
 output leaf and assumes exclusive access to it once created. [Lean model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+
+Validation and copying read the source files separately. Lean proves that
+each staged wheel matches the bytes checked earlier if its source bytes stay
+the same through the copy. One fixture updates the ZIP comment after
+validation, preserving the wheel's length and valid metadata. The direct
+call stages the updated bytes successfully. A retry into a fresh directory
+fails the digest check against the unchanged manifest before creating the
+directory.
 
 The release workflow calls `pypi_provenance.stage`, which runs this preparation
 inside a temporary directory. A separate replay verifies that a failed
 private copy is cleaned up before attestation starts or the public output
-directory is created. [Outer staging implementation](../../tools/pypi_provenance.py#L138).
+directory is created. Another replay provides attestations for the original
+wheel bytes and updates a source before the private copy. Staging rejects the
+changed wheel because its copied digest has no matching attestation, and the
+public output remains absent. [Outer staging implementation](../../tools/pypi_provenance.py#L138).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
