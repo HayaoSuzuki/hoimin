@@ -1498,12 +1498,35 @@ process.
 | 4,096 | `progress`, four copies | 216.1 | 213.4 | 22.1 |
 | 4,096 | `review list` | 82.7 | 79.2 | 19.2 |
 
-Measurements near the production candidate, byte and aggregate-input limits
-require larger workloads.
-
 ```sh
 cargo build --release --locked -p hoimin-cli --bin hoimin
 python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin
+```
+
+The same probe's `--aggregate` mode generates a complete archive with 5,632
+candidates and measures progress with 16 or 128 distinct copies. Each sample
+checks every input and adjacent comparison. For duplicate warnings it computes
+how many full comparisons fit the separate 512 MiB stored and decoded budgets
+and the 64-attempt limit. A separate invocation passes 129 paths, beginning
+with a missing file, to check that the input-count error takes precedence.
+
+The same macOS release build produced an archive of 519,875 stored bytes and
+5,119,641 decoded bytes. With 128 inputs, `progress` returned all 127 adjacent
+comparisons in each trial. The optional decoded-byte budget allowed 52
+duplicate confirmations, below the 64-attempt ceiling. The 129-path invocation
+returned the input-count error with exit `2` and empty stdout.
+
+| Input copies | Median wall (ms) | Median CPU (ms) | Highest RSS (MiB) | Duplicate confirmations |
+| ---: | ---: | ---: | ---: | ---: |
+| 16 | 1,174.8 | 1,172.4 | 29.1 | 15 |
+| 128 | 8,819.2 | 8,812.8 | 29.3 | 52 |
+
+This measures the input-count and optional decoded-byte limits. Measurements
+near the production candidate limit and required aggregate byte limits need
+larger workloads.
+
+```sh
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin --aggregate
 ```
 
 `ReportUse` specifies how `progress` and all `review --report` routes consume

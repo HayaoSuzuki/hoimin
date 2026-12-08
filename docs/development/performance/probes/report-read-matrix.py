@@ -14,10 +14,14 @@ import time
 from pathlib import Path
 
 SIZES = (256, 1024, 4096)
+AGGREGATE_CANDIDATES = 5632
+MAX_INPUTS = 128
+OPTIONAL_ATTEMPTS = 64
+OPTIONAL_BYTES = 512 * 1024**2
 SAMPLES = 5
 
 
-def invoke(argv, root, stdout, timeout):
+def invoke(argv, root, stdout, timeout, *, expected_exit=0):
     stderr = stdout.with_suffix(".stderr")
     env = dict(os.environ, LC_ALL="C")
     env.pop("RUST_LOG", None)
@@ -40,7 +44,7 @@ def invoke(argv, root, stdout, timeout):
                 time.sleep(0.001)
             elapsed_ms = (time.perf_counter_ns() - started) / 1e6
     diagnostics = stderr.read_text()
-    if process.returncode:
+    if process.returncode != expected_exit:
         raise RuntimeError(f"{argv} exited {process.returncode}: {diagnostics}")
     return (
         {
@@ -52,7 +56,7 @@ def invoke(argv, root, stdout, timeout):
     )
 
 
-def generate(binary, directory, count):
+def generate(binary, directory, count, timeout):
     root = directory / "project"
     root.mkdir()
     source = "".join(f"value_{index:05} = 1 + 2\n" for index in range(count))
@@ -78,7 +82,7 @@ def generate(binary, directory, count):
             "--min-free-space",
             "1B",
             "--total-timeout",
-            "120s",
+            f"{timeout}s",
             "--",
             "/usr/bin/true",
         ],
@@ -93,7 +97,7 @@ def generate(binary, directory, count):
         [binary, "verify", plan, "--top", str(count), "--report-out", report],
         root,
         live,
-        150,
+        timeout + 30,
     )
     with live.open("rb") as events:
         summary = json.loads(
@@ -103,28 +107,38 @@ def generate(binary, directory, count):
     return root, plan, report, live.stat().st_size
 
 
-def measure(binary, count):
+def measure(binary, count, *, aggregate=False):
     with tempfile.TemporaryDirectory(prefix="hoimin-report-read-") as scratch:
         directory = Path(scratch)
-        root, plan, report, decoded_bytes = generate(binary, directory, count)
+        root, plan, report, decoded_bytes = generate(
+            binary, directory, count, 300 if aggregate else 120
+        )
+        stored_bytes = report.stat().st_size
         reports = [report]
-        for index in range(1, 4):
+        for index in range(1, MAX_INPUTS if aggregate else 4):
             copy = directory / f"copy-{index}.zst"
             shutil.copyfile(report, copy)
             reports.append(copy)
-        modes = {
-            "progress_two": ["progress", *reports[:2]],
-            "progress_four": ["progress", *reports],
-            "review_list": [
-                "review",
-                "list",
-                plan,
-                "--report",
-                report,
-                "--store",
-                directory / "reviews.sqlite3",
-            ],
-        }
+        if aggregate:
+            modes = {
+                "progress_sixteen": ["progress", *reports[:16]],
+                "progress_max_inputs": ["progress", *reports],
+            }
+        else:
+            modes = {
+                "progress_two": ["progress", *reports[:2]],
+                "progress_four": ["progress", *reports],
+                "review_list": [
+                    "review",
+                    "list",
+                    plan,
+                    "--report",
+                    report,
+                    "--store",
+                    directory / "reviews.sqlite3",
+                ],
+            }
+        confirmations = {}
         measurements = {mode: [] for mode in modes}
         for sample in range(SAMPLES + 1):
             for mode, args in modes.items():
@@ -136,19 +150,39 @@ def measure(binary, count):
                     assert len(rows) == count
                     assert all(row["execution"]["status"] == "survived" for row in rows)
                 else:
-                    inputs = 2 if mode == "progress_two" else 4
+                    inputs = len(args) - 1
                     assert len(value["inputs"]) == inputs
                     assert all(row["usable"] for row in value["inputs"])
                     assert [pair["common"] for pair in value["comparisons"]] == [
                         count
                     ] * (inputs - 1)
-                    assert stderr.count("identical bytes") == inputs - 1
+                    expected = min(
+                        inputs - 1,
+                        OPTIONAL_ATTEMPTS,
+                        OPTIONAL_BYTES // (2 * stored_bytes),
+                        OPTIONAL_BYTES // (2 * decoded_bytes),
+                    )
+                    assert stderr.count("identical bytes") == expected
+                    confirmations[mode] = expected
                 if sample:
                     measurements[mode].append(usage)
+        if aggregate:
+            assert confirmations["progress_max_inputs"] < OPTIONAL_ATTEMPTS
+            stdout = directory / "too-many.json"
+            _, stderr = invoke(
+                [binary, "progress", directory / "missing.zst", *reports],
+                root,
+                stdout,
+                20,
+                expected_exit=2,
+            )
+            assert "progress accepts at most 128 report paths" in stderr
+            assert not stdout.stat().st_size
         return {
             "candidates": count,
-            "stored_bytes": report.stat().st_size,
+            "stored_bytes": stored_bytes,
             "decoded_bytes": decoded_bytes,
+            "duplicate_confirmations": confirmations,
             "samples": measurements,
         }
 
@@ -156,16 +190,26 @@ def measure(binary, count):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("binary", type=Path)
+    parser.add_argument(
+        "--aggregate",
+        action="store_true",
+        help="measure progress with 16 and 128 inputs",
+    )
     args = parser.parse_args()
     if platform.system() != "Darwin":
         parser.error("this probe uses macOS wait4 resource measurements in bytes")
     binary = args.binary.resolve(strict=True)
+    observations = (
+        [measure(binary, AGGREGATE_CANDIDATES, aggregate=True)]
+        if args.aggregate
+        else [measure(binary, count) for count in SIZES]
+    )
     print(
         json.dumps(
             {
                 "platform": platform.platform(),
                 "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
-                "observations": [measure(binary, count) for count in SIZES],
+                "observations": observations,
             },
             indent=2,
         )
