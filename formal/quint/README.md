@@ -1465,13 +1465,46 @@ decoded required reads. Optional duplicate confirmation gets 64 pairs and
 512 MiB each of stored and decoded reads across both streams. Progress retains
 only the current and preceding decoded report needed for adjacent comparisons,
 plus bounded per-input metadata and rendered details. Frame and parser
-accounting also applies to the export readback. The values are initial
-implementation targets and need real resource measurements using large
-producer reports. TLC explores small finite budgets. Its scenarios cover
+accounting also applies to the export readback. TLC explores small finite
+budgets. Its scenarios cover
 limits reached across inputs and continuation after optional exhaustion.
 Negative controls bypass the nesting guard or let optional exhaustion abort
 the required command. Logical retained bytes are an accounting rule. Real
 allocations, decoder calls and tokenizer behavior require Rust tests.
+
+The [report read probe](../../docs/development/performance/probes/report-read-matrix.py)
+generates complete archives with `verify`. `progress` reads two or four
+separate copies of each archive and confirms the decoded duplicates.
+`review list` loads the associated plan and renders the candidate results.
+The probe checks candidate counts, report usability and comparison results
+after timing. It excludes input generation and discards one warmup per case.
+
+The release build at `2b31b3b7` ran on macOS 27.2.1 arm64 with Rust 1.100.1.
+The largest archive held 4,096 completed results in 376,829 stored bytes and
+3,721,505 decoded bytes. Each row summarizes five samples. Wall time includes
+process startup, JSON rendering and a one-millisecond completion polling
+interval. CPU time and peak resident set size come from `wait4` for the CLI
+process.
+
+| Candidates per report | Command | Median wall (ms) | Median CPU (ms) | Highest RSS (MiB) |
+| ---: | --- | ---: | ---: | ---: |
+| 256 | `progress`, two copies | 11.5 | 9.8 | 8.0 |
+| 256 | `progress`, four copies | 19.1 | 17.6 | 8.0 |
+| 256 | `review list` | 10.1 | 7.9 | 7.9 |
+| 1,024 | `progress`, two copies | 31.1 | 28.3 | 10.7 |
+| 1,024 | `progress`, four copies | 58.1 | 55.1 | 10.8 |
+| 1,024 | `review list` | 25.4 | 22.0 | 10.0 |
+| 4,096 | `progress`, two copies | 109.0 | 105.8 | 22.1 |
+| 4,096 | `progress`, four copies | 216.1 | 213.4 | 22.1 |
+| 4,096 | `review list` | 82.7 | 79.2 | 19.2 |
+
+Measurements near the production candidate, byte and aggregate-input limits
+require larger workloads.
+
+```sh
+cargo build --release --locked -p hoimin-cli --bin hoimin
+python3 docs/development/performance/probes/report-read-matrix.py target/release/hoimin
+```
 
 `ReportUse` specifies how `progress` and all `review --report` routes consume
 the checks above. Admission, decoding, resource limits, JSONL validation, and
