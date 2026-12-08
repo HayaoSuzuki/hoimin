@@ -87,6 +87,7 @@ import HoiminOracle.SbomAssemblyModel
 import HoiminOracle.ReleaseManifestWriteModel
 import HoiminOracle.ReleasePackageModel
 import HoiminOracle.ReleaseWheelStageModel
+import HoiminOracle.PyPIWheelPreparationModel
 import HoiminOracle.ReleaseStagedAssemblyModel
 import HoiminOracle.ReleaseVersionWriteModel
 import HoiminOracle.CompoundPatternGuardModel

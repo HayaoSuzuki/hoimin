@@ -1,0 +1,1704 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": false,
+        "completed": [],
+        "directory": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": false,
+        "completed": [],
+        "directory": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": false,
+        "completed": [],
+        "directory": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Creating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Windows",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Complete",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Prepared",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Canonical",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

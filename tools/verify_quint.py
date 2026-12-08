@@ -2433,6 +2433,20 @@ MODELS = (
         test_suite=("release_wheel_stage_test.qnt", "ReleaseWheelStageTest"),
     ),
     Model(
+        "pypi_wheel_preparation.qnt",
+        "PypiWheelPreparation",
+        "pypi_wheel_preparation",
+        scenarios=(
+            "canonicalStep",
+            "invalidOccupiedStep",
+            "partialCopyStep",
+            "sameDirectoryRetryStep",
+        ),
+        scenario_steps=10,
+        simulation_mutant_step="reuseExistingOutputStep",
+        test_suite=("pypi_wheel_preparation_test.qnt", "PypiWheelPreparationTest"),
+    ),
+    Model(
         "release_version_write.qnt",
         "ReleaseVersionWrite",
         "release_version_write",

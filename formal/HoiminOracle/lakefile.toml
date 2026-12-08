@@ -163,6 +163,10 @@ name = "generate_release_wheel_stage"
 root = "ReleaseWheelStageAuditMain"
 
 [[lean_exe]]
+name = "generate_pypi_wheel_preparation"
+root = "PyPIWheelPreparationAuditMain"
+
+[[lean_exe]]
 name = "generate_release_version_write"
 root = "ReleaseVersionWriteAuditMain"
 

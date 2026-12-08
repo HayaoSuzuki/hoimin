@@ -79,6 +79,33 @@ class TransferError(OSError):
     """A transfer error after opening the source and destination."""
 
 
+def inject_transfer_failures(
+    patch: pytest.MonkeyPatch, fail_after: dict[str, int]
+) -> None:
+    # Copyfile opens and closes the real files. Use buffered transfers so the
+    # fault has the same position on each host.
+    transfer = shutil.copyfileobj
+
+    def transfer_with_error(
+        source: BinaryIO, target: BinaryIO, length: int = 0
+    ) -> None:
+        count = fail_after.get(Path(source.name).name)
+        if count is None:
+            transfer(source, target, length)
+            return
+        target.write(source.read(count))
+        raise TransferError
+
+    for flag in (
+        "_HAS_FCOPYFILE",
+        "_USE_CP_COPY_FILE_RANGE",
+        "_USE_CP_SENDFILE",
+        "_WINDOWS",
+    ):
+        patch.setattr(shutil, flag, False, raising=False)
+    patch.setattr(shutil, "copyfileobj", transfer_with_error)
+
+
 class ArchiveCloseError(OSError):
     """A ZIP close error reported after writing the central directory."""
 
@@ -221,28 +248,7 @@ class StageReplay:
             patch.setattr(zipfile.ZipFile, "close", close_with_error)
 
         if self.plan["fail_after"]:
-            # Copyfile still opens and closes the real files. Use its buffered
-            # transfer path so the fault has the same position on each host.
-            transfer = shutil.copyfileobj
-
-            def transfer_with_error(
-                source: BinaryIO, target: BinaryIO, length: int = 0
-            ) -> None:
-                count = self.plan["fail_after"].get(Path(source.name).name)
-                if count is None:
-                    transfer(source, target, length)
-                    return
-                target.write(source.read(count))
-                raise TransferError
-
-            for flag in (
-                "_HAS_FCOPYFILE",
-                "_USE_CP_COPY_FILE_RANGE",
-                "_USE_CP_SENDFILE",
-                "_WINDOWS",
-            ):
-                patch.setattr(shutil, flag, False, raising=False)
-            patch.setattr(shutil, "copyfileobj", transfer_with_error)
+            inject_transfer_failures(patch, self.plan["fail_after"])
 
     def execute(self, monkeypatch: pytest.MonkeyPatch) -> str:
         archive = self.fixture["archive"]

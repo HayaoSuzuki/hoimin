@@ -117,6 +117,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_manifest_write": "corpus/release-manifest-write.jsonl",
     "generate_release_package": "corpus/release-package.jsonl",
     "generate_release_wheel_stage": "corpus/release-wheel-stage.jsonl",
+    "generate_pypi_wheel_preparation": "corpus/pypi-wheel-preparation.jsonl",
     "generate_release_version_write": "corpus/release-version-write.jsonl",
     "generate_compound_pattern_guards": "corpus/compound-pattern-guards.jsonl",
     "generate_except_star_flow": "corpus/except-star-flow.jsonl",
@@ -1448,6 +1449,7 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
         "tests/test_release_manifest_write_oracle.py",
         "tests/test_release_package_oracle.py",
         "tests/test_release_wheel_stage_oracle.py",
+        "tests/test_pypi_wheel_preparation_oracle.py",
         "tests/test_release_version_write_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 

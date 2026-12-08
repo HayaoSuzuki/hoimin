@@ -1,0 +1,147 @@
+import HoiminOracle.PyPIWheelPreparationModel
+import HoiminOracle.ReleaseAdmissionModel
+import Lean.Data.Json
+
+open HoiminOracle HoiminOracle.PyPIWheelPreparation
+open HoiminOracle.ReleaseWheelStage (File Files Wheel CopyIssue)
+open Lean (Json toJson)
+
+inductive Existing | absent | directory | file
+  deriving DecidableEq
+
+inductive Retry | none | same | fresh
+
+private def name (wheel : Wheel) : String :=
+  ReleaseAdmission.stableWheel "1.2.3" (match wheel with
+    | .alpha => .macos | .beta => .linux | .gamma | .spare => .windows)
+
+private def completeSize : Nat := 64
+private def complete : File := .bytes (List.replicate completeSize 7)
+
+private structure Fixture where
+  id : String
+  prior : Existing := .absent
+  validation : WheelValidation.BatchOutcome := .readyToStage
+  claimOK : Bool := true
+  missing : Option Wheel := none
+  failed : Option (Wheel × Nat) := none
+  retry : Retry := .none
+
+private def partialCopy : Fixture := {
+  id := "second_transfer_leaves_first_wheel_and_partial_second"
+  failed := some (.beta, 17)
+}
+
+private def fixtures : List Fixture := [
+  { id := "private_wheels_copied_in_sorted_filename_order" },
+  { id := "existing_directory_is_preserved", prior := .directory },
+  { id := "existing_file_at_output_is_preserved", prior := .file },
+  { id := "last_digest_failure_precedes_occupied_destination", prior := .directory, validation := .badDigest 2 },
+  { id := "last_metadata_failure_leaves_destination_absent", validation := .badWheel 2 (.badHeader "License-Expression") },
+  { id := "destination_creation_refused_after_validation", claimOK := false },
+  { id := "source_disappears_before_first_copy_open", missing := some .alpha, retry := .same },
+  { id := "source_disappears_after_first_successful_copy", missing := some .beta },
+  { id := "failure_after_open_leaves_empty_first_wheel", failed := some (.alpha, 0) },
+  partialCopy,
+  { partialCopy with id := "same_destination_retry_refuses_partial_directory", retry := .same },
+  { partialCopy with id := "fresh_destination_retry_recopies_all_wheels", retry := .fresh },
+  { id := "last_transfer_error_keeps_all_bytes_but_retry_is_refused", failed := some (.gamma, 1000000), retry := .same },
+  { id := "same_destination_retry_refuses_successful_directory", retry := .same }
+]
+
+private def sources (missing : Option Wheel) : Files :=
+  fun wheel => if missing = some wheel then .absent else complete
+
+private def initial : Existing → Output
+  | .absent => .absent
+  | .directory | .file => .foreign
+
+private def failAfter (fixture : Fixture) (wheel : Wheel) : Option Nat :=
+  fixture.failed.filter (·.1 == wheel) |>.map Prod.snd
+
+private def evaluate (fixture : Fixture) : Observation :=
+  prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing) (failAfter fixture)
+
+private def validationName : WheelValidation.BatchOutcome → String
+  | .readyToStage => "valid" | .badDigest _ => "digest_failed" | .badWheel .. => "wheel_failed"
+
+private def issueName : CopyIssue → String
+  | .sourceMissing => "source_missing" | .sourceDirectory => "source_directory"
+  | .destinationDirectory => "destination_directory" | .interrupted => "transfer_failed"
+
+private def resultName : Result → String
+  | .prepared => "prepared" | .outputExists => "output_exists" | .createFailed => "create_failed"
+  | .validationFailed reason => validationName reason
+  | .copyFailed wheel issue => issueName issue ++ ":" ++ name wheel
+
+private def fileJson : File → Json
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .directory => Json.mkObj [("kind", .str "directory")]
+  | .bytes data => if data.length = completeSize then Json.mkObj [("kind", .str "complete")]
+    else Json.mkObj [("kind", .str "prefix"), ("count", toJson data.length)]
+
+private def outputJson : Output → Json
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .foreign => Json.mkObj [("kind", .str "foreign")]
+  | .owned files => Json.mkObj [("kind", .str "owned"),
+    ("files", Json.mkObj (inventory.map fun wheel => (name wheel, fileJson (files wheel))))]
+
+private def observedJson (observed : Observation) : Json := Json.mkObj [
+  ("result", .str (resultName observed.result)), ("output", outputJson observed.output),
+  ("claim_attempted", toJson observed.claimAttempted), ("copies", toJson (observed.copies.map name))]
+
+private def retryJson (fixture : Fixture) (observed : Observation) : List (String × Json) :=
+  let result before := observedJson (prepare .readyToStage before true (sources none) (fun _ => none))
+  match fixture.retry with
+  | .none => []
+  | .same => [("retry", Json.mkObj [("destination", .str "same"), ("expected", result observed.output)])]
+  | .fresh => [("retry", Json.mkObj [("destination", .str "fresh"), ("expected", result .absent)])]
+
+private def fixtureJson (fixture : Fixture) : Json :=
+  let observed := evaluate fixture
+  let prior := match fixture.prior with | .absent => "absent" | .directory => "directory" | .file => "file"
+  let transfer := match fixture.failed with
+    | none => []
+    | some (wheel, count) => [("transfer", Json.mkObj [("name", .str (name wheel)), ("count", toJson count)])]
+  Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("prior", .str prior), ("validation", .str (validationName fixture.validation)), ("claim_ok", toJson fixture.claimOK),
+    ("missing", toJson (fixture.missing.map name)), ("expected", observedJson observed)] ++ transfer ++ retryJson fixture observed)
+
+private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+
+private def variants : List (String × (Fixture → Observation)) := [
+  ("claim_before_all_wheels_validate", fun fixture =>
+    prepare .readyToStage (initial fixture.prior) fixture.claimOK (sources fixture.missing) (failAfter fixture)),
+  ("reuse_existing_output", fun fixture =>
+    prepare fixture.validation .absent fixture.claimOK (sources fixture.missing) (failAfter fixture)),
+  ("remove_partially_copied_directory", fun fixture =>
+    let observed := evaluate fixture
+    match observed.result with
+    | .copyFailed .. => { observed with output := .absent }
+    | _ => observed),
+  ("ignore_transfer_error_after_complete_copy", fun fixture =>
+    prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing)
+      (fun wheel => (failAfter fixture wheel).filter (· < completeSize)))
+]
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale PyPI wheel preparation corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    for (label, mutant) in variants do
+      if let some fixture := fixtures.find? (fun f => observedJson (mutant f) != observedJson (evaluate f)) then
+        IO.println s!"{label}: {fixture.id}"
+      else
+        IO.eprintln s!"missed PyPI wheel preparation variant: {label}"
+        return 2
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --sensitivity"
+    return 2

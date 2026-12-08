@@ -690,6 +690,36 @@ formal/quint/node_modules/.bin/quint test formal/quint/wheel_validation_test.qnt
 uv run --frozen --no-sync pytest tests/test_wheel_validation_oracle.py
 ```
 
+### PyPI wheel preparation directory
+
+`prepare_wheels` checks the entire batch before attempting to create its
+output directory. It then copies the wheels in filename order. A failed copy
+leaves completed files and any bytes written to the current file. An error
+can also be reported after the final wheel's full payload has been written.
+Repeating the direct call against that same directory validates the inputs
+again and refuses the existing destination. A call with a fresh destination
+copies the whole batch. [Wheel preparation](../../tools/pypi_release.py#L74).
+
+The Lean model composes batch validation with the release wheel copy model.
+It proves that a rejected batch never attempts directory creation, the
+attempted copies form a prefix after a copy failure, and a retry preserves
+files in an already claimed directory. The 14 fixtures use real wheel ZIPs,
+checksums, metadata checks, and destination files. The model covers the
+output leaf and assumes exclusive access to it once created. [Lean model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+
+The release workflow calls `pypi_provenance.stage`, which runs this preparation
+inside a temporary directory. A separate replay verifies that a failed
+private copy is cleaned up before attestation starts or the public output
+directory is created. [Outer staging implementation](../../tools/pypi_provenance.py#L138).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
+  --main=PypiWheelPreparationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)
+(cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_pypi_wheel_preparation_oracle.py
+```
+
 ### Original build attestation selection
 
 [The Lean chooser](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean)
