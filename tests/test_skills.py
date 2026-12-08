@@ -12,11 +12,15 @@ SKILLS = {
         ),
         "required_blocks": (
             (
+                "Exclude dependency source and generated boilerplate from the "
+                "target. Apply the\n"
+                "same scope check to project code that uses a dependency."
+            ),
+            (
                 "1. Inspect changed production Python files, their tests, and "
-                "the normal test command. Target\n"
-                "   production code, never test modules. Prefer `--source <dir>"
-                " --changed`; otherwise use\n"
-                "   `--file <path>`, `--line`, or `--symbol`."
+                "the normal test command. Identify\n"
+                "   the project requirements in scope and select the production "
+                "code that enforces them."
             ),
             (
                 "2. Run the normal test command. Stop and repair or report a "
@@ -42,8 +46,9 @@ SKILLS = {
                 "do not pass `--format` to `plan`."
             ),
             (
-                "Read `candidates[].id` from `PLAN.json`; choose one ID and "
-                "pass that exact ID to `verify`:"
+                "Leave candidates outside that scope unselected, even if they "
+                "rank\n"
+                "highly. Pass the exact ID of a selected candidate to `verify`."
             ),
             (
                 "Everything after `--` in `plan` remains the normal test "
@@ -79,6 +84,11 @@ SKILLS = {
         ),
         "required_blocks": (
             (
+                "Skip candidates whose effects are confined to a dependency's "
+                "own behavior.\n"
+                "Record the reason and preserve any existing execution status."
+            ),
+            (
                 "1. Keep `PLAN.json` and verify reports in a temporary "
                 "directory outside the repository."
             ),
@@ -96,19 +106,19 @@ SKILLS = {
                 "operators, profile, limits, or test argv."
             ),
             (
-                "1. Read a candidate ID from `PLAN.json` and verify it. "
-                "Preserve the report."
+                "1. Before running `verify`, inspect the candidate's original "
+                "expression, replacement,\n"
+                "   symbol, and line in `PLAN.json`. Identify the project "
+                "requirement it could violate."
             ),
             (
-                "2. If it survives, read its original expression, replacement, "
-                "symbol, and line.\n"
-                "   Investigate the contract first. Only for a justified test "
-                "gap, add or strengthen\n"
-                "   the smallest behavioral test that observes the violated "
-                "contract. Do not add\n"
-                "   implementation-detail mocks, unrelated tests, or "
-                "production-code changes made\n"
-                "   only to kill the mutant."
+                "2. If it survives, check the affected project requirement "
+                "and its existing coverage.\n"
+                "   For a justified gap, add or strengthen the smallest "
+                "behavioral test that observes the affected\n"
+                "   behavior. Avoid implementation-detail mocks, unrelated tests, or "
+                "production changes made only\n"
+                "   to kill the mutant."
             ),
             (
                 "3. Run the normal test command. If it fails, repair or report "

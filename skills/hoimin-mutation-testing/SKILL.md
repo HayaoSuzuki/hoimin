@@ -74,13 +74,27 @@ the retained exact path.
 
 ## Plan candidates
 
-1. Inspect changed production Python files, their tests, and the normal test command. Target
-   production code, never test modules. Prefer `--source <dir> --changed`; otherwise use
-   `--file <path>`, `--line`, or `--symbol`.
+Scope mutations to observable behavior the project promises.
+Exclude dependency source and generated boilerplate from the target. Apply the
+same scope check to project code that uses a dependency. Skip calls, settings,
+and wrappers whose only observable effects are guarantees of the framework or
+library. Include project requirements implemented through those same mechanisms,
+such as a configured retry limit or a documented data format.
+
+1. Inspect changed production Python files, their tests, and the normal test command. Identify
+   the project requirements in scope and select the production code that enforces them.
+   Leave test modules out of the mutation target.
 2. Run the normal test command. Stop and repair or report a failure before planning.
 3. Create a temporary directory outside the repository. Keep the root, selector, profile,
    operators, limits, test argv, and fingerprint inputs unchanged for every verify that consumes
    its plan.
+
+Use `--source <dir> --changed` when the changed scope fits those requirements, or
+`--file <path>` when the whole file is in scope. In a mixed module, use one or more
+`--line PATH:START-END` ranges for the application behavior. For example, if lines
+22–29 set the documented export fields and lines 39–46 handle a project-specific
+export error, use `--line src/export.py:22-29 --line src/export.py:39-46` in
+place of `--source <dir> --changed` below.
 
 ```console
 readonly temp_dir="$(mktemp -d)"
@@ -117,7 +131,14 @@ hoimin plan --root . --source <dir> --allow-best-effort-memory \
 
 ## Select and verify candidates
 
-Read `candidates[].id` from `PLAN.json`; choose one ID and pass that exact ID to `verify`:
+Read the original and replacement for each candidate under consideration in
+`PLAN.json`. Use the location and symbol to check that the mutation targets
+project code and could violate a project requirement.
+Leave candidates outside that scope unselected, even if they rank
+highly. Pass the exact ID of a selected candidate to `verify`.
+
+Record why you skipped out-of-scope candidates you considered. Use a new plan
+if the target itself needs to change.
 
 ```console
 hoimin verify "$plan_path" --candidate '<ID_FROM_PLAN_JSON>' \

@@ -20,6 +20,13 @@ or cannot be assessed with the available evidence, retain the rationale and stop
 work on that candidate. Ask the human to resolve material specification ambiguity.
 An LLM assessment of equivalence is not a proof.
 
+Keep dependency source and generated boilerplate out of mutation testing.
+Skip candidates whose effects are confined to a dependency's own behavior.
+Record the reason and preserve any existing execution status. When project
+code configures a dependency to meet a project requirement, exercise that
+requirement through the project's normal entry point. For example, test how
+many attempts the service makes under its documented retry policy.
+
 When retained assessments are useful, use the CLI's `review` commands within the
 authorized task, following the usage guide for identity and evidence rules. Keep
 assessments separate from actual execution outcomes; they do not rewrite scores
@@ -103,7 +110,11 @@ python3 -c 'import shutil, sys; limit = 10 * 1024**3; sys.exit(0 if all(shutil.d
 
 ## Improve one selected candidate
 
-1. Read a candidate ID from `PLAN.json` and verify it. Preserve the report.
+1. Before running `verify`, inspect the candidate's original expression, replacement,
+   symbol, and line in `PLAN.json`. Identify the project requirement it could violate.
+   Verify the selected ID and preserve the report when the mutation targets project code
+   and could violate that requirement. For candidates outside the project's scope or with
+   no identified project requirement, record the reason for leaving the ID unselected.
 
    Use the derived `status` in schema-10 JSONL
    `mutant_finished` for its verdict. A nonzero termination alone does not establish
@@ -122,11 +133,10 @@ Execution writes JSONL events without a format selector. Read candidate results
 from `mutant_finished` and the final counts/completeness from `run_finished`.
 Use the saved Zstandard report as progress or review input. Choose trusted projects, tests and plans when executing.
 
-2. If it survives, read its original expression, replacement, symbol, and line.
-   Investigate the contract first. Only for a justified test gap, add or strengthen
-   the smallest behavioral test that observes the violated contract. Do not add
-   implementation-detail mocks, unrelated tests, or production-code changes made
-   only to kill the mutant.
+2. If it survives, check the affected project requirement and its existing coverage.
+   For a justified gap, add or strengthen the smallest behavioral test that observes the affected
+   behavior. Avoid implementation-detail mocks, unrelated tests, or production changes made only
+   to kill the mutant.
 3. Run the normal test command. If it fails, repair or report that failure before verifying again.
 4. Reverify the same candidate. Confirm that the test passes on the original and
    detects the mutant for the intended behavioral reason. A completed killed result
