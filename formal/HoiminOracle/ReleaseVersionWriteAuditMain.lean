@@ -54,7 +54,27 @@ private def fixtureCases : List Fixture := [
   ⟨"full_cargo_lock_write_can_report_failure", { regular with transfer := oneWrite .cargoLock .savedThenFailed }, true⟩,
   ⟨"full_final_write_can_report_failure", { regular with transfer := oneWrite .pythonLock .savedThenFailed }, true⟩,
   ⟨"retry_with_intact_version_records_cannot_restore_lost_data", { regular with transfer := oneWrite .pythonLock .lostTrailingData }, true⟩,
-  ⟨"dev_retry_repairs_mixed_manifest_versions", { regular with request := .dev, transfer := oneWrite .pythonLock .refused }, true⟩
+  ⟨"dev_retry_repairs_mixed_manifest_versions", { regular with request := .dev, transfer := oneWrite .pythonLock .refused }, true⟩,
+  ⟨"shared_manifest_and_lock_keep_the_last_path_plan", sharedCargoAndUv, true⟩,
+  ⟨"first_write_updates_shared_lock_before_its_turn", { sharedCargoAndUv with
+    transfer := oneWrite .pythonManifest .refused }, true⟩,
+  ⟨"refused_final_write_leaves_shared_manifest_update", { sharedCargoAndUv with
+    transfer := oneWrite .pythonLock .refused }, false⟩,
+  ⟨"truncate_shared_lock_also_truncates_manifest", { sharedCargoAndUv with
+    transfer := oneWrite .pythonLock .truncated }, true⟩,
+  ⟨"shared_locks_use_independent_plans_even_after_full_write_error", {
+    (sharing .cargoLock [.pythonLock]) with
+    request := .dev
+    transfer := oneWrite .pythonLock .savedThenFailed }, true⟩,
+  ⟨"shared_three_paths_use_the_last_of_three_plans",
+    sharing .cargoManifest [.pythonManifest, .pythonLock], true⟩,
+  ⟨"rejected_shared_path_plan_leaves_all_bytes", { sharedCargoAndUv with
+    readOverride := oneRead .lockProject .absent }, false⟩,
+  ⟨"permuted_identity_labels_keep_independent_files", { regular with
+    layout := fun file => match file with
+      | .cargoManifest => .pythonLock
+      | .pythonLock => .cargoManifest
+      | other => other }, false⟩
 ]
 
 private def fileName : File → String
@@ -99,16 +119,26 @@ private def observationJson (observed : Observation) : Lean.Json := Lean.Json.mk
   ("writes", Lean.toJson (observed.writes.map fileName)),
   ("result", .str (observed.issue.map errorName |>.getD "updated"))]
 
+/-- Layout values are equality labels. The corpus points to the first real
+    path of each class so replay can create all links after creating files. -/
+private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
+  files.filterMap fun file =>
+    let representative := (files.find? (fun candidate => layout candidate == layout file)).getD file
+    if representative = file then none else some (fileName file, .str (fileName representative))
+
 private def fixtureJson (fixture : Fixture) : Lean.Json :=
   let attempt := fixture.attempt
   let observed := stamp attempt
-  let retry := if fixture.retry then observationJson (stamp { request := attempt.request, disk := observed.disk }) else .null
-  Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+  let retry := if fixture.retry then observationJson
+    (stamp { request := attempt.request, disk := observed.disk, layout := attempt.layout }) else .null
+  let linked := sharedPaths attempt.layout
+  Lean.Json.mkObj ([("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("version", .str (requestName attempt.request)), ("initial", diskJson attempt.disk),
     ("read_overrides", Lean.Json.mkObj (edits.filterMap (fun edit =>
       (attempt.readOverride edit).map (fun content => (editName edit, contentsJson content))))),
     ("transfers", Lean.Json.mkObj (files.map (fun file => (fileName file, .str (transferName (attempt.transfer file)))))),
-    ("expected", observationJson observed), ("retry_expected", retry)]
+    ("expected", observationJson observed), ("retry_expected", retry)] ++
+    if linked.isEmpty then [] else [("shared_paths", Lean.Json.mkObj linked)])
 
 private def corpus : String := String.join (fixtureCases.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
@@ -118,6 +148,7 @@ private def variants : List (String × (Attempt → Observation)) := [
   ("rollback_persisted_prefix", fun attempt =>
     let actual := stamp attempt
     if actual.issue.isSome then { actual with disk := attempt.disk } else actual),
+  ("treat_every_path_as_a_distinct_file", fun attempt => stamp { attempt with layout := id }),
   ("treat_failed_write_as_no_effect", fun attempt => stamp { attempt with
     transfer := fun file => if attempt.transfer file = .saved then .saved else .refused })
 ]

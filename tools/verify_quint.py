@@ -2406,6 +2406,21 @@ MODELS = (
         test_suite=("release_version_write_test.qnt", "ReleaseVersionWriteTest"),
     ),
     Model(
+        "release_version_identity.qnt",
+        "ReleaseVersionIdentity",
+        "release_version_identity",
+        scenarios=(
+            "sharedSuccessStep",
+            "sharedEarlyRefusalStep",
+            "sharedTruncateStep",
+            "sharedFullWriteErrorStep",
+            "threeNamesStep",
+        ),
+        scenario_steps=8,
+        simulation_mutant_step="writesOnlyThroughCurrentNameStep",
+        test_suite=("release_version_identity_test.qnt", "ReleaseVersionIdentityTest"),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",

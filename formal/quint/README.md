@@ -224,14 +224,24 @@ Python uses `.devN`, and written files use LF. [Version update implementation](.
 
 The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
 proves that a rejected plan leaves the files intact, attempted writes form
-a prefix of the four-file order, and unattempted files keep their bytes in
-the model. The model assumes four distinct file objects and represents the
-text recognized by the regular expressions. An intervening comment or an
+a prefix of the four-file order, and file objects that receive no write
+attempt keep their bytes. The model represents the text recognized by the
+regular expressions. An intervening comment or an
 empty quoted version can prevent a match. A matching block inside a
 multiline string can be edited even if the actual TOML version field is
 unchanged.
 
-The 23 generated cases exercise `set_version` using temporary files. They
+`ReleaseVersionIdentity` models the write phase when two or more names
+resolve to the same file. The complete edit plan contains a separate draft
+for each name. A write changes the bytes visible through every name for its
+file. With `Cargo.toml` and `uv.lock` hard-linked together, the last write
+leaves the `uv.lock` draft visible through both names. The `Cargo.toml`
+field can retain its old version even when the call reports success. A
+retry repeats the same result. Lean proves that shared views remain equal
+and that each file's final bytes follow its ordered write history. The
+model treats the mapping from names to file objects as stable during the call.
+
+The 31 generated cases exercise `set_version` using temporary files. They
 compare the read and write order and the exact file bytes. The write faults
 cover refusal before writing, truncation, a partial write, and an error
 reported after the full write. A retry can finish after a refused write,
@@ -241,6 +251,8 @@ data still missing.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
   --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_test.qnt \
+  --main=ReleaseVersionIdentityTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py

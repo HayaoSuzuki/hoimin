@@ -4,7 +4,7 @@ import errno
 import json
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import pytest
 
@@ -63,6 +63,7 @@ class Fixture(TypedDict):
     initial: dict[str, Contents]
     read_overrides: dict[str, Contents]
     transfers: dict[str, str]
+    shared_paths: NotRequired[dict[str, str]]
     expected: Expected
     retry_expected: Expected | None
 
@@ -195,16 +196,29 @@ def compare(replay: Replay, result: str, expected: Expected) -> None:
             assert path.read_bytes() == wanted
 
 
+def materialize_initial_files(root: Path, fixture: Fixture) -> None:
+    shared_paths = fixture.get("shared_paths", {})
+    for filename in FILES:
+        if filename in shared_paths:
+            continue
+        payload = render(fixture["initial"][filename])
+        if payload is not None:
+            (root / filename).write_bytes(payload)
+    for filename, representative in shared_paths.items():
+        assert fixture["initial"][filename] == fixture["initial"][representative]
+        path = root / filename
+        target = root / representative
+        path.hardlink_to(target)
+        assert path.samefile(target)
+
+
 @pytest.mark.parametrize("fixture", cases())
 def test_release_version_write_matches_lean(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
-    for filename in FILES:
-        payload = render(fixture["initial"][filename])
-        if payload is not None:
-            (tmp_path / filename).write_bytes(payload)
+    materialize_initial_files(tmp_path, fixture)
     replay = Replay(tmp_path, fixture["read_overrides"], fixture["transfers"])
     first = replay.run(fixture["version"], monkeypatch)
     compare(replay, first, fixture["expected"])
@@ -212,3 +226,5 @@ def test_release_version_write_matches_lean(
         retry = Replay(tmp_path, {}, {})
         retry_result = retry.run(fixture["version"], monkeypatch)
         compare(retry, retry_result, fixture["retry_expected"])
+    for filename, representative in fixture.get("shared_paths", {}).items():
+        assert (tmp_path / filename).samefile(tmp_path / representative)

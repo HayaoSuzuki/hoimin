@@ -1,7 +1,8 @@
 /- The inputs are the records recognized by the release tool's text edits and
    the reads and write results of one invocation. This model does not parse
    TOML. A read of an already edited file can still fail before the cached
-   document is selected. -/
+   document is selected. Path names label the edit plans. File identities
+   determine which views change on a write, and stay fixed during an attempt. -/
 namespace HoiminOracle.ReleaseVersionWrite
 
 inductive File | cargoManifest | pythonManifest | cargoLock | pythonLock
@@ -56,9 +57,13 @@ inductive Error | invalidVersion | missingFile (file : File) | invalidEncoding (
 
 abbrev Disk := File → Contents
 abbrev Pending := File → Option Document
+abbrev Layout := File → File
 
 def setFile (store : File → α) (file : File) (value : α) : File → α :=
   fun key => if key = file then value else store key
+
+def writeThrough (layout : Layout) (disk : Disk) (file : File) (change : Contents → Contents) : Disk :=
+  fun key => if layout key = layout file then change (disk key) else disk key
 
 def recognizes (edit : Edit) (row : Row) : Bool := row.target == edit && row.adjacent && !row.version.isEmpty
 
@@ -142,22 +147,22 @@ def writeContents (transfer : Transfer) (before : Contents) (planned : Document)
   | .wrotePrefix => .fragment
   | .lostTrailingData => .document { planned with trailingData := false }
 
-def persist (transfer : File → Transfer) (staged : Pending) (disk : Disk) : List File → Persisted
+def persist (layout : Layout) (transfer : File → Transfer) (staged : Pending) (disk : Disk) : List File → Persisted
   | [] => ⟨disk, [], none⟩
   | file :: rest =>
     match staged file with
-    | none => persist transfer staged disk rest
+    | none => persist layout transfer staged disk rest
     | some planned =>
-      let written := setFile disk file (writeContents (transfer file) (disk file) planned)
+      let written := writeThrough layout disk file (fun current => writeContents (transfer file) current planned)
       if transfer file = .saved then
-        let next := persist transfer staged written rest
+        let next := persist layout transfer staged written rest
         ⟨next.disk, file :: next.writes, next.issue⟩
       else ⟨written, [file], some (.writeFailed file)⟩
 
-theorem never_attempted_file_is_unchanged (transfer : File → Transfer) (staged : Pending)
+theorem never_attempted_identity_is_unchanged (layout : Layout) (transfer : File → Transfer) (staged : Pending)
     (disk : Disk) (order : List File) (file : File)
-    (untouched : file ∉ (persist transfer staged disk order).writes) :
-    (persist transfer staged disk order).disk file = disk file := by
+    (untouched : layout file ∉ (persist layout transfer staged disk order).writes.map layout) :
+    (persist layout transfer staged disk order).disk file = disk file := by
   induction order generalizing disk with
   | nil => rfl
   | cons first rest ih =>
@@ -165,16 +170,33 @@ theorem never_attempted_file_is_unchanged (transfer : File → Transfer) (staged
     | none => simpa [persist, planned] using ih disk (by simpa [persist, planned] using untouched)
     | some doc =>
       by_cases saved : transfer first = .saved
-      · let changed := setFile disk first (writeContents (transfer first) (disk first) doc)
-        have outside : file ≠ first ∧ file ∉ (persist transfer staged changed rest).writes := by
+      · let changed := writeThrough layout disk first (fun current => writeContents (transfer first) current doc)
+        have outside : layout file ≠ layout first ∧
+            layout file ∉ (persist layout transfer staged changed rest).writes.map layout := by
           simpa [persist, planned, saved, changed] using untouched
-        simpa [persist, planned, saved, changed, setFile, outside.1] using ih changed outside.2
-      · have distinct : file ≠ first := by simpa [persist, planned, saved] using untouched
-        simp [persist, planned, saved, setFile, distinct]
+        simpa [persist, planned, saved, changed, writeThrough, outside.1] using ih changed outside.2
+      · have distinct : layout file ≠ layout first := by simpa [persist, planned, saved] using untouched
+        simp [persist, planned, saved, writeThrough, distinct]
 
-theorem complete_staging_limits_attempts_to_ordered_prefix (transfer : File → Transfer) (staged : Pending)
+theorem aliases_remain_equal (layout : Layout) (transfer : File → Transfer) (staged : Pending)
+    (disk : Disk) (order : List File) (a b : File) (alias : layout a = layout b)
+    (before : disk a = disk b) :
+    (persist layout transfer staged disk order).disk a = (persist layout transfer staged disk order).disk b := by
+  induction order generalizing disk with
+  | nil => exact before
+  | cons first rest ih =>
+    cases planned : staged first with
+    | none => simpa [persist, planned] using ih disk before
+    | some doc =>
+      let changed := writeThrough layout disk first (fun current => writeContents (transfer first) current doc)
+      have same : changed a = changed b := by simp [changed, writeThrough, alias, before]
+      by_cases saved : transfer first = .saved
+      · simpa [persist, planned, saved, changed] using ih changed same
+      · simpa [persist, planned, saved, changed] using same
+
+theorem complete_staging_limits_attempts_to_ordered_prefix (layout : Layout) (transfer : File → Transfer) (staged : Pending)
     (disk : Disk) (order : List File) (prepared : ∀ file ∈ order, (staged file).isSome) :
-    ∃ rest, (persist transfer staged disk order).writes ++ rest = order := by
+    ∃ rest, (persist layout transfer staged disk order).writes ++ rest = order := by
   induction order generalizing disk with
   | nil => exact ⟨[], rfl⟩
   | cons first rest ih =>
@@ -182,17 +204,44 @@ theorem complete_staging_limits_attempts_to_ordered_prefix (transfer : File → 
     | none => have impossible := prepared first (by simp); simp [planned] at impossible
     | some doc =>
       by_cases saved : transfer first = .saved
-      · let changed := setFile disk first (writeContents (transfer first) (disk first) doc)
+      · let changed := writeThrough layout disk first (fun current => writeContents (transfer first) current doc)
         obtain ⟨suffix, kept⟩ := ih changed (fun file found => prepared file (List.mem_cons_of_mem _ found))
         refine ⟨suffix, ?_⟩
         simpa [persist, planned, saved, changed] using congrArg (first :: ·) kept
       · exact ⟨rest, by simp [persist, planned, saved]⟩
+
+/-- Evaluate the write history for just one file identity. In particular,
+    later complete writes replace the whole view from any earlier draft. -/
+def observedBytes (layout : Layout) (transfer : File → Transfer) (staged : Pending) (file : File)
+    (initial : Contents) (writes : List File) : Contents :=
+  writes.foldl (fun bytes writer =>
+    if layout file = layout writer then
+      match staged writer with
+      | none => bytes
+      | some draft => writeContents (transfer writer) bytes draft
+    else bytes) initial
+
+theorem persistence_agrees_with_file_history (layout : Layout) (transfer : File → Transfer)
+    (staged : Pending) (disk : Disk) (order : List File) (file : File) :
+    let final := persist layout transfer staged disk order
+    final.disk file = observedBytes layout transfer staged file (disk file) final.writes := by
+  induction order generalizing disk with
+  | nil => rfl
+  | cons first rest ih =>
+    cases planned : staged first with
+    | none => simpa [persist, planned] using ih disk
+    | some doc =>
+      let changed := writeThrough layout disk first (fun current => writeContents (transfer first) current doc)
+      by_cases saved : transfer first = .saved
+      · simpa [persist, planned, saved, changed, observedBytes, writeThrough] using ih changed
+      · simp [persist, planned, saved, observedBytes, writeThrough]
 
 structure Attempt where
   request : Request
   disk : Disk
   readOverride : Edit → Option Contents := fun _ => none
   transfer : File → Transfer := fun _ => .saved
+  layout : Layout := id
 
 structure Observation where
   disk : Disk
@@ -210,13 +259,22 @@ def stamp (attempt : Attempt) : Observation :=
   match planned.pending with
   | .error error => ⟨attempt.disk, planned.reads, [], some error⟩
   | .ok staged =>
-    let result := persist attempt.transfer staged attempt.disk files
+    let result := persist attempt.layout attempt.transfer staged attempt.disk files
     ⟨result.disk, planned.reads, result.writes, result.issue⟩
 
 theorem rejected_plan_does_not_write (attempt : Attempt) (error : Error)
     (rejected : (prepare attempt).pending = .error error) :
     (stamp attempt).writes = [] ∧ (stamp attempt).disk = attempt.disk := by
   simp [stamp, rejected]
+
+theorem stamp_preserves_shared_views (attempt : Attempt) (a b : File)
+    (alias : attempt.layout a = attempt.layout b) (before : attempt.disk a = attempt.disk b) :
+    (stamp attempt).disk a = (stamp attempt).disk b := by
+  cases done : (prepare attempt).pending with
+  | error error => simpa [stamp, done] using before
+  | ok staged =>
+    simpa [stamp, done] using aliases_remain_equal attempt.layout attempt.transfer staged
+      attempt.disk files a b alias before
 
 theorem stamp_attempts_writes_in_file_order (attempt : Attempt) :
     ∃ rest, (stamp attempt).writes ++ rest = files := by
@@ -230,7 +288,7 @@ theorem stamp_attempts_writes_in_file_order (attempt : Attempt) :
         (fun edit => (attempt.readOverride edit).getD (attempt.disk edit.file))
         (fun _ => none) edits).pending = .ok staged := by simpa [prepare, valid] using done
     have eligible (file : File) : file ∈ edits.map Edit.file := by cases file <;> decide
-    obtain ⟨rest, prefixEq⟩ := complete_staging_limits_attempts_to_ordered_prefix attempt.transfer
+    obtain ⟨rest, prefixEq⟩ := complete_staging_limits_attempts_to_ordered_prefix attempt.layout attempt.transfer
       staged attempt.disk files (fun file _ =>
         stage_preserves_or_prepares_files _ _ _ _ _ completed file (Or.inr (eligible file)))
     exact ⟨rest, by simpa [stamp, done] using prefixEq⟩
@@ -239,5 +297,28 @@ def baseline : Disk := fun file =>
   .document ⟨(edits.filter (fun edit => edit.file == file)).map (fun edit => { target := edit }), .lf, true⟩
 
 def regular : Attempt := { request := .stable, disk := baseline }
+
+def sharing (representative : File) (others : List File) : Attempt :=
+  let members := representative :: others
+  let rows := (edits.filter (fun edit => members.contains edit.file)).map (fun edit => { target := edit })
+  { regular with
+    disk := fun file => if members.contains file then .document ⟨rows, .lf, true⟩ else baseline file
+    layout := fun file => if members.contains file then representative else file }
+
+def sharedCargoAndUv := sharing .cargoManifest [.pythonLock]
+
+def lastLockContent : Contents := .document ⟨[{ target := .workspace },
+  { target := .lockProject, version := "1.2.3" }], .lf, true⟩
+
+theorem shared_success_keeps_the_last_paths_plan :
+    let observed := stamp sharedCargoAndUv
+    observed.issue = none ∧ observed.writes = files ∧
+      observed.disk .cargoManifest = lastLockContent ∧ observed.disk .pythonLock = lastLockContent :=
+  ⟨rfl, rfl, rfl, rfl⟩
+
+theorem retry_with_shared_paths_keeps_the_same_last_plan :
+    let observed := stamp sharedCargoAndUv
+    let retried := stamp { sharedCargoAndUv with disk := observed.disk }
+    retried.issue = none ∧ retried.disk .cargoManifest = lastLockContent := ⟨rfl, rfl⟩
 
 end HoiminOracle.ReleaseVersionWrite
