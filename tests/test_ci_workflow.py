@@ -1466,6 +1466,31 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
     } <= set(shlex.split(string(step["run"])))
 
 
+@pytest.mark.parametrize(
+    "path", [CI_WORKFLOW, NON_LINUX_CI_WORKFLOW], ids=lambda path: path.name
+)
+def test_release_model_correspondence_is_selected(path: Path) -> None:
+    quality = workflow_jobs(workflow_document(path.read_text(encoding="utf-8")))[
+        "quality"
+    ]
+    step = named_step(quality, "Check release model correspondence")
+    if path == CI_WORKFLOW:
+        assert step["if"] == "needs.changes.outputs.formal == 'true'"
+    else:
+        assert "if" not in step
+    assert {
+        "tests/test_release_tag_push_oracle.py",
+        "tests/test_release.py::test_publish_script_matches_draft_publication_model",
+        "tests/test_release.py::test_draft_asset_check_requires_a_complete_digest",
+        "tests/test_release_dispatch_oracle.py",
+        "tests/test_release_checksum_oracle.py",
+        "tests/test_wheel_validation_oracle.py",
+        "tests/test_release_admission_oracle.py",
+        "tests/test_pypi_provenance.py",
+        "tests/test_pypi_release.py",
+    } <= set(shlex.split(string(step["run"])))
+
+
 def test_boundary_contracts_run_pytest_after_frozen_environment_sync() -> None:
     jobs = workflow_jobs(workflow_contract(CI_WORKFLOW.read_text(encoding="utf-8")))
     job = jobs["boundary-contracts"]

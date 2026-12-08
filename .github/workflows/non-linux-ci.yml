@@ -52,6 +52,7 @@ jobs:
         run: >-
           uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
           tests/test_release.py::test_publish_script_matches_draft_publication_model
+          tests/test_release.py::test_draft_asset_check_requires_a_complete_digest
           tests/test_release_dispatch_oracle.py
           tests/test_release_checksum_oracle.py
           tests/test_wheel_validation_oracle.py
