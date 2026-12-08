@@ -640,6 +640,83 @@ mod tests {
         assert!(!stage.exists());
     }
 
+    #[rstest::rstest]
+    #[case::one_byte_below_owned_limit(false)]
+    #[case::at_owned_limit(true)]
+    fn frame_footer_must_fit_the_remaining_owned_capacity(#[case] reaches_limit: bool) {
+        use crate::workspace::WorkspaceError;
+
+        let jsonl = include_bytes!("../../tests/golden/events/schema-v10-current.jsonl");
+        let flushed_archive = |directory: &Path| {
+            let mut archive = archive_in(directory);
+            archive.feed(jsonl);
+            archive.mark_summary();
+            archive.encoder.as_mut().unwrap().flush().unwrap();
+            archive
+        };
+        let gate = || {
+            Arc::new(CommitGate::new(
+                Instant::now() + std::time::Duration::from_secs(10),
+            ))
+        };
+
+        // Measure the complete frame with the same encoder and flush schedule.
+        let reference = tempfile::tempdir().unwrap();
+        let archive = flushed_archive(reference.path());
+        let reference_file = archive.destination.path().to_owned();
+        let receipt = archive.finish(&gate());
+        receipt.save.unwrap();
+        receipt.cleanup.unwrap();
+        let complete_size = std::fs::metadata(reference_file).unwrap().len();
+
+        let temporary = tempfile::tempdir().unwrap();
+        let archive = flushed_archive(temporary.path());
+        let output = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        let staged_size = std::fs::metadata(stage.join(STAGED_FILE)).unwrap().len();
+        assert!(staged_size > 0 && staged_size < complete_size);
+        let budget = Arc::clone(&archive.budget);
+        let probe_path = Utf8PathBuf::from_path_buf(temporary.path().join("other-output")).unwrap();
+        let probe_file = File::create_new(&probe_path).unwrap();
+        let competing_bytes = TEST_OWNED_LIMIT - complete_size - u64::from(!reaches_limit);
+        let _pending = budget
+            .reserve(&probe_path, competing_bytes, &probe_file, false)
+            .unwrap();
+        let readback = reaches_limit.then(|| crate::io_faults::arm("report.archive.readback"));
+
+        let receipt = archive.finish(&gate());
+
+        receipt.cleanup.unwrap();
+        assert!(!stage.exists());
+        if let Some(readback) = readback {
+            let error = receipt.save.unwrap_err();
+            assert_eq!(error.phase, "close frame");
+            let cause = error
+                .source
+                .get_ref()
+                .and_then(|source| source.downcast_ref::<WorkspaceError>());
+            assert!(matches!(
+                cause,
+                Some(WorkspaceError::OwnedWorkspaceLimit {
+                    planned: TEST_OWNED_LIMIT,
+                    limit: TEST_OWNED_LIMIT
+                })
+            ));
+            assert!(!readback.triggered());
+            assert!(!output.exists());
+        } else {
+            receipt.save.unwrap();
+            assert_eq!(std::fs::metadata(&output).unwrap().len(), complete_size);
+            assert_eq!(crate::test_report::read_saved(&output), jsonl);
+        }
+        let remaining = TEST_OWNED_LIMIT - competing_bytes - 1;
+        drop(
+            budget
+                .reserve(&probe_path, remaining, &probe_file, false)
+                .unwrap(),
+        );
+    }
+
     #[cfg(any(target_os = "linux", target_os = "macos"))]
     #[rstest::rstest]
     #[case::after_hard_link(true)]

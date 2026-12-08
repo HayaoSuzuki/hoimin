@@ -1599,6 +1599,19 @@ the staged bytes to the caller's ownership without crediting them as
 reclaimed filesystem space. The staging model takes that confirmation from
 the publication model.
 
+The Rust `internal-fixture` replay measures a complete frame with the real
+encoder, then repeats the write with a competing reservation after flushing the
+report body. When the footer brings the planned total exactly to the owned
+limit, frame closure reports `OwnedWorkspaceLimit`. The writer leaves the
+destination vacant, skips readback and removes the partial archive. With one
+byte less reserved by the competitor, the final archive decodes to the full
+report. Both outcomes release the staged charge while the competing reservation
+remains active.
+
+```sh
+cargo test --locked -p hoimin-cli --lib frame_footer_must_fit_the_remaining_owned_capacity
+```
+
 Publication is one atomic operation that refuses an occupied destination.
 An entry present at the start or created concurrently retains its identity.
 A readback result for a different staged file grants no publication authority.
