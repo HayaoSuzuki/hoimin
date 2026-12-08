@@ -1,10 +1,13 @@
 from __future__ import annotations
 
 import json
+import os
 import shlex
 import sys
+from contextlib import chdir
 from pathlib import Path
 from typing import Literal, TypedDict
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 import pytest
@@ -68,7 +71,6 @@ def upload_eligible(
 
 
 def invoke_release_cli(
-    patch: pytest.MonkeyPatch,
     step: dict[str, object],
     index: IndexName,
     mode: Literal["inspect", "verify"],
@@ -94,13 +96,14 @@ def invoke_release_cli(
         mode,
     ]
     inputs = {"$INDEX": index, "$TAG": TAG, "$COMMIT": COMMIT}
-    patch.setattr(sys, "argv", [args[6], *(inputs.get(arg, arg) for arg in args[7:])])
-    pypi_provenance.main()
+    with patch.object(
+        sys, "argv", [args[6], *(inputs.get(arg, arg) for arg in args[7:])]
+    ):
+        pypi_provenance.main()
 
 
-def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
+def run_command(  # noqa: PLR0913 -- Keep workflow inputs explicit.
     root: Path,
-    patch: pytest.MonkeyPatch,
     step: dict[str, object],
     index: IndexName,
     mode: Literal["inspect", "verify"],
@@ -109,11 +112,9 @@ def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
     output_ok: bool = True,
 ) -> tuple[JobResult, str]:
     root.mkdir()
-    patch.chdir(root)
-    directory = Path("dist")
+    directory = root / "dist"
     directory.mkdir()
     output = (root if output_ok else root / "missing-parent") / "job-outputs"
-    patch.setenv("GITHUB_OUTPUT", str(output))
     attempt: Attempt = {
         "response": {
             "present": "verified",
@@ -125,10 +126,16 @@ def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
         "start_lag": 0,
     }
     replay = PropagationReplay(directory, [attempt], index)
-    replay.instrument(patch)
     status: JobResult = "success"
     try:
-        invoke_release_cli(patch, step, index, mode)
+        # The index instrumentation compares the relative CLI path with this directory.
+        replay.directory = Path("dist")
+        with (
+            chdir(root),
+            patch.dict(os.environ, GITHUB_OUTPUT=str(output)),
+            replay.instrument_propagation(),
+        ):
+            invoke_release_cli(step, index, mode)
     except FileNotFoundError as error:
         if output_ok or error.filename != str(output):
             raise
@@ -156,9 +163,8 @@ def run_command(  # noqa: PLR0913, PLR0917 -- Keep workflow inputs explicit.
 
 
 class WorkflowReplay:
-    def __init__(self, root: Path, patch: pytest.MonkeyPatch, fixture: Fixture) -> None:
+    def __init__(self, root: Path, fixture: Fixture) -> None:
         self.root = root
-        self.patch = patch
         self.fixture = fixture
         self.jobs = yaml.safe_load(
             (ROOT / ".github/workflows/release.yml").read_text()
@@ -191,10 +197,9 @@ class WorkflowReplay:
         step = steps[-1]
         assert "if" not in step
         assert not step.get("continue-on-error", False)
-        with self.patch.context() as context:
-            result, published = run_command(
-                self.root / job, context, step, index, mode, reply, output_ok=output_ok
-            )
+        result, published = run_command(
+            self.root / job, step, index, mode, reply, output_ok=output_ok
+        )
         self.results[job] = result
         return result, published
 
@@ -262,12 +267,10 @@ class WorkflowReplay:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_publication_jobs_match_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_publication_jobs_match_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
-    replay = WorkflowReplay(tmp_path, monkeypatch, fixture)
+    replay = WorkflowReplay(tmp_path, fixture)
     test = replay.check_index("testpypi", fixture["test"])
     live = replay.check_index("pypi", fixture["live"])
     assert {"test": test, "live": live} == fixture["expected"]

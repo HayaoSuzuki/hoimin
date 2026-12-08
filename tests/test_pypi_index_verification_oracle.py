@@ -4,8 +4,11 @@ import base64
 import hashlib
 import io
 import json
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Literal, TypedDict
+from unittest.mock import patch
 
 import pytest
 from pypi_attestations import Attestation, VerificationError
@@ -154,7 +157,10 @@ class IndexReplay:
         ]
         self.emit("verify_build", wheel.name)
 
-    def instrument(self, patch: pytest.MonkeyPatch) -> None:
+    @contextmanager
+    def instrument(
+        self, *, fetch: Callable[[str], dict[str, object]] | None = None
+    ) -> Generator[None]:
         sha256 = pypi_provenance.sha256
 
         def observed_sha256(wheel: Path) -> str:
@@ -169,24 +175,47 @@ class IndexReplay:
         def authenticated_payloads(**_options: object) -> IndexReplay:
             return self
 
-        patch.setattr(pypi_provenance, "sha256", observed_sha256)
-        patch.setattr(pypi_provenance, "fetch_json", self.fetch_json)
-        patch.setattr(pypi_provenance.urllib.request, "urlopen", self.urlopen)
-        patch.setattr(Verifier, "production", staticmethod(authenticated_payloads))
-        patch.setattr(pypi_provenance, "verify_build", self.verify_build)
+        with (
+            patch.object(
+                pypi_provenance, "sha256", autospec=True, side_effect=observed_sha256
+            ),
+            patch.object(
+                pypi_provenance,
+                "fetch_json",
+                autospec=True,
+                side_effect=fetch or self.fetch_json,
+            ),
+            patch.object(
+                pypi_provenance.urllib.request,
+                "urlopen",
+                autospec=True,
+                side_effect=self.urlopen,
+            ),
+            patch.object(
+                Verifier,
+                "production",
+                autospec=True,
+                side_effect=authenticated_payloads,
+            ),
+            patch.object(
+                pypi_provenance,
+                "verify_build",
+                autospec=True,
+                side_effect=self.verify_build,
+            ),
+        ):
+            yield
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_index_digest_observations_match_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_index_digest_observations_match_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = IndexReplay(tmp_path, fixture["wheels"])
-    replay.instrument(monkeypatch)
     result = "verified"
     try:
-        assert pypi_provenance.verify_index("testpypi", TAG, COMMIT, tmp_path)
+        with replay.instrument():
+            assert pypi_provenance.verify_index("testpypi", TAG, COMMIT, tmp_path)
     except VerificationError as error:
         if (
             str(error)

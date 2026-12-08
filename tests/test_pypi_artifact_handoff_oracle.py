@@ -4,9 +4,11 @@ import hashlib
 import json
 import os
 import zipfile
+from contextlib import chdir
 from email.message import Message
 from pathlib import Path
 from typing import TypedDict
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 import pytest
@@ -117,7 +119,6 @@ def test_release_pypi_jobs_download_the_named_archive_with_default_validation() 
 def inspect_download(
     directory: Path,
     tmp_path: Path,
-    patch: pytest.MonkeyPatch,
     *,
     visible: bool,
     index: IndexName,
@@ -146,13 +147,13 @@ def inspect_download(
         return replay.fetch_json(url)
 
     output = tmp_path / "inspection-outputs"
-    with patch.context() as cli_patch:
-        replay.instrument(cli_patch)
-        cli_patch.setattr(pypi_provenance, "fetch_json", fetch)
-        cli_patch.chdir(directory.parent)
-        cli_patch.setenv("GITHUB_OUTPUT", str(output))
+    with (
+        replay.instrument(fetch=fetch),
+        chdir(directory.parent),
+        patch.dict(os.environ, GITHUB_OUTPUT=str(output)),
+    ):
         try:
-            invoke_release_cli(cli_patch, step, index, "inspect")
+            invoke_release_cli(step, index, "inspect")
         except ValueError as error:
             if str(error) != "Expected 3 staged wheels":
                 raise
@@ -171,7 +172,6 @@ class InvalidUploadLayoutError(ValueError):
 def inspect_with_upload_layout_check(
     directory: Path,
     tmp_path: Path,
-    patch: pytest.MonkeyPatch,
     *,
     visible: bool,
     index: IndexName,
@@ -196,11 +196,15 @@ def inspect_with_upload_layout_check(
         return published
 
     tmp_path.mkdir()
-    with patch.context() as context:
-        context.setattr(pypi_provenance, "verify_with_propagation", check_layout)
+    with patch.object(
+        pypi_provenance,
+        "verify_with_propagation",
+        autospec=True,
+        side_effect=check_layout,
+    ):
         try:
             observed, _ = inspect_download(
-                directory, tmp_path, context, visible=visible, index=index
+                directory, tmp_path, visible=visible, index=index
             )
         except InvalidUploadLayoutError:
             assert not (tmp_path / "inspection-outputs").exists()
@@ -208,10 +212,9 @@ def inspect_with_upload_layout_check(
     return observed
 
 
-def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
+def assert_handoff(
     fixture: Fixture,
     tmp_path: Path,
-    patch: pytest.MonkeyPatch,
     payload: dict[str, bytes],
     transfer: dict[str, str | bool],
     *,
@@ -228,9 +231,7 @@ def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
     }
     entries = [entry for entry, filename in FILES.items() if filename in retained]
     inspection, eligible = (
-        inspect_download(
-            destination, tmp_path, patch, visible=fixture["visible"], index=index
-        )
+        inspect_download(destination, tmp_path, visible=fixture["visible"], index=index)
         if transfer["download"] == "downloaded"
         else ("blocked", False)
     )
@@ -247,7 +248,6 @@ def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
         inspect_with_upload_layout_check(
             destination,
             tmp_path / "guarded",
-            patch,
             visible=fixture["visible"],
             index=index,
         )
@@ -260,7 +260,7 @@ def assert_handoff(  # noqa: PLR0913 -- Keep the replay inputs separate.
 @pytest.mark.parametrize("fixture", cases())
 @pytest.mark.parametrize("index", ["testpypi", "pypi"])
 def test_pypi_inspection_after_archive_delivery_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, index: IndexName
+    fixture: Fixture, tmp_path: Path, index: IndexName
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -286,12 +286,12 @@ def test_pypi_inspection_after_archive_delivery_matches_lean(
         "reports_output": status == "downloaded",
         "requested": requested,
     }
-    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer, index=index)
+    assert_handoff(fixture, tmp_path, payload, transfer, index=index)
 
 
 @pytest.mark.parametrize("fixture", cases())
 def test_pinned_artifact_download_and_inspection_match_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fixture: Fixture, tmp_path: Path
 ) -> None:
     configured = os.environ.get("HOIMIN_ARTIFACT_REPLAY_ROOT", "")
     if not configured:
@@ -335,4 +335,4 @@ def test_pinned_artifact_download_and_inspection_match_lean(
         "reports_output": bool(observed["outputs"]),
         "requested": bool(observed["requested"]),
     }
-    assert_handoff(fixture, tmp_path, monkeypatch, payload, transfer, index="testpypi")
+    assert_handoff(fixture, tmp_path, payload, transfer, index="testpypi")

@@ -2,15 +2,18 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import zipfile
 from collections import deque
 from collections.abc import Mapping
+from contextlib import chdir
 from email import policy
 from email.message import Message
 from email.parser import BytesParser
 from io import BytesIO
 from pathlib import Path
 from typing import BinaryIO, Literal, TypedDict
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 import pytest
@@ -189,7 +192,7 @@ def add_publish_attestations(paths: dict[str, Path], final_input: str) -> None:
 
 
 def run_pinned_batch(
-    dist: Path, config: Path, replay: RepositoryReplay, monkeypatch: pytest.MonkeyPatch
+    dist: Path, config: Path, replay: RepositoryReplay
 ) -> tuple[str, str]:
     twine = pytest.importorskip("twine")
     if twine.__version__ != TWINE_VERSION:
@@ -216,33 +219,35 @@ def run_pinned_batch(
         assert url == UPLOAD_URL
         return replay.post(headers["Content-Type"], data.read())
 
-    monkeypatch.setattr(requests.Session, "request", intercept)
     preparation = "check_rejected"
     result = "request_failed"
     try:
-        if not check.main([str(path) for path in sorted(dist.iterdir())]):
-            add_publish_attestations(paths, replay.final_input)
-            preparation = "upload_rejected"
-            upload.main(
-                [
-                    "--config-file",
-                    str(config),
-                    "--repository-url",
-                    UPLOAD_URL,
-                    "--repository",
-                    "pypi",
-                    "--non-interactive",
-                    "--username",
-                    "__token__",
-                    "--password",
-                    "pypi-local-fixture",
-                    "--attestations",
-                    "--disable-progress-bar",
-                    *(str(path) for path in sorted(dist.iterdir())),
-                ]
-            )
-            preparation = "ready"
-            result = "completed"
+        with patch.object(
+            requests.Session, "request", autospec=True, side_effect=intercept
+        ):
+            if not check.main([str(path) for path in sorted(dist.iterdir())]):
+                add_publish_attestations(paths, replay.final_input)
+                preparation = "upload_rejected"
+                upload.main(
+                    [
+                        "--config-file",
+                        str(config),
+                        "--repository-url",
+                        UPLOAD_URL,
+                        "--repository",
+                        "pypi",
+                        "--non-interactive",
+                        "--username",
+                        "__token__",
+                        "--password",
+                        "pypi-local-fixture",
+                        "--attestations",
+                        "--disable-progress-bar",
+                        *(str(path) for path in sorted(dist.iterdir())),
+                    ]
+                )
+                preparation = "ready"
+                result = "completed"
     except exceptions.InvalidDistribution as error:
         errors = {
             "invalid_metadata": "Invalid distribution metadata:",
@@ -282,7 +287,7 @@ def prepare_upload_files(fixture: Fixture, directory: Path) -> dict[str, Path]:
 
 
 def assert_partial_release_blocks_verification_and_reinspection(
-    tmp_path: Path, patch: pytest.MonkeyPatch, retained: dict[str, bytes]
+    tmp_path: Path, retained: dict[str, bytes]
 ) -> None:
     jobs = yaml.safe_load(
         (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -301,10 +306,12 @@ def assert_partial_release_blocks_verification_and_reinspection(
             ]
         }
 
-    patch.setattr(pypi_provenance, "fetch_json", fetch)
-    patch.chdir(tmp_path)
-    with pytest.raises(ValueError, match=r"^Expected 3 staged wheels$"):
-        invoke_release_cli(patch, jobs["testpypi"]["steps"][-1], "testpypi", "verify")
+    with (
+        patch.object(pypi_provenance, "fetch_json", autospec=True, side_effect=fetch),
+        chdir(tmp_path),
+        pytest.raises(ValueError, match=r"^Expected 3 staged wheels$"),
+    ):
+        invoke_release_cli(jobs["testpypi"]["steps"][-1], "testpypi", "verify")
 
     retry = tmp_path / "retry"
     dist = retry / "dist"
@@ -312,20 +319,19 @@ def assert_partial_release_blocks_verification_and_reinspection(
     for name, data in retained.items():
         (dist / name).write_bytes(data)
     write_wheel(dist / NAMES[-1])
-    patch.chdir(retry)
     output = retry / "job-outputs"
-    patch.setenv("GITHUB_OUTPUT", str(output))
-    with pytest.raises(ValueError, match=r"^Partial or mismatching index publication"):
-        invoke_release_cli(
-            patch, jobs["testpypi-inspect"]["steps"][-1], "testpypi", "inspect"
-        )
+    with (
+        patch.object(pypi_provenance, "fetch_json", autospec=True, side_effect=fetch),
+        chdir(retry),
+        patch.dict(os.environ, GITHUB_OUTPUT=str(output)),
+        pytest.raises(ValueError, match=r"^Partial or mismatching index publication"),
+    ):
+        invoke_release_cli(jobs["testpypi-inspect"]["steps"][-1], "testpypi", "inspect")
     assert not output.exists()
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_pinned_twine_batch_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_pinned_twine_batch_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     dist = tmp_path / "dist"
     incomplete = fixture["last_wheel"] != "present"
     staging = tmp_path / "staged" if incomplete else dist
@@ -339,13 +345,12 @@ def test_pinned_twine_batch_matches_lean(
         with zipfile.ZipFile(archive) as packaged:
             packaged.extractall(dist)
         paths = {name: dist / name for name in paths}
-        assert inspect_download(
-            dist, tmp_path, monkeypatch, visible=False, index="testpypi"
-        ) == ("absent", True)
+        assert inspect_download(dist, tmp_path, visible=False, index="testpypi") == (
+            "absent",
+            True,
+        )
     replay = RepositoryReplay(paths, fixture)
-    preparation, result = run_pinned_batch(
-        dist, tmp_path / "pypirc", replay, monkeypatch
-    )
+    preparation, result = run_pinned_batch(dist, tmp_path / "pypirc", replay)
     expected = fixture["expected"]
     assert preparation == expected["preparation"]
     assert replay.requests == expected["requests"]
@@ -353,13 +358,13 @@ def test_pinned_twine_batch_matches_lean(
     assert result == expected["result"]
     if incomplete:
         assert_partial_release_blocks_verification_and_reinspection(
-            tmp_path, monkeypatch, replay.retained
+            tmp_path, replay.retained
         )
 
 
 @pytest.mark.parametrize("second_visible", [False, True], ids=["stale-404", "visible"])
 def test_serial_dispatches_share_retained_wheels(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, second_visible: bool
+    tmp_path: Path, *, second_visible: bool
 ) -> None:
     fixtures = {fixture["id"]: fixture for fixture in transport_fixtures()}
     initial = fixtures["all_wheels_accepted"]
@@ -398,20 +403,18 @@ def test_serial_dispatches_share_retained_wheels(
                 assert repository.retained == dict.fromkeys(NAMES, contents)
             return replay.fetch_json(url)
 
-        with monkeypatch.context() as patch:
-            replay.instrument(patch)
-            patch.setattr(pypi_provenance, "fetch_json", fetch)
-            patch.chdir(dist.parent)
-            patch.setenv("GITHUB_OUTPUT", str(output))
+        with (
+            replay.instrument(fetch=fetch),
+            chdir(dist.parent),
+            patch.dict(os.environ, GITHUB_OUTPUT=str(output)),
+        ):
             job = inspect if mode == "inspect" else "testpypi"
-            invoke_release_cli(patch, jobs[job]["steps"][-1], "testpypi", mode)
+            invoke_release_cli(jobs[job]["steps"][-1], "testpypi", mode)
         return output.read_text(encoding="utf-8") if output.is_file() else ""
 
     published = run_index(first, "inspect", metadata_visible=True)
     assert upload_eligible(inspect, publisher["steps"], published)
-    initial_result = run_pinned_batch(
-        first, first.parent / "pypirc", repository, monkeypatch
-    )
+    initial_result = run_pinned_batch(first, first.parent / "pypirc", repository)
     expected = initial["expected"]
     assert initial_result == (expected["preparation"], expected["result"])
     assert repository.requests == expected["requests"]
@@ -421,9 +424,7 @@ def test_serial_dispatches_share_retained_wheels(
     if upload_eligible(inspect, publisher["steps"], published):
         assert not second_visible
         expected = duplicate["expected"]
-        second_result = run_pinned_batch(
-            second, second.parent / "pypirc", repository, monkeypatch
-        )
+        second_result = run_pinned_batch(second, second.parent / "pypirc", repository)
         assert second_result == (expected["preparation"], expected["result"])
         assert (
             repository.requests
@@ -439,7 +440,7 @@ def test_serial_dispatches_share_retained_wheels(
 
 @pytest.mark.parametrize("fixture", cases())
 def test_fresh_inspection_of_retained_uploads_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fixture: Fixture, tmp_path: Path
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -449,7 +450,6 @@ def test_fresh_inspection_of_retained_uploads_matches_lean(
     replay.records = [
         record for record in replay.records if record["filename"] in retained_names
     ]
-    replay.instrument(monkeypatch)
 
     def fetch(url: str) -> dict[str, object]:
         if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json" and not replay.records:
@@ -467,11 +467,11 @@ def test_fresh_inspection_of_retained_uploads_matches_lean(
             response["attestation_bundles"] = [bundle]
         return response
 
-    monkeypatch.setattr(pypi_provenance, "fetch_json", fetch)
     try:
-        published = pypi_provenance.verify_index(
-            "testpypi", TAG, COMMIT, tmp_path, allow_missing=True
-        )
+        with replay.instrument(fetch=fetch):
+            published = pypi_provenance.verify_index(
+                "testpypi", TAG, COMMIT, tmp_path, allow_missing=True
+            )
         actual = "verified" if published else "absent"
     except ValueError as error:
         message = str(error)

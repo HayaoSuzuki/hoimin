@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import io
 import json
+from collections.abc import Generator
+from contextlib import contextmanager
 from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal, NoReturn, TypedDict, override
+from unittest.mock import patch
 from urllib.error import HTTPError
 
 import pytest
@@ -118,33 +121,28 @@ class PropagationReplay(IndexReplay):
         self.download_roots.add(wheel.parent)
         super().verify_build(wheel, bundle, commit)
 
-    @override
-    def instrument(self, patch: pytest.MonkeyPatch) -> None:
-        super().instrument(patch)
-        patch.setattr(
-            pypi_provenance,
-            "time",
-            SimpleNamespace(monotonic=self.monotonic, sleep=self.sleep),
-        )
+    @contextmanager
+    def instrument_propagation(self) -> Generator[None]:
+        clock = SimpleNamespace(monotonic=self.monotonic, sleep=self.sleep)
+        with self.instrument(), patch.object(pypi_provenance, "time", clock):
+            yield
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_full_pypi_propagation_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_full_pypi_propagation_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = PropagationReplay(tmp_path, fixture["attempts"])
-    replay.instrument(monkeypatch)
     error_from = None
     try:
-        visible = pypi_provenance.verify_with_propagation(
-            "testpypi",
-            TAG,
-            COMMIT,
-            tmp_path,
-            allow_missing=fixture["purpose"] == "inspect",
-        )
+        with replay.instrument_propagation():
+            visible = pypi_provenance.verify_with_propagation(
+                "testpypi",
+                TAG,
+                COMMIT,
+                tmp_path,
+                allow_missing=fixture["purpose"] == "inspect",
+            )
         result = "verified" if visible else "absent"
     except HTTPError as error:
         result, error_from = replay.errors[error]

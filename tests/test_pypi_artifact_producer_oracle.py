@@ -83,20 +83,18 @@ def test_pypi_preparation_upload_uses_the_pinned_glob() -> None:
 
 
 def inspect_archive(
-    archive: Path, tmp_path: Path, patch: pytest.MonkeyPatch, *, visible: bool
+    archive: Path, tmp_path: Path, *, visible: bool
 ) -> tuple[str, bool]:
     destination = tmp_path / "consumer" / "dist"
     with zipfile.ZipFile(archive) as packaged:
         packaged.extractall(destination)
     destination.mkdir(parents=True, exist_ok=True)
-    return inspect_download(
-        destination, tmp_path, patch, visible=visible, index="testpypi"
-    )
+    return inspect_download(destination, tmp_path, visible=visible, index="testpypi")
 
 
 @pytest.mark.parametrize("fixture", cases())
 def test_inspection_of_producer_archive_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fixture: Fixture, tmp_path: Path
 ) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -108,15 +106,13 @@ def test_inspection_of_producer_archive_matches_lean(
         with zipfile.ZipFile(archive, "w") as packaged:
             for entry in selected:
                 packaged.writestr(FILES[entry], content(entry))
-        observed = inspect_archive(
-            archive, tmp_path, monkeypatch, visible=fixture["visible"]
-        )
+        observed = inspect_archive(archive, tmp_path, visible=fixture["visible"])
     assert observed == (expected["inspection"], expected["upload_eligible"])
 
 
 @pytest.mark.parametrize("fixture", cases())
 def test_pinned_artifact_upload_and_inspection_match_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fixture: Fixture, tmp_path: Path
 ) -> None:
     configured = os.environ.get("HOIMIN_ARTIFACT_PRODUCER_REPLAY_ROOT", "")
     if not configured:
@@ -179,7 +175,5 @@ def test_pinned_artifact_upload_and_inspection_match_lean(
             assert {name: packaged.read(name) for name in packaged.namelist()} == {
                 FILES[entry]: content(entry) for entry in entries
             }
-        inspection = inspect_archive(
-            archive, tmp_path, monkeypatch, visible=fixture["visible"]
-        )
+        inspection = inspect_archive(archive, tmp_path, visible=fixture["visible"])
     assert inspection == (expected["inspection"], expected["upload_eligible"])
