@@ -190,7 +190,7 @@
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Initial",
+          "tag": "Validating",
           "value": {
             "#tup": []
           }
@@ -198,7 +198,7 @@
         "stageOK": false,
         "stored": false,
         "target": {
-          "tag": "Foreign",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -285,14 +285,14 @@
           ]
         },
         "failure": {
-          "tag": "AlreadyExists",
+          "tag": "NoFailure",
           "value": {
             "#tup": []
           }
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Failed",
+          "tag": "Validating",
           "value": {
             "#tup": []
           }
@@ -402,13 +402,17 @@
         "stageOK": false,
         "stored": false,
         "target": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
         },
         "verified": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
         }
       }
     },
@@ -510,7 +514,14 @@
           }
         },
         "verified": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -612,7 +623,14 @@
           }
         },
         "verified": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -693,7 +711,7 @@
           ]
         },
         "failure": {
-          "tag": "ValidationFailed",
+          "tag": "CleanupFailed",
           "value": {
             "#tup": []
           }
@@ -714,7 +732,14 @@
           }
         },
         "verified": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -1305,14 +1330,14 @@
           ]
         },
         "failure": {
-          "tag": "NoFailure",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Validating",
+          "tag": "Cleaning",
           "value": {
             "#tup": []
           }
@@ -1326,11 +1351,7 @@
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -1411,14 +1432,14 @@
           ]
         },
         "failure": {
-          "tag": "ValidationFailed",
+          "tag": "CleanupFailed",
           "value": {
             "#tup": []
           }
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Cleaning",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -1432,11 +1453,7 @@
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -1517,14 +1534,14 @@
           ]
         },
         "failure": {
-          "tag": "ValidationFailed",
+          "tag": "NoFailure",
           "value": {
             "#tup": []
           }
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Failed",
+          "tag": "Validating",
           "value": {
             "#tup": []
           }
@@ -1532,17 +1549,13 @@
         "stageOK": false,
         "stored": false,
         "target": {
-          "tag": "Foreign",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -1644,421 +1657,17 @@
           }
         },
         "verified": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
     {
       "#meta": {
         "index": 16
-      },
-      "s": {
-        "copyFault": false,
-        "entries": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "4"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "5"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "6"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "failure": {
-          "tag": "ValidationFailed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "outputsOK": false,
-        "phase": {
-          "tag": "Cleaning",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stageOK": false,
-        "stored": false,
-        "target": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "verified": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 17
-      },
-      "s": {
-        "copyFault": false,
-        "entries": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "4"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "5"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "6"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "failure": {
-          "tag": "ValidationFailed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "outputsOK": false,
-        "phase": {
-          "tag": "Failed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stageOK": false,
-        "stored": false,
-        "target": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "verified": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 18
-      },
-      "s": {
-        "copyFault": false,
-        "entries": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "4"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "5"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "6"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "failure": {
-          "tag": "NoFailure",
-          "value": {
-            "#tup": []
-          }
-        },
-        "outputsOK": false,
-        "phase": {
-          "tag": "Validating",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stageOK": false,
-        "stored": false,
-        "target": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "verified": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 19
-      },
-      "s": {
-        "copyFault": false,
-        "entries": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "4"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "5"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "6"
-              },
-              {
-                "tag": "Unvisited",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "failure": {
-          "tag": "NoFailure",
-          "value": {
-            "#tup": []
-          }
-        },
-        "outputsOK": false,
-        "phase": {
-          "tag": "Validating",
-          "value": {
-            "#tup": []
-          }
-        },
-        "stageOK": false,
-        "stored": false,
-        "target": {
-          "tag": "Foreign",
-          "value": {
-            "#tup": []
-          }
-        },
-        "verified": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 20
       },
       "s": {
         "copyFault": false,
@@ -2156,9 +1765,438 @@
         "verified": {
           "#set": [
             {
-              "#bigint": "2"
+              "#bigint": "3"
             }
           ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "copyFault": false,
+        "entries": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "5"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "6"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "failure": {
+          "tag": "NoFailure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputsOK": false,
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stageOK": false,
+        "stored": false,
+        "target": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verified": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "copyFault": false,
+        "entries": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "5"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "6"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "failure": {
+          "tag": "ValidationFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputsOK": false,
+        "phase": {
+          "tag": "Cleaning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stageOK": false,
+        "stored": false,
+        "target": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verified": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "copyFault": false,
+        "entries": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "5"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "6"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "failure": {
+          "tag": "CleanupFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputsOK": false,
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stageOK": false,
+        "stored": false,
+        "target": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verified": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "copyFault": false,
+        "entries": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "5"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "6"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "failure": {
+          "tag": "NoFailure",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputsOK": false,
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stageOK": false,
+        "stored": false,
+        "target": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verified": {
+          "#set": []
         }
       }
     },
@@ -2260,14 +2298,7 @@
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -2369,14 +2400,7 @@
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -2478,14 +2502,7 @@
           }
         },
         "verified": {
-          "#set": [
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },

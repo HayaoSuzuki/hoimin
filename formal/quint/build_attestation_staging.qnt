@@ -102,15 +102,29 @@ module BuildAttestationStaging {
       else { ...s, phase: Failed, failure: UploadFailed, stored: reply == StoredWithoutReply },
   }
 
-  action step = {
-    nondet wheel = wheels.oneOf()
-    nondet file = files.oneOf()
-    nondet succeeded = Set(false, true).oneOf()
-    nondet result = Set(Copied, FailedBeforeWrite, FailedWithPrefix, FailedAfterBytes).oneOf()
-    nondet reply = Set(Accepted, Refused, StoredWithoutReply).oneOf()
-    any { all { s.phase == Initial, start }, retryJob(succeeded), contend, verifyWheel(wheel, succeeded),
-      claim(succeeded), copy(file, result), finishCopy(succeeded), interruptCopy, cleanup(succeeded),
-      writeOutputs(succeeded), upload(reply) }
+  action step = any {
+    all { s.phase == Initial, start },
+    contend,
+    interruptCopy,
+    {
+      nondet succeeded = Bool.oneOf()
+      any { retryJob(succeeded), claim(succeeded), finishCopy(succeeded),
+        cleanup(succeeded), writeOutputs(succeeded) }
+    },
+    {
+      nondet wheel = wheels.oneOf()
+      nondet succeeded = Bool.oneOf()
+      verifyWheel(wheel, succeeded)
+    },
+    {
+      nondet file = files.oneOf()
+      nondet result = Set(Copied, FailedBeforeWrite, FailedWithPrefix, FailedAfterBytes).oneOf()
+      copy(file, result)
+    },
+    {
+      nondet reply = Set(Accepted, Refused, StoredWithoutReply).oneOf()
+      upload(reply)
+    },
   }
 
   action copyScenario(first: Transfer, attrsOK: bool, cleanOK: bool, reply: UploadReply): bool =

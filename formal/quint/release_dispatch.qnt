@@ -85,15 +85,31 @@ module ReleaseDispatch {
   action prepare(index: int, tagPresent: bool, branchPresent: bool): bool =
     prepareAt(index, resolve(tagPresent, branchPresent), false)
 
-  action step = {
-    nondet flag = Set(true, false).oneOf()
-    nondet revision = heads.oneOf()
-    nondet reply = Set(Refused, Accepted, AcceptedWithoutReply, Unresolved).oneOf()
-    nondet attempt = 1.to(3).oneOf()
-    nondet index = 0.to(2).oneOf()
-    nondet tagPresent = Set(false, true).oneOf()
-    any { publish(flag), confirmOnRetry, moveMain(revision), dispatch(reply, flag),
-      settle({ attempt: attempt, tag: releaseTag, production: true }, flag), prepare(index, tagPresent, flag) }
+  action step = any {
+    {
+      nondet receipt = Bool.oneOf()
+      publish(receipt)
+    },
+    confirmOnRetry,
+    {
+      nondet revision = heads.oneOf()
+      moveMain(revision)
+    },
+    {
+      nondet reply = Set(Refused, Accepted, AcceptedWithoutReply, Unresolved).oneOf()
+      dispatch(reply, true)
+    },
+    {
+      nondet attempt = 1.to(3).oneOf()
+      nondet accepted = Bool.oneOf()
+      settle({ attempt: attempt, tag: releaseTag, production: true }, accepted)
+    },
+    {
+      nondet index = 0.to(2).oneOf()
+      nondet tagPresent = Bool.oneOf()
+      nondet branchPresent = Bool.oneOf()
+      prepare(index, tagPresent, branchPresent)
+    },
   }
 
   action lostReceiptStep =

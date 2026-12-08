@@ -124,15 +124,42 @@ module PyPIPublication {
     }
   }
 
-  action step = {
-    nondet job = jobs.oneOf()
-    nondet index = indexes.oneOf()
-    nondet wheel = wheels.oneOf()
-    nondet flag = Set(false, true).oneOf()
-    nondet observation = Set(MetadataAbsent, ExistingVerified, Invalid).oneOf()
-    nondet reply = Set(Acknowledged, Refused, CommittedWithoutReply, Unresolved).oneOf()
-    any { start(job, flag), inspect(job, observation), queue(job), acquire(index),
-      send(job, reply), settleUpload(index, job, wheel, flag), skipUpload(job), verify(job, flag) }
+  action step = any {
+    {
+      nondet job = jobs.oneOf()
+      nondet production = Bool.oneOf()
+      start(job, production)
+    },
+    {
+      nondet job = jobs.oneOf()
+      nondet observation = Set(MetadataAbsent, ExistingVerified, Invalid).oneOf()
+      inspect(job, observation)
+    },
+    {
+      nondet job = jobs.oneOf()
+      any { queue(job), skipUpload(job) }
+    },
+    {
+      nondet index = indexes.oneOf()
+      acquire(index)
+    },
+    {
+      nondet job = jobs.oneOf()
+      nondet reply = Set(Acknowledged, Refused, CommittedWithoutReply, Unresolved).oneOf()
+      send(job, reply)
+    },
+    {
+      nondet index = indexes.oneOf()
+      nondet job = jobs.oneOf()
+      nondet wheel = wheels.oneOf()
+      nondet accepted = Bool.oneOf()
+      settleUpload(index, job, wheel, accepted)
+    },
+    {
+      nondet job = jobs.oneOf()
+      nondet matches = Bool.oneOf()
+      verify(job, matches)
+    },
   }
 
   action staleInspectionStep = {

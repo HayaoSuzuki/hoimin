@@ -74,10 +74,10 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
-          "tag": "Draft",
+          "tag": "Confirmed",
           "value": {
             "#tup": []
           }
@@ -106,7 +106,7 @@
           "#bigint": "1"
         },
         "publication": {
-          "tag": "PublishedWithoutReceipt",
+          "tag": "Confirmed",
           "value": {
             "#tup": []
           }
@@ -135,7 +135,7 @@
           "#bigint": "2"
         },
         "publication": {
-          "tag": "PublishedWithoutReceipt",
+          "tag": "Confirmed",
           "value": {
             "#tup": []
           }
@@ -155,7 +155,7 @@
       },
       "s": {
         "lastResult": {
-          "tag": "NotRun",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -170,9 +170,36 @@
           }
         },
         "requests": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "runs": [],
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          }
+        ],
         "waiting": {
           "#set": []
         }
@@ -184,36 +211,7 @@
       },
       "s": {
         "lastResult": {
-          "tag": "NotRun",
-          "value": {
-            "#tup": []
-          }
-        },
-        "main": {
-          "#bigint": "1"
-        },
-        "publication": {
-          "tag": "Confirmed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "requests": {
-          "#bigint": "0"
-        },
-        "runs": [],
-        "waiting": {
-          "#set": []
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "lastResult": {
-          "tag": "NotRun",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -228,9 +226,92 @@
           }
         },
         "requests": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "runs": [],
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          }
+        ],
+        "waiting": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "lastResult": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "main": {
+          "#bigint": "3"
+        },
+        "publication": {
+          "tag": "Confirmed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requests": {
+          "#bigint": "1"
+        },
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
+            }
+          }
+        ],
         "waiting": {
           "#set": []
         }
@@ -242,7 +323,7 @@
       },
       "s": {
         "lastResult": {
-          "tag": "NotRun",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -257,9 +338,36 @@
           }
         },
         "requests": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "runs": [],
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
+            }
+          }
+        ],
         "waiting": {
           "#set": []
         }
@@ -271,7 +379,7 @@
       },
       "s": {
         "lastResult": {
-          "tag": "NotRun",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -286,9 +394,36 @@
           }
         },
         "requests": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
-        "runs": [],
+        "runs": [
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "1"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
+            }
+          }
+        ],
         "waiting": {
           "#set": []
         }
@@ -326,7 +461,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Unchecked",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -382,7 +517,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Unchecked",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -418,7 +553,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -438,7 +573,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -453,7 +588,7 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
             }
           }
         ],
@@ -474,7 +609,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -530,7 +665,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -550,7 +685,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -565,7 +700,7 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
             }
           }
         ],
@@ -595,7 +730,7 @@
           }
         },
         "requests": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "runs": [
           {
@@ -606,7 +741,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -621,7 +756,7 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
             }
           }
         ],
@@ -651,7 +786,7 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
@@ -662,7 +797,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -677,22 +812,38 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
             }
-          }
-        ],
-        "waiting": {
-          "#set": [
-            {
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
               "attempt": {
-                "#bigint": "2"
+                "#bigint": "3"
               },
               "production": true,
               "tag": {
                 "#bigint": "1"
               }
+            },
+            "resolved": {
+              "#bigint": "0"
             }
-          ]
+          }
+        ],
+        "waiting": {
+          "#set": []
         }
       }
     },
@@ -708,7 +859,7 @@
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -717,7 +868,7 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
@@ -728,7 +879,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -743,7 +894,33 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
             }
           }
         ],
@@ -764,7 +941,7 @@
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -773,7 +950,7 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
@@ -784,7 +961,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -799,7 +976,33 @@
               }
             },
             "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
               "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Unchecked",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
             }
           }
         ],
@@ -820,7 +1023,7 @@
           }
         },
         "main": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "publication": {
           "tag": "Confirmed",
@@ -829,7 +1032,7 @@
           }
         },
         "requests": {
-          "#bigint": "2"
+          "#bigint": "3"
         },
         "runs": [
           {
@@ -840,7 +1043,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -855,7 +1058,33 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
             }
           }
         ],
@@ -896,7 +1125,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -911,7 +1140,33 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
             }
           }
         ],
@@ -932,7 +1187,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -952,7 +1207,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -967,7 +1222,33 @@
               }
             },
             "resolved": {
-              "#bigint": "1"
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
             }
           }
         ],
@@ -988,7 +1269,7 @@
           }
         },
         "main": {
-          "#bigint": "1"
+          "#bigint": "3"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1008,7 +1289,7 @@
               "#bigint": "1"
             },
             "preparation": {
-              "tag": "Admitted",
+              "tag": "UnresolvedRevision",
               "value": {
                 "#tup": []
               }
@@ -1016,6 +1297,32 @@
             "request": {
               "attempt": {
                 "#bigint": "1"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
               },
               "production": true,
               "tag": {
@@ -1081,6 +1388,32 @@
             "resolved": {
               "#bigint": "0"
             }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
+            }
           }
         ],
         "waiting": {
@@ -1100,7 +1433,7 @@
           }
         },
         "main": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "publication": {
           "tag": "Confirmed",
@@ -1136,6 +1469,32 @@
             },
             "resolved": {
               "#bigint": "0"
+            }
+          },
+          {
+            "checkout": {
+              "#bigint": "2"
+            },
+            "id": {
+              "#bigint": "2"
+            },
+            "preparation": {
+              "tag": "Admitted",
+              "value": {
+                "#tup": []
+              }
+            },
+            "request": {
+              "attempt": {
+                "#bigint": "3"
+              },
+              "production": true,
+              "tag": {
+                "#bigint": "1"
+              }
+            },
+            "resolved": {
+              "#bigint": "2"
             }
           }
         ],

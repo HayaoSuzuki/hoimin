@@ -435,7 +435,7 @@
               },
               {
                 "failure": {
-                  "tag": "InspectFailed",
+                  "tag": "NoFailure",
                   "value": {
                     "#tup": []
                   }
@@ -456,7 +456,7 @@
                   }
                 },
                 "phase": {
-                  "tag": "Failed",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -492,7 +492,7 @@
                   }
                 },
                 "phase": {
-                  "tag": "Dormant",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -592,7 +592,7 @@
                     "#tup": []
                   }
                 },
-                "productionRequested": false,
+                "productionRequested": true,
                 "testVerified": false
               }
             ],
@@ -602,7 +602,7 @@
               },
               {
                 "failure": {
-                  "tag": "InspectFailed",
+                  "tag": "NoFailure",
                   "value": {
                     "#tup": []
                   }
@@ -623,7 +623,7 @@
                   }
                 },
                 "phase": {
-                  "tag": "Failed",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -659,7 +659,7 @@
                   }
                 },
                 "phase": {
-                  "tag": "Dormant",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -748,18 +748,18 @@
                   "#bigint": "1"
                 },
                 "observation": {
-                  "tag": "MetadataAbsent",
+                  "tag": "Unobserved",
                   "value": {
                     "#tup": []
                   }
                 },
                 "phase": {
-                  "tag": "Inspected",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
                 },
-                "productionRequested": false,
+                "productionRequested": true,
                 "testVerified": false
               }
             ],
@@ -769,7 +769,7 @@
               },
               {
                 "failure": {
-                  "tag": "InspectFailed",
+                  "tag": "NoFailure",
                   "value": {
                     "#tup": []
                   }
@@ -790,7 +790,7 @@
                   }
                 },
                 "phase": {
-                  "tag": "Failed",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -820,13 +820,13 @@
                   "#bigint": "1"
                 },
                 "observation": {
-                  "tag": "Unobserved",
+                  "tag": "MetadataAbsent",
                   "value": {
                     "#tup": []
                   }
                 },
                 "phase": {
-                  "tag": "Dormant",
+                  "tag": "Inspected",
                   "value": {
                     "#tup": []
                   }
@@ -880,7 +880,7 @@
                   "#set": []
                 },
                 "pending": {
-                  "#bigint": "0"
+                  "#bigint": "3"
                 },
                 "running": {
                   "#bigint": "0"
@@ -915,60 +915,24 @@
                   "#bigint": "1"
                 },
                 "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Inspected",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
                   "tag": "Unobserved",
                   "value": {
                     "#tup": []
                   }
                 },
                 "phase": {
-                  "tag": "Failed",
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
                 },
-                "productionRequested": false,
+                "productionRequested": true,
                 "testVerified": false
               }
             ],
             [
               {
-                "#bigint": "3"
+                "#bigint": "2"
               },
               {
                 "failure": {
@@ -998,7 +962,43 @@
                     "#tup": []
                   }
                 },
-                "productionRequested": true,
+                "productionRequested": false,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "MetadataAbsent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Queued",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": false,
                 "testVerified": false
               }
             ]
@@ -1047,7 +1047,7 @@
                   "#set": []
                 },
                 "pending": {
-                  "#bigint": "1"
+                  "#bigint": "3"
                 },
                 "running": {
                   "#bigint": "0"
@@ -1064,6 +1064,78 @@
             [
               {
                 "#bigint": "1"
+              },
+              {
+                "failure": {
+                  "tag": "InspectFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Inspecting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": false,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
               },
               {
                 "failure": {
@@ -1094,78 +1166,6 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Inspecting",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": true,
                 "testVerified": false
               }
             ]
@@ -1214,10 +1214,10 @@
                   "#set": []
                 },
                 "pending": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "running": {
-                  "#bigint": "0"
+                  "#bigint": "3"
                 },
                 "unresolved": {
                   "#set": []
@@ -1231,42 +1231,6 @@
             [
               {
                 "#bigint": "1"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Queued",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
               },
               {
                 "failure": {
@@ -1292,6 +1256,42 @@
                 },
                 "phase": {
                   "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Inspecting",
                   "value": {
                     "#tup": []
                   }
@@ -1327,12 +1327,12 @@
                   }
                 },
                 "phase": {
-                  "tag": "Inspected",
+                  "tag": "Publishing",
                   "value": {
                     "#tup": []
                   }
                 },
-                "productionRequested": true,
+                "productionRequested": false,
                 "testVerified": false
               }
             ]
@@ -1384,7 +1384,7 @@
                   "#bigint": "0"
                 },
                 "running": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "unresolved": {
                   "#set": []
@@ -1398,42 +1398,6 @@
             [
               {
                 "#bigint": "1"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Publishing",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
               },
               {
                 "failure": {
@@ -1463,6 +1427,42 @@
                     "#tup": []
                   }
                 },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Inspecting",
+                  "value": {
+                    "#tup": []
+                  }
+                },
                 "productionRequested": false,
                 "testVerified": false
               }
@@ -1473,7 +1473,7 @@
               },
               {
                 "failure": {
-                  "tag": "NoFailure",
+                  "tag": "UploadFailed",
                   "value": {
                     "#tup": []
                   }
@@ -1494,12 +1494,12 @@
                   }
                 },
                 "phase": {
-                  "tag": "Inspected",
+                  "tag": "Failed",
                   "value": {
                     "#tup": []
                   }
                 },
-                "productionRequested": true,
+                "productionRequested": false,
                 "testVerified": false
               }
             ]
@@ -1548,10 +1548,10 @@
                   "#set": []
                 },
                 "pending": {
-                  "#bigint": "3"
+                  "#bigint": "0"
                 },
                 "running": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "unresolved": {
                   "#set": []
@@ -1565,42 +1565,6 @@
             [
               {
                 "#bigint": "1"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Publishing",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
               },
               {
                 "failure": {
@@ -1630,13 +1594,13 @@
                     "#tup": []
                   }
                 },
-                "productionRequested": false,
+                "productionRequested": true,
                 "testVerified": false
               }
             ],
             [
               {
-                "#bigint": "3"
+                "#bigint": "2"
               },
               {
                 "failure": {
@@ -1661,12 +1625,48 @@
                   }
                 },
                 "phase": {
-                  "tag": "Queued",
+                  "tag": "Inspected",
                   "value": {
                     "#tup": []
                   }
                 },
-                "productionRequested": true,
+                "productionRequested": false,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "failure": {
+                  "tag": "UploadFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "MetadataAbsent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": false,
                 "testVerified": false
               }
             ]
@@ -1715,22 +1715,13 @@
                   "#set": []
                 },
                 "pending": {
-                  "#bigint": "3"
+                  "#bigint": "2"
                 },
                 "running": {
                   "#bigint": "0"
                 },
                 "unresolved": {
-                  "#set": [
-                    {
-                      "job": {
-                        "#bigint": "1"
-                      },
-                      "wheel": {
-                        "#bigint": "1"
-                      }
-                    }
-                  ]
+                  "#set": []
                 }
               }
             ]
@@ -1741,6 +1732,78 @@
             [
               {
                 "#bigint": "1"
+              },
+              {
+                "failure": {
+                  "tag": "InspectFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "MetadataAbsent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Queued",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": false,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
               },
               {
                 "failure": {
@@ -1771,78 +1834,6 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Queued",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": true,
                 "testVerified": false
               }
             ]
@@ -1894,19 +1885,10 @@
                   "#bigint": "0"
                 },
                 "running": {
-                  "#bigint": "3"
+                  "#bigint": "2"
                 },
                 "unresolved": {
-                  "#set": [
-                    {
-                      "job": {
-                        "#bigint": "1"
-                      },
-                      "wheel": {
-                        "#bigint": "1"
-                      }
-                    }
-                  ]
+                  "#set": []
                 }
               }
             ]
@@ -1917,6 +1899,78 @@
             [
               {
                 "#bigint": "1"
+              },
+              {
+                "failure": {
+                  "tag": "InspectFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "failure": {
+                  "tag": "NoFailure",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "MetadataAbsent",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Publishing",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": false,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
               },
               {
                 "failure": {
@@ -1947,78 +2001,6 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Publishing",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": true,
                 "testVerified": false
               }
             ]
@@ -2074,7 +2056,7 @@
                   "#bigint": "0"
                 },
                 "running": {
-                  "#bigint": "3"
+                  "#bigint": "0"
                 },
                 "unresolved": {
                   "#set": []
@@ -2088,6 +2070,42 @@
             [
               {
                 "#bigint": "1"
+              },
+              {
+                "failure": {
+                  "tag": "InspectFailed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "index": {
+                  "tag": "TestPyPI",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "nextWheel": {
+                  "#bigint": "1"
+                },
+                "observation": {
+                  "tag": "Unobserved",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "productionRequested": true,
+                "testVerified": false
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
               },
               {
                 "failure": {
@@ -2123,142 +2141,7 @@
             ],
             [
               {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
                 "#bigint": "3"
-              },
-              {
-                "failure": {
-                  "tag": "NoFailure",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Publishing",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": true,
-                "testVerified": false
-              }
-            ]
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 13
-      },
-      "s": {
-        "groups": {
-          "#map": [
-            [
-              {
-                "tag": "Production",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "files": {
-                  "#set": []
-                },
-                "pending": {
-                  "#bigint": "0"
-                },
-                "running": {
-                  "#bigint": "0"
-                },
-                "unresolved": {
-                  "#set": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "TestPyPI",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "files": {
-                  "#set": [
-                    {
-                      "#bigint": "1"
-                    }
-                  ]
-                },
-                "pending": {
-                  "#bigint": "0"
-                },
-                "running": {
-                  "#bigint": "0"
-                },
-                "unresolved": {
-                  "#set": []
-                }
-              }
-            ]
-          ]
-        },
-        "runs": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
               },
               {
                 "failure": {
@@ -2289,78 +2172,6 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "failure": {
-                  "tag": "InspectFailed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "Unobserved",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": false,
-                "testVerified": false
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "failure": {
-                  "tag": "Duplicate",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "index": {
-                  "tag": "TestPyPI",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "nextWheel": {
-                  "#bigint": "1"
-                },
-                "observation": {
-                  "tag": "MetadataAbsent",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "productionRequested": true,
                 "testVerified": false
               }
             ]
