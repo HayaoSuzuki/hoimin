@@ -1803,8 +1803,15 @@ while the staging alias remains. In the competing-destination case, the same
 unlink failure leaves the unpublished bytes charged. A successful cleanup
 retry removes the staging entry and admits the reservation in that case too.
 
+The stop replay orders the stop after the rename has been admitted and before
+the rename returns `ENOSYS`, `EINVAL`, or `EOPNOTSUPP`. At the stop the first
+attempt is still unconfirmed. After the rename returns, the worker clears
+that admission and the hard-link admission returns a timeout. The worker
+removes the stage and leaves the final name vacant in all three cases.
+
 ```sh
 cargo test --locked -p hoimin-cli --lib failed_stage_unlink_keeps_only_unpublished_bytes_charged
+cargo test --locked -p hoimin-cli --lib stopping_after_rename_admission_prevents_link_fallback
 ```
 
 Successful publication preserves the run's exit status. A requested save

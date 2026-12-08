@@ -617,6 +617,48 @@ mod tests {
         assert!(!path.exists());
     }
 
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[rstest::rstest]
+    #[case::not_implemented(rustix::io::Errno::NOSYS)]
+    #[case::invalid_argument(rustix::io::Errno::INVAL)]
+    #[case::not_supported(rustix::io::Errno::OPNOTSUPP)]
+    fn stopping_after_rename_admission_prevents_link_fallback(#[case] errno: rustix::io::Errno) {
+        let temporary = tempfile::tempdir().unwrap();
+        let mut archive = archive_in(temporary.path());
+        let path = archive.destination.path().to_owned();
+        let stage = archive.staging_path().to_owned();
+        archive.feed(include_bytes!(
+            "../../tests/golden/events/schema-v10-current.jsonl"
+        ));
+        archive.mark_summary();
+        let gate = Arc::new(CommitGate::new(
+            Instant::now() + std::time::Duration::from_secs(10),
+        ));
+        let stop = Arc::clone(&gate);
+        let pending_stage = stage.join(STAGED_FILE);
+        let destination = path.clone();
+        let hook = crate::io_faults::arm_action("report.archive.rename", 0, move || {
+            assert!(
+                stop.stop(),
+                "rename admission must be visible to the waiter"
+            );
+            assert!(pending_stage.is_file());
+            assert!(!destination.exists());
+            Err(errno.into())
+        });
+
+        let receipt = archive.finish(&gate);
+
+        assert!(hook.triggered());
+        let error = receipt.save.unwrap_err();
+        assert_eq!(error.phase, "publish");
+        assert!(error.is_timeout());
+        assert!(!gate.stop(), "the rejected rename must clear admission");
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        assert!(!path.exists());
+    }
+
     #[test]
     fn a_finished_frame_with_invalid_jsonl_never_reaches_the_final_name() {
         // Arrange.
