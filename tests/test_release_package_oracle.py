@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import errno
 import gzip
+import hashlib
 import io
 import json
 import sys
@@ -19,6 +20,10 @@ from typing import IO, Any, Literal, NotRequired, TypedDict, override
 from unittest.mock import patch
 
 import pytest
+from archive_smoke import extract_binary
+from sbom_fixtures import COMMIT
+from test_release import release as run_release
+from test_release_checksum_oracle import release_files
 
 from tools import release
 
@@ -104,10 +109,9 @@ class InterruptedInput(io.BufferedReader):
         return payload
 
 
-def cases() -> list[object]:
+def package_rows() -> list[Fixture]:
     path = ROOT / "formal/HoiminOracle/corpus/release-package.jsonl"
-    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
 def prepare_source(path: Path, kind: str, *, root: Path, payload: bytes) -> None:
@@ -655,7 +659,9 @@ def tar_mode(info: tarfile.TarInfo, source: Path) -> int:
     return 0o755 if info.name == "hoimin" else source.lstat().st_mode & 0o777
 
 
-@pytest.mark.parametrize("fixture", cases())
+@pytest.mark.parametrize(
+    "fixture", [pytest.param(row, id=row["id"]) for row in package_rows()]
+)
 def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
@@ -682,3 +688,47 @@ def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
         assert {"result": "packaged", "output": replay.observe_output()} == fixture[
             "retry_expected"
         ]
+
+
+@pytest.mark.parametrize(
+    "fixture",
+    [
+        pytest.param(row, id=row["id"])
+        for row in package_rows()
+        if row["attempt"]["platform"].startswith("windows")
+        and row["expected"]["result"] == "packaged"
+        and any(
+            role != "hoimin" and fault.get("ending") == "premature_eof"
+            for role, fault in row["attempt"].get("read_faults", {}).items()
+        )
+    ],
+)
+def test_release_checks_accept_the_zip_after_a_short_notice_read(
+    tmp_path: Path, fixture: Fixture
+) -> None:
+    replay = PackageReplay(tmp_path, fixture["attempt"])
+    assert replay.execute() == "packaged"
+    assert replay.observe_output() == fixture["expected"]["output"]
+
+    directory = tmp_path / "release-assets"
+    release_files(directory, standalone=replay.output)
+    archive = directory / replay.output.name
+    args = (
+        "checksums",
+        "--directory",
+        str(directory),
+        "--version",
+        VERSION,
+        "--commit",
+        COMMIT,
+    )
+    for flags in ((), ("--verify",)):
+        result = run_release(tmp_path, *args, *flags)
+        assert result.returncode == 0, result.stderr
+
+    digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+    manifest = (directory / "SHA256SUMS").read_text(encoding="utf-8")
+    assert f"{digest}  {archive.name}" in manifest.splitlines()
+
+    binary = extract_binary(archive, tmp_path / "unpacked", "hoimin.exe")
+    assert binary.read_bytes() == replay.sources["hoimin"].read_bytes()

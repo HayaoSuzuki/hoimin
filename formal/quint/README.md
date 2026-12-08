@@ -82,7 +82,8 @@ section gives the cases, assumptions and proofs behind its observation.
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
-| Interrupted local output | An input file shortened after ZIP samples its size can leave a short member in an archive that was successfully closed. Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The archive uses ordinary reads from the shortened file and the manifest writer receives a transfer fault. The Python replays inspect the resulting on-disk bytes. [Archive reads](#standalone-release-packaging) · [Manifest writes](#writing-and-verifying-sha256sums) |
+| Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
+| Checksum manifest write | Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The writer receives a transfer fault and the replay inspects the resulting on-disk bytes. [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
@@ -388,6 +389,14 @@ Close faults are injected after the library finishes writing the archive
 or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,
 a nonzero inode, and a link count greater than one during an attempt.
+
+Two of the ZIP cases carry the resulting Windows archive through local release
+validation. The replay supplies the companion fixture assets and finalizes
+their SBOMs, including the SBOM for the real ZIP. Both `checksums` and
+`checksums --verify` succeed with the shortened or empty `LICENSE`. The
+manifest records the digest of the packaged ZIP. The smoke script's extraction
+function checks the expected names and file types and extracts the unchanged
+executable. The replay ends at extraction before the platform executable runs.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \

@@ -59,9 +59,13 @@ def manifest_bytes(manifest: Manifest, digests: dict[str, str]) -> bytes | None:
             pytest.fail(f"unsupported manifest input {manifest['kind']}")
 
 
-def release_files(directory: Path) -> list[Path]:
+def release_files(directory: Path, *, standalone: Path | None = None) -> list[Path]:
     directory.mkdir()
     assets = release_assets(directory)
+    if standalone is not None:
+        destination = directory / standalone.name
+        assert destination in assets
+        shutil.copyfile(standalone, destination)
     for asset in assets:
         if asset.suffix == ".whl":
             write_wheel(asset)
