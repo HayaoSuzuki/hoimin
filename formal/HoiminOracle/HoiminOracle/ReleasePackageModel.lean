@@ -22,7 +22,9 @@ def inventory := [Member.executable, .readme, .license, .ruffLicense, .zstdLicen
 inductive Source | file | empty | directory | linkToFile | linkToEmpty | missing
   deriving DecidableEq, Repr
 
-inductive StoredKind | file | emptyFile | shortFile (written : Nat) | directory | link | hardLink (target : Member)
+inductive StoredKind
+  | file | emptyFile | shortFile (written : Nat) | grownFile (written : Nat)
+  | directory | link | hardLink (target : Member)
   deriving DecidableEq, Repr
 
 structure Entry where
@@ -59,24 +61,18 @@ structure Body where
   interrupted : Option InterruptedEntry
   deriving DecidableEq, Repr
 
-inductive ReadFault
+inductive ReadEvent
   | duringRead (written additionalUnread : Nat)
   | prematureEOF (written additionalUnread : Nat)
   | eofProbeError (size : Nat)
-
-def ReadFault.written : ReadFault → Nat
-  | .duringRead written _ | .prematureEOF written _ | .eofProbeError written => written
-
-def ReadFault.sourceSize : ReadFault → Nat
-  | .duringRead written additionalUnread | .prematureEOF written additionalUnread => written + 1 + additionalUnread
-  | .eofProbeError size => size
+  | grows (sampled additionalGrowth : Nat)
 
 /-- A class with distinct members represents distinct input paths to the same
     regular file, with a nonzero inode and a link count greater than one. -/
 abbrev Layout := Member → Member
 
 def StoredKind.regular : StoredKind → Bool
-  | .file | .emptyFile => true
+  | .file | .emptyFile | .grownFile _ => true
   | _ => false
 
 /-- The first prior data-bearing name with the same regular-file identity.
@@ -106,21 +102,25 @@ inductive CopyResult
 
 def tarCopyChunkSize : Nat := 16384
 
-def copyMember (format : Format) (kind : StoredKind) (fault : Option ReadFault) : CopyResult :=
-  match format, kind, fault with
+def copyMember (format : Format) (kind : StoredKind) (event : Option ReadEvent) : CopyResult :=
+  match format, kind, event with
   | _, .file, some (.duringRead written rest) => .failed .ioError written (written + 1 + rest)
   | .tarGz, .file, some (.prematureEOF available rest) =>
     .failed .prematureEOF (available - available % tarCopyChunkSize) (available + 1 + rest)
   | .zip, .file, some (.prematureEOF written _) => .copied (.shortFile written)
   | .zip, .file, some (.eofProbeError size) => .failed .ioError size size
   | .zip, .emptyFile, some (.eofProbeError 0) => .failed .ioError 0 0
+  | format, .file, some (.grows sampled extra) =>
+    .copied (.grownFile (if format = .zip then sampled + 1 + extra else sampled))
+  | format, .emptyFile, some (.grows 0 extra) =>
+    .copied (.grownFile (if format = .zip then 1 + extra else 0))
   | _, _, _ => .copied kind
 
 def interruptedEntry (format : Format) (member : Member) (written sourceSize : Nat) : InterruptedEntry :=
   ⟨member, written, if format = .zip then written else sourceSize⟩
 
 def writeMembers (format : Format) (sources : Member → Source) (layout : Layout)
-    (faults : Member → Option ReadFault) : List Member → List Entry → Body
+    (faults : Member → Option ReadEvent) : List Member → List Entry → Body
   | [], _ => ⟨[], none, none⟩
   | member :: rest, prior =>
     match writeMember format member (sources member) (previousData layout member prior) with
@@ -133,12 +133,14 @@ def writeMembers (format : Format) (sources : Member → Source) (layout : Layou
         let tail := writeMembers format sources layout faults rest (prior ++ [stored])
         ⟨stored :: tail.entries, tail.issue, tail.interrupted⟩
 
-theorem failed_tar_copy_leaves_unread_bytes (kind : StoredKind) (fault : Option ReadFault)
+theorem failed_tar_copy_leaves_unread_bytes (kind : StoredKind) (fault : Option ReadEvent)
     (error : ReadError) (written size : Nat)
     (failed : copyMember .tarGz kind fault = .failed error written size) : written < size := by
   cases kind <;> cases fault with
   | none => simp [copyMember] at failed
-  | some fault => cases fault <;> simp [copyMember] at failed <;> omega
+  | some fault =>
+    cases fault <;> simp [copyMember] at failed
+    all_goals first | omega | split at failed <;> simp_all
 
 theorem tar_premature_eof_discards_only_short_read (available unread : Nat) :
     ∃ retained, copyMember .tarGz .file (some (.prematureEOF available unread)) =
@@ -152,7 +154,16 @@ theorem tar_does_not_probe_eof (kind : StoredKind) (size : Nat) :
     copyMember .tarGz kind (some (.eofProbeError size)) = .copied kind := by
   cases kind <;> rfl
 
-theorem copied_hard_link_keeps_target (format : Format) (kind : StoredKind) (fault : Option ReadFault)
+theorem grown_file_uses_format_bound (sampled extra : Nat) :
+    let kind := if sampled = 0 then StoredKind.emptyFile else StoredKind.file
+    copyMember .tarGz kind (some (.grows sampled extra)) = .copied (.grownFile sampled) ∧
+      copyMember .zip kind (some (.grows sampled extra)) = .copied (.grownFile (sampled + 1 + extra)) := by
+  cases sampled <;> exact ⟨rfl, rfl⟩
+
+theorem growth_does_not_change_tar_hard_link (target : Member) (sampled extra : Nat) :
+    copyMember .tarGz (.hardLink target) (some (.grows sampled extra)) = .copied (.hardLink target) := rfl
+
+theorem copied_hard_link_keeps_target (format : Format) (kind : StoredKind) (fault : Option ReadEvent)
     (target : Member) (copied : copyMember format kind fault = .copied (.hardLink target)) :
     kind = .hardLink target := by
   cases format <;> cases kind <;> cases fault with
@@ -169,7 +180,7 @@ theorem forced_mode_only_for_tar_executable (format : Format) (member : Member)
   cases source <;> cases format <;> simp [writeMember] at written <;> cases written <;> rfl
 
 theorem written_entries_form_prefix (format : Format) (sources : Member → Source)
-    (layout : Layout) (faults : Member → Option ReadFault) (plan : List Member) (prior : List Entry) :
+    (layout : Layout) (faults : Member → Option ReadEvent) (plan : List Member) (prior : List Entry) :
     ∃ suffix, ((writeMembers format sources layout faults plan prior).entries.map Entry.member) ++ suffix = plan := by
   induction plan generalizing prior with
   | nil => exact ⟨[], rfl⟩
@@ -186,7 +197,7 @@ theorem written_entries_form_prefix (format : Format) (sources : Member → Sour
         exact ⟨suffix, by simp [writeMembers, written, copied, kept]⟩
 
 theorem complete_body_has_planned_inventory (format : Format) (sources : Member → Source)
-    (layout : Layout) (faults : Member → Option ReadFault) (plan : List Member) (prior : List Entry)
+    (layout : Layout) (faults : Member → Option ReadEvent) (plan : List Member) (prior : List Entry)
     (complete : (writeMembers format sources layout faults plan prior).issue = none) :
     let body := writeMembers format sources layout faults plan prior
     body.entries.map Entry.member = plan ∧ body.interrupted = none := by
@@ -207,7 +218,7 @@ theorem complete_body_has_planned_inventory (format : Format) (sources : Member 
         simp [writeMembers, written, copied, names, noFault]
 
 theorem interrupted_member_follows_complete_entries (format : Format) (sources : Member → Source)
-    (layout : Layout) (faults : Member → Option ReadFault) (plan : List Member) (prior : List Entry)
+    (layout : Layout) (faults : Member → Option ReadEvent) (plan : List Member) (prior : List Entry)
     (fragment : InterruptedEntry) (interrupted : (writeMembers format sources layout faults plan prior).interrupted = some fragment) :
     let body := writeMembers format sources layout faults plan prior
     (∃ suffix, body.entries.map Entry.member ++ fragment.member :: suffix = plan) ∧
@@ -254,7 +265,7 @@ theorem hard_link_requires_planned_target (format : Format) (member : Member) (s
     subst entry <;> simp_all
 
 theorem archive_hard_links_point_to_prior_data (format : Format) (sources : Member → Source)
-    (layout : Layout) (faults : Member → Option ReadFault) (plan : List Member) (prior : List Entry) :
+    (layout : Layout) (faults : Member → Option ReadEvent) (plan : List Member) (prior : List Entry) :
     linksPointBackward layout prior (writeMembers format sources layout faults plan prior).entries := by
   induction plan generalizing prior with
   | nil => trivial
@@ -294,7 +305,7 @@ theorem previous_data_depends_on_same_file_relation (left right : Layout)
 
 theorem archive_body_depends_on_same_file_relation (format : Format) (sources : Member → Source)
     (left right : Layout) (sameFiles : ∀ a b, left a = left b ↔ right a = right b)
-    (faults : Member → Option ReadFault) (plan : List Member) (prior : List Entry) :
+    (faults : Member → Option ReadEvent) (plan : List Member) (prior : List Entry) :
     writeMembers format sources left faults plan prior = writeMembers format sources right faults plan prior := by
   induction plan generalizing prior with
   | nil => rfl
@@ -313,7 +324,7 @@ structure Attempt where
   output : Output := .absent
   inputs : Member → Source := fun _ => .file
   layout : Layout := id
-  readFaults : Member → Option ReadFault := fun _ => none
+  readEvents : Member → Option ReadEvent := fun _ => none
   closeOK : Bool := true
   gzipCloseOK : Bool := true
 
@@ -347,7 +358,7 @@ def finish (format : Format) (body : Body) (closeOK gzipCloseOK : Bool) : Observ
 def package (attempt : Attempt) : Observation :=
   match preflight attempt with
   | .error issue => ⟨.failed issue, attempt.output⟩
-  | .ok format => finish format (writeMembers format attempt.inputs attempt.layout attempt.readFaults inventory []) attempt.closeOK attempt.gzipCloseOK
+  | .ok format => finish format (writeMembers format attempt.inputs attempt.layout attempt.readEvents inventory []) attempt.closeOK attempt.gzipCloseOK
 
 theorem failed_preflight_preserves_output (attempt : Attempt) (issue : Issue)
     (failed : preflight attempt = .error issue) : (package attempt).output = attempt.output := by
@@ -360,7 +371,7 @@ theorem success_has_ordered_sealed_inventory (attempt : Attempt)
   cases start : preflight attempt with
   | error issue => simp [package, start] at success
   | ok format =>
-    cases issue : (writeMembers format attempt.inputs attempt.layout attempt.readFaults inventory []).issue with
+    cases issue : (writeMembers format attempt.inputs attempt.layout attempt.readEvents inventory []).issue with
     | none =>
       obtain ⟨entries, noFault⟩ := complete_body_has_planned_inventory _ _ _ _ _ _ issue
       exact ⟨format, _, by simp [package, start, finish, issue, noFault], entries⟩

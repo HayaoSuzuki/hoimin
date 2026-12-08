@@ -16,9 +16,9 @@ private def withSharedSource (attempt : Attempt) (first : Member) (others : List
     inputs := fun member => if others.contains member then attempt.inputs first else attempt.inputs member
     layout := fun member => if others.contains member then attempt.layout first else attempt.layout member }
 
-private def withReadEnding (attempt : Attempt) (member : Member) (fault : ReadFault) : Attempt :=
+private def withReadEnding (attempt : Attempt) (member : Member) (fault : ReadEvent) : Attempt :=
   { attempt with
-    readFaults := fun key => if key = member then some fault else attempt.readFaults key }
+    readEvents := fun key => if key = member then some fault else attempt.readEvents key }
 
 private def withReadFault (attempt : Attempt) (member : Member) (written additionalUnread : Nat) : Attempt :=
   withReadEnding attempt member (.duringRead written additionalUnread)
@@ -100,7 +100,29 @@ private def fixtures : List Fixture := [
   ⟨"gzip_exit_error_masks_premature_eof", withReadEnding { linux with gzipCloseOK := false }
     .license (.prematureEOF 32771 15228), false⟩,
   ⟨"zip_short_entry_survives_later_member_failure", withSource
-    (withReadEnding windows .license (.prematureEOF 32771 15228)) .zstdLicense .missing, false⟩
+    (withReadEnding windows .license (.prematureEOF 32771 15228)) .zstdLicense .missing, false⟩,
+  ⟨"zip_reads_appended_bytes_beyond_sampled_size", withReadEnding windows .license
+    (.grows 48000 17538), false⟩,
+  ⟨"tar_copies_only_sampled_size_of_growing_file", withReadEnding linux .license
+    (.grows 48000 17538), false⟩,
+  ⟨"zip_reads_growth_from_sampled_empty_file", withReadEnding (withSource windows .license .empty)
+    .license (.grows 0 10), false⟩,
+  ⟨"tar_keeps_sampled_empty_file_empty_after_growth", withReadEnding (withSource linux .license .empty)
+    .license (.grows 0 10), false⟩,
+  ⟨"grown_tar_anchor_still_has_a_hard_link", withReadEnding (withSharedSource linux .readme [.license])
+    .readme (.grows 32768 2), false⟩,
+  ⟨"tar_links_to_the_sampled_empty_anchor_after_growth", withReadEnding
+    (withSharedSource (withSource linux .readme .empty) .readme [.license]) .readme (.grows 0 10), false⟩,
+  ⟨"zip_hard_link_paths_sample_growth_at_each_open", withReadEnding (withSharedSource windows .readme [.license])
+    .readme (.grows 32768 2), false⟩,
+  ⟨"tar_later_hard_link_points_to_pre_growth_bytes", withReadEnding (withSharedSource linux .readme [.license])
+    .license (.grows 32768 2), false⟩,
+  ⟨"zip_later_hard_link_reads_appended_bytes", withReadEnding (withSharedSource windows .readme [.license])
+    .license (.grows 32768 2), false⟩,
+  ⟨"tar_growing_executable_keeps_sampled_size_and_header_mode", withReadEnding linux .executable
+    (.grows 32768 2), false⟩,
+  ⟨"zip_close_failure_retains_grown_entry_and_retry_replaces_it", withReadEnding { windows with closeOK := false }
+    .license (.grows 32768 2), true⟩
 ]
 
 private def platformName : Platform → String
@@ -144,11 +166,12 @@ private def entryJson (format : Format) (entry : Entry) : Lean.Json :=
   let name := archiveName format entry.member
   let (actualName, kind) := match entry.kind with
     | .file => (name, "file") | .emptyFile => (name, "empty") | .shortFile _ => (name, "short_file")
+    | .grownFile _ => (name, "grown_file")
     | .directory => (name ++ "/", "directory") | .link => (name, "link")
     | .hardLink _ => (name, "hardlink")
   let details := match entry.kind with
     | .hardLink anchor => [("target", Lean.Json.str (memberName anchor))]
-    | .shortFile written => [("written", Lean.toJson written)]
+    | .shortFile written | .grownFile written => [("written", Lean.toJson written)]
     | _ => []
   Lean.Json.mkObj ([("name", .str actualName), ("kind", .str kind),
     ("forced_executable_mode", Lean.toJson entry.forcedExecutableMode)] ++ details)
@@ -171,22 +194,31 @@ private def sharedPaths (layout : Layout) : List (String × Lean.Json) :=
     let representative := (inventory.find? (fun candidate => layout candidate == layout member)).getD member
     if representative = member then none else some (memberName member, .str (memberName representative))
 
+private def readFaultJson (written bytes : Nat) (ending : Option String) : Lean.Json :=
+  Lean.Json.mkObj ([("written", Lean.toJson written), ("bytes", Lean.toJson bytes)] ++
+    match ending with | none => [] | some name => [("ending", .str name)])
+
 private def attemptJson (attempt : Attempt) : Lean.Json :=
   let links := sharedPaths attempt.layout
-  let faults := inventory.filterMap fun member => (attempt.readFaults member).map fun fault =>
-    let ending := match fault with
-      | .duringRead .. => []
-      | .prematureEOF .. => [("ending", Lean.Json.str "premature_eof")]
-      | .eofProbeError .. => [("ending", Lean.Json.str "eof_probe_error")]
-    (memberName member, Lean.Json.mkObj ([("written", Lean.toJson fault.written),
-      ("bytes", Lean.toJson fault.sourceSize)] ++ ending))
+  let faults := inventory.filterMap fun member =>
+    let fault := match attempt.readEvents member with
+      | some (.duringRead written unread) => some (readFaultJson written (written + 1 + unread) none)
+      | some (.prematureEOF written unread) => some (readFaultJson written (written + 1 + unread) (some "premature_eof"))
+      | some (.eofProbeError size) => some (readFaultJson size size (some "eof_probe_error"))
+      | _ => none
+    fault.map fun json => (memberName member, json)
+  let growth := inventory.filterMap fun member => match attempt.readEvents member with
+    | some (.grows sampled extra) => some (memberName member, Lean.Json.mkObj [
+      ("sampled", Lean.toJson sampled), ("extra", Lean.toJson (extra + 1))])
+    | _ => none
   Lean.Json.mkObj ([("version_ok", Lean.toJson attempt.versionOK), ("platform", .str (platformName attempt.platform)),
     ("binary_probe", .str (probeName attempt.binary)), ("mkdir_ok", Lean.toJson attempt.mkdirOK),
     ("initial_output", outputJson attempt.output),
     ("inputs", Lean.Json.mkObj (inventory.map fun member => (memberName member, .str (inputName (attempt.inputs member))))),
     ("close_ok", Lean.toJson attempt.closeOK), ("gzip_close_ok", Lean.toJson attempt.gzipCloseOK)] ++
     (if links.isEmpty then [] else [("hardlinks", Lean.Json.mkObj links)]) ++
-    (if faults.isEmpty then [] else [("read_faults", Lean.Json.mkObj faults)]))
+    (if faults.isEmpty then [] else [("read_faults", Lean.Json.mkObj faults)]) ++
+    (if growth.isEmpty then [] else [("growing_inputs", Lean.Json.mkObj growth)]))
 
 private def observationJson (observation : Observation) : Lean.Json := Lean.Json.mkObj [
   ("result", .str (outcomeName observation.outcome)), ("output", outputJson observation.output)]
@@ -202,6 +234,19 @@ private def fixtureJson (fixture : Fixture) : Lean.Json :=
 
 private def corpus : String := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
+private def wrongGrowthBound (selected : Format) (attempt : Attempt) : Observation :=
+  let actual := package attempt
+  match actual.output with
+  | .archive format entries sealed interrupted =>
+    if format = selected then
+      let changed := entries.map fun entry => match entry.kind, attempt.readEvents entry.member with
+        | .grownFile _, some (.grows sampled extra) =>
+          { entry with kind := .grownFile (if format = .tarGz then sampled + 1 + extra else sampled) }
+        | _, _ => entry
+      { actual with output := .archive format changed sealed interrupted }
+    else actual
+  | _ => actual
+
 private def variants : List (String × (Attempt → Observation)) := [
   ("check_sources_before_opening_output", fun attempt =>
     let actual := package attempt
@@ -216,23 +261,25 @@ private def variants : List (String × (Attempt → Observation)) := [
   ("ignore_close_error", fun attempt => package { attempt with closeOK := true }),
   ("ignore_gzip_close_error", fun attempt => package { attempt with gzipCloseOK := true }),
   ("ignore_shared_input_identity", fun attempt => package { attempt with layout := id }),
-  ("ignore_member_read_fault", fun attempt => package { attempt with readFaults := fun _ => none }),
+  ("tar_reads_beyond_sampled_size", wrongGrowthBound .tarGz),
+  ("zip_copies_only_sampled_size", wrongGrowthBound .zip),
+  ("ignore_member_read_fault", fun attempt => package { attempt with readEvents := fun _ => none }),
   ("skip_zip_eof_probe", fun attempt =>
-    let faults member := match attempt.readFaults member with
+    let faults member := match attempt.readEvents member with
       | some (.eofProbeError _) => none
       | other => other
-    package { attempt with readFaults := faults }),
+    package { attempt with readEvents := faults }),
   ("reject_premature_zip_eof", fun attempt =>
-    let faults member := match attempt.readFaults member with
+    let faults member := match attempt.readEvents member with
       | some (.prematureEOF written unread) => some (.duringRead written unread)
       | other => other
-    if attempt.platform = .windows then package { attempt with readFaults := faults }
+    if attempt.platform = .windows then package { attempt with readEvents := faults }
     else package attempt),
   ("keep_incomplete_tar_read", fun attempt =>
     let actual := package attempt
     match actual.output with
     | .archive .tarGz entries sealed (some interrupted) =>
-      match attempt.readFaults interrupted.member with
+      match attempt.readEvents interrupted.member with
       | some (.prematureEOF available _) =>
         { actual with output := .archive .tarGz entries sealed (some { interrupted with written := available }) }
       | _ => actual

@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from os import readlink
 from os.path import relpath
 from pathlib import Path
+from stat import S_ISREG
 from struct import Struct
 from typing import IO, Any, Literal, NotRequired, TypedDict, override
 
@@ -38,6 +39,11 @@ class ReadFault(TypedDict):
     ending: NotRequired[Literal["premature_eof", "eof_probe_error"]]
 
 
+class Growth(TypedDict):
+    sampled: int
+    extra: int
+
+
 class Attempt(TypedDict):
     version_ok: bool
     platform: str
@@ -49,6 +55,7 @@ class Attempt(TypedDict):
     gzip_close_ok: bool
     hardlinks: NotRequired[dict[str, str]]
     read_faults: NotRequired[dict[str, ReadFault]]
+    growing_inputs: NotRequired[dict[str, Growth]]
 
 
 class Fixture(TypedDict):
@@ -167,6 +174,8 @@ class PackageReplay:
     output: Path = field(init=False)
     sources: dict[str, Path] = field(init=False)
     read_endings: dict[Path, str] = field(default_factory=dict, init=False)
+    before_growth: dict[Path, bytes] = field(default_factory=dict, init=False)
+    opened_payloads: dict[Path, bytes] = field(default_factory=dict, init=False)
     passed_probe: bool = False
 
     def __post_init__(self) -> None:
@@ -236,6 +245,7 @@ class PackageReplay:
     def instrument(self, patch: pytest.MonkeyPatch) -> None:
         mkdir = Path.mkdir
         faults = self.attempt.get("read_faults", {})
+        growing = self.attempt.get("growing_inputs", {})
 
         def mkdir_after_probe(
             path: Path,
@@ -250,29 +260,42 @@ class PackageReplay:
                 self.prepare_binary(self.attempt["inputs"]["hoimin"])
                 for role, fault in faults.items():
                     size = fault["bytes"]
-                    assert self.attempt["inputs"][role] == ("file" if size else "empty")
                     assert 0 <= fault["written"] <= size
                     assert (fault["written"] == size) == (
                         fault.get("ending") == "eof_probe_error"
                     )
-                    pattern = role.encode()
-                    self.sources[role].write_bytes(
-                        (pattern * (size // len(pattern) + 1))[:size]
-                    )
+                    self.prepare_sized_input(role, size)
+                for role, growth in growing.items():
+                    self.prepare_sized_input(role, growth["sampled"])
 
         patch.setattr(Path, "mkdir", mkdir_after_probe)
         if not self.attempt["close_ok"]:
             inject_close_failure(patch)
         if not self.attempt["gzip_close_ok"]:
             inject_gzip_close_failure(patch)
-        if faults:
-            self.inject_read_failures(patch, faults)
+        if faults or growing:
+            self.instrument_reads(patch, faults, growing)
 
-    def inject_read_failures(
-        self, patch: pytest.MonkeyPatch, faults: dict[str, ReadFault]
+    def prepare_sized_input(self, role: str, size: int) -> None:
+        assert self.attempt["inputs"][role] == ("file" if size else "empty")
+        pattern = role.encode()
+        self.sources[role].write_bytes((pattern * (size // len(pattern) + 1))[:size])
+
+    def instrument_reads(
+        self,
+        patch: pytest.MonkeyPatch,
+        faults: dict[str, ReadFault],
+        growing: dict[str, Growth],
     ) -> None:
-        by_path = {self.sources[role]: fault for role, fault in faults.items()}
+        faults_by_path = {self.sources[role]: fault for role, fault in faults.items()}
+        growth_by_path = {
+            self.sources[role]: growth for role, growth in growing.items()
+        }
+        member_paths = set(self.sources.values())
         original_open = io.open
+        sampled = (
+            self.observe_growth_samples(patch, growth_by_path) if growing else set()
+        )
 
         def open_for_archive(  # noqa: PLR0913, PLR0917 -- Path.open passes these positionally.
             path: Path,
@@ -282,12 +305,79 @@ class PackageReplay:
             errors: str | None = None,
             newline: str | None = None,
         ) -> IO[Any]:
-            if mode == "rb" and path in by_path:
-                return InterruptedInput(path, by_path[path], self.read_endings)
+            if mode == "rb":
+                if path in growth_by_path and path not in self.before_growth:
+                    assert path in sampled
+                    growth = growth_by_path[path]
+                    with original_open(path, "rb") as stream:
+                        before = stream.read()
+                    assert len(before) == growth["sampled"]
+                    self.check_earlier_aliases(path, before)
+                    self.before_growth[path] = before
+                    assert growth["extra"] > 0
+                    with original_open(path, "ab") as stream:
+                        stream.write(b"+" * growth["extra"])
+                if growing and path in member_paths and path.is_file():
+                    with original_open(path, "rb") as stream:
+                        self.opened_payloads[path] = stream.read()
+                if path in faults_by_path:
+                    return InterruptedInput(
+                        path, faults_by_path[path], self.read_endings
+                    )
             return original_open(path, mode, buffering, encoding, errors, newline)
 
         patch.setattr(io, "open", open_for_archive)
         patch.setattr(zipfile, "open", open_for_archive, raising=False)
+
+    def check_earlier_aliases(self, path: Path, before: bytes) -> None:
+        for earlier in self.sources.values():
+            if earlier == path:
+                break
+            if earlier.is_file() and earlier.samefile(path):
+                assert self.opened_payloads[earlier] == before
+
+    def observe_growth_samples(
+        self, patch: pytest.MonkeyPatch, growth: dict[Path, Growth]
+    ) -> set[Path]:
+        sampled: set[Path] = set()
+        zip_from_file = zipfile.ZipInfo.from_file
+        tar_gettarinfo = tarfile.TarFile.gettarinfo
+
+        def zip_sample(
+            _cls: type[zipfile.ZipInfo],
+            filename: Path,
+            arcname: str,
+            *,
+            strict_timestamps: bool = True,
+        ) -> zipfile.ZipInfo:
+            info = zip_from_file(filename, arcname, strict_timestamps=strict_timestamps)
+            if filename in growth:
+                assert info.file_size == growth[filename]["sampled"]
+                sampled.add(filename)
+            return info
+
+        def tar_sample(
+            archive: tarfile.TarFile, name: Path, arcname: str
+        ) -> tarfile.TarInfo | None:
+            info = tar_gettarinfo(archive, name, arcname)
+            if name in growth:
+                assert info is not None
+                assert info.size == (0 if info.islnk() else growth[name]["sampled"])
+                sampled.add(name)
+            return info
+
+        if self.format == "zip":
+            patch.setattr(zipfile.ZipInfo, "from_file", classmethod(zip_sample))
+        else:
+            patch.setattr(tarfile.TarFile, "gettarinfo", tar_sample)
+        return sampled
+
+    def opened_payload(self, path: Path) -> bytes:
+        return (
+            self.opened_payloads[path]
+            if path in self.opened_payloads
+            else path.read_bytes()
+        )
 
     def package(self) -> None:
         release.package(
@@ -374,7 +464,7 @@ class PackageReplay:
                     entry["kind"] = "directory"
                 else:
                     data = archive.read(info)
-                    expected = source.read_bytes()
+                    expected = self.opened_payload(source)
                     ending = self.read_endings.get(source)
                     if ending == "io_error":
                         assert index == len(members) - 1
@@ -391,6 +481,11 @@ class PackageReplay:
                     else:
                         assert data == expected
                         entry["kind"] = "file" if data else "empty"
+                        if source in self.opened_payloads:
+                            assert S_ISREG(info.external_attr >> 16)
+                            self.check_zip_payload(info, data)
+                        if source in self.before_growth:
+                            entry.update(kind="grown_file", written=info.file_size)
                 entries.append(entry)
         return entries, None
 
@@ -436,7 +531,7 @@ class PackageReplay:
                 available = len(uncompressed) - info.offset_data
                 if info.isfile() and available < info.size:
                     source = self.sources[info.name]
-                    expected = source.read_bytes()
+                    expected = self.opened_payload(source)
                     assert info.size == len(expected)
                     assert uncompressed[info.offset_data :] == expected[:available]
                     assert info.mode == tar_mode(info, source)
@@ -449,9 +544,52 @@ class PackageReplay:
                         False,
                         interrupted_entry(info.name, available, info.size),
                     )
-                entries.append(tar_entry(info, archive, self.sources))
+                entries.append(self.tar_entry(info, archive))
+                data_end = info.offset_data + info.size
                 end = info.offset_data + ((info.size + 511) // 512) * 512
+                assert uncompressed[data_end:end] == bytes(end - data_end)
         return entries, uncompressed[end:].startswith(bytes(1024)), None
+
+    def tar_entry(
+        self, info: tarfile.TarInfo, archive: tarfile.TarFile
+    ) -> dict[str, object]:
+        source = self.sources[info.name]
+        executable = info.name == "hoimin"
+        assert info.mode == tar_mode(info, source)
+        entry: dict[str, object] = {
+            "name": info.name,
+            "forced_executable_mode": executable,
+        }
+        if info.issym():
+            assert info.linkname == readlink(source)  # noqa: PTH115 - TAR keeps the raw target
+            entry["kind"] = "link"
+            return entry
+
+        data_source = source
+        if info.islnk():
+            assert info.size == 0
+            anchor = archive.getmember(info.linkname)
+            assert anchor.isfile()
+            assert anchor.offset < info.offset
+            data_source = self.sources[info.linkname]
+            assert source.samefile(data_source)
+        else:
+            assert info.isfile()
+        stream = archive.extractfile(info)
+        assert stream is not None
+        with stream:
+            contents = stream.read()
+        expected = self.before_growth.get(data_source)
+        if expected is None:
+            expected = self.opened_payload(data_source)
+        assert contents == expected
+        if info.islnk():
+            entry.update(kind="hardlink", target=info.linkname)
+        elif source in self.before_growth:
+            entry.update(kind="grown_file", written=info.size)
+        else:
+            entry["kind"] = "file" if contents else "empty"
+        return entry
 
     def observe_output(self) -> dict[str, object]:
         if not self.output.exists():
@@ -480,34 +618,6 @@ def tar_mode(info: tarfile.TarInfo, source: Path) -> int:
     return 0o755 if info.name == "hoimin" else source.lstat().st_mode & 0o777
 
 
-def tar_entry(
-    info: tarfile.TarInfo, archive: tarfile.TarFile, sources: dict[str, Path]
-) -> dict[str, object]:
-    source = sources[info.name]
-    executable = info.name == "hoimin"
-    assert info.mode == tar_mode(info, source)
-    if info.issym():
-        assert info.linkname == readlink(source)  # noqa: PTH115 - TAR keeps the raw target
-        kind = "link"
-    else:
-        assert info.isfile() or info.islnk()
-        stream = archive.extractfile(info)
-        assert stream is not None
-        with stream:
-            contents = stream.read()
-        assert contents == source.read_bytes()
-        kind = "hardlink" if info.islnk() else ("file" if contents else "empty")
-    observed = {"name": info.name, "kind": kind, "forced_executable_mode": executable}
-    if info.islnk():
-        assert info.size == 0
-        anchor = archive.getmember(info.linkname)
-        assert anchor.isfile()
-        assert anchor.offset < info.offset
-        assert source.samefile(sources[info.linkname])
-        observed["target"] = info.linkname
-    return observed
-
-
 @pytest.mark.parametrize("fixture", cases())
 def test_release_package_matches_lean(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
@@ -516,9 +626,14 @@ def test_release_package_matches_lean(
     assert fixture["mode"] == "internal-fixture"
     replay = PackageReplay(tmp_path, fixture["attempt"])
     result = replay.execute(monkeypatch)
+    assert replay.before_growth.keys() == {
+        replay.sources[role] for role in fixture["attempt"].get("growing_inputs", {})
+    }
     assert {"result": result, "output": replay.observe_output()} == fixture["expected"]
     if fixture["retry_expected"] is not None:
         replay.read_endings.clear()
+        replay.before_growth.clear()
+        replay.opened_payloads.clear()
         for name in MEMBERS:
             prepare_source(
                 replay.sources[name], "file", root=tmp_path, payload=name.encode()

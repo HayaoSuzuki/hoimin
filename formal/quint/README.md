@@ -298,10 +298,17 @@ EOF. ZIP checks for EOF after it has copied all the data, including for an
 empty file. An error on that read stops packaging with a readable ZIP entry
 containing the full payload. TAR stops reading at the size in the header.
 
-The 60 generated cases exercise the real packager and decode its outputs.
+If the input grows after the archive library samples its size and before it
+opens the data stream, ZIP copies through EOF and TAR copies the sampled
+size. Lean proves the two byte counts, including when the sampled size is
+zero. A TAR hard link still refers to the data already written under the
+earlier name, even if the file grows when the packager opens the later name.
+
+The 71 generated cases exercise the real packager and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Read errors before EOF are injected at
 chunk boundaries. Premature EOF also exercises short reads within a chunk.
+Growth fixtures append bytes to a real input at the open call.
 Close faults are injected after the library finishes writing the archive
 or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,

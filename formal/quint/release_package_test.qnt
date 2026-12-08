@@ -133,4 +133,43 @@ module ReleasePackageTest {
   run zipShortFileSurvivesLaterErrorTest = init.then(begin(ZipEarlyEofThenMissingMember)).then(complete)
     .expect(s.result == MissingMember and s.sealed and s.entries.nth(2).kind == ShortFile(32771)
       and s.entries.length() == 4 and Safety)
+
+  run zipReadsAppendedBytesTest = init.then(begin(ZipGrowingFile)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == GrownFile(65539) and Safety)
+
+  run tarCopiesOnlyTheSampledSizeTest = init.then(begin(TarGrowingFile)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == GrownFile(48000) and Safety)
+
+  run zipReadsGrowthFromSampledEmptyFileTest = init.then(begin(ZipGrowingEmpty)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == GrownFile(11) and Safety)
+
+  run tarKeepsSampledEmptyFileEmptyTest = init.then(begin(TarGrowingEmpty)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(2).kind == GrownFile(0) and Safety)
+
+  run zipReadsGrownHardLinkedPathsSeparatelyTest = init.then(begin(ZipGrowingAnchor)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == GrownFile(32771)
+      and s.entries.nth(2).kind == StoredFile and Safety)
+
+  run tarGrowingDataMemberCanAnchorHardLinksTest = init.then(begin(TarGrowingAnchor)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == GrownFile(32768)
+      and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run tarLinksToSampledEmptyDataAfterGrowthTest = init.then(begin(TarGrowingEmptyAnchor)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == GrownFile(0)
+      and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run zipReadsGrowthWhenOpeningLaterAliasTest = init.then(begin(ZipGrowingAlias)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == StoredFile
+      and s.entries.nth(2).kind == GrownFile(32771) and Safety)
+
+  run tarGrowthWhenOpeningAliasKeepsEarlierDataReferenceTest = init.then(begin(TarGrowingAlias)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(1).kind == StoredFile
+      and s.entries.nth(2).kind == StoredHardLink(Readme) and Safety)
+
+  run tarGrowingExecutableKeepsHeaderModeTest = init.then(begin(TarGrowingExecutable)).then(complete)
+    .expect(s.result == Packaged and s.entries.nth(0).kind == GrownFile(32768)
+      and s.entries.nth(0).forcedMode and Safety)
+
+  run zipGrowthSurvivesLateCloseFailureTest = init.then(begin(ZipGrowthWithCloseFailure)).then(complete)
+    .expect(s.result == CloseFailed and s.sealed and s.entries.nth(2).kind == GrownFile(32771) and Safety)
 }
