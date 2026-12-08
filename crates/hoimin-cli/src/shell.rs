@@ -5707,6 +5707,18 @@ async fn settle_named_archive(
     }
     let gate = Arc::clone(&wait.0);
     let mut work = tokio::task::spawn_blocking(move || archive.finish(&gate));
+    wait_for_archive_installation(&mut work, &wait.0, cutoff, control, interrupts, interrupted)
+        .await
+}
+
+async fn wait_for_archive_installation(
+    work: &mut tokio::task::JoinHandle<crate::report::archive::Receipt>,
+    gate: &crate::report::archive::CommitGate,
+    cutoff: tokio::time::Instant,
+    control: &RunControl,
+    interrupts: &mut crate::interrupt::InterruptMonitor,
+    mut interrupted: bool,
+) -> ArchiveFinalization {
     let mut wait_until = cutoff;
     let shortened = || {
         tokio::time::Instant::now()
@@ -5717,7 +5729,7 @@ async fn settle_named_archive(
         tokio::select! {
             biased;
             signal = interrupts.first(), if !interrupted => {
-                wait.0.stop();
+                gate.stop();
                 if let Err(error) = signal {
                     return ArchiveFinalization::failed(2, error);
                 }
@@ -5725,11 +5737,11 @@ async fn settle_named_archive(
                 wait_until = shortened();
             }
             () = control.cancelled(), if !interrupted => {
-                wait.0.stop();
+                gate.stop();
                 interrupted = true;
                 wait_until = shortened();
             }
-            receipt = &mut work => {
+            receipt = &mut *work => {
                 let receipt = match receipt {
                     Ok(receipt) => receipt,
                     Err(error) => return ArchiveFinalization::failed(
@@ -5749,7 +5761,7 @@ async fn settle_named_archive(
                 return result;
             }
             () = tokio::time::sleep_until(wait_until) => {
-                let attempting = wait.0.stop();
+                let attempting = gate.stop();
                 work.abort();
                 return if attempting {
                     ArchiveFinalization {
@@ -6608,6 +6620,103 @@ mod tests {
         let project = tempfile::tempdir().unwrap();
         let config = shell_setup_test_config(&project);
         assert_host_independent_test_reserve(&config);
+    }
+
+    #[rstest::rstest]
+    #[case::late_installation(false, false, 2)]
+    #[case::late_collision(true, false, 2)]
+    #[case::interrupted_installation(false, true, 130)]
+    #[tokio::test(start_paused = true)]
+    async fn an_unconfirmed_archive_installation_can_settle_after_cutoff(
+        #[case] competing_destination: bool,
+        #[case] interrupt: bool,
+        #[case] expected_exit: i32,
+    ) {
+        use crate::report::archive::{ArchiveOutput, CommitGate, Destination};
+        use crate::workspace::{DiskMeter, DiskWriteBudget, SystemAvailableSpace};
+
+        let project = tempfile::tempdir().unwrap();
+        let config = shell_setup_test_config(&project)
+            .with_environment(hoimin_core::EnvironmentSnapshot::Untracked)
+            .unwrap();
+        let output = project.path().join("report.zst");
+        let destination = Destination::open(&config, &[], &output).unwrap();
+        let budget = Arc::new(DiskWriteBudget::new(
+            shell_disk_policy(&config),
+            Some(0),
+            DiskMeter::new(Vec::new(), SystemAvailableSpace),
+        ));
+        let mut archive = ArchiveOutput::start(destination, budget);
+        let jsonl = include_bytes!("../tests/golden/events/schema-v10-current.jsonl");
+        archive.feed(jsonl);
+        archive.mark_summary();
+        let stage = archive.staging_path().to_owned();
+        let duration = Duration::from_secs(1);
+        let cutoff = tokio::time::Instant::now() + duration;
+        let wait = ArchiveWait(Arc::new(CommitGate::new(cutoff)));
+        let gate = Arc::clone(&wait.0);
+        let (install_started, ready) = tokio::sync::oneshot::channel();
+        let (release, resume_installation) = std::sync::mpsc::channel();
+        let mut work = tokio::task::spawn_blocking(move || {
+            let hook = crate::io_faults::arm_action("report.archive.install", 0, move || {
+                install_started.send(()).unwrap();
+                resume_installation
+                    .recv_timeout(Duration::from_secs(10))
+                    .unwrap();
+                Ok(())
+            });
+            let receipt = archive.finish(&gate);
+            assert!(hook.triggered());
+            receipt
+        });
+        ready.await.unwrap();
+        let (_signal_tx, signal_rx) = tokio::sync::mpsc::unbounded_channel();
+        let mut interrupts = if interrupt {
+            crate::interrupt::monitor_with_ready_signal(Ok(()))
+        } else {
+            crate::interrupt::spawn_test_monitor(signal_rx, |_| {})
+        };
+        let control = RunControl::new();
+        tokio::time::advance(duration).await;
+
+        let result = wait_for_archive_installation(
+            &mut work,
+            &wait.0,
+            cutoff,
+            &control,
+            &mut interrupts,
+            false,
+        )
+        .await;
+
+        assert_eq!(result.exit, Some(expected_exit));
+        assert_eq!(result.diagnostics.len(), 1);
+        assert_eq!(
+            result.diagnostics[0].0,
+            "report.archive.install_unconfirmed"
+        );
+        assert!(stage.is_dir());
+        assert!(!output.exists());
+        if competing_destination {
+            std::fs::write(&output, b"competing report").unwrap();
+        }
+
+        release.send(()).unwrap();
+        let receipt = work.await.unwrap();
+
+        assert!(receipt.cleanup.is_ok());
+        assert!(!stage.exists());
+        if competing_destination {
+            assert!(receipt.save.is_err());
+            assert_eq!(std::fs::read(&output).unwrap(), b"competing report");
+        } else {
+            receipt.save.unwrap();
+            assert_eq!(crate::test_report::read_saved(&output), jsonl);
+        }
+        let Err(retry_error) = Destination::open(&config, &[], &output) else {
+            panic!("an occupied destination must block a retry");
+        };
+        assert_eq!(retry_error.kind(), std::io::ErrorKind::AlreadyExists);
     }
 
     fn assert_host_independent_test_reserve<E>(config: &RunConfig<E>) {

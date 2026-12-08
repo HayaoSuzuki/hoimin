@@ -1655,6 +1655,19 @@ definite rejection permits staging cleanup. The command never removes a
 destination that may have been installed, and a retry with the same path
 still requires that path to be vacant.
 
+The Rust `internal-fixture` replay pauses the blocking worker after installation
+admission and advances the waiter's clock to its cutoff. The production waiter
+returns `report.archive.install_unconfirmed` with exit `2`, or `130` with an
+interruption, while the stage is still present. Releasing the worker publishes
+the validated bytes when the destination remains vacant. If another file takes
+the destination before the worker resumes, installation fails and preserves
+that file. In both cases, the worker cleans up the stage and a subsequent
+attempt to open the occupied destination fails.
+
+```sh
+cargo test --locked -p hoimin-cli --lib an_unconfirmed_archive_installation_can_settle_after_cutoff
+```
+
 For archive failures after the run starts, stderr uses the existing
 `diagnostic` record with codes `report.archive.save_failed`,
 `report.archive.install_unconfirmed` and `report.archive.cleanup_failed` for

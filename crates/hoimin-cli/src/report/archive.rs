@@ -138,7 +138,8 @@ impl CommitGate {
             .unwrap_or_else(std::sync::PoisonError::into_inner);
         self.check_time(&state)?;
         state.attempted = true;
-        Ok(())
+        drop(state);
+        crate::io_faults::checked_io!("report.archive.install", Ok(()))
     }
 
     #[cfg(any(target_os = "linux", target_os = "macos"))]
