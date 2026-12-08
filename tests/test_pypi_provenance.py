@@ -17,6 +17,7 @@ from contextlib import contextmanager, nullcontext
 from email.message import Message
 from operator import setitem
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import create_autospec, patch
 
 import pytest
@@ -34,7 +35,7 @@ from sigstore.models import Bundle
 from sigstore.verify import policy
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 
-from tools import pypi_provenance
+from tools import pypi_provenance, pypi_release
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -920,16 +921,25 @@ def test_stage_verification_failure_leaves_destination_absent(
     assert not output.exists()
 
 
-@pytest.mark.parametrize("stage_environment", ["original-digest"], indirect=True)
-def test_stage_rejects_wheel_changed_between_validation_and_copy(
+@pytest.mark.parametrize(
+    ("stage_environment", "attests_copied_bytes"),
+    [("original-digest", False), ("valid", True)],
+    indirect=["stage_environment"],
+    ids=["original-attestation", "attestation-for-replacement"],
+)
+def test_stage_checks_copied_wheel_against_available_attestation(
     tmp_path: Path,
     stage_environment: tuple[Path, Path, dict[str, bytes]],
     monkeypatch: pytest.MonkeyPatch,
+    *,
+    attests_copied_bytes: bool,
 ) -> None:
     assets, release_json, statements = stage_environment
     wheels = sorted(assets.glob("*.whl"))
     updated = wheels[-1]
     original = updated.read_bytes()
+    manifest = assets / "SHA256SUMS"
+    original_manifest = manifest.read_bytes()
     output = tmp_path / "dist"
     copyfile = shutil.copyfile
 
@@ -939,15 +949,38 @@ def test_stage_rejects_wheel_changed_between_validation_and_copy(
                 archive.comment = b"Local copy from a different build"
         return copyfile(source, destination)
 
-    monkeypatch.setattr(shutil, "copyfile", copy_updated_wheel)
-    with pytest.raises(
-        ValueError, match="Missing original single-wheel build attestation"
-    ):
+    monkeypatch.setattr(
+        pypi_release, "shutil", SimpleNamespace(copyfile=copy_updated_wheel)
+    )
+    error = pytest.raises(
+        ValueError, match=r"^Missing original single-wheel build attestation$"
+    )
+    with nullcontext() if attests_copied_bytes else error:
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
-    assert updated.read_bytes() != original
+    changed = updated.read_bytes()
+    assert changed != original
+    assert manifest.read_bytes() == original_manifest
+    original_row = f"{hashlib.sha256(original).hexdigest()}  {updated.name}".encode()
+    assert original_row in original_manifest.splitlines()
     assert set(statements) == {wheel.name for wheel in wheels}
-    assert not output.exists()
+    if not attests_copied_bytes:
+        assert not output.exists()
+        return
+
+    assert len(list(output.iterdir())) == 6
+    staged = output / updated.name
+    assert staged.read_bytes() == changed
+    sidecar = staged.with_suffix(".whl.slsa.attestation")
+    attestation = Attestation.model_validate_json(sidecar.read_text(encoding="utf-8"))
+    assert attestation.envelope.statement == statements[updated.name]
+    statement = json.loads(attestation.envelope.statement)
+    assert statement["subject"] == [
+        {
+            "name": updated.name,
+            "digest": {"sha256": hashlib.sha256(changed).hexdigest()},
+        }
+    ]
 
 
 def staging_cases() -> list[object]:

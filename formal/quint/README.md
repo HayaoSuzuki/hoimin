@@ -832,7 +832,14 @@ private copy is cleaned up before attestation starts or the public output
 directory is created. Another replay provides attestations for the original
 wheel bytes and updates a source before the private copy. Staging rejects the
 changed wheel because its copied digest has no matching attestation, and the
-public output remains absent. [Outer staging implementation](../../tools/pypi_provenance.py#L138).
+public output remains absent. When the attestation service supplies a bundle
+for the copied bytes that passes the same release-commit policy, the same
+schedule can stage the changed wheel while `SHA256SUMS` still lists the digest
+of the original. The replay changes an actual wheel ZIP between validation
+and copying and checks the resulting wheel and attestation bytes. Signature
+authentication is supplied by the local fixture. Lean proves the subject
+selection for the two digest identities given successful authentication.
+[Outer staging implementation](../../tools/pypi_provenance.py#L138) · [Attestation selection model](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean) · [Replay](../../tests/test_pypi_provenance.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
@@ -840,6 +847,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_te
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_wheel_preparation_oracle.py
+uv run --frozen --no-sync pytest tests/test_pypi_provenance.py -k stage_checks_copied_wheel_against_available_attestation
 ```
 
 ### Original build attestation selection

@@ -46,6 +46,17 @@ def choose (expected : Subject) (candidates : List Candidate) : Except Failure N
     | none => .error .missingOriginal
     | some rank => .ok rank
 
+/-- A bundle for the copied bytes can authenticate that subject without
+    establishing that its digest equals the one checked before copying. -/
+theorem changed_digest_with_a_matching_bundle (checked copied : Subject)
+    (changed : checked.digest ≠ copied.digest) (rank : Nat) :
+    let candidates := [Candidate.bundle (some [copied]) rank true]
+    choose copied candidates = .ok rank ∧ choose checked candidates = .error .missingOriginal := by
+  have different : copied ≠ checked := by
+    intro same
+    exact changed (congrArg Subject.digest same.symm)
+  simp [choose, collect, inspect, different]
+
 theorem collect_success (expected : Subject) (candidates : List Candidate) (ranks : List Nat)
     (collected : collect expected candidates = .ok ranks) :
     (∀ candidate ∈ candidates, ∃ rank, inspect expected candidate = .ok rank) ∧
