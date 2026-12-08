@@ -18,6 +18,7 @@ from email.message import Message
 from operator import setitem
 from pathlib import Path
 from types import SimpleNamespace
+from typing import Literal
 from unittest.mock import create_autospec, patch
 
 import pytest
@@ -921,17 +922,79 @@ def test_stage_verification_failure_leaves_destination_absent(
     assert not output.exists()
 
 
+@contextmanager
+def check_private_copy_against_approved_manifest() -> Generator[None]:
+    prepare = pypi_provenance.prepare_wheels
+    read_text = Path.read_text
+
+    def prepare_checked(
+        tag: str, release_json: Path, assets: Path, output: Path
+    ) -> None:
+        manifest_text: str | None = None
+
+        def capture_manifest(
+            path: Path,
+            encoding: str | None = None,
+            errors: str | None = None,
+            newline: str | None = None,
+        ) -> str:
+            nonlocal manifest_text
+            text = read_text(path, encoding=encoding, errors=errors, newline=newline)
+            if path == assets / "SHA256SUMS":
+                assert manifest_text is None
+                manifest_text = text
+            return text
+
+        with patch.object(
+            Path, "read_text", autospec=True, side_effect=capture_manifest
+        ):
+            prepare(tag, release_json, assets, output)
+        assert manifest_text is not None
+        for digest, name in (row.split("  ", 1) for row in manifest_text.splitlines()):
+            if (
+                name.endswith(".whl")
+                and pypi_provenance.sha256(output / name) != digest
+            ):
+                msg = f"staged wheel checksum mismatch: {name}"
+                raise ValueError(msg)
+
+    with patch.object(
+        pypi_provenance,
+        "prepare_wheels",
+        create_autospec(prepare, side_effect=prepare_checked),
+    ):
+        yield
+
+
 @pytest.mark.parametrize(
-    ("stage_environment", "attests_copied_bytes"),
-    [("original-digest", False), ("valid", True)],
+    ("stage_environment", "mutation", "recheck", "expected_error"),
+    [
+        pytest.param(
+            "original-digest", "wheel", False, "attestation", id="original-attestation"
+        ),
+        pytest.param("valid", "wheel", False, None, id="attestation-for-replacement"),
+        pytest.param(
+            "valid", "wheel_and_manifest", False, None, id="matching-new-manifest"
+        ),
+        pytest.param("valid", "none", True, None, id="unchanged-wheel-passes-recheck"),
+        pytest.param("valid", "wheel", True, "checksum", id="recheck-rejects-wheel"),
+        pytest.param(
+            "valid",
+            "wheel_and_manifest",
+            True,
+            "checksum",
+            id="recheck-rejects-updated-manifest",
+        ),
+    ],
     indirect=["stage_environment"],
-    ids=["original-attestation", "attestation-for-replacement"],
 )
 def test_stage_checks_copied_wheel_against_available_attestation(
     tmp_path: Path,
     stage_environment: tuple[Path, Path, dict[str, bytes]],
     *,
-    attests_copied_bytes: bool,
+    mutation: Literal["none", "wheel", "wheel_and_manifest"],
+    recheck: bool,
+    expected_error: Literal["attestation", "checksum"] | None,
 ) -> None:
     assets, release_json, statements = stage_environment
     wheels = sorted(assets.glob("*.whl"))
@@ -943,30 +1006,43 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     copyfile = shutil.copyfile
 
     def copy_updated_wheel(source: Path, destination: Path) -> Path:
-        if source == updated:
+        if source == updated and mutation != "none":
             with zipfile.ZipFile(source, "a") as archive:
                 archive.comment = b"Local copy from a different build"
+            if mutation == "wheel_and_manifest":
+                write_checksums(assets)
         return copyfile(source, destination)
 
     copy = SimpleNamespace(
         copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel)
     )
-    error = pytest.raises(
-        ValueError, match=r"^Missing original single-wheel build attestation$"
-    )
+    diagnostics = {
+        "attestation": r"^Missing original single-wheel build attestation$",
+        "checksum": r"^staged wheel checksum mismatch:",
+    }
     with (
         patch.object(pypi_release, "shutil", copy),
-        nullcontext() if attests_copied_bytes else error,
+        check_private_copy_against_approved_manifest() if recheck else nullcontext(),
+        pytest.raises(ValueError, match=diagnostics[expected_error])
+        if expected_error
+        else nullcontext(),
     ):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
 
     changed = updated.read_bytes()
-    assert changed != original
-    assert manifest.read_bytes() == original_manifest
+    assert (changed != original) == (mutation != "none")
     original_row = f"{hashlib.sha256(original).hexdigest()}  {updated.name}".encode()
     assert original_row in original_manifest.splitlines()
-    assert set(statements) == {wheel.name for wheel in wheels}
-    if not attests_copied_bytes:
+    present_manifest = manifest.read_bytes()
+    if mutation == "wheel_and_manifest":
+        new_row = f"{hashlib.sha256(changed).hexdigest()}  {updated.name}".encode()
+        assert present_manifest == original_manifest.replace(original_row, new_row)
+    else:
+        assert present_manifest == original_manifest
+    assert set(statements) == (
+        set() if expected_error == "checksum" else {wheel.name for wheel in wheels}
+    )
+    if expected_error:
         assert not output.exists()
         return
 

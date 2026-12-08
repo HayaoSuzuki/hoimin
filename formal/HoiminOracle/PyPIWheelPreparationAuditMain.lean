@@ -118,7 +118,8 @@ private def fixtureJson (fixture : Fixture) : Json :=
     | some wheel => [("changed", .str (name wheel))]
   Json.mkObj ([("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("prior", .str prior), ("validation", .str (validationName fixture.validation)), ("claim_ok", toJson fixture.claimOK),
-    ("missing", toJson (fixture.missing.map name)), ("expected", observedJson observed)] ++
+    ("missing", toJson (fixture.missing.map name)), ("expected", observedJson observed),
+    ("passes_copy_recheck", toJson (passesCopyRecheck (sources none none) observed))] ++
     transfer ++ change ++ retryJson fixture observed)
 
 private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
@@ -158,6 +159,13 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed PyPI wheel preparation variant: {label}"
         return 2
+    let some witness := fixtures.find? (fun fixture =>
+        let observed := evaluate fixture
+        passesCopyRecheck (sources none fixture.changed) observed !=
+          passesCopyRecheck (sources none none) observed) | do
+      IO.eprintln "missed PyPI wheel preparation variant: recheck_uses_current_source_digests"
+      return 2
+    IO.println s!"recheck_uses_current_source_digests: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_wheel_preparation --output PATH | --check PATH | --sensitivity"

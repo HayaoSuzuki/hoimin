@@ -928,6 +928,16 @@ authentication is supplied by the local fixture. Lean proves the subject
 selection for the two digest identities given successful authentication.
 [Outer staging implementation](../../tools/pypi_provenance.py#L138) · [Attestation selection model](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean) · [Replay](../../tests/test_pypi_provenance.py).
 
+The proposed copy recheck compares each private wheel with the digest from
+the manifest that preparation actually validated. In the replay, the check
+rejects a changed wheel before attestation retrieval and leaves the public
+directory absent. It also rejects the change when the source manifest has
+been rewritten to match the new wheel. Unchanged inputs still reach
+attestation and publication staging. Lean treats digest identities as byte
+identities and proves that each accepted copy matches the approved version.
+The replay adds the check only in the test and assumes its private staging
+files remain under the same caller's control. [PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean) · [Recheck replay](../../tests/test_pypi_provenance.py).
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
   --main=PypiWheelPreparationTest --backend=typescript --seed=1172

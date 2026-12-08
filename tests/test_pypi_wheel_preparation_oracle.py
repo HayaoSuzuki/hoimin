@@ -49,6 +49,7 @@ class Fixture(TypedDict):
     transfer: NotRequired[Transfer]
     retry: NotRequired[Retry]
     expected: dict[str, object]
+    passes_copy_recheck: bool
 
 
 class OutputClaimError(OSError):
@@ -287,6 +288,11 @@ def test_prepare_wheel_destination_matches_lean(
         transfer=fixture.get("transfer"),
     )
     assert actual == fixture["expected"]
+    passes_recheck = actual["result"] == "prepared" and all(
+        (output / name).read_bytes() == approved
+        for name, approved in source_bytes.items()
+    )
+    assert passes_recheck == fixture["passes_copy_recheck"]
     if changed is not None:
         pypi_release.validate_wheel(output / changed, VERSION)
 

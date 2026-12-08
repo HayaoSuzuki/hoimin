@@ -40,6 +40,20 @@ def prepare (validation : WheelValidation.BatchOutcome) (before : Output) (claim
         | some (wheel, issue) => .copyFailed wheel issue
       ⟨result, .owned copied.files, true, copied.attempted⟩
 
+/-- The post-copy check uses the approved snapshot rather than reading the
+    source paths or manifest again. Byte identities represent digests here. -/
+def passesCopyRecheck (approved : Files) (observed : Observation) : Bool :=
+  match observed.result, observed.output with
+  | .prepared, .owned copied => inventory.all fun wheel => copied wheel == approved wheel
+  | _, _ => false
+
+theorem accepted_recheck_binds_each_copied_wheel (approved copied : Files) (observed : Observation)
+    (prepared : observed.result = .prepared) (owned : observed.output = .owned copied)
+    (accepted : passesCopyRecheck approved observed = true) (wheel : Wheel) (listed : wheel ∈ inventory) :
+    copied wheel = approved wheel := by
+  simp [passesCopyRecheck, prepared, owned, List.all_eq_true] at accepted
+  exact accepted wheel listed
+
 theorem rejected_batch_never_claims_destination (validation : WheelValidation.BatchOutcome)
     (before : Output) (claimOK : Bool) (sources : Files) (failAfter : Wheel → Option Nat)
     (rejected : validation ≠ .readyToStage) :
