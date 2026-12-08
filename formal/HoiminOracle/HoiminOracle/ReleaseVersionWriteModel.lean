@@ -254,12 +254,12 @@ def prepare (attempt : Attempt) : Preparation :=
   else stage attempt.request (fun edit => (attempt.readOverride edit).getD (attempt.disk edit.file))
     (fun _ => none) edits
 
-def stamp (attempt : Attempt) : Observation :=
+def stamp (attempt : Attempt) (order : List File := files) : Observation :=
   let planned := prepare attempt
   match planned.pending with
   | .error error => ⟨attempt.disk, planned.reads, [], some error⟩
   | .ok staged =>
-    let result := persist attempt.layout attempt.transfer staged attempt.disk files
+    let result := persist attempt.layout attempt.transfer staged attempt.disk order
     ⟨result.disk, planned.reads, result.writes, result.issue⟩
 
 /-- Distinct paths and successful transfers. The second call runs after the
@@ -307,6 +307,34 @@ def baseline : Disk := fun file =>
   .document ⟨(edits.filter (fun edit => edit.file == file)).map (fun edit => { target := edit }), .lf, true⟩
 
 def regular : Attempt := { request := .stable, disk := baseline }
+
+/-- A staged replacement either leaves the destination intact or installs the
+    entire prepared file before the error is reported. -/
+def stagedReplacementError (attempt : Attempt) (file : File) (installed : Bool) : Observation :=
+  let transfer := if installed then Transfer.savedThenFailed else .refused
+  stamp { attempt with transfer := setFile (fun _ => .saved) file transfer }
+
+/-- After successful preparation and `completed` successful replacements,
+    process exit skips cleanup of the files whose replacements did not run. -/
+def stagedProcessExit (attempt : Attempt) (completed : Nat) : Observation × List File :=
+  (stamp attempt (files.take completed), files.drop completed)
+
+theorem complete_staged_prefix_can_retry_same_version (completed : Nat) (file : File) :
+    let attempt := { regular with request := .dev }
+    let stopped := (stagedProcessExit attempt completed).1
+    let retried := stamp { attempt with disk := stopped.disk }
+    retried.issue = none ∧ retried.disk file = (stamp attempt).disk file := by
+  match completed with
+  | 0 => cases file <;> exact ⟨rfl, rfl⟩
+  | 1 => cases file <;> exact ⟨rfl, rfl⟩
+  | 2 => cases file <;> exact ⟨rfl, rfl⟩
+  | 3 => cases file <;> exact ⟨rfl, rfl⟩
+  | n + 4 =>
+    have allFiles : files.take (n + 4) = files := List.take_of_length_le (by
+      change 4 ≤ n + 4
+      omega)
+    simp only [stagedProcessExit, allFiles]
+    cases file <;> exact ⟨rfl, rfl⟩
 
 theorem overlapping_successes_mix_distinct_requests :
     match overlapAfterCargoWrite baseline .dev .stable with

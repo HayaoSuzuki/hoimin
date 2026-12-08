@@ -385,13 +385,19 @@ the second version. The proposal assumes that both writers acquire the same
 directory lock and that the directory keeps its identity during the update.
 
 The process-exit replay stops a child with `os._exit` before the first
-replacement, after the first replacement, and after the final replacement.
+replacement and after each of the four replacements.
 The kernel releases the directory lock, and a fresh subprocess can retry the
 same version. Each retry produces the exact bytes of the complete reference
 update. The earlier temporary directory persists with the files that had
 yet to be installed, or as an empty directory when all were installed. The
 retry removes its own staging directory and leaves the interrupted one in
-place. The replay covers process exit on the local filesystem.
+place. The replay covers process exit on the local filesystem. Lean
+generates the expected source of each visible file and the abandoned file
+names for all five exit boundaries. The same model generates the eight
+replacement error outcomes and checks the result of retry. For the modeled
+regular files, Lean proves that retrying after any completed prefix recovers
+the full update. The sensitivity check detects discarding a replacement that
+completed before reporting an error.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \

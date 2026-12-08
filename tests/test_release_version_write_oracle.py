@@ -77,6 +77,31 @@ class Overlap(TypedDict):
     final_sources: dict[str, Literal["first", "second"]]
 
 
+type FileSources = dict[str, Literal["original", "updated"]]
+
+
+class RecoveryState(TypedDict):
+    before_retry: FileSources
+    retry_result: str
+    retry_sources: FileSources
+
+
+class ReplacementFailure(RecoveryState):
+    file: str
+    installed: bool
+    result: str
+
+
+class ProcessExit(RecoveryState):
+    completed: int
+    abandoned: list[str]
+
+
+class ReplacementRecovery(TypedDict):
+    failures: list[ReplacementFailure]
+    exits: list[ProcessExit]
+
+
 class Fixture(TypedDict):
     schema: int
     mode: str
@@ -89,6 +114,7 @@ class Fixture(TypedDict):
     expected: Expected
     retry_expected: Expected | None
     overlap: NotRequired[Overlap]
+    replacement_recovery: NotRequired[ReplacementRecovery]
 
 
 class WriteError(OSError):
@@ -98,6 +124,10 @@ class WriteError(OSError):
 def version_fixtures() -> list[Fixture]:
     path = ROOT / "formal/HoiminOracle/corpus/release-version-write.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+def replacement_recovery_fixture() -> Fixture:
+    return next(row for row in version_fixtures() if "replacement_recovery" in row)
 
 
 def render_row(row: Row) -> str:
@@ -427,6 +457,12 @@ def version_file_bytes(root: Path) -> dict[str, bytes]:
     return {path.name: path.read_bytes() for path in root.iterdir()}
 
 
+def expected_recovery_bytes(
+    references: dict[str, dict[str, bytes]], sources: FileSources
+) -> dict[str, bytes]:
+    return {name: references[source][name] for name, source in sources.items()}
+
+
 @pytest.mark.parametrize("manifest", ["Cargo.toml", "pyproject.toml"])
 def test_version_staging_refuses_manifest_example_edits(
     tmp_path: Path, manifest: str
@@ -469,10 +505,13 @@ def test_version_staging_preserves_the_checkout_after_partial_write(
     assert version_file_bytes(checkout) == version_file_bytes(reference)
 
 
-@pytest.mark.parametrize("filename", FILES)
-@pytest.mark.parametrize("after_replace", [False, True], ids=["before", "after"])
+@pytest.mark.parametrize(
+    "failure",
+    replacement_recovery_fixture()["replacement_recovery"]["failures"],
+    ids=lambda row: f"{row['file']}-{'after' if row['installed'] else 'before'}",
+)
 def test_version_staging_retry_after_replacement_error(
-    tmp_path: Path, filename: str, *, after_replace: bool
+    tmp_path: Path, failure: ReplacementFailure
 ) -> None:
     checkout = tmp_path / "checkout"
     reference = tmp_path / "reference"
@@ -480,20 +519,22 @@ def test_version_staging_retry_after_replacement_error(
         directory.mkdir()
         copy_repository_version_files(directory)
     original = version_file_bytes(checkout)
-    version = "1.2.3-dev.4"
+    version = replacement_recovery_fixture()["version"]
     release.set_version(reference, version)
     updated = version_file_bytes(reference)
     assert all(original[name] != updated[name] for name in FILES)
+    references = {"original": original, "updated": updated}
+    filename = failure["file"]
     replace = Path.replace
 
     def fail_at_selected_replacement(source: Path, target: Path) -> Path:
         if target != checkout / filename:
             return replace(source, target)
-        if after_replace:
+        if failure["installed"]:
             replace(source, target)
         raise WriteError(target.name)
 
-    error_match = rf"^{re.escape(filename)}$"
+    error_match = rf"^{re.escape(failure['result'].removeprefix('write_failed:'))}$"
     with (
         patch.object(
             Path, "replace", autospec=True, side_effect=fail_at_selected_replacement
@@ -502,14 +543,16 @@ def test_version_staging_retry_after_replacement_error(
     ):
         install_validated_version_files(checkout, version)
 
-    replaced = FILES[: FILES.index(filename) + int(after_replace)]
-    assert version_file_bytes(checkout) == original | {
-        name: updated[name] for name in replaced
-    }
+    assert version_file_bytes(checkout) == expected_recovery_bytes(
+        references, failure["before_retry"]
+    )
 
+    assert failure["retry_result"] == "updated"
     install_validated_version_files(checkout, version)
 
-    assert version_file_bytes(checkout) == updated
+    assert version_file_bytes(checkout) == expected_recovery_bytes(
+        references, failure["retry_sources"]
+    )
 
 
 @pytest.mark.parametrize("staged", [False, True], ids=["direct", "staged"])
@@ -726,10 +769,12 @@ def test_version_update_lock_tracks_the_checkout_across_replacement(
 
 
 @pytest.mark.parametrize(
-    "replaced", [0, 1, len(FILES)], ids=["before", "partial", "all"]
+    "exited",
+    replacement_recovery_fixture()["replacement_recovery"]["exits"],
+    ids=lambda row: str(row["completed"]),
 )
 def test_locked_version_update_can_retry_after_abrupt_exit(
-    tmp_path: Path, replaced: int
+    tmp_path: Path, exited: ProcessExit
 ) -> None:
     pytest.importorskip("fcntl")
     checkout = tmp_path / "checkout"
@@ -738,25 +783,29 @@ def test_locked_version_update_can_retry_after_abrupt_exit(
         directory.mkdir()
         copy_repository_version_files(directory)
     original = version_file_bytes(checkout)
-    version = "1.2.3-dev.4"
+    version = replacement_recovery_fixture()["version"]
     release.set_version(reference, version)
     complete = version_file_bytes(reference)
+    references = {"original": original, "updated": complete}
 
     interrupted = install_locked_version_in_subprocess(
-        checkout, checkout, version, stop_after=replaced
+        checkout, checkout, version, stop_after=exited["completed"]
     )
 
     assert interrupted.returncode == 74, interrupted.stderr
-    assert {name: (checkout / name).read_bytes() for name in FILES} == original | {
-        name: complete[name] for name in FILES[:replaced]
-    }
+    assert {
+        name: (checkout / name).read_bytes() for name in FILES
+    } == expected_recovery_bytes(references, exited["before_retry"])
     (abandoned,) = (path for path in checkout.iterdir() if path.is_dir())
-    staged = {name: complete[name] for name in FILES[replaced:]}
+    staged = {name: complete[name] for name in exited["abandoned"]}
     assert version_file_bytes(abandoned) == staged
 
+    assert exited["retry_result"] == "updated"
     retry = install_locked_version_in_subprocess(checkout, checkout, version)
 
     assert retry.returncode == 0, retry.stderr
-    assert {name: (checkout / name).read_bytes() for name in FILES} == complete
+    assert {
+        name: (checkout / name).read_bytes() for name in FILES
+    } == expected_recovery_bytes(references, exited["retry_sources"])
     assert [path for path in checkout.iterdir() if path.is_dir()] == [abandoned]
     assert version_file_bytes(abandoned) == staged
