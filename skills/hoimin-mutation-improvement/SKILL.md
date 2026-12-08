@@ -20,13 +20,12 @@ or cannot be assessed with the available evidence, retain the rationale and stop
 work on that candidate. Ask the human to resolve material specification ambiguity.
 An LLM assessment of equivalence is not a proof.
 
-For code that uses Pydantic, attrs, dataclasses, or another framework or library,
-apply the same criterion to what the project promises. Exercise a documented
-Pydantic field constraint or project-defined validator through the project's
-normal entry point and assert the promised behavior. Skip work on a candidate
-that only changes incidental library behavior, such as a dataclass's generated
-representation on an internal object with no representation guarantee. Record
-the reason and retain any existing execution status.
+Keep dependency source and generated boilerplate out of mutation testing.
+Skip candidates whose effects are confined to a dependency's own behavior.
+Record the reason and preserve any existing execution status. When project
+code configures a dependency to meet a project requirement, exercise that
+requirement through the project's normal entry point. For example, test how
+many attempts the service makes under its documented retry policy.
 
 When retained assessments are useful, use the CLI's `review` commands within the
 authorized task, following the usage guide for identity and evidence rules. Keep
@@ -113,9 +112,9 @@ python3 -c 'import shutil, sys; limit = 10 * 1024**3; sys.exit(0 if all(shutil.d
 
 1. Before running `verify`, inspect the candidate's original expression, replacement,
    symbol, and line in `PLAN.json`. Identify the project requirement it could violate.
-   If you can identify such a requirement, verify the selected ID and preserve the
-   report. For candidates outside the project's contract or with unresolved scope,
-   record the reason for leaving the ID unselected.
+   Verify the selected ID and preserve the report when the mutation targets project code
+   and could violate that requirement. For candidates outside the project's scope or with
+   no identified project requirement, record the reason for leaving the ID unselected.
 
    Use the derived `status` in schema-10 JSONL
    `mutant_finished` for its verdict. A nonzero termination alone does not establish

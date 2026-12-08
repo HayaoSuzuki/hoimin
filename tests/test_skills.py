@@ -12,6 +12,11 @@ SKILLS = {
         ),
         "required_blocks": (
             (
+                "Exclude dependency source and generated boilerplate from the "
+                "target. Apply the\n"
+                "same scope check to project code that uses a dependency."
+            ),
+            (
                 "1. Inspect changed production Python files, their tests, and "
                 "the normal test command. Identify\n"
                 "   the project requirements in scope and select the production "
@@ -78,6 +83,11 @@ SKILLS = {
             "or complete."
         ),
         "required_blocks": (
+            (
+                "Skip candidates whose effects are confined to a dependency's "
+                "own behavior.\n"
+                "Record the reason and preserve any existing execution status."
+            ),
             (
                 "1. Keep `PLAN.json` and verify reports in a temporary "
                 "directory outside the repository."

@@ -74,14 +74,16 @@ the retained exact path.
 
 ## Plan candidates
 
+Scope mutations to observable behavior the project promises.
+Exclude dependency source and generated boilerplate from the target. Apply the
+same scope check to project code that uses a dependency. Skip calls, settings,
+and wrappers whose only observable effects are guarantees of the framework or
+library. Include project requirements implemented through those same mechanisms,
+such as a configured retry limit or a documented data format.
+
 1. Inspect changed production Python files, their tests, and the normal test command. Identify
    the project requirements in scope and select the production code that enforces them.
-   Leave test modules, dependency source, and declarations that only affect incidental
-   framework or library behavior out of the target. For example, leave out settings for
-   a dataclass's generated representation or an attrs class's generated equality when
-   the project makes no promise about them. Include project-defined validators and
-   declarative rules that enforce a project requirement, such as a documented minimum
-   age in a Pydantic request model.
+   Leave test modules out of the mutation target.
 2. Run the normal test command. Stop and repair or report a failure before planning.
 3. Create a temporary directory outside the repository. Keep the root, selector, profile,
    operators, limits, test argv, and fingerprint inputs unchanged for every verify that consumes
@@ -89,10 +91,10 @@ the retained exact path.
 
 Use `--source <dir> --changed` when the changed scope fits those requirements, or
 `--file <path>` when the whole file is in scope. In a mixed module, use one or more
-`--line PATH:START-END` ranges for the application behavior. For example, if the
-public age constraint is on line 22 and a project validator spans lines 24–29, use
-`--line src/models.py:22-22 --line src/models.py:24-29` in place of
-`--source <dir> --changed` below.
+`--line PATH:START-END` ranges for the application behavior. For example, if lines
+22–29 set the documented export fields and lines 39–46 handle a project-specific
+export error, use `--line src/export.py:22-29 --line src/export.py:39-46` in
+place of `--source <dir> --changed` below.
 
 ```console
 readonly temp_dir="$(mktemp -d)"
@@ -130,8 +132,9 @@ hoimin plan --root . --source <dir> --allow-best-effort-memory \
 ## Select and verify candidates
 
 Read the original and replacement for each candidate under consideration in
-`PLAN.json`. Use the location and symbol to identify the project requirement the
-mutation could affect. Leave candidates outside that scope unselected, even if they rank
+`PLAN.json`. Use the location and symbol to check that the mutation targets
+project code and could violate a project requirement.
+Leave candidates outside that scope unselected, even if they rank
 highly. Pass the exact ID of a selected candidate to `verify`.
 
 Record why you skipped out-of-scope candidates you considered. Use a new plan
