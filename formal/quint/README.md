@@ -384,6 +384,15 @@ busy. Retrying after the first update completes installs the exact bytes of
 the second version. The proposal assumes that both writers acquire the same
 directory lock and that the directory keeps its identity during the update.
 
+The process-exit replay stops a child with `os._exit` before the first
+replacement, after the first replacement, and after the final replacement.
+The kernel releases the directory lock, and a fresh subprocess can retry the
+same version. Each retry produces the exact bytes of the complete reference
+update. The earlier temporary directory persists with the files that had
+yet to be installed, or as an empty directory when all were installed. The
+retry removes its own staging directory and leaves the interrupted one in
+place. The replay covers process exit on the local filesystem.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
   --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
@@ -393,7 +402,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py \
-  -k 'overlapping_version_updates or lock_tracks_the_checkout'
+  -k 'overlapping_version_updates or lock_tracks_the_checkout or abrupt_exit'
 ```
 
 ### Standalone release packaging

@@ -600,26 +600,50 @@ def install_version_files_with_lock(root: Path, target: Path, version: str) -> b
 
 
 def install_locked_version_in_subprocess(
-    root: Path, target: Path, version: str
+    root: Path, target: Path, version: str, *, stop_after: int | None = None
 ) -> CompletedProcess[str]:
     return command(
         sys.executable,
         "-c",
         """\
+import os
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, sys.argv[1])
 from test_release_version_write_oracle import install_version_files_with_lock
 
 root, lock_path = map(Path, sys.argv[2:4])
-installed = install_version_files_with_lock(root, lock_path, sys.argv[4])
+version = sys.argv[4]
+
+def stop_after_replacements(remaining):
+    replace = Path.replace
+
+    def replace_then_exit(source, target):
+        nonlocal remaining
+        if remaining == 0:
+            os._exit(74)
+        installed = replace(source, target)
+        remaining -= 1
+        if remaining == 0:
+            os._exit(74)
+        return installed
+
+    return patch.object(Path, "replace", autospec=True, side_effect=replace_then_exit)
+
+if sys.argv[5]:
+    with stop_after_replacements(int(sys.argv[5])):
+        installed = install_version_files_with_lock(root, lock_path, version)
+else:
+    installed = install_version_files_with_lock(root, lock_path, version)
 raise SystemExit(0 if installed else 75)
 """,
         str(ROOT / "tests"),
         str(root),
         str(target),
         version,
+        "" if stop_after is None else str(stop_after),
         cwd=ROOT,
     )
 
@@ -699,3 +723,40 @@ def test_version_update_lock_tracks_the_checkout_across_replacement(
         sources = fixture["overlap"]["final_sources"]
         expected = {name: references[source][name] for name, source in sources.items()}
         assert version_file_bytes(checkout) == expected
+
+
+@pytest.mark.parametrize(
+    "replaced", [0, 1, len(FILES)], ids=["before", "partial", "all"]
+)
+def test_locked_version_update_can_retry_after_abrupt_exit(
+    tmp_path: Path, replaced: int
+) -> None:
+    pytest.importorskip("fcntl")
+    checkout = tmp_path / "checkout"
+    reference = tmp_path / "reference"
+    for directory in (checkout, reference):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+    original = version_file_bytes(checkout)
+    version = "1.2.3-dev.4"
+    release.set_version(reference, version)
+    complete = version_file_bytes(reference)
+
+    interrupted = install_locked_version_in_subprocess(
+        checkout, checkout, version, stop_after=replaced
+    )
+
+    assert interrupted.returncode == 74, interrupted.stderr
+    assert {name: (checkout / name).read_bytes() for name in FILES} == original | {
+        name: complete[name] for name in FILES[:replaced]
+    }
+    (abandoned,) = (path for path in checkout.iterdir() if path.is_dir())
+    staged = {name: complete[name] for name in FILES[replaced:]}
+    assert version_file_bytes(abandoned) == staged
+
+    retry = install_locked_version_in_subprocess(checkout, checkout, version)
+
+    assert retry.returncode == 0, retry.stderr
+    assert {name: (checkout / name).read_bytes() for name in FILES} == complete
+    assert [path for path in checkout.iterdir() if path.is_dir()] == [abandoned]
+    assert version_file_bytes(abandoned) == staged
