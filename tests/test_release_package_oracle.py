@@ -735,20 +735,31 @@ def test_release_checks_accept_the_zip_after_a_short_notice_read(
     assert binary.read_bytes() == replay.sources["hoimin"].read_bytes()
 
 
-def install_size_checked_zip(replay: PackageReplay) -> None:
+def install_checked_zip(replay: PackageReplay, *, check_contents: bool = False) -> None:
     names = ("hoimin.exe", *MEMBERS[1:])
-    expected = [
-        (name, source.stat().st_size)
-        for name, source in zip(names, replay.sources.values(), strict=True)
-    ]
+    inputs = dict(zip(names, replay.sources.values(), strict=True))
+    expected = [(name, source.stat().st_size) for name, source in inputs.items()]
+    digests = {}
+    if check_contents:
+        for name, source in inputs.items():
+            with source.open("rb") as stream:
+                digests[name] = hashlib.file_digest(stream, "sha256").digest()
     with TemporaryDirectory(dir=replay.directory) as temporary:
         stage = Path(temporary) / replay.output.name
         replay.package(stage.parent)
         with zipfile.ZipFile(stage) as archive:
             sizes = [(info.filename, info.file_size) for info in archive.infolist()]
-        if sizes != expected:
-            msg = "standalone ZIP member sizes changed during packaging"
-            raise ValueError(msg)
+            if sizes != expected:
+                msg = "standalone ZIP member sizes changed during packaging"
+                raise ValueError(msg)
+            for name, digest in digests.items():
+                packaged = hashlib.sha256()
+                with archive.open(name) as stream:
+                    while chunk := stream.read(64 * 1024):
+                        packaged.update(chunk)
+                if packaged.digest() != digest:
+                    msg = f"standalone ZIP member content changed: {name}"
+                    raise ValueError(msg)
         stage.replace(replay.output)
 
 
@@ -791,14 +802,14 @@ def test_size_checked_zip_keeps_the_previous_archive_until_successful_retry(
             inject_close_failure(mocks)
             error, message = PackageCloseError, "archive close reported a late failure"
         with pytest.raises(error, match=message):
-            install_size_checked_zip(replay)
+            install_checked_zip(replay)
 
     assert replay.output.read_bytes() == previous
     assert list(replay.directory.iterdir()) == [replay.output]
 
     for role, source in replay.sources.items():
         source.write_bytes(sources[role])
-    install_size_checked_zip(replay)
+    install_checked_zip(replay)
 
     assert list(replay.directory.iterdir()) == [replay.output]
     with zipfile.ZipFile(replay.output) as archive:
@@ -806,3 +817,55 @@ def test_size_checked_zip_keeps_the_previous_archive_until_successful_retry(
         assert archive.read("hoimin.exe") == sources["hoimin"]
         for role in MEMBERS[1:]:
             assert archive.read(role) == sources[role]
+
+
+@pytest.mark.parametrize(
+    "check_contents", [False, True], ids=["sizes-only", "sizes-and-digests"]
+)
+def test_zip_member_check_after_same_size_notice_edit(
+    tmp_path: Path, *, check_contents: bool
+) -> None:
+    fixture = next(
+        row for row in package_rows() if row["id"] == "windows_normal_inventory"
+    )
+    replay = PackageReplay(tmp_path, fixture["attempt"])
+    replay.package()
+    previous = replay.output.read_bytes()
+    notice = replay.sources["LICENSE"]
+    original = notice.read_bytes()
+    updated = original[::-1]
+    assert original != updated
+    write = zipfile.ZipFile.write
+
+    def write_after_edit(
+        archive: zipfile.ZipFile,
+        filename: Path,
+        arcname: str,
+        compress_type: int | None = None,
+        compresslevel: int | None = None,
+    ) -> None:
+        if filename == notice:
+            assert notice.read_bytes() == original
+            notice.write_bytes(updated)
+        write(archive, filename, arcname, compress_type, compresslevel)
+
+    with patch.object(
+        zipfile.ZipFile, "write", autospec=True, side_effect=write_after_edit
+    ):
+        if check_contents:
+            with pytest.raises(
+                ValueError, match="standalone ZIP member content changed: LICENSE"
+            ):
+                install_checked_zip(replay, check_contents=True)
+        else:
+            install_checked_zip(replay)
+
+    assert notice.read_bytes() == updated
+    assert list(replay.directory.iterdir()) == [replay.output]
+    if check_contents:
+        assert replay.output.read_bytes() == previous
+        install_checked_zip(replay, check_contents=True)
+
+    with zipfile.ZipFile(replay.output) as archive:
+        assert archive.getinfo("LICENSE").file_size == len(original)
+        assert archive.read("LICENSE") == updated

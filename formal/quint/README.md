@@ -404,9 +404,17 @@ the member names and sizes after a successful close. It replaces the earlier
 archive only after that comparison succeeds. The two shrink fixtures, the two
 growth fixtures, and the late close error leave an earlier valid ZIP byte for
 byte intact and remove the temporary directory. Restoring the inputs and
-retrying installs a ZIP containing the full new payloads. This check covers
-member names and byte counts. Same-size content changes and power-loss
-durability require separate evidence.
+retrying installs a ZIP containing the full new payloads.
+
+A second replay rewrites `LICENSE` after the checker's baseline reads and
+before the ZIP writer reads the notice. Both versions have the same size.
+The size-only check installs a ZIP containing the edited notice. The digest
+check reads the source files before packaging and compares their SHA-256
+digests with the uncompressed ZIP members. It rejects the changed notice,
+keeps the previous ZIP, and removes staging. A clean retry reads the edited
+notice as the new baseline and installs a complete ZIP. The baseline reads
+each input in sequence. The replay covers an edit after the baseline read
+and normal process-level replacement.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
@@ -414,7 +422,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt 
 (cd formal/HoiminOracle && lake exe generate_release_package -- --check corpus/release-package.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_package -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
-uv run --frozen --no-sync pytest tests/test_release_package_oracle.py -k size_checked_zip
+uv run --frozen --no-sync pytest tests/test_release_package_oracle.py \
+  -k 'size_checked_zip or same_size_notice_edit'
 ```
 
 ### Wheel staging after standalone packaging
