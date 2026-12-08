@@ -696,6 +696,16 @@ TestPyPI verification without the production opt-in. The replay checks the
 workflow conditions and supplies publish job results locally.
 [GitHub Actions job dependencies](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs).
 
+A second dispatch can receive a metadata 404 even in a schedule where the
+first dispatch has already uploaded and verified every wheel. The local replay
+uses the actual inspection CLI and the pinned Twine version against a shared
+simulated index. A 404 makes the second dispatch eligible to publish and Twine
+stops on the duplicate response to its first upload. All three original wheels
+remain stored. When the second inspection sees the release, it skips upload
+and its own verification succeeds. This schedule supplies metadata visibility
+locally and leaves the behavior of the hosted index unmeasured.
+[Quint schedule](pypi_publication_test.qnt) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_publication_test.qnt \
   --main=PyPIPublicationTest --backend=typescript --seed=1172
@@ -734,7 +744,7 @@ publish attestation for the last wheel, Hoimin's fresh inspection rejects it.
 The replay supplies publish attestation files at the point where the action
 would write them. [Publisher attestation generation](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/attestations.py#L83) · [Index inspection](../../tools/pypi_provenance.py#L55).
 
-Fifteen fixtures compare request order, multipart wheel bytes and parsed attestations,
+Sixteen fixtures compare request order, multipart wheel bytes and parsed attestations,
 command outcome, and the retained inventory against Twine with its HTTP
 requests intercepted locally. The normal Python suite exercises the real
 inspection of each generated inventory. The Twine command replay runs when the

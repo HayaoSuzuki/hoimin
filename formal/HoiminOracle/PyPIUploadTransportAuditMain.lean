@@ -19,6 +19,7 @@ private def fixtures : List Fixture := [
   { id := "fifth_request_can_succeed", first := List.replicate 4 .unavailable },
   { id := "fifth_503_stops_the_batch", first := List.replicate 5 .unavailable },
   { id := "existing_first_wheel_stops_before_other_wheels", existing := [0] },
+  { id := "existing_complete_release_stops_at_first_duplicate", existing := [0, 1, 2] },
   { id := "second_wheel_refused_after_first_was_stored", second := [.refused] },
   { id := "second_wheel_stored_503_then_duplicate_blocks_third", second := [.storedThenUnavailable] },
   { id := "final_wheel_stored_503_then_duplicate_leaves_all_wheels", third := [.storedThenUnavailable] },

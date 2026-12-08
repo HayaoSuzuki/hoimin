@@ -18,6 +18,15 @@ module PyPIPublicationTest {
     .expect(s.runs.get(2).phase == Cancelled and s.groups.get(TestPyPI).running == 1 and
       s.groups.get(TestPyPI).pending == 3 and Safety)
 
+  run staleMetadataFailsEvenAfterTheFirstRunFinishedTest = init
+    .then(start(1, false)).then(inspect(1, MetadataAbsent)).then(queue(1)).then(acquire(TestPyPI))
+    .then(send(1, Acknowledged)).then(send(1, Acknowledged)).then(send(1, Acknowledged))
+    .then(verify(1, true)).expect(s.runs.get(1).phase == Done)
+    .then(start(2, false)).then(inspect(2, MetadataAbsent)).then(queue(2)).then(acquire(TestPyPI))
+    .then(send(2, Acknowledged))
+    .expect(s.runs.get(2).failure == Duplicate and s.groups.get(TestPyPI).files == wheels and Safety)
+    .then(verify(2, true).fail())
+
   run partialUploadPersistsAndFailsNextInspectionTest = init
     .then(start(1, false)).then(inspect(1, MetadataAbsent)).then(queue(1)).then(acquire(TestPyPI))
     .then(send(1, Acknowledged)).then(send(1, Refused))

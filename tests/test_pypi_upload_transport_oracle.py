@@ -9,7 +9,7 @@ from email.message import Message
 from email.parser import BytesParser
 from io import BytesIO
 from pathlib import Path
-from typing import BinaryIO, TypedDict
+from typing import BinaryIO, Literal, TypedDict
 from urllib.error import HTTPError
 
 import pytest
@@ -17,6 +17,7 @@ import requests
 import yaml
 from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay
 from test_pypi_propagation_oracle import NORMAL
+from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_pypi_release import write_wheel
 
 from tools import pypi_provenance
@@ -50,10 +51,15 @@ class Fixture(TypedDict):
     expected: Expected
 
 
-def cases() -> list[object]:
+def transport_fixtures() -> list[Fixture]:
     corpus = ROOT / "formal/HoiminOracle/corpus/pypi-upload-transport.jsonl"
-    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+def cases() -> list[object]:
+    return [pytest.param(row, id=row["id"]) for row in transport_fixtures()]
 
 
 def test_transport_replay_matches_release_publisher_pin() -> None:
@@ -85,7 +91,7 @@ class RepositoryReplay:
 
     def __init__(self, paths: dict[str, Path], fixture: Fixture) -> None:
         self.paths = paths
-        self.publish_only = fixture["final_input"] == "publish_only"
+        self.final_input = fixture["final_input"]
         self.replies = dict(zip(NAMES, map(deque, fixture["replies"]), strict=True))
         self.retained = {
             NAMES[index]: paths[NAMES[index]].read_bytes()
@@ -131,7 +137,7 @@ class RepositoryReplay:
         assert payload == self.paths[filename].read_bytes()
         proofs = json.loads(parts["attestations"].get_content())
         expected_proofs = [PUBLISH_ATTESTATION]
-        if filename != NAMES[-1] or not self.publish_only:
+        if filename != NAMES[-1] or self.final_input != "publish_only":
             expected_proofs.append(BUILD_ATTESTATION)
         assert proofs == expected_proofs
         status, reason, signal = self.accept(filename, payload)
@@ -179,28 +185,19 @@ def add_publish_attestations(paths: dict[str, Path], final_input: str) -> None:
             )
 
 
-@pytest.mark.parametrize("fixture", cases())
-def test_pinned_twine_batch_matches_lean(
-    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def run_pinned_batch(
+    dist: Path, config: Path, replay: RepositoryReplay, monkeypatch: pytest.MonkeyPatch
+) -> tuple[str, str]:
     twine = pytest.importorskip("twine")
     if twine.__version__ != TWINE_VERSION:
         pytest.skip(f"transport replay requires Twine {TWINE_VERSION}")
     check = pytest.importorskip("twine.commands.check")
     upload = pytest.importorskip("twine.commands.upload")
     exceptions = pytest.importorskip("twine.exceptions")
-    dist = tmp_path / "dist"
-    dist.mkdir()
     paths = {name: dist / name for name in NAMES}
-    for name, path in paths.items():
-        write_wheel_input(
-            path, fixture["final_input"] if name == NAMES[-1] else "complete"
-        )
-    config = tmp_path / "pypirc"
     config.write_text(
         "[distutils]\nindex-servers =\n    pypi\n[pypi]\n", encoding="utf-8"
     )
-    replay = RepositoryReplay(paths, fixture)
 
     def intercept(
         _session: requests.Session,
@@ -221,7 +218,7 @@ def test_pinned_twine_batch_matches_lean(
     result = "request_failed"
     try:
         if not check.main([str(path) for path in sorted(dist.iterdir())]):
-            add_publish_attestations(paths, fixture["final_input"])
+            add_publish_attestations(paths, replay.final_input)
             preparation = "upload_rejected"
             upload.main(
                 [
@@ -249,7 +246,7 @@ def test_pinned_twine_batch_matches_lean(
             "malformed_attestation": "invalid JSON in attestation:",
             "no_attestations": "has no associated attestations",
         }
-        message = errors.get(fixture["final_input"])
+        message = errors.get(replay.final_input)
         if message is None or message not in str(error):
             raise
     except requests.ConnectionError:
@@ -263,11 +260,109 @@ def test_pinned_twine_batch_matches_lean(
             if error.response.reason == "File already exists"
             else "request_failed"
         )
+    return preparation, result
+
+
+@pytest.mark.parametrize("fixture", cases())
+def test_pinned_twine_batch_matches_lean(
+    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dist = tmp_path / "dist"
+    dist.mkdir()
+    paths = {name: dist / name for name in NAMES}
+    for name, path in paths.items():
+        write_wheel_input(
+            path, fixture["final_input"] if name == NAMES[-1] else "complete"
+        )
+    replay = RepositoryReplay(paths, fixture)
+    preparation, result = run_pinned_batch(
+        dist, tmp_path / "pypirc", replay, monkeypatch
+    )
     expected = fixture["expected"]
     assert preparation == expected["preparation"]
     assert replay.requests == expected["requests"]
     assert sorted(NAMES.index(name) for name in replay.retained) == expected["retained"]
     assert result == expected["result"]
+
+
+@pytest.mark.parametrize("second_visible", [False, True], ids=["stale-404", "visible"])
+def test_serial_dispatches_share_retained_wheels(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, second_visible: bool
+) -> None:
+    fixtures = {fixture["id"]: fixture for fixture in transport_fixtures()}
+    initial = fixtures["all_wheels_accepted"]
+    duplicate = fixtures["existing_complete_release_stops_at_first_duplicate"]
+    jobs = yaml.safe_load(
+        (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
+    )["jobs"]
+    inspect = "testpypi-inspect"
+    publisher = jobs["testpypi-publish"]
+    sample = tmp_path / NAMES[0]
+    write_wheel(sample)
+    contents = sample.read_bytes()
+    first, second = tmp_path / "first" / "dist", tmp_path / "second" / "dist"
+    for dist in (first, second):
+        dist.mkdir(parents=True)
+        for name in NAMES:
+            (dist / name).write_bytes(contents)
+            (dist / (name + ".slsa.attestation")).write_text(
+                json.dumps(BUILD_ATTESTATION), encoding="utf-8"
+            )
+    repository = RepositoryReplay({name: first / name for name in NAMES}, initial)
+
+    def run_index(
+        dist: Path, mode: Literal["inspect", "verify"], *, metadata_visible: bool
+    ) -> str:
+        replay = IndexReplay(
+            dist, [NORMAL] * len(NAMES), contents={"original": contents}
+        )
+        output = dist.parent / "job-outputs"
+        output.unlink(missing_ok=True)
+
+        def fetch(url: str) -> dict[str, object]:
+            if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json":
+                if not metadata_visible or not repository.retained:
+                    raise HTTPError(url, 404, "Not Found", Message(), None)
+                assert repository.retained == dict.fromkeys(NAMES, contents)
+            return replay.fetch_json(url)
+
+        with monkeypatch.context() as patch:
+            replay.instrument(patch)
+            patch.setattr(pypi_provenance, "fetch_json", fetch)
+            patch.chdir(dist.parent)
+            patch.setenv("GITHUB_OUTPUT", str(output))
+            job = inspect if mode == "inspect" else "testpypi"
+            invoke_release_cli(patch, jobs[job]["steps"][-1], "testpypi", mode)
+        return output.read_text(encoding="utf-8") if output.is_file() else ""
+
+    published = run_index(first, "inspect", metadata_visible=True)
+    assert upload_eligible(inspect, publisher["steps"], published)
+    initial_result = run_pinned_batch(
+        first, first.parent / "pypirc", repository, monkeypatch
+    )
+    expected = initial["expected"]
+    assert initial_result == (expected["preparation"], expected["result"])
+    assert repository.requests == expected["requests"]
+    assert run_index(first, "verify", metadata_visible=True) == ""
+
+    published = run_index(second, "inspect", metadata_visible=second_visible)
+    if upload_eligible(inspect, publisher["steps"], published):
+        assert not second_visible
+        expected = duplicate["expected"]
+        second_result = run_pinned_batch(
+            second, second.parent / "pypirc", repository, monkeypatch
+        )
+        assert second_result == (expected["preparation"], expected["result"])
+        assert (
+            repository.requests
+            == initial["expected"]["requests"] + expected["requests"]
+        )
+    else:
+        assert second_visible
+        assert published == "published=true\n"
+        assert run_index(second, "verify", metadata_visible=True) == ""
+        assert repository.requests == initial["expected"]["requests"]
+    assert repository.retained == dict.fromkeys(NAMES, contents)
 
 
 @pytest.mark.parametrize("fixture", cases())

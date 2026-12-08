@@ -58,14 +58,10 @@ def cases() -> list[object]:
     return [pytest.param(row, id=row["id"]) for row in rows]
 
 
-def digest(observed: Digest) -> str:
-    return hashlib.sha256(CONTENTS[observed]).hexdigest()
-
-
-def record(name: str, wheel: Wheel, packages: str) -> dict[str, object]:
+def record(name: str, digest: str, packages: str) -> dict[str, object]:
     return {
         "filename": name,
-        "digests": {"sha256": digest(wheel["reported"])},
+        "digests": {"sha256": digest},
         "yanked": False,
         "url": packages + name,
     }
@@ -73,21 +69,30 @@ def record(name: str, wheel: Wheel, packages: str) -> dict[str, object]:
 
 class IndexReplay:
     def __init__(
-        self, directory: Path, wheels: list[Wheel], index: IndexName = "testpypi"
+        self,
+        directory: Path,
+        wheels: list[Wheel],
+        index: IndexName = "testpypi",
+        *,
+        contents: dict[Digest, bytes] | None = None,
     ) -> None:
         self.directory = directory
+        self.contents = CONTENTS if contents is None else contents
         self.base, self.packages = ENDPOINTS[index]
         self.wheels = dict(zip(NAMES, wheels, strict=True))
         self.events: list[list[str | int]] = []
         self.records = [
-            record(name, wheel, self.packages)
+            record(name, self.digest(wheel["reported"]), self.packages)
             for name, wheel in reversed(self.wheels.items())
         ]
         self.attestation = Attestation.from_bundle(
             Bundle.from_json(json.dumps(recorded_bundle()))
         ).model_dump(mode="json")
         for name, wheel in self.wheels.items():
-            (directory / name).write_bytes(CONTENTS[wheel["at_inventory"]])
+            (directory / name).write_bytes(self.contents[wheel["at_inventory"]])
+
+    def digest(self, observed: Digest) -> str:
+        return hashlib.sha256(self.contents[observed]).hexdigest()
 
     def emit(self, operation: str, name: str) -> None:
         self.events.append([operation, NAMES.index(name)])
@@ -100,13 +105,13 @@ class IndexReplay:
         assert url == f"{self.base}/integrity/hoimin/{TAG[1:]}/{name}/provenance"
         self.emit("provenance", name)
         wheel = self.wheels[name]
-        (self.directory / name).write_bytes(CONTENTS[wheel["at_statement_check"]])
+        (self.directory / name).write_bytes(self.contents[wheel["at_statement_check"]])
         return index_data(
             url,
             self.records,
             self.attestation,
             "valid",
-            statement_digest=digest(wheel["statement"]),
+            statement_digest=self.digest(wheel["statement"]),
         )
 
     def urlopen(self, url: str, *, timeout: int) -> io.BytesIO:
@@ -115,8 +120,8 @@ class IndexReplay:
         assert url == self.packages + name
         self.emit("download", name)
         wheel = self.wheels[name]
-        (self.directory / name).write_bytes(CONTENTS[wheel["at_download_check"]])
-        return io.BytesIO(CONTENTS[wheel["downloaded"]])
+        (self.directory / name).write_bytes(self.contents[wheel["at_download_check"]])
+        return io.BytesIO(self.contents[wheel["downloaded"]])
 
     # Stub the signature service while keeping Attestation.verify's comparison
     # against the real downloaded distribution and real statement parser.
@@ -131,7 +136,9 @@ class IndexReplay:
 
     def verify_build(self, wheel: Path, bundle: Path, commit: str) -> None:
         assert commit == COMMIT
-        assert wheel.read_bytes() == CONTENTS[self.wheels[wheel.name]["downloaded"]]
+        assert (
+            wheel.read_bytes() == self.contents[self.wheels[wheel.name]["downloaded"]]
+        )
         value = Attestation.from_bundle(
             Bundle.from_json(bundle.read_text(encoding="utf-8"))
         )
@@ -140,7 +147,9 @@ class IndexReplay:
         assert statement["subject"] == [
             {
                 "name": wheel.name,
-                "digest": {"sha256": digest(self.wheels[wheel.name]["downloaded"])},
+                "digest": {
+                    "sha256": self.digest(self.wheels[wheel.name]["downloaded"])
+                },
             }
         ]
         self.emit("verify_build", wheel.name)
