@@ -1228,8 +1228,9 @@ meets the upload condition when the index reports the release absent.
 uv run --frozen --no-sync pytest tests/test_pypi_artifact_producer_oracle.py
 ```
 
-For the upstream replay, use Node 24 or newer and install the action's locked
-runtime dependencies into a temporary directory.
+Use Node 24 for the upstream replay to match the pinned upload action.
+Run `npm ci` in the directory containing its package files.
+[Upload action runtime](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml#L67-L69).
 
 ```sh
 replay_root=$(mktemp -d)
@@ -1239,7 +1240,7 @@ mkdir -p "$replay_root/src/upload" "$replay_root/src/shared"
 for file in package.json package-lock.json src/upload/{upload-artifact,input-helper,constants}.ts src/shared/{search,upload-artifact}.ts; do
   curl -fsS "$action_source/$file" -o "$replay_root/$file" || exit 1
 done
-npm ci --prefix "$replay_root" --omit=dev --ignore-scripts --no-audit --no-fund
+(cd "$replay_root" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
 HOIMIN_ARTIFACT_PRODUCER_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync pytest tests/test_pypi_artifact_producer_oracle.py
 ```
 
@@ -1284,8 +1285,11 @@ index verification. [Candidate replay](../../tests/test_pypi_artifact_handoff_or
 uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py
 ```
 
-For the upstream replay, use Node 24 or newer and place the pinned sources
-and runtime dependencies in a temporary directory.
+Use Node 24 for the upstream replay to match the pinned download action.
+The replay transforms TypeScript enums with the `node:module` API. Node 26
+removed that transformation mode. Place the pinned sources in a temporary
+directory and run the installation there so npm uses the action's locked root
+package. [Download action runtime](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/action.yml#L50-L52) · [Node.js module API](https://nodejs.org/download/release/v26.8.2/docs/api/module.html#modulestriptypescripttypescode-options).
 
 ```sh
 replay_root=$(mktemp -d)
@@ -1297,7 +1301,7 @@ done
 for file in download-artifact.ts constants.ts; do
   curl -fsS "$action_source/src/$file" -o "$replay_root/$file" || exit 1
 done
-npm ci --prefix "$replay_root" --omit=dev --ignore-scripts --no-audit --no-fund
+(cd "$replay_root" && npm ci --omit=dev --ignore-scripts --no-audit --no-fund)
 HOIMIN_ARTIFACT_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py
 ```
 
