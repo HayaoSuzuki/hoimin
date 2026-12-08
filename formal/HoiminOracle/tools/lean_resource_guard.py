@@ -201,7 +201,8 @@ def run(arguments: Arguments) -> int:  # noqa: C901, PLR0912, PLR0915 -- lifecyc
                 terminate_process_group(process)
                 break
             time.sleep(arguments.sample_ms / 1000)
-    except MONITOR_EXCEPTIONS:
+    except MONITOR_EXCEPTIONS as error:
+        print(f"resource monitor failed: {error}", file=sys.stderr)  # noqa: T201 - CLI failure diagnostics.
         if process is not None:
             terminate_process_group(process)
 

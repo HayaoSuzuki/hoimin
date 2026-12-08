@@ -43,8 +43,10 @@ expectations. They avoid depending on chance to cover these paths.
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
 each command to 20 seconds and 2048 MiB RSS. Java heap is 1 GiB; TLC uses one worker.
 The models run sequentially. Timeout, memory exhaustion, syntax errors and missing
-Java never count as successful negative-control detection. Freshness checks
-preserve expected states and remove only generator metadata.
+Java never count as successful negative-control detection. If the guard
+cannot inspect the command's process tree, it reports the failure on stderr
+and records `monitor_error` in the statistics. Freshness checks preserve
+expected states and remove only generator metadata.
 
 The three disk configurations use `verifyStep` for TLC and `step` for ITF
 generation. Both call the same admission and lifecycle transition; `verifyStep`
