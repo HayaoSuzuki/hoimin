@@ -37,6 +37,7 @@ jobs:
           uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
           tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
           tests/test_sbom_finalize_oracle.py tests/test_sbom_assembly_oracle.py
+          tests/test_release_manifest_write_oracle.py
           tests/test_release_package_oracle.py
           tests/test_release_wheel_stage_oracle.py
           tests/test_release_version_write_oracle.py

@@ -151,6 +151,10 @@ name = "generate_sbom_assembly"
 root = "SbomAssemblyAuditMain"
 
 [[lean_exe]]
+name = "generate_release_manifest_write"
+root = "ReleaseManifestWriteAuditMain"
+
+[[lean_exe]]
 name = "generate_release_package"
 root = "ReleasePackageAuditMain"
 

@@ -516,6 +516,33 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_checksum_test.qnt
 uv run --frozen --no-sync pytest tests/test_release_checksum_oracle.py
 ```
 
+### Writing and verifying `SHA256SUMS`
+
+After assembly prepares the canonical bytes, `checksums` opens `SHA256SUMS`
+for writing and replaces its contents. A write open refused before mutation
+preserves the old file. A transfer error after opening can leave a prefix, including a
+zero-length file. A late error can leave every byte in the file. A subsequent
+`--verify` reads the result and compares it byte for byte. It rejects an
+incomplete prefix and can accept a complete manifest left by a call that
+returned an error. [Writer and verifier](../../tools/release.py#L339).
+
+The Lean model composes SBOM assembly with canonical rendering and proves
+that validation failure opens no manifest stream, verification preserves
+its bytes, and a successful retry replaces an interrupted prefix. Quint
+models the open, transfer, close, and read transitions. The 18 Python cases
+use real files, observe the manifest's `Path.open` calls, inject errors at
+the file I/O boundaries, and compare bytes after write, verification, and
+retry. The close fault is reported after the stream has closed successfully.
+The assets stay stable during each sequence. [Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \
+  --main=ReleaseManifestWriteTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_manifest_write -- --check corpus/release-manifest-write.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_manifest_write -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_manifest_write_oracle.py
+```
+
 ### Dispatch from GitHub Release to PyPI
 
 `ReleaseDispatch` keeps the GitHub Release publish job result, the dispatch

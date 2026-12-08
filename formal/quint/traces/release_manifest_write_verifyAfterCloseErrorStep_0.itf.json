@@ -1,0 +1,569 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Complete",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "ReplacePrevious",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "CloseFails",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "CloseFails",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Opening",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "0"
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "CloseFails",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "CloseFails",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Closing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "CloseFails",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "CloseFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -2275,6 +2275,20 @@ MODELS = (
         test_suite=("release_checksum_test.qnt", "ReleaseChecksumTest"),
     ),
     Model(
+        "release_manifest_write.qnt",
+        "ReleaseManifestWrite",
+        "release_manifest_write",
+        scenarios=(
+            "refusedOpenStep",
+            "verifyPartialStep",
+            "verifyAfterCloseErrorStep",
+            "retryTransferStep",
+        ),
+        scenario_steps=10,
+        simulation_mutant_step="truncateRefusedOpenStep",
+        test_suite=("release_manifest_write_test.qnt", "ReleaseManifestWriteTest"),
+    ),
+    Model(
         "wheel_validation.qnt",
         "WheelValidation",
         "wheel_validation",

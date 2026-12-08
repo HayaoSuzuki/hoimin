@@ -1,0 +1,230 @@
+from __future__ import annotations
+
+import json
+from collections.abc import Buffer, Generator
+from contextlib import AbstractContextManager, contextmanager
+from pathlib import Path
+from typing import IO, Any, BinaryIO, NotRequired, TypedDict
+
+import pytest
+from sbom_fixtures import COMMIT
+from test_release_checksum_oracle import release_files
+from test_sbom_assembly_oracle import manifest_bytes
+
+from tools import release, sbom
+
+ROOT = Path(__file__).resolve().parents[1]
+PREVIOUS = b"previous release manifest\n"
+VERSION = "1.2.3"
+
+
+class Manifest(TypedDict):
+    kind: str
+    count: NotRequired[int]
+
+
+class Attempt(TypedDict):
+    operation: str
+    fault: str
+    count: NotRequired[int]
+
+
+class Observed(TypedDict):
+    result: str
+    access: str
+    file: Manifest
+
+
+class Fixture(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    before: Manifest
+    attempt: Attempt
+    valid: bool
+    expected: Observed
+    verify_after: NotRequired[Observed]
+    retry: NotRequired[Observed]
+
+
+class ManifestOpenError(OSError):
+    """The write open failed before changing the destination."""
+
+
+class ManifestReadError(OSError):
+    """The verifier could not open a regular manifest for reading."""
+
+
+class ManifestTransferError(OSError):
+    """The writer reported an error after emitting some bytes."""
+
+
+class ManifestCloseError(OSError):
+    """The file was closed after storing all bytes, then reported an error."""
+
+
+class ManifestWriter:
+    def __init__(
+        self, stream: BinaryIO, expected: bytes, stop_after: int | None
+    ) -> None:
+        self.stream = stream
+        self.expected = expected
+        self.stop_after = stop_after
+
+    def write(self, data: Buffer) -> int:
+        assert data == self.expected
+        if self.stop_after is not None:
+            self.stream.write(memoryview(data)[: self.stop_after])
+            raise ManifestTransferError
+        return self.stream.write(data)
+
+
+def cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-manifest-write.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+def altered_manifest(canonical: bytes) -> bytes:
+    digit = b"1" if canonical.startswith(b"0") else b"0"
+    return digit + canonical[1:]
+
+
+def materialize_manifest(path: Path, initial: Manifest, canonical: bytes) -> None:
+    match initial["kind"]:
+        case "absent":
+            return
+        case "directory":
+            path.mkdir()
+        case "previous":
+            path.write_bytes(PREVIOUS)
+        case "altered":
+            path.write_bytes(altered_manifest(canonical))
+        case "prefix":
+            path.write_bytes(canonical[: initial["count"]])
+        case unexpected:
+            raise AssertionError(unexpected)
+
+
+def observe_manifest(path: Path, canonical: bytes) -> Manifest:
+    if not path.exists():
+        return {"kind": "absent"}
+    if path.is_dir():
+        return {"kind": "directory"}
+    data = path.read_bytes()
+    if data == PREVIOUS:
+        return {"kind": "previous"}
+    if data == altered_manifest(canonical):
+        return {"kind": "altered"}
+    assert data == canonical[: len(data)]
+    return {"kind": "prefix", "count": len(data)}
+
+
+def classify(error: OSError | ValueError, manifest: Path) -> str:
+    match error:
+        case ManifestOpenError() | IsADirectoryError() | PermissionError():
+            if not isinstance(error, ManifestOpenError) and (
+                error.filename != str(manifest) or not manifest.is_dir()
+            ):
+                raise error
+            return "open_failed"
+        case ManifestReadError():
+            return "read_failed"
+        case ManifestTransferError():
+            return "transfer_failed"
+        case ManifestCloseError():
+            return "close_failed"
+        case ValueError() if (
+            str(error) == "SHA256SUMS does not match the validated release assets"
+        ):
+            return "mismatch"
+        case ValueError() if isinstance(error, json.JSONDecodeError) or str(
+            error
+        ).startswith("invalid SBOM "):
+            return "validation_failed"
+        case _:
+            raise error
+
+
+def run_attempt(
+    path: Path, canonical: bytes, attempt: Attempt, monkeypatch: pytest.MonkeyPatch
+) -> Observed:
+    original_open = Path.open
+    accesses: list[str] = []
+    fault = attempt["fault"]
+
+    @contextmanager
+    def write_with_fault(manifest: Path) -> Generator[ManifestWriter]:
+        stop_after = attempt["count"] if fault == "transfer" else None
+        with original_open(manifest, "wb") as stream:
+            yield ManifestWriter(stream, canonical, stop_after)
+        if fault == "close":
+            raise ManifestCloseError
+
+    def tracked_open(  # noqa: PLR0913, PLR0917 -- Match Path.open's arguments.
+        file: Path,
+        mode: str = "r",
+        buffering: int = -1,
+        encoding: str | None = None,
+        errors: str | None = None,
+        newline: str | None = None,
+    ) -> IO[Any] | AbstractContextManager[ManifestWriter]:
+        if file == path and any(flag in mode for flag in "wax+"):
+            accesses.append("write")
+            if fault == "open":
+                raise ManifestOpenError
+            if fault in {"transfer", "close"}:
+                assert mode == "wb"
+                return write_with_fault(file)
+        elif file == path and "r" in mode:
+            accesses.append("read")
+            if fault == "read":
+                raise ManifestReadError
+        return original_open(file, mode, buffering, encoding, errors, newline)
+
+    verify = attempt["operation"] == "verify"
+    status = "verified" if verify else "written"
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "open", tracked_open)
+        try:
+            release.checksums(path.parent, VERSION, COMMIT, verify=verify)
+        except (OSError, ValueError) as error:
+            status = classify(error, path)
+    assert len(accesses) <= 1
+    return {
+        "result": status,
+        "access": accesses[0] if accesses else "none",
+        "file": observe_manifest(path, canonical),
+    }
+
+
+@pytest.mark.parametrize("fixture", cases())
+def test_release_manifest_write_matches_lean(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, fixture: Fixture
+) -> None:
+    assert fixture["schema"] == 1
+    assert fixture["mode"] == "internal-fixture"
+    directory = tmp_path / "assets"
+    files = release_files(directory)
+    if not fixture["valid"]:
+        (
+            directory / sbom.filename(VERSION, "windows-x86_64", "standalone")
+        ).write_bytes(b"{")
+    inputs: dict[Path, bytes | None] = {asset: asset.read_bytes() for asset in files}
+    canonical = manifest_bytes(inputs)
+    manifest = directory / "SHA256SUMS"
+    materialize_manifest(manifest, fixture["before"], canonical)
+    assert (
+        run_attempt(manifest, canonical, fixture["attempt"], monkeypatch)
+        == fixture["expected"]
+    )
+    if "verify_after" in fixture:
+        verify: Attempt = {"operation": "verify", "fault": "none"}
+        assert (
+            run_attempt(manifest, canonical, verify, monkeypatch)
+            == fixture["verify_after"]
+        )
+    if "retry" in fixture:
+        retry: Attempt = {"operation": "write", "fault": "none"}
+        assert run_attempt(manifest, canonical, retry, monkeypatch) == fixture["retry"]
+    assert {asset: asset.read_bytes() for asset in files} == inputs

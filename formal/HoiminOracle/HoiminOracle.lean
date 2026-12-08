@@ -84,6 +84,7 @@ import HoiminOracle.SbomGraphModel
 import HoiminOracle.SbomCaptureModel
 import HoiminOracle.SbomFinalizeModel
 import HoiminOracle.SbomAssemblyModel
+import HoiminOracle.ReleaseManifestWriteModel
 import HoiminOracle.ReleasePackageModel
 import HoiminOracle.ReleaseWheelStageModel
 import HoiminOracle.ReleaseStagedAssemblyModel

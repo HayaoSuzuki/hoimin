@@ -83,6 +83,7 @@ jobs:
           uv run --frozen --no-sync pytest tests/test_sbom_properties.py tests/test_sbom_oracle.py
           tests/test_sbom_graph_oracle.py tests/test_sbom_capture_oracle.py
           tests/test_sbom_finalize_oracle.py tests/test_sbom_assembly_oracle.py
+          tests/test_release_manifest_write_oracle.py
           tests/test_release_package_oracle.py
           tests/test_release_wheel_stage_oracle.py
           tests/test_release_version_write_oracle.py
@@ -465,6 +466,7 @@ jobs:
             HoiminOracle.SbomCaptureModel
             HoiminOracle.SbomFinalizeModel
             HoiminOracle.SbomAssemblyModel
+            HoiminOracle.ReleaseManifestWriteModel
             HoiminOracle.ReleasePackageModel
             HoiminOracle.ReleaseWheelStageModel
             HoiminOracle.ReleaseStagedAssemblyModel
@@ -480,6 +482,7 @@ jobs:
             SbomCaptureAuditMain
             SbomFinalizeAuditMain
             SbomAssemblyAuditMain
+            ReleaseManifestWriteAuditMain
             ReleasePackageAuditMain
             ReleaseWheelStageAuditMain
             ReleaseVersionWriteAuditMain
@@ -1015,6 +1018,7 @@ jobs:
             'generate_sbom_capture|corpus/sbom-capture.jsonl|sensitivity'
             'generate_sbom_finalize|corpus/sbom-finalize.jsonl|sensitivity'
             'generate_sbom_assembly|corpus/sbom-assembly.jsonl|sensitivity'
+            'generate_release_manifest_write|corpus/release-manifest-write.jsonl|sensitivity'
             'generate_release_package|corpus/release-package.jsonl|sensitivity'
             'generate_release_wheel_stage|corpus/release-wheel-stage.jsonl|sensitivity'
             'generate_release_version_write|corpus/release-version-write.jsonl|sensitivity'
