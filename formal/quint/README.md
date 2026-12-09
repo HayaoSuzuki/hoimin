@@ -42,7 +42,16 @@ expectations. They avoid depending on chance to cover these paths.
 
 For a model-to-implementation mismatch, see the developer skill
 [Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).
-For local Claude Code discovery, link it from the repository root:
+For a new local installation, link it from the repository root.
+
+**Codex**
+
+```sh
+mkdir -p .agents/skills
+ln -s ../../formal/quint/skills/shrink-contract-trace .agents/skills/shrink-contract-trace
+```
+
+**Claude Code**
 
 ```sh
 mkdir -p .claude/skills
