@@ -40,6 +40,15 @@ normally generate 12-transition histories (24 for active worker schedules):
 These schedules constrain inputs and reuse the same model transitions to compute
 expectations. They avoid depending on chance to cover these paths.
 
+For a model-to-implementation mismatch, see the developer skill
+[Shrink a failing contract trace](skills/shrink-contract-trace/SKILL.md).
+For local Claude Code discovery, link it from the repository root:
+
+```sh
+mkdir -p .claude/skills
+ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-contract-trace
+```
+
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
 each command to 20 seconds and 2048 MiB RSS. Java heap is 1 GiB; TLC uses one worker.
 The models run sequentially. Timeout, memory exhaustion, syntax errors and missing
