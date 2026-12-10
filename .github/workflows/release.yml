@@ -880,6 +880,9 @@ jobs:
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
+        # The index may already have committed the files when the action fails.
+        # The dependent verification job determines whether publication is complete.
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
@@ -962,6 +965,8 @@ jobs:
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
+        # Reconcile an uncertain upload through the dependent verification job.
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/

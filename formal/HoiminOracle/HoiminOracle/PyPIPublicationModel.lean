@@ -101,10 +101,6 @@ def publish (files : Files) (decision : Decision) (plan : List Upload) : Files �
   | .upload => upload files plan
   | .reuse => (files, .reused)
 
-def mayVerify : Result → Bool
-  | .completed | .reused => true
-  | _ => false
-
 private theorem store_preserves_other_file (files : Files) (file : Upload) (name digest : Nat)
     (fresh : files file.filename = none) (existing : files name = some digest) :
     store files file name = some digest := by
@@ -149,8 +145,8 @@ theorem prefix_survives_a_failed_later_request (files : Files) (first second : U
 theorem missing_reply_can_leave_all_files_stored (files : Files) (last : Upload)
     (fresh : files last.filename = none) (lost : last.reply = .committedWithoutReply) :
     let result := upload files [last]
-    result.1 last.filename = some last.digest ∧ mayVerify result.2 = false := by
-  simp [upload, send, fresh, lost, store, mayVerify]
+    result.1 last.filename = some last.digest ∧ result.2 = .requestFailed := by
+  simp [upload, send, fresh, lost, store]
 
 /-- An unresolved request can finish once the publisher's slot is free.
 Its final result affects the index without reviving the failed workflow. -/
@@ -174,11 +170,10 @@ theorem detached_acceptance_can_make_the_next_submission_a_duplicate
     simp [settled, settleDetached, send, fresh, store]
   exact ⟨stored, stale_absence_refuses_duplicate_even_with_matching_digest settled file later stored⟩
 
-theorem verified_inspection_reuses_and_still_permits_verification (files : Files)
+theorem verified_inspection_reuses_existing_files (files : Files)
     (plan : List Upload) :
-    decide .verified = some .reuse ∧ publish files .reuse plan = (files, .reused) ∧
-      mayVerify .reused = true := by
-  exact ⟨rfl, rfl, rfl⟩
+    decide .verified = some .reuse ∧ publish files .reuse plan = (files, .reused) :=
+  ⟨rfl, rfl⟩
 
 inductive Index | testPyPI | production
   deriving DecidableEq, Repr
@@ -191,9 +186,14 @@ inductive Stage
   | failed
   deriving DecidableEq, Repr
 
+inductive PublisherExit
+  | finished (result : Result)
+  | jobFailed
+  deriving DecidableEq, Repr
+
 inductive Event
   | inspected (result : PyPIPropagation.Result)
-  | publisherExited (result : Result)
+  | publisherExited (exit : PublisherExit)
   | verified (result : PyPIPropagation.Result)
   deriving DecidableEq, Repr
 
@@ -201,19 +201,21 @@ def isProduction : Stage → Bool
   | .inspect .production | .publish .production _ | .verify .production => true
   | _ => false
 
-/-- The publish result is supplied by the index-specific concurrency group.
-A reuse still has to pass the post-publication job of this dispatch. -/
+/-- Only the upload action may fail and leave the dependent verification
+    eligible to run. Skips from verified reuse also require post-verification. -/
+def mayReconcile : Decision → PublisherExit → Bool
+  | .upload, .finished .completed | .upload, .finished .duplicate
+  | .upload, .finished .requestFailed | .reuse, .finished .reused => true
+  | _, _ => false
+
 def advance (productionRequested : Bool) (stage : Stage) (event : Event) : Option Stage :=
   match stage, event with
   | .inspect index, .inspected result =>
     some (match decide result with
       | none => .failed
       | some decision => .publish index decision)
-  | .publish index decision, .publisherExited result =>
-    let permitted : Bool := match decision with
-      | .upload => result == .completed
-      | .reuse => result == .reused
-    some (if permitted then .verify index else .failed)
+  | .publish index decision, .publisherExited exit =>
+    some (if mayReconcile decision exit then .verify index else .failed)
   | .verify index, .verified result =>
     some (if result = .verified then
       if index = .testPyPI ∧ productionRequested then .inspect .production else .done
@@ -231,15 +233,20 @@ theorem production_entry_requires_own_test_verification
     cases index <;> cases result <;> simp_all [decide, isProduction]
   case publish.publisherExited index decision result =>
     subst next
-    cases index <;> cases decision <;> cases result <;> simp_all [isProduction]
+    cases index <;> by_cases permitted : mayReconcile decision result = true <;>
+      simp_all [isProduction]
   case verify.verified index result =>
     subst next
     cases index <;> cases result <;> cases enabled <;> simp_all [isProduction]
 
-theorem failed_upload_cannot_run_post_verification (enabled : Bool) (index : Index)
+theorem failed_publisher_job_blocks_verification (enabled : Bool) (index : Index)
     (decision : Decision) :
-    advance enabled (.publish index decision) (.publisherExited .requestFailed) = some .failed ∧
-      advance enabled (.publish index decision) (.publisherExited .duplicate) = some .failed := by
-  cases decision <;> exact ⟨rfl, rfl⟩
+    advance enabled (.publish index decision) (.publisherExited .jobFailed) = some .failed := by
+  cases decision <;> rfl
+
+theorem failed_action_can_reconcile_but_cannot_admit_production (index : Index)
+    (result : Result) (unsuccessful : result = .duplicate ∨ result = .requestFailed) :
+    advance true (.publish index .upload) (.publisherExited (.finished result)) = some (.verify index) := by
+  rcases unsuccessful with rfl | rfl <;> rfl
 
 end HoiminOracle.PyPIPublication

@@ -108,9 +108,9 @@ into a run and remains available while automatic dispatch is disabled.
 
 Missing or invalid original build evidence, wrong repository/workflow/source,
 changed bytes, metadata/license mismatches, and malformed index evidence stop
-publication. An authentication failure on TestPyPI prevents any production
-upload. A production verification failure marks the publication run failed but
-cannot undo files already accepted by PyPI. The GitHub Release remains public.
+publication. TestPyPI verification must succeed before production upload can
+start. A production verification failure marks the publication run failed.
+Files that PyPI already accepted and the public GitHub Release remain available.
 
 Before each upload, the index is inspected. A version-level HTTP 404 permits a
 new upload immediately; inspection does not wait for an absent version. After
@@ -129,10 +129,16 @@ bytes and both cryptographic attestations verify. Partial publication, legacy
 publish-only evidence, wrong digests and duplicate predicates fail. The action
 keeps `skip-existing` disabled; it does not silently repair partial uploads.
 
-When no files were accepted, correct the settings and retry the same tag. When
-all files were accepted, rerunning verifies them and skips only the now-proven
-complete upload. For partial publication, inspect the files and create a new
-release version if necessary. Never delete files expecting to reuse filenames.
+Verification runs even if the upload action reports an error. This handles a
+lost response after the index accepted all files, as well as a duplicate
+response when a concurrent run finished publishing first. The workflow succeeds
+only after verifying all three index files and their attestations. An artifact
+download failure still stops the job.
+
+When no files were accepted, correct the settings and retry the same tag. A
+retry skips the upload if inspection verifies a complete publication. For
+partial publication, inspect the files and create a new release version if
+necessary. Never delete files expecting to reuse filenames.
 Multiple valid original signatures from a build rerun are all checked and one
 is selected deterministically. No candidate with the matching wheel subject
 may fail cryptographic verification.
@@ -142,8 +148,7 @@ GitHub Re-run retains the original workflow revision. Manual recovery fetches
 original build bundles from GitHub's attestation service, so it does not depend
 on a seven-day Actions artifact. It neither rebuilds nor relabels wheels.
 Concurrent uploads are serialized per index and version; different release
-versions do not replace each other's pending uploads. A concurrent duplicate
-may fail after another run publishes; recover by verifying the complete upload.
+versions do not replace each other's pending uploads.
 
 ## Verify a downloaded release
 

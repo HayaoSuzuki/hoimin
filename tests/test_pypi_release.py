@@ -411,11 +411,12 @@ def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None
         step["if"] == f"needs.{inspect_name}.outputs.published == 'false'"
         for step in publish["steps"]
     )
-    upload = publish["steps"][-1]
+    download, upload = publish["steps"]
     assert upload["with"].get("skip-existing", False) is False
     assert upload["with"].get("skip_existing", False) is False
     assert "continue-on-error" not in publish
-    assert "continue-on-error" not in upload
+    assert "continue-on-error" not in download
+    assert upload["continue-on-error"] is True
     verify = jobs[index]
     assert verify["needs"] == ["pypi-prepare", inspect_name, publish_name]
     assert "if" not in verify

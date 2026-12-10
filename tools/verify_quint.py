@@ -2533,6 +2533,7 @@ MODELS = (
             "lateAcceptanceStep",
         ),
         scenario_steps=18,
+        verification_step="verifyStep",
         simulation_mutant_step="trustsUploadWithoutVerificationStep",
         test_suite=("pypi_publication_test.qnt", "PyPIPublicationTest"),
     ),

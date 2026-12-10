@@ -108,7 +108,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Standalone package | A ZIP writer can close successfully after a short notice read. The release command now verifies member names and uncompressed fingerprints in a private candidate before replacement. | Production replays cover shrinkage, growth, equal-size edits in ZIP and TAR, and reported close or replacement failure. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
-| Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
+| Sequential PyPI dispatches | If the second inspection sees a stale 404, Twine stops on the first duplicate. The verification job now checks whether all original wheels and both attestations can be reused in that same dispatch. | `internal-fixture`. The CLI and pinned Twine run against a local index fixture. Hosted index visibility is an input to the replay. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
 They establish the behavior for those premises. The release models include
@@ -777,36 +777,37 @@ TestPyPI verification before its dispatch can progress to PyPI.
 [Pinned upload action](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/action.yml),
 [PyPI file immutability](https://docs.pypi.org/publishing/troubleshooting/).
 
+Only the pinned upload action uses `continue-on-error`. The dependent verifier
+runs after normal upload completion, a skipped upload based on verified reuse,
+or an uploader error. It still checks the exact inventory, downloaded bytes and
+both attestations. A failed artifact download, cancelled job, or failed
+inspection blocks the relevant dependent job.
+[GitHub Actions step outcomes](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context).
+
 The [Lean model](../HoiminOracle/HoiminOracle/PyPIPublicationModel.lean)
-proves how the running and pending slots change, that a batch preserves
-previously accepted files, and that stale absence fails on a duplicate even
-when its digest matches. A dispatch can enter production only after its own
-successful TestPyPI verification. The workflow tests check both index groups, the
-stored inspection guard, and the TestPyPI dependency. The verifier test
-replays a visible partial inventory through the real inspection path. The
-interleavings model the runner and index locally. It takes the outcomes of
-authentication and cryptographic verification as inputs.
+proves how the running and pending slots change and how a batch preserves
+previously accepted files. It distinguishes a failed publisher job from an
+upload action that returns an error. A dispatch can enter production only
+after its own successful TestPyPI verification. The model takes authentication
+and cryptographic verification outcomes as inputs.
+For TLC, the three dispatch IDs are assigned in order of entry because the
+transitions use them only for identity. TLC omits the upload result field
+used in trace assertions. The upload reply still determines whether the
+batch continues, which bytes persist, and when verification can start.
 
-Twelve generated workflow cases exercise the actual `inspect` and `verify`
-CLI with the arguments from each index's workflow steps. The cases compare
-the inspection output, upload-step eligibility, and job dependencies with
-the Lean publication state machine. A successful publish job with skipped
-upload steps still leads to verification. A failed, cancelled or skipped
-publish job blocks verification. A failed inspection output write also
-blocks upload, even after an absent response. The cases include a successful
-TestPyPI inspection followed by failed verification, and a successful
-TestPyPI verification without the production opt-in. The replay checks the
-workflow conditions and supplies publish job results locally.
-[GitHub Actions job dependencies](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs).
+Sixteen generated workflow cases run the actual inspection and verification
+commands. They check the upload step outcome and the resulting job dependencies
+against Lean. A lost reply after the final wheel can be reconciled in the same
+dispatch. A partial TestPyPI result fails verification and blocks production.
+The cases also cover an inspection output write failure, a failed artifact
+download, and the production opt-in.
 
-A second dispatch can receive a metadata 404 even in a schedule where the
-first dispatch has already uploaded and verified every wheel. The local replay
-uses the actual inspection CLI and the pinned Twine version against a shared
-simulated index. A 404 makes the second dispatch eligible to publish and Twine
-stops on the duplicate response to its first upload. All three original wheels
-remain stored. When the second inspection sees the release, it skips upload
-and its own verification succeeds. This schedule supplies metadata visibility
-locally and leaves the behavior of the hosted index unmeasured.
+The transport replays use a shared simulated index and pinned Twine. After the
+first dispatch stores every wheel, an injected stale 404 makes the second
+dispatch start uploading. Twine stops at the duplicate. The verification
+command then reuses the complete index release. The visible control skips
+the upload. A lost response for the first dispatch's last wheel also leaves
+the stored release available for verification.
 [Quint schedule](pypi_publication_test.qnt) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
 
 ```sh
