@@ -370,9 +370,10 @@ def test_pinned_twine_batch_matches_lean(fixture: Fixture, tmp_path: Path) -> No
             packaged.extractall(dist)
         paths = {name: dist / name for name in paths}
         assert inspect_download(dist, tmp_path, visible=False, index="testpypi") == (
-            "absent",
-            True,
+            "invalid_upload_layout",
+            False,
         )
+        # Exercise Twine independently to retain the transport counterexample.
     replay = RepositoryReplay(paths, fixture)
     preparation, result = run_pinned_batch(dist, tmp_path / "pypirc", replay)
     expected = fixture["expected"]

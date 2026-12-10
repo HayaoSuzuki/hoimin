@@ -337,6 +337,20 @@ def verify_with_propagation(
                 raise
 
 
+def check_upload_layout(tag: str, directory: Path) -> None:
+    wheels = {
+        f"hoimin-{tag[1:]}-py3-none-{target.published_wheel_tag}.whl"
+        for target in RELEASE_PLATFORMS
+    }
+    expected = wheels | {name + ".slsa.attestation" for name in wheels}
+    paths = list(directory.iterdir())
+    if {path.name for path in paths} != expected or any(
+        path.is_symlink() or not path.is_file() for path in paths
+    ):
+        msg = "Invalid wheel and attestation inventory"
+        raise ValueError(msg)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["stage", "inspect", "verify"])
@@ -362,6 +376,8 @@ def main() -> None:
             allow_missing=args.mode == "inspect",
         )
         if args.mode == "inspect":
+            if not published:
+                check_upload_layout(args.tag, args.directory)
             with Path(os.environ["GITHUB_OUTPUT"]).open(
                 "a", encoding="utf-8"
             ) as output:

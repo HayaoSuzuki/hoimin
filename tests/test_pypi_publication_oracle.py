@@ -12,7 +12,7 @@ from urllib.error import HTTPError
 
 import pytest
 import yaml
-from test_pypi_index_verification_oracle import COMMIT, TAG, IndexName
+from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexName
 from test_pypi_propagation_oracle import Attempt, PropagationReplay
 
 from tools import pypi_provenance
@@ -114,6 +114,9 @@ def run_command(  # noqa: PLR0913 -- Keep workflow inputs explicit.
     root.mkdir()
     directory = root / "dist"
     directory.mkdir()
+    for name in NAMES:
+        (directory / name).touch()
+        (directory / (name + ".slsa.attestation")).touch()
     output = (root if output_ok else root / "missing-parent") / "job-outputs"
     attempt: Attempt = {
         "response": {

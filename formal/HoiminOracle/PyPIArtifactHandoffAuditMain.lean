@@ -52,11 +52,11 @@ private def observe (fixture : Fixture) : Json :=
   outputJson actual (inspect actual fixture.visible)
 
 private def corpus : String := String.join <| fixtures.map fun fixture =>
+  let actual := receive fixture.digest fixture.layout
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("digest", .str (digestName fixture.digest)), ("layout", .str (layoutName fixture.layout)),
-    ("visible", toJson fixture.visible), ("expected", observe fixture),
-    ("with_upload_layout_check", .str (inspectionName (inspectWithUploadLayoutCheck
-      (receive fixture.digest fixture.layout) fixture.visible)))]).compress ++ "\n"
+    ("visible", toJson fixture.visible), ("before_layout_check", observe fixture),
+    ("expected", outputJson actual (inspectWithUploadLayoutCheck actual fixture.visible))]).compress ++ "\n"
 
 private def variants : List (String × (Fixture → Json)) := [
   ("continue_on_digest_mismatch", fun fixture =>

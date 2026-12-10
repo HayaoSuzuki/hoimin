@@ -60,7 +60,16 @@ def uploadEligible (observed : Inspection) : Bool := observed == .absent
 def uploadLayoutValid (files : List Entry) : Bool :=
   files.length == (entries .complete).length && (entries .complete).all files.contains
 
-/-- The proposed inventory check runs after an absent-release verdict and
+theorem upload_layout_rejects_missing_required_entry (files : List Entry) (file : Entry)
+    (required : file ∈ entries .complete) (missing : file ∉ files) : uploadLayoutValid files = false := by
+  cases accepted : uploadLayoutValid files with
+  | false => rfl
+  | true =>
+    have allPresent := (Bool.and_eq_true_iff.mp accepted).2
+    have present := (List.all_eq_true.mp allPresent) file required
+    exact False.elim (missing (List.contains_iff_mem.mp present))
+
+/-- The inventory check runs after an absent-release verdict and
     before exposing permission to publish. An existing-release verification
     still uses the index's attestations. -/
 def inspectWithUploadLayoutCheck (download : Download) (visible : Bool) : Inspection :=
@@ -129,7 +138,7 @@ def produce (selected : List Entry) (change : SourceChange) : Upload :=
 def inspectUploaded (uploaded : Upload) (visible : Bool) : Inspection :=
   match uploaded.archive with
   | none => .blocked
-  | some files => inspect (receiveEntries .matches files) visible
+  | some files => inspectWithUploadLayoutCheck (receiveEntries .matches files) visible
 
 theorem selected_file_missing_at_specification_blocks_upload (selected : List Entry) (file : Entry)
     (member : file ∈ selected) :
@@ -141,7 +150,7 @@ theorem selected_file_missing_at_specification_blocks_upload (selected : List En
 theorem losing_a_wheel_during_zip_can_finalize_an_incomplete_archive :
     let upload := produce (entries .complete) (.missingDuringZip (.wheel 2))
     upload.archive = some (entries .missingWheel) ∧ upload.warned = true ∧
-      uploadEligible (inspectUploaded upload false) = true ∧
+      inspectUploaded upload false = .invalidUploadLayout ∧
       inspectUploaded upload true = .stagedWheelCount := by decide
 
 end HoiminOracle.PyPIArtifactHandoff

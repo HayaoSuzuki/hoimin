@@ -24,9 +24,6 @@ from test_pypi_propagation_oracle import NORMAL
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_release import command
 
-from tools import pypi_provenance
-from tools.release_policy import RELEASE_PLATFORMS
-
 ROOT = Path(__file__).resolve().parents[1]
 ACTION_SHA = "9000827ccba6bdab643e8b6fd33ac0654aef8333"
 SDK_VERSION = "6.3.1"
@@ -69,7 +66,6 @@ class Fixture(TypedDict):
     layout: str
     visible: bool
     expected: Expected
-    with_upload_layout_check: str
 
 
 def cases() -> list[object]:
@@ -155,61 +151,38 @@ def inspect_download(
         try:
             invoke_release_cli(step, index, "inspect")
         except ValueError as error:
-            if str(error) != "Expected 3 staged wheels":
+            rejected = {
+                "Expected 3 staged wheels": "staged_wheel_count",
+                "Invalid wheel and attestation inventory": "invalid_upload_layout",
+            }.get(str(error))
+            if rejected is None:
                 raise
             assert not output.exists()
-            return "staged_wheel_count", False
+            return rejected, False
     published = output.read_text(encoding="utf-8")
     inspection = {"published=true\n": "verified", "published=false\n": "absent"}
     eligible = upload_eligible(inspect, publisher["steps"], published)
     return inspection[published], eligible
 
 
-class InvalidUploadLayoutError(ValueError):
-    """The proposed inspection rule refused the staged inventory."""
-
-
-def inspect_with_upload_layout_check(
-    directory: Path,
-    tmp_path: Path,
-    *,
-    visible: bool,
-    index: IndexName,
-) -> str:
-    verify = pypi_provenance.verify_with_propagation
-
-    def check_layout(
-        index: str, tag: str, commit: str, directory: Path, *, allow_missing: bool
-    ) -> bool:
-        published = verify(index, tag, commit, directory, allow_missing=allow_missing)
-        if allow_missing and not published:
-            wheels = {
-                f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
-                for platform in RELEASE_PLATFORMS
-            }
-            expected = wheels | {name + ".slsa.attestation" for name in wheels}
-            paths = list(directory.iterdir())
-            if {path.name for path in paths} != expected or any(
-                not path.is_file() for path in paths
-            ):
-                raise InvalidUploadLayoutError
-        return published
-
-    tmp_path.mkdir()
-    with patch.object(
-        pypi_provenance,
-        "verify_with_propagation",
-        autospec=True,
-        side_effect=check_layout,
-    ):
-        try:
-            observed, _ = inspect_download(
-                directory, tmp_path, visible=visible, index=index
-            )
-        except InvalidUploadLayoutError:
-            assert not (tmp_path / "inspection-outputs").exists()
-            observed = "invalid_upload_layout"
-    return observed
+@pytest.mark.parametrize("entry_type", ["directory", "symlink"])
+def test_upload_requires_regular_files(tmp_path: Path, entry_type: str) -> None:
+    destination = tmp_path / "dist"
+    destination.mkdir()
+    for file in STAGED_FILES.values():
+        (destination / file).touch()
+    entry = destination / (NAMES[0] + ".slsa.attestation")
+    entry.unlink()
+    if entry_type == "directory":
+        entry.mkdir()
+    else:
+        original = tmp_path / "build.attestation"
+        original.touch()
+        entry.symlink_to(original)
+    assert inspect_download(destination, tmp_path, visible=False, index="testpypi") == (
+        "invalid_upload_layout",
+        False,
+    )
 
 
 def assert_handoff(
@@ -244,17 +217,6 @@ def assert_handoff(
         }
         == fixture["expected"]
     )
-    guarded = (
-        inspect_with_upload_layout_check(
-            destination,
-            tmp_path / "guarded",
-            visible=fixture["visible"],
-            index=index,
-        )
-        if transfer["download"] == "downloaded"
-        else "blocked"
-    )
-    assert guarded == fixture["with_upload_layout_check"]
 
 
 @pytest.mark.parametrize("fixture", cases())

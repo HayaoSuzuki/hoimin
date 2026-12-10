@@ -2510,6 +2510,13 @@ MODELS = (
         test_suite=("pypi_publication_test.qnt", "PyPIPublicationTest"),
     ),
     Model(
+        "pypi_artifact_inspection.qnt",
+        "PyPIArtifactInspection",
+        "pypi_artifact_inspection",
+        simulation_mutant_step="incompleteUploadStep",
+        test_suite=("pypi_artifact_inspection_test.qnt", "PyPIArtifactInspectionTest"),
+    ),
+    Model(
         "build_attestation_staging.qnt",
         "BuildAttestationStaging",
         "build_attestation_staging",
