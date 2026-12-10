@@ -273,7 +273,7 @@ def package(
 
 def checksums(
     directory: Path, version: str, commit: str = "", *, verify: bool = False
-) -> None:
+) -> bytes:
     validate_version(version)
     expected = {
         f"hoimin-v{version}-{platform}."
@@ -340,6 +340,7 @@ def checksums(
         verify_checksum_file(path, content)
     else:
         write_checksum_file(path, content)
+    return content
 
 
 def hash_release_asset(path: Path) -> str:
@@ -387,6 +388,11 @@ def main() -> None:
     sums.add_argument("--version", required=True)
     sums.add_argument("--commit", required=True)
     sums.add_argument("--verify", action="store_true", help="Verify without rewriting")
+    sums.add_argument(
+        "--print-manifest",
+        action="store_true",
+        help="Write verified manifest to stdout",
+    )
     args = parser.parse_args()
     if args.command == "tag":
         tag = reserve_tag(args.root, args.commit)
@@ -404,7 +410,13 @@ def main() -> None:
         for wheel in (args.root / "target/wheels").glob("*.whl"):
             shutil.copyfile(wheel, args.directory / wheel.name)
     else:
-        checksums(args.directory, args.version, args.commit, verify=args.verify)
+        if args.print_manifest and not args.verify:
+            sums.error("--print-manifest requires --verify")
+        content = checksums(
+            args.directory, args.version, args.commit, verify=args.verify
+        )
+        if args.print_manifest:
+            sys.stdout.buffer.write(content)
 
 
 if __name__ == "__main__":

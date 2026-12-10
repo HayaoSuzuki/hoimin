@@ -804,7 +804,23 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         )
         assert download["with"] == {"name": "verified-release", "path": "dist"}
         check = named_step(job, "Verify unchanged release assets")
-        assert string(check["run"]).endswith('--commit "$COMMIT" --verify')
+        commit_check = '--commit "$COMMIT" --verify'
+        if job is attest:
+            assert string(check["run"]).endswith(commit_check)
+        else:
+            assert string(check["run"]).endswith(
+                f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
+            )
+    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    list_assets = (
+        'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets"'
+    )
+    check_draft = (
+        "python tools/release_draft.py verified-release.SHA256SUMS draft-assets.json"
+    )
+    publish_draft = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
+    assert publish.index(list_assets) < publish.index(check_draft)
+    assert publish.index(check_draft) < publish.index(publish_draft)
     action = next(
         step for step in job_steps(attest) if step.get("uses") == "actions/attest"
     )

@@ -4,10 +4,11 @@ module GitHubReleasePublicationTest {
   action createForUpload = inspect.then(create(Acknowledged))
   action uploadAll = transfer(2, Uploaded).then(transfer(1, Uploaded))
     .then(transfer(3, Uploaded)).then(finishUpload)
+  action lookupAndCheck = lookupId(true).then(checkDraftAssets(true, false))
 
   run createCanSucceedWithoutItsReplyTest = init.then(inspect).then(create(AppliedWithoutReply))
     .expect(s.release == Draft and s.phase == Failed and Safety)
-    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .then(inspect).then(uploadAll).then(lookupAndCheck).then(publish(Acknowledged))
     .expect(s.release == Published and s.phase == Succeeded and Safety)
 
   run clobberCanRemoveAnAssetAndStillFailTest = initDraft.then(inspect)
@@ -15,7 +16,7 @@ module GitHubReleasePublicationTest {
     .then(finishUpload)
     .expect(s.release == Draft and s.phase == Failed and s.assets.get(1) == Absent
       and s.assets.get(2) == Starter and s.assets.get(3) == Verified and Safety)
-    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .then(inspect).then(uploadAll).then(lookupAndCheck).then(publish(Acknowledged))
     .expect(complete and s.extraAsset and s.release == Published and Safety)
 
   run storedAssetWithLostResponseBlocksPublishTest = init.then(createForUpload)
@@ -29,8 +30,24 @@ module GitHubReleasePublicationTest {
     .then(publish(Acknowledged).fail())
 
   run lostPublishResponseReusesPublishedReleaseTest = init.then(createForUpload).then(uploadAll)
-    .then(lookupId(true)).then(publish(AppliedWithoutReply))
+    .then(lookupAndCheck).then(publish(AppliedWithoutReply))
     .expect(complete and s.release == Published and s.phase == Failed and Safety)
     .then(inspect).expect(s.release == Published and s.phase == Succeeded and Safety)
     .then(transfer(1, RemovedThenFailed).fail())
+
+  run unavailableAssetListingLeavesDraftTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupId(true)).then(checkDraftAssets(false, false))
+    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
+    .then(publish(Acknowledged).fail())
+
+  run changedUploadRemainsDraftUntilCorrectedTest = init.then(createForUpload)
+    .then(transfer(1, UploadedChanged)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(finishUpload).then(lookupAndCheck)
+    .expect(s.release == Draft and s.assets.get(1) == Changed and s.phase == Failed and Safety)
+    .then(inspect).then(uploadAll).then(lookupAndCheck).then(publish(Acknowledged))
+    .expect(complete and s.release == Published and Safety)
+
+  run storedAssetsWithoutAcknowledgementCannotReachListingTest = init.then(createForUpload)
+    .then(transfer(1, StoredWithoutReply)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(trustsStoredAssetsStep).expect(not(Safety))
 }

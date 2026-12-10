@@ -2237,9 +2237,10 @@ MODELS = (
             "uploadLostReplyStep",
             "createLostReplyStep",
             "publishLostReplyStep",
+            "changedAssetThenRetryStep",
         ),
         scenario_steps=20,
-        simulation_mutant_step="trustsStoredAssetsStep",
+        simulation_mutant_step="bypassesAssetCheckStep",
         test_suite=(
             "github_release_publication_test.qnt",
             "GitHubReleasePublicationTest",

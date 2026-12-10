@@ -217,7 +217,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -253,7 +253,7 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "2"
+              "#bigint": "1"
             }
           ]
         },
@@ -278,7 +278,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -287,7 +291,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -298,7 +302,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -351,7 +355,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -360,7 +368,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -371,7 +379,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -382,7 +390,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -427,7 +435,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -436,7 +448,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -447,7 +459,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -458,7 +470,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -512,7 +524,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -523,7 +535,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -534,7 +546,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -569,7 +581,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -578,7 +594,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -589,7 +605,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -600,7 +616,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -639,7 +655,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -648,7 +668,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -659,7 +679,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -670,7 +690,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Starter",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -684,10 +704,10 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "2"
+              "#bigint": "1"
             },
             {
-              "#bigint": "3"
+              "#bigint": "2"
             }
           ]
         },
@@ -712,7 +732,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -721,7 +745,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -732,7 +756,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -788,7 +812,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -797,7 +825,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -808,7 +836,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -873,7 +901,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -884,7 +912,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -939,7 +967,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -950,7 +978,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -975,7 +1003,7 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "2"
+              "#bigint": "3"
             }
           ]
         },
@@ -1009,7 +1037,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1020,7 +1048,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1031,7 +1059,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1073,7 +1101,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1093,7 +1125,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1104,7 +1136,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1149,7 +1181,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1169,7 +1205,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1180,7 +1216,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }

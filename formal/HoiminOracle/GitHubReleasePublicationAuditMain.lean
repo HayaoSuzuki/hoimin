@@ -100,8 +100,16 @@ private def checked (release : Release assetCount) (job : Job assetCount) : Resu
 private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
-  ("expected", .arr (replay unchecked fixture.initial fixture.jobs).toArray),
-  ("with_draft_asset_check", .arr (replay checked fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+  ("without_draft_asset_check", .arr (replay unchecked fixture.initial fixture.jobs).toArray),
+  ("expected", .arr (replay checked fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+
+private def publishesChangedAsset (step : Release assetCount → Job assetCount → Result assetCount)
+    (before : Release assetCount) : List (Job assetCount) → Bool
+  | [] => false
+  | job :: rest => match before, (step before job).release with
+    | .published _, _ => false
+    | _, .published assets => (List.finRange assetCount).any fun name => assets.required name != .verified
+    | _, after => publishesChangedAsset step after rest
 
 private def variants : List (String × (Release assetCount → Job assetCount → Result assetCount)) := [
   ("assume_uploaded_bytes_equal_verified_bytes", fun release job =>
@@ -133,6 +141,12 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed GitHub release publication variant: {name}"
         return 2
+    let some witness := fixtures.find? (fun fixture =>
+        publishesChangedAsset unchecked fixture.initial fixture.jobs &&
+          !publishesChangedAsset checked fixture.initial fixture.jobs) | do
+      IO.eprintln "missed GitHub release publication variant: bypass_draft_asset_check"
+      return 2
+    IO.println s!"bypass_draft_asset_check: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_github_release_publication --output PATH | --check PATH | --sensitivity"

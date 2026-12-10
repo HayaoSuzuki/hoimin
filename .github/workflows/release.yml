@@ -726,7 +726,7 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-manifest > verified-release.SHA256SUMS
       - name: Publish complete release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -743,6 +743,8 @@ jobs:
           fi
           gh release upload "$TAG" dist/* --clobber
           release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" > draft-assets.json
+          python tools/release_draft.py verified-release.SHA256SUMS draft-assets.json
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
           gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \

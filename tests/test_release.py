@@ -11,22 +11,17 @@ import tarfile
 import tomllib
 import zipfile
 from collections.abc import Callable
-from contextlib import chdir
 from pathlib import Path
 from typing import Any, NamedTuple
 from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
-from github_release_draft_guard import (
-    DraftAsset,
-    draft_matches_verified_assets,
-    verified_digests,
-)
 from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
 from tools import release as automation
+from tools.release_draft import draft_matches_verified_assets, verified_digests
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/release.py"
@@ -919,6 +914,24 @@ def test_incomplete_or_mixed_assets_cannot_be_published(
     assert not (tmp_path / "SHA256SUMS").exists()
 
 
+def stage_publish_script_inputs(directory: Path) -> None:
+    (directory / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
+    dist = directory / "dist"
+    dist.mkdir()
+    payload = dist / "payload.zip"
+    payload.write_bytes(b"archive")
+    manifest = f"{hashlib.sha256(payload.read_bytes()).hexdigest()}  {payload.name}\n"
+    (dist / "SHA256SUMS").write_bytes(manifest.encode())
+    (directory / "verified-release.SHA256SUMS").write_bytes(manifest.encode())
+    listing = [
+        [
+            {"name": name, "state": "uploaded", "digest": digest}
+            for name, digest in verified_digests(manifest.encode()).items()
+        ]
+    ]
+    (directory / "fixture-asset-listing.json").write_text(json.dumps(listing))
+
+
 @pytest.fixture
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
@@ -942,6 +955,8 @@ def publication(
         "    else: print(json.dumps({'isDraft': state != 'published'}))\n"
         "if args[:2] == ['release', 'upload'] and state == 'upload-fails':\n"
         "    sys.exit(1)\n"
+        "if args[:2] == ['api', '--paginate']:\n"
+        "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
     )
     gh.chmod(0o755)
     mocker.patch.dict(
@@ -950,9 +965,7 @@ def publication(
     mocker.patch.dict(os.environ, {"RELEASE_TEST_STATE": state})
     mocker.patch.dict(os.environ, {"TAG": "v1.2.3"})
     mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
-    dist = tmp_path / "dist"
-    dist.mkdir()
-    (dist / "payload.zip").write_bytes(b"archive")
+    stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     step = next(
         step
@@ -1012,36 +1025,18 @@ def publication_steps() -> tuple[list[str], str]:
         "tools/release.py",
     ]
     inputs = {"$VERSION": "1.2.3", "$COMMIT": "a" * 40}
-    verification_args = [inputs.get(argument, argument) for argument in args[6:]]
-    assert verification_args[-1] == "--verify"
+    assert args[-4:] == [
+        "--verify",
+        "--print-manifest",
+        ">",
+        "verified-release.SHA256SUMS",
+    ]
+    verification_args = [inputs.get(argument, argument) for argument in args[6:-2]]
     assert publish["name"] == "Publish complete release"
     assert "if" not in publish
     script = publish["run"]
     assert isinstance(script, str)
     return verification_args, script
-
-
-def verified_release_receipt(arguments: list[str], root: Path) -> dict[str, str]:
-    verify = automation.verify_checksum_file
-    receipt: dict[str, str] | None = None
-
-    def record_verified_manifest(path: Path, content: bytes) -> None:
-        nonlocal receipt
-        verify(path, content)
-        receipt = verified_digests(path.name, content)
-
-    with (
-        chdir(root),
-        patch.object(sys, "argv", [str(SCRIPT), *arguments]),
-        patch.object(
-            automation,
-            "verify_checksum_file",
-            create_autospec(verify, side_effect=record_verified_manifest),
-        ),
-    ):
-        automation.main()
-    assert receipt is not None
-    return receipt
 
 
 @pytest.mark.parametrize(
@@ -1057,20 +1052,14 @@ def verified_release_receipt(arguments: list[str], root: Path) -> dict[str, str]
         ),
     ],
 )
-def test_draft_asset_check_requires_a_complete_digest(page: list[DraftAsset]) -> None:
+def test_draft_asset_check_requires_a_complete_digest(page: object) -> None:
     assert not draft_matches_verified_assets({"archive.zip": "sha256:fixture"}, [page])
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize("case", publication_cases())
-@pytest.mark.parametrize(
-    "check_draft_assets", [False, True], ids=["current", "draft-check"]
-)
 def test_publish_script_matches_draft_publication_model(
-    tmp_path: Path,
-    case: dict[str, Any],
-    *,
-    check_draft_assets: bool,
+    tmp_path: Path, case: dict[str, Any]
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
@@ -1097,7 +1086,7 @@ def test_publish_script_matches_draft_publication_model(
     attach_sboms(all_assets)
 
     verification_args, script = publication_steps()
-    generated = release(tmp_path, *verification_args[:-1])
+    generated = release(tmp_path, *verification_args[:-2])
     assert generated.returncode == 0, generated.stderr
     # The model projects two standalone archives and the manifest.
     tracked = [*all_assets[:2], dist / "SHA256SUMS"]
@@ -1105,24 +1094,20 @@ def test_publish_script_matches_draft_publication_model(
         "\n".join(path.name for path in tracked)
     )
     original = [path.read_bytes() for path in tracked]
+    (tmp_path / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
     observations = case["expected"]
-    if check_draft_assets:
-        marker = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
-        guard = shlex.quote(str(ROOT / "tests/github_release_draft_guard.py"))
-        assert script.count(marker) == 1
-        script = script.replace(
-            marker,
-            'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" '
-            "> draft-assets.json\n"
-            f"python {guard} verified-digests.json draft-assets.json\n" + marker,
-        )
-        observations = case["with_draft_asset_check"]
     log = tmp_path / "calls.jsonl"
     for job, expected in zip(case["jobs"], observations, strict=True):
         for path, prior in zip(tracked, original, strict=True):
             path.write_bytes(prior)
-        verified = verified_release_receipt(verification_args, tmp_path)
-        (tmp_path / "verified-digests.json").write_text(json.dumps(verified))
+        verified = release(tmp_path, *verification_args)
+        assert verified.returncode == 0, verified.stderr
+        content = verified.stdout.encode()
+        assert content == (dist / "SHA256SUMS").read_bytes()
+        (tmp_path / "verified-release.SHA256SUMS").write_bytes(content)
+        (tmp_path / "verified-digests.json").write_text(
+            json.dumps(verified_digests(content))
+        )
         for index in job["changed_assets"]:
             tracked[index].write_bytes(original[index] + b"changed after verification")
         log.write_text("")
@@ -1137,6 +1122,7 @@ def test_publish_script_matches_draft_publication_model(
         if job["changed_assets"]:
             recheck = release(tmp_path, *verification_args)
             assert recheck.returncode != 0
+            assert recheck.stdout == ""
             assert (
                 "SBOM metadata/artifact mismatch" in recheck.stderr
                 or "SHA256SUMS does not match" in recheck.stderr
@@ -1147,8 +1133,8 @@ def test_publish_script_matches_draft_publication_model(
 @pytest.mark.parametrize(
     ("publication", "expected_operations", "expected_create_flags"),
     [
-        ("missing", ["view", "create", "upload", "view", "api"], [(True, True)]),
-        ("draft", ["view", "upload", "view", "api"], []),
+        ("missing", ["view", "create", "upload", "view", "api", "api"], [(True, True)]),
+        ("draft", ["view", "upload", "view", "api", "api"], []),
     ],
     indirect=["publication"],
 )
@@ -1200,7 +1186,9 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "if args[:2] == ['release', 'view']:\n"
         "    if 'databaseId' in args: print(int(tag.rsplit('.', 1)[1]))\n"
         "    else: print(json.dumps({'isDraft': tag not in state['published']}))\n"
-        "elif args[:2] == ['release', 'edit'] or args[0] == 'api':\n"
+        "elif args[:2] == ['api', '--paginate']:\n"
+        "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "elif args[:2] == ['api', '--method']:\n"
         "    state['published'].append(tag)\n"
         "    if 'make_latest=legacy' in args:\n"
         "        state['latest'] = max(state['published'],\n"
@@ -1214,8 +1202,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
     )
     mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
     (tmp_path / "server.json").write_text('{"published": [], "latest": null}')
-    (tmp_path / "dist").mkdir()
-    (tmp_path / "dist/payload.zip").write_bytes(b"archive")
+    stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     step = next(
         step

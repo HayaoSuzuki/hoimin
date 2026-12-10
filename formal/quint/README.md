@@ -100,7 +100,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
-| GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
+| GitHub Release asset handoff | A file changed after local verification could be uploaded and published. The job now compares the required assets on the draft with the verified digests before publication. | `internal-fixture`. The local replay changes an archive or the manifest after the actual verifier runs and returns uploaded digests through a GitHub CLI fixture. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
 | Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
 | Overlapping version updates | Pause the first call after it writes `Cargo.toml`. Run a second call for another version to completion, then resume the first. Both succeed. `Cargo.toml` retains the second version and the other three files retain the first. | `internal-fixture`. The replay uses actual writes and replacement operations in one temporary checkout. Locked Cargo rejects the resulting mismatch. [Version writes](#release-version-writes) |
@@ -188,52 +188,34 @@ uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
 
 ### GitHub Release draft publication
 
-`GitHubReleasePublication` follows a reserved tag from inspection through draft
-creation, asset upload, release ID lookup, and the publish request. It models
-serial publishing for the tag, reliable identification of its release and no
-external edits. Two or more asset workers can finish in either order. Each
-transfer represents the final remote effect and command outcome after any
-transport retries. Quint uses three representative assets and Lean accepts an
-arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+`GitHubReleasePublication` follows a reserved tag through draft creation,
+asset upload, release ID lookup, remote digest verification, and the publish
+request. The model assumes serial publishing for the tag and that the
+listing reflects the uploaded assets through the publish request. Two or
+more upload workers can finish in either order. Quint uses three representative
+assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+
+The job keeps the exact manifest produced by local verification outside the
+upload directory. After upload, it checks all pages of the draft's asset
+listing. Each required name must appear once as an uploaded asset with the
+expected SHA-256 digest, including the manifest itself. A changed upload or
+an unavailable listing leaves the release as a draft. The job retains
+unrelated assets on an existing draft. [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) · [Draft check](../../tools/release_draft.py).
 
 An upload with `--clobber` can delete the previous asset and fail before the
-replacement arrives. A server error can leave a `starter` asset. A lost reply
-can also leave a verified asset on the server while the command fails. The
-workflow leaves the release as a draft in all three cases, and a later job can
-replace the files and publish. If the publish request succeeds at the server
-and its reply is lost, a later successful inspection sees a published release
-and exits before uploading anything. [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload), [GitHub release asset API](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
+replacement arrives. An error can leave a `starter` asset, and a lost reply
+can leave a complete asset. A later successful job can replace the files and
+publish. If the publish request applies and its reply is lost, a later job
+sees a published release and exits before uploading. The request retains
+`make_latest=legacy`, so GitHub selects Latest across tags.
+[GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) · [GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
 
-The [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean)
-proves that newly published releases contain the acknowledged upload bytes.
-Those bytes match the verified assets when the local inputs remain stable
-through upload. The workflow verifies the manifest in one step and later
-passes the directory paths to `gh release upload`. One replay changes a
-standalone archive between those steps. The command double reads the new
-bytes alongside the unchanged manifest, and the workflow requests that the
-draft become public. The same verifier would reject the changed archive if
-run again. The retry leaves the already published release untouched. This
-case supplies the local file change and successful remote replies through the
-test fixture.
-
-The twelve generated cases run the real verification CLI and the workflow shell
-against a local `gh` double. The replay compares command order, exit status,
-and release state projected onto two standalone archives and `SHA256SUMS`. The
-upload arguments cover the entire validated inventory. Quint assumes stable
-inputs while modeling the order of individual asset transfers. The publish
-request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
-[GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
-
-The proposed check captures the digests from the bytes that the verifier
-actually accepted, including the digest of `SHA256SUMS` itself. After the
-upload it compares the required assets with the draft's listed digests before
-requesting publication. The replay inserts the check only in a local copy of
-the workflow script. A changed archive, a changed manifest, or an unavailable
-asset listing leaves the release as a draft. A fresh run can upload the
-original files, check the listing, and publish. The check retains unrelated
-assets on an existing draft. The model assumes the listing reports the uploaded
-bytes and that no other job edits the draft between the listing and publication.
-[GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) · [Draft check replay](../../tests/github_release_draft_guard.py).
+Lean proves that a newly published draft passed the listing check with all
+required assets verified, and that an acknowledged upload of changed bytes
+remains a draft. Quint detects bypassing the comparison. The twelve
+generated cases run the actual verification CLI and publish shell against a
+local `gh` double. They compare command order, exit status, and server state,
+including a retry after replacing an archive or manifest. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) · [Workflow replay](../../tests/test_release.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \

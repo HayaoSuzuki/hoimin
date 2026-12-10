@@ -601,7 +601,7 @@
         },
         "extraAsset": false,
         "phase": {
-          "tag": "Publishing",
+          "tag": "InspectingAssets",
           "value": {
             "#tup": []
           }
@@ -687,6 +687,92 @@
         },
         "extraAsset": false,
         "phase": {
+          "tag": "Publishing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "acknowledged": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "phase": {
           "tag": "Failed",
           "value": {
             "#tup": []
@@ -702,7 +788,7 @@
     },
     {
       "#meta": {
-        "index": 9
+        "index": 10
       },
       "s": {
         "acknowledged": {
@@ -768,7 +854,7 @@
     },
     {
       "#meta": {
-        "index": 10
+        "index": 11
       },
       "s": {
         "acknowledged": {

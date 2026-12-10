@@ -217,7 +217,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -253,7 +253,7 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
+              "#bigint": "3"
             }
           ]
         },
@@ -287,7 +287,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -326,7 +326,7 @@
               "#bigint": "1"
             },
             {
-              "#bigint": "2"
+              "#bigint": "3"
             }
           ]
         },
@@ -360,7 +360,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -436,7 +436,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -512,7 +512,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -578,7 +578,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -614,7 +614,7 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
+              "#bigint": "3"
             }
           ]
         },
@@ -641,7 +641,7 @@
         "acknowledged": {
           "#set": [
             {
-              "#bigint": "3"
+              "#bigint": "1"
             }
           ]
         },
@@ -652,7 +652,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -674,7 +674,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -718,7 +718,7 @@
         "acknowledged": {
           "#set": [
             {
-              "#bigint": "3"
+              "#bigint": "1"
             }
           ]
         },
@@ -729,7 +729,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -740,7 +740,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -751,7 +751,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -798,7 +798,7 @@
         "acknowledged": {
           "#set": [
             {
-              "#bigint": "3"
+              "#bigint": "1"
             }
           ]
         },
@@ -809,7 +809,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -820,7 +820,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -831,7 +831,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -885,7 +885,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -896,7 +896,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -907,7 +907,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -942,11 +942,7 @@
       },
       "s": {
         "acknowledged": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         },
         "assets": {
           "#map": [
@@ -955,7 +951,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Verified",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -966,7 +962,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -977,7 +973,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -991,7 +987,7 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
+              "#bigint": "3"
             }
           ]
         },
@@ -1040,7 +1036,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1051,7 +1047,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -1068,7 +1064,7 @@
               "#bigint": "1"
             },
             {
-              "#bigint": "2"
+              "#bigint": "3"
             }
           ]
         },
@@ -1117,7 +1113,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1128,7 +1124,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -1197,7 +1193,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1208,7 +1204,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }

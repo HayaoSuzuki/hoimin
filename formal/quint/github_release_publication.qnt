@@ -2,10 +2,10 @@
 // complete in any order. A failed command retains completed server writes.
 module GitHubReleasePublication {
   type Release = Missing | Draft | Published
-  type Phase = Idle | Creating | Uploading | LookingUpId | Publishing | Succeeded | Failed
-  type Asset = Absent | Previous | Starter | Verified
+  type Phase = Idle | Creating | Uploading | LookingUpId | InspectingAssets | Publishing | Succeeded | Failed
+  type Asset = Absent | Previous | Starter | Verified | Changed
   type Reply = Rejected | AppliedWithoutReply | Acknowledged
-  type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded
+  type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     completed: Set[int], acknowledged: Set[int], attempts: int }
 
@@ -39,6 +39,7 @@ module GitHubReleasePublication {
     | LeftStarter => Starter
     | StoredWithoutReply => Verified
     | Uploaded => Verified
+    | UploadedChanged => Changed
   }
 
   val remaining = files.exclude(s.completed)
@@ -48,7 +49,8 @@ module GitHubReleasePublication {
     s.phase == Uploading and remaining.contains(name),
     s' = { ...s, assets: s.assets.put(name, contents(s.assets.get(name), outcome)),
       completed: s.completed.union(Set(name)),
-      acknowledged: if (outcome == Uploaded) s.acknowledged.union(Set(name)) else s.acknowledged },
+      acknowledged: if (outcome.in(Set(Uploaded, UploadedChanged)))
+        s.acknowledged.union(Set(name)) else s.acknowledged },
   }
 
   action finishUpload = all {
@@ -58,7 +60,12 @@ module GitHubReleasePublication {
 
   action lookupId(ok: bool): bool = all {
     s.phase == LookingUpId,
-    s' = { ...s, phase: if (ok) Publishing else Failed },
+    s' = { ...s, phase: if (ok) InspectingAssets else Failed },
+  }
+
+  action checkDraftAssets(available: bool, bypass: bool): bool = all {
+    s.phase == InspectingAssets,
+    s' = { ...s, phase: if (available and (complete or bypass)) Publishing else Failed },
   }
 
   action publish(reply: Reply): bool = all {
@@ -72,10 +79,11 @@ module GitHubReleasePublication {
 
   action step = {
     nondet name = files.oneOf()
-    nondet outcome = Set(Unchanged, RemovedThenFailed, LeftStarter, StoredWithoutReply, Uploaded).oneOf()
+    nondet outcome = Set(Unchanged, RemovedThenFailed, LeftStarter, StoredWithoutReply, Uploaded, UploadedChanged).oneOf()
     nondet reply = Set(Rejected, AppliedWithoutReply, Acknowledged).oneOf()
     nondet ok = Set(false, true).oneOf()
-    any { inspect, create(reply), transfer(name, outcome), finishUpload, lookupId(ok), publish(reply) }
+    any { inspect, create(reply), transfer(name, outcome), finishUpload, lookupId(ok),
+      checkDraftAssets(ok, false), publish(reply) }
   }
 
   action scenario(first: Transfer, createReply: Reply, patchReply: Reply): bool = match s.phase {
@@ -87,6 +95,7 @@ module GitHubReleasePublication {
         transfer(name, if (s.attempts == 1 and name == 1) first else Uploaded)
       }
     | LookingUpId => lookupId(true)
+    | InspectingAssets => checkDraftAssets(true, false)
     | Publishing => publish(if (s.attempts == 1) patchReply else Acknowledged)
     | _ => inspect
   }
@@ -95,6 +104,10 @@ module GitHubReleasePublication {
   action uploadLostReplyStep = scenario(StoredWithoutReply, Acknowledged, Acknowledged)
   action createLostReplyStep = scenario(Uploaded, AppliedWithoutReply, Acknowledged)
   action publishLostReplyStep = scenario(Uploaded, Acknowledged, AppliedWithoutReply)
+  action changedAssetThenRetryStep = scenario(UploadedChanged, Acknowledged, Acknowledged)
+
+  action bypassesAssetCheckStep =
+    if (s.phase == InspectingAssets) checkDraftAssets(true, true) else changedAssetThenRetryStep
 
   action trustsStoredAssetsStep =
     if (s.phase == Uploading and remaining == Set() and complete)
@@ -103,11 +116,12 @@ module GitHubReleasePublication {
 
   val Safety = all {
     (s.phase == Creating) implies s.release == Missing,
-    s.phase.in(Set(Uploading, LookingUpId, Publishing)) implies s.release == Draft,
+    s.phase.in(Set(Uploading, LookingUpId, InspectingAssets, Publishing)) implies s.release == Draft,
     (s.phase == Succeeded) implies s.release == Published,
     (s.release == Published) implies complete,
     s.acknowledged.subseteq(s.completed) and s.completed.subseteq(files),
-    s.acknowledged.forall(name => s.assets.get(name) == Verified),
-    s.phase.in(Set(LookingUpId, Publishing)) implies s.acknowledged == files,
+    s.acknowledged.forall(name => s.assets.get(name).in(Set(Verified, Changed))),
+    s.phase.in(Set(LookingUpId, InspectingAssets, Publishing)) implies s.acknowledged == files,
+    (s.phase == Publishing) implies complete,
   }
 }

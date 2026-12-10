@@ -118,6 +118,16 @@ theorem new_guarded_publication_requires_verified_asset_listing (before : Releas
       [.inspect, .createDraft] published
   | published assets => exact False.elim (needsPublication assets rfl)
 
+theorem guarded_changed_upload_leaves_draft (before : Assets count) (job : Job count)
+    (allAck : ∀ name, job.upload name = .acknowledged) (identified : job.lookupId = true)
+    (name : Fin count) (changed : job.changedAfterVerification name = true) :
+    run (.draft before) job true =
+      ⟨.draft (transfer before job), false, [.inspect, .upload, .lookupId, .inspectDraftAssets]⟩ := by
+  have changedAsset : (transfer before job).required name = .changed := by
+    simp [transfer, allAck, Upload.apply, uploadedAsset, changed]
+  have differs : ∃ file, (transfer before job).required file ≠ .verified := ⟨name, by simp [changedAsset]⟩
+  simp [run, continueDraft, allAck, identified, differs]
+
 theorem published_run_preserves_assets (assets : Assets count) (job : Job count) :
     run (.published assets) job = ⟨.published assets, true, [.inspect]⟩ := rfl
 
