@@ -145,10 +145,11 @@ The normal step uses the
 to serialize jobs for a single main-push SHA. Jobs releasing different commits
 can overlap. The model uses two attempts in place of five, and ordered integers
 in place of stable version tuples. A lost response represents a completed push
-process that returned failure after writing the refs. A timeout enters the
-same recovery path whether the refs were updated or left unchanged. The model
-settles the server's write outcome before the next read. A receive that remains
-in flight beyond that read and artifact publication are outside the model.
+process that returned failure after writing the refs. A timeout can leave
+the commands pending on the server while the client reads, retries, or exits.
+Each late receive uses the old values sent with its original commands. The
+model assumes a coherent snapshot for each ref listing. Git allows a concurrent
+reader to see only part of a ref transaction. [Git ref transactions](https://git-scm.com/docs/git-update-ref).
 
 The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
 proves that changing the state ref to a different commit requires a matching
@@ -160,14 +161,19 @@ transition retains the commands selected at advertisement. If a competing
 push changes the expected old value of any sent command, the whole receive is
 rejected. An omitted state ref retains its current value, including an advance
 after advertisement. With no intervening change, Lean proves that the split
-transition agrees with the single push step.
+transition agrees with the single push step. It also proves that a successful
+retry moving the frontier to the requested commit invalidates a delayed
+frontier update sent with an earlier lease for that same commit.
 
-The Lean-generated corpus checks twelve cases against local bare Git
+The Lean-generated corpus checks fourteen cases against local bare Git
 repositories. A [pre-receive hook](https://git-scm.com/docs/githooks#pre-receive)
-records the old and new values sent by the client and runs a competing push
-before the first transaction applies. The test compares the emitted commands,
-success or failure, and the resulting refs. Fixtures exercise Git directly
-with lightweight tags and model the overlap at the receive boundary.
+records the old and new values sent by the client and runs intervening pushes
+before the first transaction applies. In one case the retry installs the same
+tag. In another, a release of the older commit advances the state and the
+retry installs a higher version while the original proposed tag stays free.
+The test compares the emitted commands, success or failure, and the resulting
+refs. Fixtures exercise Git directly with lightweight tags at the receive
+boundary.
 
 After a push times out, `reserve_tag` reads the remote again before another
 push. That read also runs when the last push attempt times out. Lean proves
@@ -189,12 +195,20 @@ commit. The workflow's same-SHA concurrency group excludes this schedule
 from the normal model. The model also retains the separate witness with
 different local manifest floors.
 
+The `reselectsLateCommandsStep` negative control drops the transmitted state
+update when a late receive sees that the retry has reached the same commit.
+This would create the original lower tag after the retry created a higher
+tag. The correct receive rejects the stale lease in the original commands.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_tag_reservation_test.qnt \
   --main=ReleaseTagReservationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
   --main=ReleaseTagReservation --step=overlappingSameCommitStep --invariant=Safety \
   --backend=typescript --seed=1172 --max-steps=8 --max-samples=1
+formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
+  --main=ReleaseTagReservation --step=reselectsLateCommandsStep --invariant=Safety \
+  --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
 (cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)

@@ -5,7 +5,8 @@ module ReleaseTagReservation {
   type Reply = Receipt | Lost | RemoteFailure | TimedOutApplied | TimedOutUnapplied
   type Worker = { phase: Phase, commit: int, lease: int, version: int, attempts: int,
     updateFrontier: bool, createTag: bool }
-  type State = { frontier: int, tags: int -> int, workers: int -> Worker }
+  type Commands = { commit: int, lease: int, version: int, updateFrontier: bool, createTag: bool }
+  type State = { frontier: int, tags: int -> int, workers: int -> Worker, pending: Set[Commands] }
 
   var s: State
 
@@ -29,7 +30,7 @@ module ReleaseTagReservation {
     updateFrontier: false, createTag: false }
 
   action init = s' = {
-    frontier: 0, tags: versions.mapBy(_ => 0), workers: jobs.mapBy(_ => idleWorker),
+    frontier: 0, tags: versions.mapBy(_ => 0), workers: jobs.mapBy(_ => idleWorker), pending: Set(),
   }
 
   pure def readProposal(state: State, worker: Worker, commit: int, floor: int): Worker = {
@@ -75,15 +76,28 @@ module ReleaseTagReservation {
     else { ...worker, phase: Retry }
   }
 
+  pure def wireCommands(worker: Worker): Commands = {
+    commit: worker.commit, lease: worker.lease, version: worker.version,
+    updateFrontier: worker.updateFrontier, createTag: worker.createTag,
+  }
+
+  pure def canReceive(state: State, commands: Commands): bool =
+    (not(commands.updateFrontier) or state.frontier == commands.lease) and
+    (not(commands.createTag) or state.tags.get(commands.version) == 0)
+
+  pure def install(state: State, commands: Commands): State = { ...state,
+    frontier: if (commands.updateFrontier) commands.commit else state.frontier,
+    tags: if (commands.createTag) state.tags.put(commands.version, commands.commit) else state.tags,
+  }
+
   pure def applyCommands(state: State, job: int, worker: Worker, reply: Reply): State = {
+    val commands = wireCommands(worker)
     val accepted = worker.phase == Advertised and reply.in(Set(Receipt, Lost, TimedOutApplied)) and
-      (not(worker.updateFrontier) or state.frontier == worker.lease) and
-      (not(worker.createTag) or state.tags.get(worker.version) == 0)
+      canReceive(state, commands)
     val settled = { ...worker, phase: if (accepted and reply == Receipt) Done else Retry,
       updateFrontier: false, createTag: false }
-    { frontier: if (accepted and worker.updateFrontier) worker.commit else state.frontier,
-      tags: if (accepted and worker.createTag) state.tags.put(worker.version, worker.commit) else state.tags,
-      workers: state.workers.put(job, settled) }
+    val updated = if (accepted) install(state, commands) else state
+    { ...updated, workers: state.workers.put(job, settled) }
   }
 
   action advertisePush(job: int): bool = {
@@ -99,6 +113,26 @@ module ReleaseTagReservation {
     all { worker.phase == Advertised, s' = applyCommands(s, job, worker, reply) }
   }
 
+  // The client can continue before the server decides on its commands.
+  // Identical pending commands have the same observable potential ref update.
+  action timeOutBeforeReceive(job: int): bool = {
+    val worker = s.workers.get(job)
+    all {
+      worker.phase == Advertised,
+      s' = { ...s, pending: s.pending.union(Set(wireCommands(worker))),
+        workers: s.workers.put(job, { ...worker, phase: Retry,
+          updateFrontier: false, createTag: false }) },
+    }
+  }
+
+  action settleLate(reachesServer: bool, reselect: bool): bool = {
+    nondet original = s.pending.oneOf()
+    val candidate = if (reselect and s.frontier == original.commit)
+      { ...original, updateFrontier: false } else original
+    val updated = if (reachesServer and canReceive(s, candidate)) install(s, candidate) else s
+    s' = { ...updated, pending: s.pending.exclude(Set(original)) }
+  }
+
   // Scenarios without a concurrent receive can select and apply in one step.
   action push(job: int, reply: Reply): bool = {
     val worker = s.workers.get(job)
@@ -109,7 +143,9 @@ module ReleaseTagReservation {
     nondet job = jobs.oneOf()
     nondet commit = commits.oneOf()
     nondet reply = Set(Receipt, Lost, RemoteFailure, TimedOutApplied, TimedOutUnapplied).oneOf()
-    any { prepareInWorkflow(job, commit), advertisePush(job), receivePush(job, reply) }
+    nondet reachesServer = Set(false, true).oneOf()
+    any { prepareInWorkflow(job, commit), advertisePush(job), receivePush(job, reply),
+      timeOutBeforeReceive(job), settleLate(reachesServer, false) }
   }
 
   action sameTargetScenario(secondFloor: int): bool =
@@ -151,6 +187,22 @@ module ReleaseTagReservation {
     if (s.workers.get(1).phase == Staged)
       push(1, if (s.workers.get(1).attempts == 1) TimedOutUnapplied else TimedOutApplied)
     else prepareInWorkflow(1, 1)
+
+  action lateAfterRetry(reselect: bool): bool = {
+    val first = s.workers.get(1)
+    val older = s.workers.get(2)
+    if (first.phase == Idle) prepareInWorkflow(1, 2)
+    else if (first.phase == Staged and first.attempts == 1) advertisePush(1)
+    else if (first.phase == Advertised) timeOutBeforeReceive(1)
+    else if (older.phase == Idle) prepareInWorkflow(2, 1)
+    else if (older.phase == Staged) push(2, Receipt)
+    else if (first.phase == Retry) prepareInWorkflow(1, 2)
+    else if (first.phase == Staged) push(1, Receipt)
+    else settleLate(true, reselect)
+  }
+
+  action lateAfterRetryStep = lateAfterRetry(false)
+  action reselectsLateCommandsStep = lateAfterRetry(true)
 
   action receiveConflictStep =
     if (s.workers.get(1).phase == Idle) prepareInWorkflow(1, 2)

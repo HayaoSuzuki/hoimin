@@ -158,6 +158,20 @@ theorem sent_tag_rejects_any_intervening_creation (current : Remote) (commands :
     receive current commands = none := by
   simp [receive, sent, occupied]
 
+theorem successful_retry_rejects_late_frontier_update (before after : Remote)
+    (original retry : Commands) (applied : receive before retry = some after)
+    (originalSent : original.updateFrontier = true) (retrySent : retry.updateFrontier = true)
+    (sameCommit : retry.request.commit = original.request.commit)
+    (differentLease : original.request.observedFrontier ≠ some original.request.commit) :
+    receive after original = none := by
+  apply sent_frontier_rejects_a_changed_old_value after original originalSent
+  unfold receive at applied
+  split at applied
+  · have installed := Option.some.inj applied
+    subst after
+    simpa [applyCommands, retrySent, sameCommit] using Ne.symm differentLease
+  · contradiction
+
 theorem omitted_frontier_keeps_its_current_value (current result : Remote) (commands : Commands)
     (omitted : commands.updateFrontier = false)
     (accepted : receive current commands = some result) :

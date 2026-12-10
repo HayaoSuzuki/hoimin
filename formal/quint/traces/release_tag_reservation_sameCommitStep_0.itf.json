@@ -12,6 +12,9 @@
         "frontier": {
           "#bigint": "0"
         },
+        "pending": {
+          "#set": []
+        },
         "tags": {
           "#map": [
             [
@@ -142,6 +145,9 @@
       "s": {
         "frontier": {
           "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
         },
         "tags": {
           "#map": [
@@ -274,6 +280,9 @@
         "frontier": {
           "#bigint": "1"
         },
+        "pending": {
+          "#set": []
+        },
         "tags": {
           "#map": [
             [
@@ -404,6 +413,9 @@
       "s": {
         "frontier": {
           "#bigint": "1"
+        },
+        "pending": {
+          "#set": []
         },
         "tags": {
           "#map": [

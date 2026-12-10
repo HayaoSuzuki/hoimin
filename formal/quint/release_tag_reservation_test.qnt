@@ -45,6 +45,35 @@ module ReleaseTagReservationTest {
     .then(prepare(1, 1)).then(push(1, TimedOutUnapplied)).then(prepare(1, 1))
     .expect(s.frontier == 0 and s.workers.get(1).phase == Failed and Safety)
 
+  run lateReceiveUsesCommandsFromBeforeRetryTest = init
+    .then(lateAfterRetryStep).then(lateAfterRetryStep).then(lateAfterRetryStep)
+    .expect(s.frontier == 0 and s.pending.size() == 1 and Safety)
+    .then(lateAfterRetryStep).then(lateAfterRetryStep)
+    .expect(s.frontier == 1 and s.tags.get(2) == 1 and Safety)
+    .then(lateAfterRetryStep).then(lateAfterRetryStep).then(lateAfterRetryStep)
+    .expect(s.pending == Set() and s.frontier == 2 and s.tags.get(1) == 0 and s.tags.get(3) == 2 and Safety)
+
+  run reselectingLateCommandsWouldAddAnExtraTagTest = init
+    .then(reselectsLateCommandsStep).then(reselectsLateCommandsStep).then(reselectsLateCommandsStep)
+    .then(reselectsLateCommandsStep).then(reselectsLateCommandsStep).then(reselectsLateCommandsStep)
+    .then(reselectsLateCommandsStep).then(reselectsLateCommandsStep)
+    .expect(s.frontier == 2 and s.tags.get(1) == 2 and s.tags.get(3) == 2 and not(Safety))
+
+  run lateReceiveCanWinAfterRetryReadsAnEmptyRemoteTest = init
+    .then(prepareInWorkflow(1, 2)).then(advertisePush(1)).then(timeOutBeforeReceive(1))
+    .then(prepareInWorkflow(1, 2)).then(advertisePush(1))
+    .then(settleLate(true, false)).then(receivePush(1, Receipt))
+    .expect(s.workers.get(1).phase == Retry and s.tags.get(1) == 2 and Safety)
+    .then(prepareInWorkflow(1, 2))
+    .expect(s.workers.get(1).phase == Done and s.pending == Set() and Safety)
+
+  run lateReceiveCanOutliveTheOriginalWorkflowTest = init
+    .then(prepareInWorkflow(1, 2)).then(push(1, TimedOutUnapplied))
+    .then(prepareInWorkflow(1, 2)).then(advertisePush(1)).then(timeOutBeforeReceive(1))
+    .then(prepareInWorkflow(1, 2)).expect(s.workers.get(1).phase == Failed)
+    .then(prepareInWorkflow(2, 2)).then(push(2, Receipt)).then(settleLate(true, false))
+    .expect(s.workers.get(2).phase == Done and s.pending == Set() and Safety)
+
   run shaConcurrencyBlocksOverlappingReservationTest = init
     .then(prepareInWorkflow(1, 2)).expect(not(workflowAvailable(s, 3, 2)))
     .then(prepareInWorkflow(2, 1)).then(push(2, Receipt))
