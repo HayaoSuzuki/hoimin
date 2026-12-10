@@ -266,7 +266,12 @@ def test_inspection_remains_immediate_for_missing_release() -> None:
 
     assert result is False
     verify.assert_called_once_with(
-        "pypi", "v0.4.2", "a" * 40, Path("dist"), allow_missing=True
+        "pypi",
+        "v0.4.2",
+        "a" * 40,
+        Path("dist"),
+        allow_missing=True,
+        expected_digests={},
     )
     sleep.assert_not_called()
 
@@ -389,13 +394,12 @@ def test_rejects_invalid_index_statement_sets(
     ids=["missing", "duplicate", "yanked", "digest-mismatch"],
 )
 def test_index_inventory_rejects_partial_or_changed_publication(
-    tmp_path: Path, records: list[str]
+    records: list[str],
 ) -> None:
-    wheel = tmp_path / "a.whl"
-    wheel.write_bytes(b"wheel")
+    digest = hashlib.sha256(b"wheel").hexdigest()
     record = {
         "filename": "a.whl",
-        "digests": {"sha256": hashlib.sha256(b"wheel").hexdigest()},
+        "digests": {"sha256": digest},
         "yanked": False,
     }
     variants = {
@@ -406,19 +410,18 @@ def test_index_inventory_rejects_partial_or_changed_publication(
     inventory: dict[str, object] = {"urls": [variants[name] for name in records]}
 
     with pytest.raises(ValueError, match="index"):
-        pypi_provenance.check_inventory(inventory, [wheel])
+        pypi_provenance.check_inventory(inventory, {"a.whl": digest})
 
 
-def test_index_inventory_accepts_matching_publication(tmp_path: Path) -> None:
-    wheel = tmp_path / "a.whl"
-    wheel.write_bytes(b"wheel")
+def test_index_inventory_accepts_matching_publication() -> None:
+    digest = hashlib.sha256(b"wheel").hexdigest()
     record = {
         "filename": "a.whl",
-        "digests": {"sha256": hashlib.sha256(b"wheel").hexdigest()},
+        "digests": {"sha256": digest},
         "yanked": False,
     }
 
-    pypi_provenance.check_inventory({"urls": [record]}, [wheel])
+    pypi_provenance.check_inventory({"urls": [record]}, {"a.whl": digest})
 
 
 def test_release_automates_test_index_before_production_with_opt_in() -> None:
@@ -1429,7 +1432,7 @@ def test_statement_requires_predicate_type() -> None:
 
 def test_inventory_requires_file_list() -> None:
     with pytest.raises(TypeError, match="Missing index file inventory"):
-        pypi_provenance.check_inventory({}, [])
+        pypi_provenance.check_inventory({}, {})
 
 
 def test_stage_refuses_existing_output(tmp_path: Path) -> None:

@@ -2523,6 +2523,15 @@ MODELS = (
         test_suite=("pypi_propagation_test.qnt", "PyPIPropagationTest"),
     ),
     Model(
+        "pypi_index_verification.qnt",
+        "PyPIIndexVerification",
+        "pypi_index_verification",
+        scenarios=("replaceDuringDownloadStep", "retryAfterReplacementStep"),
+        scenario_steps=8,
+        simulation_mutant_step="rehashesAfterRetryStep",
+        test_suite=("pypi_index_verification_test.qnt", "PyPIIndexVerificationTest"),
+    ),
+    Model(
         "pypi_publication.qnt",
         "PyPIPublication",
         "pypi_publication",

@@ -14,14 +14,14 @@ private def fixtures : List (String × List Wheel) := [
     { normal with downloaded := .updated }, normal, normal]),
   ("second_body_mismatch_retains_first_verification", [
     normal, { normal with downloaded := .updated }, normal]),
-  ("changed_local_and_body_can_pass_with_old_inventory", [normal, changesAfterInventory, normal]),
-  ("caught_when_provenance_still_names_old_bytes", [
+  ("local_and_body_replacement_conflicts_with_inventory", [normal, changesAfterInventory, normal]),
+  ("body_replacement_rejected_even_with_original_subject", [
     normal, { changesAfterInventory with statement := .original }, normal]),
-  ("later_local_update_conflicts_with_original_subject", [
+  ("original_subject_survives_later_local_update", [
     normal, normal, { normal with atStatementCheck := .updated }]),
-  ("later_local_update_cannot_change_downloaded_distribution", [
+  ("replacement_subject_rejected_after_later_local_update", [
     normal, normal, { normal with atStatementCheck := .updated, statement := .updated }]),
-  ("a_late_local_read_can_return_to_the_inventory_snapshot", [
+  ("local_rollback_cannot_make_replacement_download_valid", [
     normal, { changesAfterInventory with atStatementCheck := .original }, normal]),
   ("all_observations_agree_on_replacement_content", [normal, {
     changesAfterInventory with reported := .updated, atInventory := .updated }, normal])
@@ -56,13 +56,9 @@ private def corpus : String := String.join <| fixtures.map fun (id, wheels) =>
 
 private def variants : List (String × (List Wheel → Observation)) := [
   ("ignore_inventory_digest", fun wheels => verify (wheels.map fun wheel => { wheel with reported := wheel.atInventory })),
-  ("reuse_inventory_digest_for_download_check", fun wheels => verify (wheels.map fun wheel =>
-    { wheel with atDownloadCheck := wheel.atInventory })),
-  ("reuse_download_digest_for_statement_check", fun wheels => verify (wheels.map fun wheel =>
-    { wheel with atStatementCheck := wheel.atDownloadCheck })),
-  ("accept_statement_about_different_distribution", fun wheels =>
-    let observed := verify wheels
-    if observed.result = .distributionMismatch then { observed with result := .verified } else observed)
+  ("reread_local_wheel_during_verification", fun wheels => verify wheels false),
+  ("ignore_download_digest", fun wheels => verify (wheels.map fun wheel => { wheel with downloaded := wheel.atInventory })),
+  ("ignore_statement_digest", fun wheels => verify (wheels.map fun wheel => { wheel with statement := wheel.atInventory }))
 ]
 
 def main (args : List String) : IO UInt32 := do
@@ -77,7 +73,7 @@ def main (args : List String) : IO UInt32 := do
     return 1
   | ["--sensitivity"] =>
     for (name, broken) in variants do
-      let some (id, _) := fixtures.find? (fun (_, wheels) => broken wheels != verify wheels) | do
+      let some (id, _) := fixtures.find? (fun (_, wheels) => (broken wheels).result != (verify wheels).result) | do
         IO.eprintln s!"missed PyPI index verification variant: {name}"
         return 2
       IO.println s!"{name}: {id}"

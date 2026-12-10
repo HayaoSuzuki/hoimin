@@ -6,9 +6,11 @@ import io
 import json
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
+from email.message import Message
 from pathlib import Path
 from typing import Literal, TypedDict
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import pytest
 from pypi_attestations import Attestation, VerificationError
@@ -242,3 +244,56 @@ def test_index_digest_observations_match_lean(fixture: Fixture, tmp_path: Path) 
         if not result:
             raise
     assert {"result": result, "events": replay.events} == fixture["expected"]
+
+
+def test_propagation_retry_keeps_first_inventory_digest(tmp_path: Path) -> None:
+    original: Wheel = {
+        "reported": "original",
+        "at_inventory": "original",
+        "downloaded": "original",
+        "at_download_check": "original",
+        "statement": "original",
+        "at_statement_check": "original",
+    }
+    replacement: Wheel = {
+        "reported": "updated",
+        "at_inventory": "updated",
+        "downloaded": "updated",
+        "at_download_check": "updated",
+        "statement": "updated",
+        "at_statement_check": "updated",
+    }
+    replay = IndexReplay(tmp_path, [original] * len(NAMES))
+    name = NAMES[0]
+    stalled = False
+
+    def fetch(url: str) -> dict[str, object]:
+        nonlocal stalled
+        if url.endswith("/provenance") and not stalled:
+            stalled = True
+            replay.emit("provenance", name)
+            replay.wheels[name] = replacement
+            (tmp_path / name).write_bytes(CONTENTS["updated"])
+            replay.records[-1] = record(
+                name, replay.digest(name, "updated"), replay.packages
+            )
+            raise HTTPError(url, 404, "Not Found", Message(), None)
+        return replay.fetch_json(url)
+
+    with (
+        replay.instrument(fetch=fetch),
+        patch.object(pypi_provenance.time, "sleep", autospec=True) as wait,
+        pytest.raises(ValueError, match="Partial or mismatching index publication"),
+    ):
+        pypi_provenance.verify_with_propagation(
+            "testpypi", TAG, COMMIT, tmp_path, allow_missing=False
+        )
+    wait.assert_called_once()
+    assert replay.events == [
+        ["release_metadata", 0],
+        *[["local_digest", index] for index in range(len(NAMES))],
+        ["download", 0],
+        ["downloaded_digest", 0],
+        ["provenance", 0],
+        ["release_metadata", 0],
+    ]

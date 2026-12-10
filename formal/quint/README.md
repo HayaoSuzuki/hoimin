@@ -730,28 +730,32 @@ uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_p
 
 ### PyPI index wheel observations
 
-The verifier first hashes all local wheels and compares them with the index
-inventory. It then downloads one wheel at a time and hashes the local file
-again to compare with that download. Reading that wheel's provenance precedes
-a third local hash, which supplies the expected attestation subject digest.
-The distribution check in `Attestation.verify` also compares the subject
-digest with the downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
+When release metadata first becomes available, the verifier hashes all staged
+wheels. The index inventory, downloaded bytes and attestation subjects must
+all match those digests. A retry checks the index again against the same
+snapshot. `Attestation.verify` also checks the subject digest against the
+downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
 
-Lean proves that a successful wheel check binds the statements to the download
-and that the index metadata digest matches the downloaded bytes when the local
-wheel is stable through the download comparison. One replay reports the first
-version in the index metadata, then switches the local file, download and
-provenance to a second version. The verifier succeeds. A later local update
-that only agrees with the statements is rejected when the statement digest
-differs from the bytes already downloaded.
+Lean proves that successful verification binds the metadata, download and
+attestation subject to the same digest for every wheel, even if the staged
+files change during verification. The model retains the historical
+counterexample in which rereading the staged file allowed a replacement
+download and attestation to pass against the original metadata. Quint
+checks the digest invariant for a representative wheel and detects a
+variant that accepts a replacement by rehashing after a retry.
+[Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean) ·
+[Quint model](pypi_index_verification.qnt).
 
-The ten fixtures use real local and downloaded bytes and compare the order of
-hashes, downloads and provenance checks. They supply a complete, well-formed
-index response and substitute the external signature and build verification
-services. The digest checks inside `Attestation.verify` run normally. The
-fixtures schedule whole-file updates between reads. [Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean).
+The replays compare the order of hashes, downloads and provenance checks
+across three wheels. They use real bytes and the distribution digest checks
+in `Attestation.verify`, with substitutes for external signature and build
+verification services. A separate replay replaces a wheel and its index
+metadata after a provenance 404 and asserts that the next attempt rejects
+the replacement before downloading it. [Replays](../../tests/test_pypi_index_verification_oracle.py).
 
 ```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_index_verification_test.qnt \
+  --main=PyPIIndexVerificationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --check corpus/pypi-index-verification.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_index_verification_oracle.py

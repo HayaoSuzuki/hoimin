@@ -72,12 +72,11 @@ def statement_types(
     return set(types)
 
 
-def check_inventory(data: dict[str, object], wheels: list[Path]) -> None:
+def check_inventory(data: dict[str, object], expected: dict[str, str]) -> None:
     records = data.get("urls")
     if not isinstance(records, list):
         msg = "Missing index file inventory"
         raise TypeError(msg)
-    expected = {wheel.name: sha256(wheel) for wheel in wheels}
     actual: dict[str, object] = {}
     for value in records:
         record = object_mapping(value)
@@ -203,8 +202,14 @@ def fetch_json(url: str) -> dict[str, object]:
         return object_mapping(json.load(response))
 
 
-def verify_index(
-    index: str, tag: str, commit: str, directory: Path, *, allow_missing: bool = False
+def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
+    index: str,
+    tag: str,
+    commit: str,
+    directory: Path,
+    *,
+    allow_missing: bool = False,
+    expected_digests: dict[str, str] | None = None,
 ) -> bool:
     if re.fullmatch("v" + SEMVER, tag) is None:
         msg = "Expected stable release tag"
@@ -216,30 +221,37 @@ def verify_index(
         if allow_missing and error.code == http.HTTPStatus.NOT_FOUND:
             return False
         raise
-    wheels = sorted(directory.glob("*.whl"))
-    if len(wheels) != len(RELEASE_PLATFORMS):
-        msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
-        raise ValueError(msg)
-    check_inventory(data, wheels)
+    if expected_digests is None:
+        expected_digests = {}
+    if not expected_digests:
+        wheels = sorted(directory.glob("*.whl"))
+        if len(wheels) != len(RELEASE_PLATFORMS):
+            msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
+            raise ValueError(msg)
+        # Bind every index read, including a retry, to the same staged wheels.
+        expected_digests.update({wheel.name: sha256(wheel) for wheel in wheels})
+    check_inventory(data, expected_digests)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-verify-") as temporary:
         root = Path(temporary)
-        for wheel in wheels:
+        for name, digest in expected_digests.items():
             verify_index_wheel(
-                f"{base}/integrity/hoimin/{tag[1:]}/{wheel.name}/provenance",
+                f"{base}/integrity/hoimin/{tag[1:]}/{name}/provenance",
                 commit,
-                wheel,
+                name,
                 data,
+                digest=digest,
                 root=root,
             )
     return True
 
 
-def verify_index_wheel(
+def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest are independent
     provenance_url: str,
     commit: str,
-    wheel: Path,
+    name: str,
     data: dict[str, object],
     *,
+    digest: str,
     root: Path,
 ) -> None:
     records = data["urls"]
@@ -247,7 +259,7 @@ def verify_index_wheel(
     record = next(
         object_mapping(item)
         for item in records
-        if object_mapping(item)["filename"] == wheel.name
+        if object_mapping(item)["filename"] == name
     )
     url = record["url"]
     host = (
@@ -258,13 +270,13 @@ def verify_index_wheel(
     if not isinstance(url, str) or not url.startswith(f"https://{host}/packages/"):
         msg = "Unexpected index download host"
         raise ValueError(msg)
-    downloaded = root / wheel.name
+    downloaded = root / name
     with (
         urllib.request.urlopen(url, timeout=120) as response,  # noqa: S310 -- validated HTTPS index host
         downloaded.open("wb") as target,
     ):
         shutil.copyfileobj(response, target)
-    if sha256(downloaded) != sha256(wheel):
+    if sha256(downloaded) != digest:
         msg = "Downloaded index wheel differs from GitHub wheel"
         raise ValueError(msg)
     provenance = fetch_json(provenance_url)
@@ -287,7 +299,7 @@ def verify_index_wheel(
         msg = "Missing attestations"
         raise TypeError(msg)
     statements = [object_mapping(value) for value in values]
-    statement_types(statements, wheel.name, sha256(wheel))
+    statement_types(statements, name, digest)
     for value in statements:
         attestation = Attestation.model_validate(value)
         predicate, _ = attestation.verify(publisher, Distribution.from_file(downloaded))
@@ -303,11 +315,17 @@ def verify_with_propagation(
     """Wait only for post-upload 404s; retain every publication verification."""
     deadline = time.monotonic() + PROPAGATION_SECONDS
     attempt = 0
+    expected_digests: dict[str, str] = {}
     while True:
         attempt += 1
         try:
             return verify_index(
-                index, tag, commit, directory, allow_missing=allow_missing
+                index,
+                tag,
+                commit,
+                directory,
+                allow_missing=allow_missing,
+                expected_digests=expected_digests,
             )
         except urllib.error.HTTPError as error:
             remaining = deadline - time.monotonic()

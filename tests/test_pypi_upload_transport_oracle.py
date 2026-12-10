@@ -492,15 +492,20 @@ def missing_after_verifying_existing(dist: Path) -> list[str]:
     if not listed:
         msg = "Unexpected file in the index inventory"
         raise ValueError(msg)
-    existing = [wheel for name, wheel in sorted(wheels.items()) if name in listed]
+    existing = {
+        name: pypi_provenance.sha256(wheel)
+        for name, wheel in sorted(wheels.items())
+        if name in listed
+    }
     pypi_provenance.check_inventory(metadata, existing)
     with TemporaryDirectory() as temporary:
-        for wheel in existing:
+        for name, digest in existing.items():
             pypi_provenance.verify_index_wheel(
-                f"{base}/integrity/hoimin/{TAG[1:]}/{wheel.name}/provenance",
+                f"{base}/integrity/hoimin/{TAG[1:]}/{name}/provenance",
                 COMMIT,
-                wheel,
+                name,
                 metadata,
+                digest=digest,
                 root=Path(temporary),
             )
     return sorted(wheels.keys() - listed)
