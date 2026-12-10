@@ -2432,7 +2432,7 @@ MODELS = (
             "retryRejectedStep",
         ),
         scenario_steps=11,
-        simulation_mutant_step="stageAfterArchiveErrorStep",
+        simulation_mutant_step="copiesDirectlyStep",
         test_suite=("release_wheel_stage_test.qnt", "ReleaseWheelStageTest"),
     ),
     Model(

@@ -370,6 +370,13 @@ def verify_checksum_file(path: Path, content: bytes) -> None:
         raise ValueError(msg)
 
 
+def stage_wheel(source: Path, destination: Path) -> None:
+    with TemporaryDirectory(prefix=".wheel-", dir=destination.parent) as staging:
+        candidate = Path(staging) / destination.name
+        shutil.copyfile(source, candidate)
+        candidate.replace(destination)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -408,7 +415,7 @@ def main() -> None:
     elif args.command == "package":
         package(args.root, args.binary, args.platform, args.version, args.directory)
         for wheel in (args.root / "target/wheels").glob("*.whl"):
-            shutil.copyfile(wheel, args.directory / wheel.name)
+            stage_wheel(wheel, args.directory / wheel.name)
     else:
         if args.print_manifest and not args.verify:
             sums.error("--print-manifest requires --verify")

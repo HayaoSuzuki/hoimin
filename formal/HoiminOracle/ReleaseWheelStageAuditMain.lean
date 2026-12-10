@@ -192,11 +192,7 @@ private def evaluate (fixture : Fixture) : CommandResult :=
   run fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
 
 private def evaluateStagedCopy (fixture : Fixture) : CommandResult :=
-  let baseline := evaluate fixture
-  match baseline.archive.outcome with
-  | .failed _ => baseline
-  | .packaged => { baseline with
-    wheels := stageWith stagedCopy fixture.sources fixture.failAfter fixture.order fixture.prior }
+  runStaged fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
 
 private def retryArchive (fixture : Fixture) (next : NextAttempt) : ReleasePackage.Attempt :=
   let archive := { (ReleasePackage.defaultAttempt fixture.archive.platform) with
@@ -223,9 +219,10 @@ private def assemblyJson : ReleaseStagedAssembly.Result → Json
 
 private def fixtureJson (fixture : Fixture) : Json :=
   let archive := fixture.archive
-  let previous := evaluate fixture
+  let previous := evaluateStagedCopy fixture
   let filename := if fixture.binding.isSome then releaseName else name
-  let retried := fixture.next.map fun next => evaluateRetry fixture previous next
+  let retried := fixture.next.map fun next =>
+    retryStaged previous (retryArchive fixture next) next.order next.sources next.failAfter
   let checks := match fixture.binding with
     | none => []
     | some binding => [("validation", Json.mkObj [("name", .str binding.name),

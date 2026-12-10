@@ -106,7 +106,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Overlapping version updates | Pause the first call after it writes `Cargo.toml`. Run a second call for another version to completion, then resume the first. Both succeed. `Cargo.toml` retains the second version and the other three files retain the first. | `internal-fixture`. The replay uses actual writes and replacement operations in one temporary checkout. Locked Cargo rejects the resulting mismatch. [Version writes](#release-version-writes) |
 | Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
-| Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
+| Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
 
@@ -511,80 +511,34 @@ uv run --frozen --no-sync pytest tests/test_release_package_oracle.py \
 
 ### Wheel staging after standalone packaging
 
-The release workflow runs the `package` CLI. After the archive call returns
-successfully, the CLI copies each direct `target/wheels/*.whl` match into
-`dist` in the order the filesystem yields. A late archive close error skips
-wheel enumeration even if the archive contains every member. After a wheel
-copy fails, earlier outputs remain and later matches are untouched. A source
-open error preserves the existing destination. A transfer error after opening
-the destination leaves the new bytes written so far, including zero bytes or
-the entire payload. [CLI implementation](../../tools/release.py#L382).
+After the standalone archive returns successfully, the `package` CLI copies
+each direct `target/wheels/*.whl` match into a private directory on the
+destination filesystem. It replaces the wheel in `dist` once the transfer
+returns successfully. A failed transfer or replacement preserves the prior
+destination and stops the command. Earlier completed copies remain visible.
+[CLI implementation](../../tools/release.py).
 
-The Lean model composes with `ReleasePackage`. It proves that a failed
-archive leaves wheel outputs intact, a successful wheel stage copies every
-match in order, and unattempted wheel destinations retain their prior state.
-Quint models the archive result, the ordered copy transitions, and the
-resulting byte counts. [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
+Lean proves that each completed wheel contains the observed source bytes
+and every other destination retains its prior contents. Its retry theorem
+also covers an archive failure before wheel staging. The caller assembles
+the archive again and scans the current wheel inputs from the start. Files
+whose names are absent from that scan retain their previous bytes.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
 
-On retry the CLI builds the archive again and enumerates the current wheel
-inputs from the start. A successful copy replaces the complete destination
-with the current source bytes. A wheel left over from an earlier attempt can
-remain in `dist` if its name is absent from the new enumeration, even when
-the CLI exits successfully. Lean proves preservation for names absent from
-the retry list and for every output when retry preflight fails.
+Quint tracks copy order, interruption before the first byte and after the
+last byte, and reuse or rejection on retry. Its direct-copy negative control
+violates preservation of the failed destination. The 36 generated cases
+exercise the real `package` CLI and compare archive states, destination
+bytes, and retries. The replay fixes glob order and injects errors into
+real file transfers. The model treats wheel contents as opaque bytes and
+assumes separate source, archive, and wheel destinations. [Replay](../../tests/test_release_wheel_stage_oracle.py).
 
-The 36 fixtures run the actual CLI entry point against local files. They
-hold the order of real glob matches fixed for reproducibility, inject transfer
-errors after the real destination opens, and compare destination bytes.
-Retry cases repeat the CLI against the same destination with updated sources
-and verify both rebuilt archive contents and preservation on preflight failure.
-The model assumes that archive and wheel paths refer to distinct files and
-treats wheel contents as opaque bytes for copying.
-
-Eleven cases pass the staging outcome to checksum assembly, with complete
-Windows and macOS outputs and stable SBOM fixtures. The workflow normally
-checks for one local wheel when creating the SBOM before this assembly step.
-A second compatible Linux filename fails the assembly's one-wheel check.
-A leftover filename from another version fails its exact inventory check.
-A sole partial wheel passes name selection and fails binding to a report
-that describes the complete wheel. A directory with a
-matching name fails when assembly reads the wheel. An empty file fails
-the size check even when the report describes it. A retained nonempty wheel
-with a matching report can be selected and hashed. The replay builds real
-SBOM fixtures and checks that rejection leaves the earlier manifest intact.
+An end-to-end fixture interrupts the transfer of a valid wheel and then
+retries with an empty selection. The platform SBOM command finds no wheel
+and refuses to write its report. Other fixtures pass staged outputs and
+companion reports to checksum assembly. They cover duplicate and stale
+wheel names, an occupied wheel directory, and successful repair.
 [Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
-
-The retry replay starts with a readable fixture wheel and fails its copy after
-four bytes. An empty retry rebuilds the standalone archive and keeps those four
-bytes under the original wheel name. The real `tools.sbom` CLI selects that
-sole wheel in the platform output and records its digest. Release checksum
-generation and `--verify` succeed with that fresh report and the companion
-fixture assets. The metadata reader used by the Linux wheel smoke script then
-rejects the staged file as an invalid ZIP. The replay exercises this parser
-locally before installation or executable tests.
-
-The per-wheel staging proposal copies into a temporary directory on the
-destination filesystem and replaces the destination after the copy returns
-successfully. Lean proves that for any copy order, each completed wheel has
-its source bytes and every other destination has its initial contents. The
-model takes the observed source and transfer outcome for each listed wheel.
-The generator computes complete output observations for CLI replays of errors
-before the first byte, after four bytes, and after the last byte. With staging,
-an occupied destination retains its exact previous bytes and a vacant
-destination stays vacant. Earlier successful copies remain visible, and each
-temporary directory is removed. A retry with the sources available installs
-every complete wheel. The CLI still builds the standalone archive before
-scanning the wheels.
-
-Two replays reserve a final wheel path with a directory. After a complete
-transfer to staging, the real replacement operation rejects that directory.
-When the transfer also fails, direct copy reports the occupied destination
-first and staged copy reports the transfer error first. Retrying after only
-the transfer recovers reports the occupied destination in both replays. The
-directory survives, the staged file is removed, and copying stops before the
-next wheel. The sensitivity check detects substituting direct copy in four
-cases and verifies matching observations for a directory conflict with a
-successful staged transfer.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \

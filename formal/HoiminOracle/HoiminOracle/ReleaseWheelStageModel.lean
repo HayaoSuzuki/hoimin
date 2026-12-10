@@ -78,11 +78,22 @@ def run (archive : Attempt) (order : List Wheel) (sources prior : Files)
   | .failed _ => ⟨packaged, { files := prior }⟩
   | .packaged => ⟨packaged, stage sources failAfter order prior⟩
 
+def runStaged (archive : Attempt) (order : List Wheel) (sources prior : Files)
+    (failAfter : Wheel → Option Nat) : CommandResult :=
+  let packaged := ReleasePackage.package archive
+  match packaged.outcome with
+  | .failed _ => ⟨packaged, { files := prior }⟩
+  | .packaged => ⟨packaged, stageWith stagedCopy sources failAfter order prior⟩
+
 /-- A repeat of the CLI starts with the bytes left by the prior call and an
     independently enumerated input list. There is no cursor to resume. -/
 def retry (previous : CommandResult) (archive : Attempt) (order : List Wheel) (sources : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
   run { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
+
+def retryStaged (previous : CommandResult) (archive : Attempt) (order : List Wheel)
+    (sources : Files) (failAfter : Wheel → Option Nat) : CommandResult :=
+  runStaged { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
 
 theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
@@ -168,6 +179,16 @@ theorem staged_files_equal_completed_sources (sources prior : Files) (failAfter 
       · subst first
         simp [stageWith, status, file, tail, update]
       · simpa [stageWith, status, file, update, same] using tail
+
+theorem staged_retry_preserves_every_uncompleted_wheel (previous : CommandResult) (archive : Attempt)
+    (order : List Wheel) (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel)
+    (incomplete : wheel ∉ (retryStaged previous archive order sources failAfter).wheels.completed) :
+    (retryStaged previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
+  cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
+  | failed error => simp [retryStaged, runStaged, status]
+  | packaged =>
+    simp [retryStaged, runStaged, status] at incomplete ⊢
+    simpa [incomplete] using staged_files_equal_completed_sources sources previous.wheels.files failAfter order wheel
 
 theorem successful_stage_uses_current_source (sources prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (wheel : Wheel) (listed : wheel ∈ order)

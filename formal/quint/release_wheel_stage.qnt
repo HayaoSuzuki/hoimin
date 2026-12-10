@@ -1,5 +1,5 @@
 // The CLI stages wheels only after the standalone packager returns successfully.
-// A failed copy can leave a truncated destination and does not roll back the prefix.
+// A failed transfer or installation preserves that wheel's previous bytes.
 module ReleaseWheelStage {
   type Wheel = Alpha | Beta | Gamma | Spare
   type File = Absent | Directory | Previous(int) | Copied(int)
@@ -49,7 +49,7 @@ module ReleaseWheelStage {
     | RejectedRetry => { ...rebuild, archive: RetainedPrior }
     | IncompleteRetryArchive => { ...rebuild, archive: PartialArchive }
     | OnlyPartialWheel => { ...linuxOnly, fault: TransferAfter(4) }
-    | OnlyEmptyWheel => { ...linuxOnly, fault: TransferAfter(0) }
+    | OnlyEmptyWheel => { ...linuxOnly, fault: EmptySource }
     | OnlyFullWheelWithError => { ...linuxOnly, fault: TransferAfter(128) }
     | OnlyMatchingDirectory => { ...normal, clean: true, order: [], directory: true }
     | ReplacementOnRetry => { ...rebuild, order: [Alpha] }
@@ -77,6 +77,13 @@ module ReleaseWheelStage {
           result: WheelFailed({ wheel: wheel, issue: TransferError }) }
       | _ => { file: Copied(payload), result: Pending }
     }
+  }
+
+  pure def stage(i: Config, wheel: Wheel, before: File): Copy = {
+    val candidate = copy(i, wheel, Absent)
+    if (candidate.result != Pending) { ...candidate, file: before }
+    else if (before == Directory) { file: before, result: WheelFailed({ wheel: wheel, issue: DestinationIsDirectory }) }
+    else candidate
   }
 
   val spec = config(s.scenario)
@@ -119,17 +126,20 @@ module ReleaseWheelStage {
     else { ...built, phase: Copying, scanned: true },
   }
 
-  action copyNext = all {
+  action copyNextWith(staged: bool): bool = all {
     s.phase == Copying,
     val index = s.completed.length()
     val wheel = spec.order.nth(index)
-    val copied = copy(spec, wheel, s.files.get(wheel))
+    val before = s.files.get(wheel)
+    val copied = if (staged) stage(spec, wheel, before) else copy(spec, wheel, before)
     val files = s.files.put(wheel, copied.file)
     s' = if (copied.result != Pending) { ...s, phase: Done, files: files, result: copied.result }
     else if (index + 1 == spec.order.length())
       { ...s, phase: Done, files: files, completed: s.completed.append(wheel), result: Staged }
     else { ...s, files: files, completed: s.completed.append(wheel) },
   }
+
+  action copyNext = copyNextWith(true)
 
   action advance(ignoreError: bool): bool = match s.phase {
     | BuildingArchive => buildArchive(ignoreError)
@@ -173,6 +183,7 @@ module ReleaseWheelStage {
   action retryDroppedWheelStep = retryStep(Interrupted, DroppedFailedWheel)
   action retryRejectedStep = retryStep(Interrupted, RejectedRetry)
   action stageAfterArchiveErrorStep = if (s.phase == Idle) begin(FailedClose) else advance(true)
+  action copiesDirectlyStep = if (s.phase == Copying) copyNextWith(false) else interruptedWheelStep
 
   val Safety = all {
     (s.phase == Done) iff s.result != Pending,
@@ -191,8 +202,9 @@ module ReleaseWheelStage {
       implies s.files.get(wheel) == s.priorFiles.get(wheel)),
     match s.result {
       | WheelFailed(failure) => {
-        val expected = copy(spec, failure.wheel, s.priorFiles.get(failure.wheel))
-        s.result == expected.result and s.files.get(failure.wheel) == expected.file
+        val before = s.priorFiles.get(failure.wheel)
+        val expected = stage(spec, failure.wheel, before)
+        s.result == expected.result and s.files.get(failure.wheel) == before
       }
       | _ => true
     },

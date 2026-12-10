@@ -32,21 +32,21 @@ module ReleaseWheelStageTest {
     .expect(s.result == WheelFailed({ wheel: Beta, issue: DestinationIsDirectory })
       and s.files.get(Beta) == Directory and Safety)
 
-  run copyErrorLeavesNewPrefixTest = init.then(begin(Interrupted)).then(openStage).then(writeTwo)
+  run copyErrorPreservesPriorWheelTest = init.then(begin(Interrupted)).then(openStage).then(writeTwo)
     .expect(s.result == WheelFailed({ wheel: Gamma, issue: TransferError }) and attempted == [Alpha, Gamma]
-      and s.files.get(Gamma) == Copied(4) and s.files.get(Beta) == Absent and Safety)
+      and s.files.get(Gamma) == Previous(15) and s.files.get(Beta) == Absent and Safety)
 
   run enumerationChangeMovesTheCompletedPrefixTest = init.then(begin(Reordered)).then(openStage).then(writeTwo)
     .expect(attempted == [Beta, Gamma] and s.files.get(Beta) == Copied(15)
       and s.files.get(Alpha) == Absent and Safety)
 
-  run fullCopyCanStillReportAnErrorTest = init.then(begin(FullWritten)).then(openStage).then(writeTwo)
+  run lateCopyErrorKeepsAbsentDestinationTest = init.then(begin(FullWritten)).then(openStage).then(writeTwo)
     .expect(s.result == WheelFailed({ wheel: Beta, issue: TransferError })
-      and s.files.get(Beta) == Copied(15) and Safety)
+      and s.files.get(Beta) == Absent and Safety)
 
-  run errorBeforeAnyDataCreatesEmptyDestinationTest = init.then(begin(ZeroWritten)).then(openStage).then(copyNext)
+  run errorBeforeAnyDataKeepsAbsentDestinationTest = init.then(begin(ZeroWritten)).then(openStage).then(copyNext)
     .expect(s.result == WheelFailed({ wheel: Alpha, issue: TransferError })
-      and s.files.get(Alpha) == Copied(0) and Safety)
+      and s.files.get(Alpha) == Absent and Safety)
 
   run archiveRejectionPreservesPriorArchiveAndWheelsTest = init.then(begin(UnchangedArchive)).then(openStage)
     .expect(s.result == ArchiveFailed and s.archive == RetainedPrior and not(s.scanned) and Safety)
@@ -58,34 +58,34 @@ module ReleaseWheelStageTest {
     .expect(s.result == Staged and attempted == [Gamma, Alpha, Beta]
       and s.files.get(Alpha) == Copied(12) and s.files.get(Gamma) == Copied(12) and Safety)
 
-  run retryKeepsUnlistedPartialWheelTest = init.then(firstCopyFailure).then(restart(DroppedFailedWheel))
+  run retryKeepsUnlistedPriorWheelTest = init.then(firstCopyFailure).then(restart(DroppedFailedWheel))
     .then(openStage).then(writeTwo)
     .expect(s.result == Staged and attempted == [Spare, Beta] and s.files.get(Spare) == Copied(12)
-      and s.files.get(Gamma) == Copied(4) and s.files.get(Alpha) == Copied(16) and Safety)
+      and s.files.get(Gamma) == Previous(15) and s.files.get(Alpha) == Copied(16) and Safety)
 
   run retryWithoutMatchesLeavesPriorOutputsTest = init.then(firstCopyFailure).then(restart(NoMatchesOnRetry))
     .then(openStage)
-    .expect(s.result == Staged and attempted == [] and s.files.get(Gamma) == Copied(4) and Safety)
+    .expect(s.result == Staged and attempted == [] and s.files.get(Gamma) == Previous(15) and Safety)
 
-  run laterTransferErrorKeepsOnlyNewPrefixTest = init.then(firstCopyFailure).then(restart(InterruptedAgain))
+  run laterTransferErrorPreservesWheelTest = init.then(firstCopyFailure).then(restart(InterruptedAgain))
     .then(openStage).then(writeTwo)
     .expect(s.result == WheelFailed({ wheel: Gamma, issue: TransferError }) and attempted == [Beta, Gamma]
-      and s.files.get(Gamma) == Copied(2) and s.files.get(Alpha) == Copied(16) and Safety)
+      and s.files.get(Gamma) == Previous(15) and s.files.get(Alpha) == Copied(16) and Safety)
 
-  run missingRetrySourcePreservesSelectedPartialDestinationTest = init.then(firstCopyFailure).then(restart(GoneOnRetry))
+  run missingRetrySourcePreservesSelectedDestinationTest = init.then(firstCopyFailure).then(restart(GoneOnRetry))
     .then(openStage).then(copyNext)
     .expect(s.result == WheelFailed({ wheel: Gamma, issue: SourceMissing }) and attempted == [Gamma]
-      and s.files.get(Gamma) == Copied(4) and s.files.get(Beta) == Absent and Safety)
+      and s.files.get(Gamma) == Previous(15) and s.files.get(Beta) == Absent and Safety)
 
   run rejectedRetryPreservesPreviousArchiveAndWheelsTest = init.then(firstCopyFailure).then(restart(RejectedRetry))
     .then(openStage)
     .expect(s.result == ArchiveFailed and s.archiveResult == RetainedPrior and s.archive == ArchiveReady
-      and not(s.scanned) and s.files.get(Gamma) == Copied(4) and Safety)
+      and not(s.scanned) and s.files.get(Gamma) == Previous(15) and Safety)
 
   run retryArchiveBodyErrorReplacesArchiveButKeepsWheelsTest = init.then(firstCopyFailure).then(restart(IncompleteRetryArchive))
     .then(openStage)
     .expect(s.result == ArchiveFailed and s.archive == PartialArchive
-      and not(s.scanned) and s.files.get(Gamma) == Copied(4) and Safety)
+      and not(s.scanned) and s.files.get(Gamma) == Previous(15) and Safety)
 
   run retryAfterArchiveFailureCanStageWheelsTest = init.then(begin(FailedBody)).then(openStage).then(restart(Rebuilt))
     .then(openStage).then(writeTwo).then(copyNext)
@@ -96,34 +96,35 @@ module ReleaseWheelStageTest {
   run failedStagingSkipsAssemblyTest = init.then(onlyPartialWheel)
     .expect(validateStage(s, Set(Gamma), Gamma, false) == ValidationSkipped and Safety)
 
-  run keptCompatibleWheelCausesCountErrorTest = init.then(onlyPartialWheel).then(restart(ReplacementOnRetry))
+  run keptCompatibleWheelCausesCountErrorTest = init.then(firstCopyFailure).then(restart(ReplacementOnRetry))
     .then(openStage).then(copyNext)
     .expect(validateStage(s, Set(Alpha, Gamma), Alpha, true) == WrongWheelCount and Safety)
 
-  run keptOtherVersionIsExtraTest = init.then(onlyPartialWheel).then(restart(ReplacementOnRetry))
+  run keptOtherVersionIsExtraTest = init.then(firstCopyFailure).then(restart(ReplacementOnRetry))
     .then(openStage).then(copyNext)
     .expect(validateStage(s, Set(Alpha), Alpha, false) == ExtraAsset and Safety)
 
-  run onePartialWheelStillRequiresMatchingReportTest = init.then(onlyPartialWheel).then(restart(NoMatchesOnRetry))
+  run emptyRetryCannotAdmitAnInterruptedWheelTest = init.then(onlyPartialWheel).then(restart(NoMatchesOnRetry))
     .then(openStage)
-    .expect(validateStage(s, Set(Gamma), Gamma, false) == ReportMismatch and Safety)
+    .expect(validateStage(s, Set(Gamma), Gamma, false) == WrongWheelCount and Safety)
 
   run directoryWithMatchingNameFailsAtWheelReadTest = init.then(begin(OnlyMatchingDirectory)).then(openStage)
     .expect(validateStage(s, Set(Beta), Beta, true) == UnreadableWheel and Safety)
 
   run zeroLengthFailsAfterReportMatchTest = init.then(begin(OnlyEmptyWheel)).then(openStage).then(copyNext)
-    .then(restart(NoMatchesOnRetry)).then(openStage)
     .expect(validateStage(s, Set(Gamma), Gamma, true) == EmptyAsset and Safety)
 
   run reportMismatchPrecedesZeroLengthTest = init.then(begin(OnlyEmptyWheel)).then(openStage).then(copyNext)
-    .then(restart(NoMatchesOnRetry)).then(openStage)
     .expect(validateStage(s, Set(Gamma), Gamma, false) == ReportMismatch and Safety)
 
   run repairedWheelCanProduceManifestTest = init.then(onlyPartialWheel).then(restart(RepairOnRetry))
     .then(openStage).then(copyNext)
     .expect(validateStage(s, Set(Gamma), Gamma, true) == ManifestReady and Safety)
 
-  run retainedWheelWithMatchingReportCanProduceManifestTest = init.then(begin(OnlyFullWheelWithError))
+  run lateTransferErrorDoesNotMakeMatchingWheelAvailableTest = init.then(begin(OnlyFullWheelWithError))
     .then(openStage).then(copyNext).then(restart(NoMatchesOnRetry)).then(openStage)
-    .expect(validateStage(s, Set(Gamma), Gamma, true) == ManifestReady and Safety)
+    .expect(validateStage(s, Set(Gamma), Gamma, true) == WrongWheelCount and Safety)
+
+  run stagingAfterArchiveErrorViolatesSafetyTest = init.then(begin(FailedClose))
+    .then(stageAfterArchiveErrorStep).expect(not(Safety))
 }
