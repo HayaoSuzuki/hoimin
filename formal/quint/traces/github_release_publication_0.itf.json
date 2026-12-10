@@ -9,9 +9,6 @@
         "index": 0
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -56,6 +53,9 @@
           "#set": []
         },
         "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
         "localExtra": false,
         "phase": {
           "tag": "Idle",
@@ -70,6 +70,9 @@
             "#tup": []
           }
         },
+        "selected": {
+          "#set": []
+        },
         "uploadedExtra": false
       }
     },
@@ -78,9 +81,6 @@
         "index": 1
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -88,7 +88,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -99,7 +99,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -119,25 +119,31 @@
           ]
         },
         "attempts": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "completed": {
           "#set": []
         },
         "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
         "localExtra": false,
         "phase": {
-          "tag": "Creating",
+          "tag": "Idle",
           "value": {
             "#tup": []
           }
         },
         "publishedByJob": false,
         "release": {
-          "tag": "Missing",
+          "tag": "Draft",
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }
@@ -147,9 +153,6 @@
         "index": 2
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -157,7 +160,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -168,7 +171,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -194,9 +197,12 @@
           "#set": []
         },
         "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
         "localExtra": false,
         "phase": {
-          "tag": "Uploading",
+          "tag": "LookingUpId",
           "value": {
             "#tup": []
           }
@@ -207,6 +213,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }
@@ -216,9 +225,6 @@
         "index": 3
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -226,7 +232,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -237,7 +243,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -260,16 +266,15 @@
           "#bigint": "1"
         },
         "completed": {
-          "#set": [
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         },
         "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
         "localExtra": false,
         "phase": {
-          "tag": "Uploading",
+          "tag": "PlanningDraft",
           "value": {
             "#tup": []
           }
@@ -280,6 +285,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }
@@ -289,9 +297,6 @@
         "index": 4
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -299,7 +304,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -310,7 +315,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -333,16 +338,16 @@
           "#bigint": "1"
         },
         "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
           "#set": [
             {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "1"
             }
           ]
         },
-        "extraAsset": false,
         "localExtra": false,
         "phase": {
           "tag": "Uploading",
@@ -356,6 +361,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -365,9 +380,6 @@
         "index": 5
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -375,7 +387,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -386,7 +398,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -409,16 +421,16 @@
           "#bigint": "1"
         },
         "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
           "#set": [
             {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "1"
             }
           ]
         },
-        "extraAsset": false,
         "localExtra": true,
         "phase": {
           "tag": "Uploading",
@@ -432,6 +444,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -441,9 +463,6 @@
         "index": 6
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -462,7 +481,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -487,17 +506,18 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
               "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
             }
           ]
         },
         "extraAsset": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
         "localExtra": true,
         "phase": {
           "tag": "Uploading",
@@ -511,6 +531,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -520,9 +550,6 @@
         "index": 7
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -541,7 +568,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -552,7 +579,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -566,9 +593,6 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
               "#bigint": "2"
             },
             {
@@ -577,9 +601,16 @@
           ]
         },
         "extraAsset": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
         "localExtra": true,
         "phase": {
-          "tag": "Failed",
+          "tag": "Uploading",
           "value": {
             "#tup": []
           }
@@ -590,6 +621,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -599,9 +640,6 @@
         "index": 8
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -620,7 +658,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -631,7 +669,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -640,15 +678,29 @@
           ]
         },
         "attempts": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "completed": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "extraAsset": false,
-        "localExtra": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": true,
         "phase": {
-          "tag": "Uploading",
+          "tag": "InspectingAssets",
           "value": {
             "#tup": []
           }
@@ -659,6 +711,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -668,9 +730,6 @@
         "index": 9
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -678,7 +737,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -689,7 +748,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -700,7 +759,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -709,19 +768,29 @@
           ]
         },
         "attempts": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "kept": {
           "#set": [
             {
               "#bigint": "1"
             }
           ]
         },
-        "extraAsset": false,
-        "localExtra": false,
+        "localExtra": true,
         "phase": {
-          "tag": "Uploading",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -732,6 +801,16 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -741,9 +820,6 @@
         "index": 10
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -751,7 +827,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -762,7 +838,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -773,7 +849,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -785,16 +861,15 @@
           "#bigint": "2"
         },
         "completed": {
-          "#set": [
-            {
-              "#bigint": "1"
-            }
-          ]
+          "#set": []
         },
         "extraAsset": false,
-        "localExtra": true,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
         "phase": {
-          "tag": "Uploading",
+          "tag": "LookingUpId",
           "value": {
             "#tup": []
           }
@@ -805,6 +880,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }
@@ -814,9 +892,6 @@
         "index": 11
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -824,7 +899,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -835,7 +910,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Starter",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -846,7 +921,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -858,19 +933,15 @@
           "#bigint": "2"
         },
         "completed": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            }
-          ]
+          "#set": []
         },
         "extraAsset": false,
-        "localExtra": true,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
         "phase": {
-          "tag": "Uploading",
+          "tag": "PlanningDraft",
           "value": {
             "#tup": []
           }
@@ -881,6 +952,9 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }
@@ -890,9 +964,6 @@
         "index": 12
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -900,7 +971,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -911,7 +982,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Starter",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -934,20 +1005,20 @@
           "#bigint": "2"
         },
         "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
           "#set": [
             {
               "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
             },
             {
               "#bigint": "3"
             }
           ]
         },
-        "extraAsset": false,
-        "localExtra": true,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -960,6 +1031,13 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -969,9 +1047,6 @@
         "index": 13
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -979,7 +1054,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -990,7 +1065,90 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Starter",
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "localExtra": true,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
+        },
+        "uploadedExtra": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -1015,87 +1173,22 @@
         "completed": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
               "#bigint": "2"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
             },
             {
               "#bigint": "3"
             }
           ]
         },
-        "extraAsset": false,
         "localExtra": true,
-        "phase": {
-          "tag": "Failed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 14
-      },
-      "s": {
-        "acknowledged": {
-          "#set": []
-        },
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Starter",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
-          "#set": []
-        },
-        "extraAsset": false,
-        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -1108,6 +1201,13 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -1117,9 +1217,6 @@
         "index": 15
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -1127,7 +1224,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1138,7 +1235,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -1158,7 +1255,7 @@
           ]
         },
         "attempts": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "completed": {
           "#set": [
@@ -1168,9 +1265,19 @@
           ]
         },
         "extraAsset": false,
-        "localExtra": false,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "localExtra": true,
         "phase": {
-          "tag": "Uploading",
+          "tag": "InspectingAssets",
           "value": {
             "#tup": []
           }
@@ -1181,6 +1288,13 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "uploadedExtra": false
       }
@@ -1190,9 +1304,6 @@
         "index": 16
       },
       "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -1200,7 +1311,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1211,7 +1322,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Verified",
+                "tag": "Absent",
                 "value": {
                   "#tup": []
                 }
@@ -1231,7 +1342,7 @@
           ]
         },
         "attempts": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "completed": {
           "#set": [
@@ -1241,240 +1352,16 @@
           ]
         },
         "extraAsset": false,
-        "localExtra": true,
-        "phase": {
-          "tag": "Uploading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 17
-      },
-      "s": {
-        "acknowledged": {
-          "#set": []
-        },
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
-          "#set": [
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
-        },
-        "extraAsset": false,
-        "localExtra": true,
-        "phase": {
-          "tag": "Uploading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 18
-      },
-      "s": {
-        "acknowledged": {
-          "#set": []
-        },
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
+        "kept": {
           "#set": [
             {
               "#bigint": "1"
             },
             {
-              "#bigint": "2"
-            },
-            {
               "#bigint": "3"
             }
           ]
         },
-        "extraAsset": false,
-        "localExtra": true,
-        "phase": {
-          "tag": "Uploading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": false,
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 19
-      },
-      "s": {
-        "acknowledged": {
-          "#set": []
-        },
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "3"
-        },
-        "completed": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
-        },
-        "extraAsset": false,
         "localExtra": true,
         "phase": {
           "tag": "Failed",
@@ -1488,6 +1375,229 @@
           "value": {
             "#tup": []
           }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
+        },
+        "uploadedExtra": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
+        "phase": {
+          "tag": "LookingUpId",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": []
+        },
+        "uploadedExtra": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
+        "phase": {
+          "tag": "PlanningDraft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": []
+        },
+        "uploadedExtra": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "3"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": []
         },
         "uploadedExtra": false
       }

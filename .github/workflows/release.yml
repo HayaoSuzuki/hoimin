@@ -754,8 +754,11 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          verify_remote_assets() {
+          read_remote_assets() {
             gh api --paginate --slurp "$1/assets" > release-assets.json
+          }
+          verify_remote_assets() {
+            read_remote_assets "$1"
             python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
           }
           if is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft | select(type == "boolean")' 2>/dev/null); then
@@ -775,15 +778,20 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes
           fi
-          verified_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-names)
-          paths=()
-          while IFS= read -r name; do
-            paths+=("dist/$name")
-          done <<< "$verified_names"
-          gh release upload "$TAG" "${paths[@]}" --clobber
           release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
           release_endpoint="repos/$GH_REPO/releases/$release_id"
-          verify_remote_assets "$release_endpoint"
+          read_remote_assets "$release_endpoint"
+          pending_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-pending release-assets.json)
+          if [[ -n "$pending_names" ]]; then
+            paths=()
+            while IFS= read -r name; do
+              paths+=("dist/$name")
+            done <<< "$pending_names"
+            if ! gh release upload "$TAG" "${paths[@]}" --clobber; then
+              echo "Upload returned an error. Checking the stored assets for $TAG."
+            fi
+            verify_remote_assets "$release_endpoint"
+          fi
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
           if gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy; then

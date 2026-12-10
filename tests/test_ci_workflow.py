@@ -824,7 +824,8 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
             )
     publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
     select_uploads = (
-        "python tools/release_draft.py verified-release.SHA256SUMS --list-names"
+        "python tools/release_draft.py verified-release.SHA256SUMS"
+        " --list-pending release-assets.json"
     )
     upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
     list_assets = 'gh api --paginate --slurp "$1/assets"'
@@ -833,9 +834,11 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         " --listing release-assets.json"
     )
     verify_remote_assets = 'verify_remote_assets "$release_endpoint"'
+    read_remote_assets = 'read_remote_assets "$release_endpoint"'
     publish_draft = 'gh api --method PATCH "$release_endpoint"'
     confirm_publish = """gh api "$release_endpoint" --jq '.draft == false'"""
     assert publish.index(list_assets) < publish.index(check_remote_assets)
+    assert publish.index(read_remote_assets) < publish.index(select_uploads)
     assert publish.index(select_uploads) < publish.index(upload)
     assert publish.index(upload) < publish.index(verify_remote_assets)
     assert publish.index(verify_remote_assets) < publish.index(publish_draft)

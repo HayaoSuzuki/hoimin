@@ -132,7 +132,10 @@ gh workflow run release.yml --ref <BRANCH>
 
 If CI or release fails on `main`, rerun the failed jobs of that **Build and
 release** run. The release reuses the tag for the same commit and resumes a
-draft release. For an already published release, the job verifies its required
+draft release. The job checks the draft inventory, keeps matching files, and
+uploads only missing or mismatching files. After an upload attempt, it verifies
+the complete inventory even if the upload command reports an error. For an
+already published release, the job verifies its required
 assets against the run's checksum manifest and leaves those assets untouched.
 If the publish request returns an error, the job reads the same release by ID
 and succeeds only after confirming that it is published and its assets match.

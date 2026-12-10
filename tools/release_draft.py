@@ -29,28 +29,32 @@ def verified_digests(content: bytes) -> dict[str, str]:
     return digests
 
 
-def release_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
+def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
     if not isinstance(pages, list):
-        return False
-    checked: set[str] = set()
+        return None
+    seen: set[str] = set()
+    matching: set[str] = set()
     for page in pages:
         if not isinstance(page, list):
-            return False
+            return None
         for asset in page:
             if not isinstance(asset, dict) or not isinstance(
                 name := asset.get("name"), str
             ):
-                return False
+                return None
             if name not in expected:
                 continue
-            if (
-                name in checked
-                or asset.get("state") != "uploaded"
-                or asset.get("digest") != expected[name]
-            ):
-                return False
-            checked.add(name)
-    return checked == expected.keys()
+            state = asset.get("state")
+            if name in seen or state not in ("uploaded", "starter"):
+                return None
+            seen.add(name)
+            if state == "uploaded" and asset.get("digest") == expected[name]:
+                matching.add(name)
+    return matching
+
+
+def release_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
+    return matching_asset_names(expected, pages) == expected.keys()
 
 
 def main() -> None:
@@ -58,11 +62,21 @@ def main() -> None:
     parser.add_argument("manifest", type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--list-names", action="store_true")
+    action.add_argument("--list-pending", type=Path)
     action.add_argument("--listing", type=Path)
     args = parser.parse_args()
     expected = verified_digests(args.manifest.read_bytes())
     if args.list_names:
         sys.stdout.write("".join(f"{name}\n" for name in expected))
+    elif args.list_pending:
+        matching = matching_asset_names(
+            expected, json.loads(args.list_pending.read_bytes())
+        )
+        if matching is None:
+            sys.exit("Malformed release asset listing")
+        sys.stdout.write(
+            "".join(f"{name}\n" for name in expected if name not in matching)
+        )
     elif not release_matches_verified_assets(
         expected, json.loads(args.listing.read_bytes())
     ):

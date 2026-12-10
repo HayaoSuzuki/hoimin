@@ -2240,6 +2240,7 @@ MODELS = (
             "publishedMismatchStep",
             "changedAssetThenRetryStep",
             "unverifiedLocalFileStep",
+            "repairsPartialDraftStep",
         ),
         scenario_steps=20,
         simulation_mutant_step="uploadsDirectoryStep",

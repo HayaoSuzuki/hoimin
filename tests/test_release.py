@@ -953,10 +953,13 @@ def publication(
         "    if state == 'missing' and 'databaseId' not in args: sys.exit(1)\n"
         "    if 'databaseId' in args: print(42)\n"
         "    elif state != 'missing-status': print(json.dumps(state != 'published'))\n"
-        "if args[:2] == ['release', 'upload'] and state == 'upload-fails':\n"
-        "    sys.exit(1)\n"
+        "if args[:2] == ['release', 'upload']:\n"
+        "    if state == 'upload-fails': sys.exit(1)\n"
+        "    pathlib.Path('uploaded').touch()\n"
         "if args[:2] == ['api', '--paginate']:\n"
-        "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
+        "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "    else: print('[]')\n"
     )
     gh.chmod(0o755)
     mocker.patch.dict(
@@ -1012,7 +1015,13 @@ def test_failed_upload_leaves_release_unpublished(
     result, calls = publication
 
     assert result.returncode != 0
-    assert [args[1] for args in calls] == ["view", "upload"]
+    assert [args[1] for args in calls] == [
+        "view",
+        "view",
+        "--paginate",
+        "upload",
+        "--paginate",
+    ]
 
 
 def publication_cases() -> list[object]:
@@ -1151,8 +1160,12 @@ def test_publish_script_matches_draft_publication_model(
 @pytest.mark.parametrize(
     ("publication", "expected_operations", "expected_create_flags"),
     [
-        ("missing", ["view", "create", "upload", "view", "api", "api"], [(True, True)]),
-        ("draft", ["view", "upload", "view", "api", "api"], []),
+        (
+            "missing",
+            ["view", "create", "view", "api", "upload", "api", "api"],
+            [(True, True)],
+        ),
+        ("draft", ["view", "view", "api", "upload", "api", "api"], []),
     ],
     indirect=["publication"],
 )
