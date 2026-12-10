@@ -3,6 +3,7 @@ import { registerHooks, stripTypeScriptTypes } from "node:module";
 import { strict as assert } from "node:assert";
 import path from "node:path";
 import process from "node:process";
+import { readFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 
 interface Artifact {
@@ -54,7 +55,7 @@ assert.ok(
   typeof root === "string" && typeof planPath === "string",
   "Expected the action directory and plan",
 );
-const plan: unknown = JSON.parse(readFileSync(planPath, "utf8"));
+const plan: unknown = JSON.parse(await readFile(planPath, "utf8"));
 assert.ok(isReplayPlan(plan), "Invalid artifact plan");
 const { artifacts, inputs } = plan;
 const actionUrl = pathToFileURL(path.join(root, "download-artifact.ts")).href;
@@ -104,10 +105,12 @@ registerHooks({
   // oxlint-disable-next-line typescript/prefer-readonly-parameter-types -- Forward Node's hook context to the next hook.
   load(url, context, next) {
     if (url === actionUrl || url === constantsUrl) {
+      // oxlint-disable-next-line node/no-sync -- Node's synchronous load hook must return the source immediately.
+      const source = readFileSync(new URL(url), "utf8");
       return {
         format: "module",
         shortCircuit: true,
-        source: stripTypeScriptTypes(readFileSync(new URL(url), "utf8"), { mode: "transform" }),
+        source: stripTypeScriptTypes(source, { mode: "transform" }),
       };
     }
     return next(url, context);

@@ -15,9 +15,12 @@
     "typeAware": true,
     "typeCheck": true
   },
+  "plugins": ["eslint", "import", "node", "oxc", "promise", "typescript", "unicorn"],
   "rules": {
     "eslint/func-style": ["error", "declaration"],
     "eslint/one-var": ["error", "never"],
+    "import/no-nodejs-modules": "off",
+    "node/no-top-level-await": "off",
     "oxc/no-async-await": "off"
   }
 }

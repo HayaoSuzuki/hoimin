@@ -895,7 +895,9 @@ npm run format:ts
 `check:ts` runs Oxlint with type-aware rules and strict TypeScript compiler
 diagnostics, then runs Oxfmt in read-only mode. The TypeScript fixtures use
 the correctness, suspicious, pedantic, performance, style, restriction, and
-nursery rule groups. Unused lint suppressions are errors. `format:ts` applies
+nursery rule groups, with the Node, import, and promise plugins enabled.
+The fixtures can import Node built-ins and use top-level `await`.
+Unused lint suppressions are errors. `format:ts` applies
 formatting. The workflow lint job runs the same check with the versions
 in the root npm lockfile.
 [Oxlint type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware) ·
