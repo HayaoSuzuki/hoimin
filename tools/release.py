@@ -12,19 +12,22 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, gettempdir
 from typing import TYPE_CHECKING, cast
 
 import deal
+from filelock import FileLock, Timeout
 from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from .release_staging import owned_stage, staging_entries
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from release_staging import owned_stage, staging_entries
     from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +36,9 @@ TAG_ATTEMPTS = 5
 RELEASE_STATE_REF = "refs/heads/hoimin-release-state"
 VERSION_COMPONENT_COUNT = 3
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+CHECKSUM_NAME = "SHA256SUMS"
+CHECKSUM_STAGE = ".checksums-stage"
+CHECKSUM_STAGE_MARKER = ".hoimin-sha256sums"
 
 type VersionTuple = tuple[int, int, int]
 
@@ -254,6 +260,36 @@ def checksums(
     directory: Path, version: str, commit: str = "", *, verify: bool = False
 ) -> bytes:
     validate_version(version)
+    # Lock the artifact directory's identity from outside the public inventory.
+    identity = directory.stat()
+    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
+    lease = Path(gettempdir()) / lease_name
+    lock = FileLock(lease, mode=0o600, blocking=False, preserve_lock_file=True)
+    try:
+        acquired = lock.acquire()
+    except Timeout as error:
+        msg = f"checksum operation already running in {directory}"
+        raise BlockingIOError(msg) from error
+    with acquired:
+        return checksums_under_lock(directory, version, commit, verify=verify)
+
+
+def checksum_asset_names(directory: Path) -> set[str]:
+    names = {path.name for path in directory.iterdir()} - {CHECKSUM_NAME}
+    if CHECKSUM_STAGE in names:
+        staging_entries(
+            directory / CHECKSUM_STAGE,
+            CHECKSUM_STAGE_MARKER,
+            (CHECKSUM_NAME,),
+            purpose="checksum",
+        )
+        names.remove(CHECKSUM_STAGE)
+    return names
+
+
+def checksums_under_lock(
+    directory: Path, version: str, commit: str, *, verify: bool
+) -> bytes:
     expected = {
         f"hoimin-v{version}-{platform}."
         + ("zip" if platform.startswith("windows") else "tar.gz")
@@ -281,7 +317,7 @@ def checksums(
             raise ValueError(msg)
         expected.update(matches)
         wheels[platform] = matches[0]
-    actual = {path.name for path in directory.iterdir()} - {"SHA256SUMS"}
+    actual = checksum_asset_names(directory)
     if actual != expected:
         msg = (
             f"unexpected release assets: missing={expected - actual}, "
@@ -314,7 +350,7 @@ def checksums(
     content = "".join(
         f"{digest}  {name}\n" for name, digest in observed.items()
     ).encode("utf-8")
-    path = directory / "SHA256SUMS"
+    path = directory / CHECKSUM_NAME
     if verify:
         verify_checksum_file(path, content)
     else:
@@ -335,10 +371,18 @@ def hash_release_asset(path: Path) -> str:
 
 
 def write_checksum_file(path: Path, content: bytes) -> None:
-    with TemporaryDirectory(prefix=".checksums-", dir=path.parent) as staging:
-        candidate = Path(staging) / path.name
+    with owned_stage(
+        path.parent / CHECKSUM_STAGE,
+        CHECKSUM_STAGE_MARKER,
+        (path.name,),
+        purpose="checksum",
+    ) as staging:
+        candidate = staging / path.name
         if candidate.write_bytes(content) != len(content):
             msg = "short write while staging SHA256SUMS"
+            raise OSError(msg)
+        if candidate.read_bytes() != content:
+            msg = "staged SHA256SUMS differs from the validated manifest"
             raise OSError(msg)
         candidate.replace(path)
 

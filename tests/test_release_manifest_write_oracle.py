@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Buffer, Callable, Generator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
 from pathlib import Path
@@ -9,6 +10,7 @@ from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT
+from test_release import command
 from test_release_checksum_oracle import release_files
 from test_sbom_assembly_oracle import manifest_bytes
 
@@ -275,3 +277,94 @@ def test_release_manifest_write_matches_lean(tmp_path: Path, fixture: Fixture) -
         assert run_attempt(manifest, canonical, retry) == fixture["atomic_retry"]
     assert {asset: asset.read_bytes() for asset in files} == inputs
     assert set(directory.iterdir()) - {manifest} == set(files)
+
+
+@pytest.mark.parametrize(
+    "installed", [False, True], ids=["before-replace", "after-replace"]
+)
+def test_checksum_write_can_retry_after_process_exit(
+    tmp_path: Path, *, installed: bool
+) -> None:
+    directory = tmp_path / "assets"
+    files = release_files(directory)
+    canonical = manifest_bytes({asset: asset.read_bytes() for asset in files})
+    manifest = directory / "SHA256SUMS"
+    manifest.write_bytes(PREVIOUS)
+
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+directory, version, commit, installed = sys.argv[1:]
+replace = Path.replace
+
+def replace_or_exit(draft, target):
+    if installed == "yes":
+        replace(draft, target)
+    os._exit(74)
+
+with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+    release.checksums(Path(directory), version, commit)
+""",
+        str(directory),
+        VERSION,
+        COMMIT,
+        "yes" if installed else "no",
+        cwd=ROOT,
+    )
+
+    assert crashed.returncode == 74, crashed.stderr
+    assert manifest.read_bytes() == (canonical if installed else PREVIOUS)
+    stage = directory / release.CHECKSUM_STAGE
+    assert (stage / release.CHECKSUM_STAGE_MARKER).is_file()
+    if installed:
+        assert release.checksums(directory, VERSION, COMMIT, verify=True) == canonical
+        assert stage.is_dir()
+    assert release.checksums(directory, VERSION, COMMIT) == canonical
+    assert manifest.read_bytes() == canonical
+    assert set(directory.iterdir()) - {manifest} == set(files)
+
+
+def test_checksum_staging_refuses_an_unowned_directory(tmp_path: Path) -> None:
+    directory = tmp_path / "assets"
+    release_files(directory)
+    stage = directory / release.CHECKSUM_STAGE
+    stage.mkdir()
+    unrelated = stage / "notes"
+    unrelated.write_bytes(b"unrelated content")
+    manifest = directory / release.CHECKSUM_NAME
+    manifest.write_bytes(PREVIOUS)
+
+    with pytest.raises(ValueError, match="missing checksum staging marker"):
+        release.checksums(directory, VERSION, COMMIT)
+
+    assert unrelated.read_bytes() == b"unrelated content"
+    assert manifest.read_bytes() == PREVIOUS
+
+
+def test_checksum_write_rejects_a_same_size_readback_mismatch(tmp_path: Path) -> None:
+    directory = tmp_path / "assets"
+    release_files(directory)
+    manifest = directory / release.CHECKSUM_NAME
+    manifest.write_bytes(PREVIOUS)
+    write_bytes = Path.write_bytes
+
+    def save_altered(path: Path, data: bytes) -> int:
+        assert path == directory / release.CHECKSUM_STAGE / release.CHECKSUM_NAME
+        return write_bytes(path, altered_manifest(data))
+
+    with (
+        patch.object(Path, "write_bytes", autospec=True, side_effect=save_altered),
+        pytest.raises(OSError, match="staged SHA256SUMS differs"),
+    ):
+        release.checksums(directory, VERSION, COMMIT)
+
+    assert manifest.read_bytes() == PREVIOUS
+    assert not (directory / release.CHECKSUM_STAGE).exists()

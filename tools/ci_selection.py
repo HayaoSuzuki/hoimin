@@ -17,6 +17,7 @@ TOOL_CATEGORIES = {
     "tools/release.py": ("python", "distribution"),
     "tools/release_archive.py": ("python", "distribution"),
     "tools/release_draft.py": ("python", "distribution"),
+    "tools/release_staging.py": ("python", "distribution"),
     "tools/release_version.py": ("python", "distribution"),
     "tools/sbom.py": ("python", "distribution"),
     "tools/capture_sbom.py": ("python", "distribution"),

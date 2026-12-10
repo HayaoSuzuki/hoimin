@@ -782,10 +782,13 @@ uv run --frozen --no-sync pytest tests/test_release_checksum_oracle.py
 
 After validating the assets and computing the canonical bytes, `checksums`
 writes a private candidate on the destination filesystem. It checks the
-transfer length and waits for the stream to close before replacing
-`SHA256SUMS`. While the staging directory exists, a concurrent invocation
-can reject it during the exact inventory check. The directory is removed
-on normal exit and after the modeled I/O failures. [Writer and verifier](../../tools/release.py).
+transfer length and the bytes read back after closing the stream, then
+replaces `SHA256SUMS`. Checksum calls sharing the same host temporary
+directory use a lock keyed by the artifact directory's device and inode.
+The inventory check recognizes the fixed staging directory only when its
+contents pass the ownership check. Verification reads the public manifest
+without reclaiming the stage. A write retry discards a recognized draft
+before writing a fresh one. [Writer and verifier](../../tools/release.py).
 
 Quint models open, transfer, close, replacement, and verification, followed by
 at most one retry or verification. The negative control publishes a short
@@ -802,6 +805,9 @@ of a directory, and compare the manifest after writes, verification, and
 retries. The close fault is reported after the stream closes successfully.
 The historical direct-write expectations remain in the corpus to show the
 original failure. [Write replay](../../tests/test_release_manifest_write_oracle.py).
+Separate process-exit tests stop immediately before or after replacement,
+then run a fresh write to the same inventory. Other tests reject an occupied
+unmarked stage and a same-length candidate with changed bytes.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \

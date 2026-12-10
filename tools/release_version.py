@@ -2,9 +2,7 @@
 
 from __future__ import annotations
 
-import os
 import stat
-from contextlib import contextmanager
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -13,9 +11,12 @@ from filelock import FileLock, Timeout
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import InlineTable, Table
 
-if TYPE_CHECKING:
-    from collections.abc import Generator
+if TYPE_CHECKING or bool(__package__):
+    from .release_staging import owned_stage
+else:
+    from release_staging import owned_stage
 
+if TYPE_CHECKING:
     from tomlkit.toml_document import TOMLDocument
 
 VERSION_FILES = ("Cargo.toml", "pyproject.toml", "Cargo.lock", "uv.lock")
@@ -66,55 +67,6 @@ def set_packages(
         raise ValueError(msg)
 
 
-def clear_staged_files(stage: Path) -> None:
-    for filename in VERSION_FILES:
-        path = stage / filename
-        try:
-            path.unlink(missing_ok=True)
-        except PermissionError:
-            if os.name != "nt":
-                raise
-            # Drafts inherit the destination's mode before replacement.
-            path.chmod(stat.S_IWRITE)
-            path.unlink()
-
-
-@contextmanager
-def version_stage(root: Path) -> Generator[Path]:
-    """Reuse the reserved directory while holding the checkout lock."""
-    stage = root / VERSION_STAGE
-    stage.mkdir(mode=0o700, exist_ok=True)
-    marker = stage / VERSION_STAGE_MARKER
-    if not stat.S_ISDIR(stage.lstat().st_mode) or stage.is_junction():
-        msg = f"expected a regular staging directory at {stage}"
-        raise ValueError(msg)
-    entries = set(stage.iterdir())
-    if entries and marker not in entries:
-        msg = f"missing version staging marker at {stage}"
-        raise ValueError(msg)
-    for entry in entries:
-        info = entry.lstat()
-        if (
-            entry.name not in (*VERSION_FILES, VERSION_STAGE_MARKER)
-            or not stat.S_ISREG(info.st_mode)
-            or info.st_nlink != 1
-            or (entry == marker and info.st_size != 0)
-        ):
-            msg = f"unexpected version staging entry at {entry}"
-            raise ValueError(msg)
-    if entries:
-        clear_staged_files(stage)
-    else:
-        # The marker exists before any draft and is removed after the last one.
-        marker.touch(exist_ok=False)
-    try:
-        yield stage
-    finally:
-        clear_staged_files(stage)
-        marker.unlink()
-        stage.rmdir()
-
-
 def install_version_files(root: Path, version: str) -> None:
     documents = {}
     modes = {}
@@ -143,7 +95,9 @@ def install_version_files(root: Path, version: str) -> None:
     set_packages(documents["Cargo.lock"], CARGO_PACKAGES, version, "Cargo.lock")
     set_packages(documents["uv.lock"], {"hoimin"}, python_version, "uv.lock")
 
-    with version_stage(root) as stage:
+    with owned_stage(
+        root / VERSION_STAGE, VERSION_STAGE_MARKER, VERSION_FILES, purpose="version"
+    ) as stage:
         for filename, document in documents.items():
             path = stage / filename
             contents = tomlkit.dumps(document)
