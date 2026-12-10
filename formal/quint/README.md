@@ -148,8 +148,11 @@ in place of stable version tuples. A lost response represents a completed push
 process that returned failure after writing the refs. A timeout can leave
 the commands pending on the server while the client reads, retries, or exits.
 Each late receive uses the old values sent with its original commands. The
-model assumes a coherent snapshot for each ref listing. Git allows a concurrent
-reader to see only part of a ref transaction. [Git ref transactions](https://git-scm.com/docs/git-update-ref).
+reservation listing and push advertisement can see either or both updates
+from the latest two-ref transaction. Earlier tags remain visible. The
+general exploration assigns idle jobs in start order to avoid exploring
+renamings of the same schedule. Git allows a concurrent reader to see only
+part of a ref transaction. [Git ref transactions](https://git-scm.com/docs/git-update-ref).
 
 The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
 proves that changing the state ref to a different commit requires a matching
@@ -184,6 +187,21 @@ timeout injected at the client boundary. A failed recovery read propagates
 the error and prevents another push. The tests shorten the attempt limit and
 do not wait for the subprocess deadline.
 
+When a listing shows a release state ref but lacks a stable tag for that
+commit, `reserve_tag` spends one attempt on the observation and reads again
+before choosing a new version. A visible tag for the requested commit can
+still be reused. A listing with only legacy tags can still be used when the
+release state ref is absent. Lean proves that a proposed version requires a
+tag for the observed state ref, if present, and exceeds the greatest listed
+version. Five Lean-generated cases replay the production CLI helper against
+local bare Git. They separate the older update into two Git operations to
+control which refs `ls-remote` sees.
+
+The `assumesFrontierCompleteStep` negative control proposes a lower version
+after the older state ref becomes visible and before its higher tag appears
+in the listing. The later push has a valid lease and would advance the state
+ref while leaving the greatest version on the older commit.
+
 The `overlappingSameCommitStep` negative control removes SHA serialization.
 One clean checkout prepares a low tag for the newer commit. A second job
 reserves the older commit at its higher version floor. A third job reserves
@@ -209,13 +227,18 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qn
 formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
   --main=ReleaseTagReservation --step=reselectsLateCommandsStep --invariant=Safety \
   --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
+formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
+  --main=ReleaseTagReservation --step=assumesFrontierCompleteStep --invariant=Safety \
+  --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
 (cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
 (cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --check corpus/release-tag-timeout.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --sensitivity)
+(cd formal/HoiminOracle && lake exe generate_release_tag_snapshot -- --check corpus/release-tag-snapshot.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_tag_snapshot -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
-uv run --frozen --no-sync pytest tests/test_release.py -k tag_push_timeout
+uv run --frozen --no-sync pytest tests/test_release.py -k 'tag_push_timeout or partial_ref_listings'
 ```
 
 ### Release artifact handoff

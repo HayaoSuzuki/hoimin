@@ -2225,6 +2225,7 @@ MODELS = (
             "receiveConflictStep",
             "timeoutThenFinalReadStep",
             "lateAfterRetryStep",
+            "frontierBeforeTagStep",
         ),
         scenario_steps=10,
         simulation_mutant_step="overlappingSameCommitStep",

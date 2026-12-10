@@ -80,7 +80,7 @@ def check_release_version(version: str) -> Result[None, ValueError]:
     return cast("Result[None, ValueError]", Success(None))
 
 
-def version_tuple(version: str) -> tuple[int, ...]:
+def version_tuple(version: str) -> VersionTuple:
     result = parse_stable_version(version)
     if isinstance(result, Failure):
         raise result.failure()
@@ -136,6 +136,13 @@ def follows_commit(root: Path, commit: str, ancestor: str) -> bool:
     return True
 
 
+def next_release_tag(base: VersionTuple, latest: str | None) -> str:
+    if latest is not None:
+        major, minor, patch = version_tuple(latest[1:])
+        base = max(base, (major, minor, patch + 1))
+    return "v" + ".".join(map(str, base))
+
+
 def reserve_tag(root: Path, commit: str) -> str | None:
     if re.fullmatch(r"[0-9a-f]{40}", commit) is None:
         msg = "a full commit SHA is required"
@@ -151,17 +158,16 @@ def reserve_tag(root: Path, commit: str) -> str | None:
         if existing:
             return max(existing, key=lambda tag: version_tuple(tag[1:]))
         ancestors = {state} if state else set()
-        if tags:
-            latest = max(tags, key=lambda tag: version_tuple(tag[1:]))
+        latest = max(tags, key=lambda tag: version_tuple(tag[1:]), default=None)
+        if latest is not None:
             ancestors.add(tags[latest])
         if any(not follows_commit(root, commit, ancestor) for ancestor in ancestors):
             return None
-        versions = [version_tuple(tag[1:]) for tag in tags]
-        next_version = base_tuple
-        if versions:
-            major, minor, patch = max(versions)
-            next_version = max(base_tuple, (major, minor, patch + 1))
-        tag = "v" + ".".join(map(str, next_version))
+        if state and state not in tags.values():
+            # A reader can see the state ref before its tag in an atomic push.
+            # Another read is needed before using the tags to choose a version.
+            continue
+        tag = next_release_tag(base_tuple, latest)
         # The state ref lease serializes writes to different commits, even
         # when version floors differ. Git can omit an already-current state
         # ref, so the workflow groups reservations of the same SHA. Atomic

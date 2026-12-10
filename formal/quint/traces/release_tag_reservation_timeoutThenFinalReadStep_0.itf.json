@@ -12,8 +12,14 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -146,8 +152,14 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -280,8 +292,14 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -344,7 +362,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -414,8 +432,14 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -548,8 +572,14 @@
         "frontier": {
           "#bigint": "1"
         },
+        "newestTag": {
+          "#bigint": "2"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -612,7 +642,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -682,8 +712,14 @@
         "frontier": {
           "#bigint": "1"
         },
+        "newestTag": {
+          "#bigint": "2"
+        },
         "pending": {
           "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [

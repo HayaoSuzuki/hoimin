@@ -271,4 +271,50 @@ theorem exhausted_budget_only_accepts_observed_tag (lookup : TagLookup) (version
 theorem unavailable_lookup_disallows_retry (remaining : Nat) :
     recoverUncertainPush remaining .unavailable = .readFailed := rfl
 
+structure Listing where
+  frontier : Option Nat
+  tags : List (Nat × Nat)
+
+def maxTag (tags : List (Nat × Nat)) : Option (Nat × Nat) :=
+  tags.foldl (fun best tag => if (best.map Prod.fst).any (· ≥ tag.1) then best else some tag) none
+
+def frontierIsTagged (listing : Listing) : Bool :=
+  listing.frontier.all fun commit => listing.tags.any (·.2 == commit)
+
+inductive Proposal where
+  | reuse (version : Nat) | superseded | reread | push (version : Nat)
+  deriving DecidableEq, Repr
+
+def propose (listing : Listing) (commit floor : Nat) (checkFrontier := true) : Proposal :=
+  match maxTag (listing.tags.filter (·.2 == commit)) with
+  | some (version, _) => .reuse version
+  | none =>
+    let latest := maxTag listing.tags
+    if listing.frontier.any (· > commit) || latest.any (·.2 > commit) then .superseded
+    else if checkFrontier && !frontierIsTagged listing then .reread
+    else .push ((latest.map (fun tag => max floor (tag.1 + 1))).getD floor)
+
+theorem proposed_version_requires_tagged_frontier (listing : Listing) (commit floor version : Nat)
+    (proposed : propose listing commit floor = .push version) : frontierIsTagged listing = true := by
+  cases tagged : frontierIsTagged listing with
+  | true => rfl
+  | false =>
+    simp [propose, tagged] at proposed
+    split at proposed
+    · contradiction
+    · split at proposed <;> contradiction
+
+theorem proposed_version_exceeds_visible_maximum (listing : Listing) (commit floor version previous owner : Nat)
+    (latest : maxTag listing.tags = some (previous, owner))
+    (proposed : propose listing commit floor = .push version) : previous < version := by
+  simp [propose, latest] at proposed
+  split at proposed
+  · contradiction
+  · split at proposed
+    · contradiction
+    · split at proposed
+      · contradiction
+      · simp at proposed
+        omega
+
 end HoiminOracle.ReleaseTagPush

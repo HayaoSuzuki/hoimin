@@ -99,7 +99,11 @@ The lease protects that branch update against a change since the remote
 read. Git can omit the update when the branch already points to the requested
 commit. The workflow serializes runs for the same main-push SHA, including
 their reservations. Discovery of an existing tag lets a retry reuse it
-even after a later commit has been released.
+even after a later commit has been released. If the release-state branch is
+visible before its stable tag, the reservation reads again before choosing a new
+version. It fails if the retry budget runs out before it can recover or reserve
+a tag. After an uncertain push, including a timeout, it checks for the tag even
+on the final attempt.
 [Reservation model and overlap witness](../../../formal/quint/README.md#release-tag-reservation).
 
 The workflow creates `hoimin-release-state` on the first new reservation. Reserve

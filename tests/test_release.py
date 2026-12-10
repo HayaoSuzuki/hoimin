@@ -329,6 +329,82 @@ def test_rejected_state_update_does_not_leave_a_version_tag(repository: Path) ->
     assert release_state == ({}, "")
 
 
+class TagSnapshotExpectation(TypedDict):
+    reads: int
+    outcome: Literal["reserved", "reused", "superseded", "exhausted"]
+    tag: str | None
+
+
+class TagSnapshot(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    completes: bool
+    prior_tag: bool
+    target_prior: bool
+    expected: TagSnapshotExpectation
+
+
+def tag_snapshot_cases() -> list[TagSnapshot]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-snapshot.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", tag_snapshot_cases(), ids=lambda case: case["id"])
+def test_reservation_matches_lean_for_partial_ref_listings(
+    repository: Path, mocker: MockerFixture, case: TagSnapshot
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    prior = git(repository, "rev-parse", "HEAD")
+    if case["prior_tag"]:
+        git(repository, "push", "origin", f"{prior}:refs/tags/v1.0.0")
+    automation.set_version(repository, "2.0.0")
+    git(repository, "commit", "-am", "older floor")
+    older = git(repository, "rev-parse", "HEAD")
+    automation.set_version(repository, "1.0.0")
+    git(repository, "commit", "-am", "newer floor")
+    newer = git(repository, "rev-parse", "HEAD")
+    target = prior if case["target_prior"] else newer
+    # Expose the two refs in separate Git operations to control the point at
+    # which ls-remote observes the first half of the older transaction.
+    git(repository, "push", "origin", f"{older}:{automation.RELEASE_STATE_REF}")
+    original_git = automation.git
+    remote_reads = 0
+    pushes: list[str] = []
+
+    def read_remote(
+        root: Path, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        nonlocal remote_reads
+        result = original_git(root, *args, check=check)
+        if args[0] == "ls-remote":
+            remote_reads += 1
+            if remote_reads == 1 and case["completes"]:
+                git(repository, "push", "origin", f"{older}:refs/tags/v2.0.0")
+        if args[0] == "push":
+            pushes.append(args[-2])
+        return result
+
+    mocker.patch.object(automation, "TAG_ATTEMPTS", 2)
+    mocker.patch.object(automation, "git", side_effect=read_remote)
+
+    expected = case["expected"]
+    if expected["outcome"] == "exhausted":
+        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+            automation.reserve_tag(repository, target)
+    else:
+        assert automation.reserve_tag(repository, target) == expected["tag"]
+    assert remote_reads == expected["reads"]
+    assert pushes == (
+        [f"{target}:refs/tags/{expected['tag']}"]
+        if expected["outcome"] == "reserved"
+        else []
+    )
+
+
 def test_divergent_history_cannot_get_newer_stable_tag(repository: Path) -> None:
     base = git(repository, "rev-parse", "HEAD")
     git(repository, "commit", "--allow-empty", "-m", "released")
