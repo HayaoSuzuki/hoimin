@@ -21,7 +21,7 @@ from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
 from tools import release as automation
-from tools.release_draft import draft_matches_verified_assets, verified_digests
+from tools.release_draft import release_matches_verified_assets, verified_digests
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/release.py"
@@ -952,7 +952,7 @@ def publication(
         "if args[:2] == ['release', 'view']:\n"
         "    if state == 'missing' and 'databaseId' not in args: sys.exit(1)\n"
         "    if 'databaseId' in args: print(42)\n"
-        "    else: print(json.dumps({'isDraft': state != 'published'}))\n"
+        "    elif state != 'missing-status': print(json.dumps(state != 'published'))\n"
         "if args[:2] == ['release', 'upload'] and state == 'upload-fails':\n"
         "    sys.exit(1)\n"
         "if args[:2] == ['api', '--paginate']:\n"
@@ -987,7 +987,21 @@ def test_published_release_preserves_assets(
     result, calls = publication
 
     assert result.returncode == 0, result.stderr
-    assert [args[1] for args in calls] == ["view"]
+    assert [args[:2] for args in calls] == [
+        ["release", "view"],
+        ["release", "view"],
+        ["api", "--paginate"],
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["missing-status"], indirect=True)
+def test_unrecognized_release_status_stops_before_upload(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+    assert result.returncode != 0
+    assert [args[:2] for args in calls] == [["release", "view"]]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1053,7 +1067,9 @@ def publication_steps() -> tuple[list[str], str]:
     ],
 )
 def test_draft_asset_check_requires_a_complete_digest(page: object) -> None:
-    assert not draft_matches_verified_assets({"archive.zip": "sha256:fixture"}, [page])
+    assert not release_matches_verified_assets(
+        {"archive.zip": "sha256:fixture"}, [page]
+    )
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1187,7 +1203,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "state = json.loads(path.read_text())\n"
         "if args[:2] == ['release', 'view']:\n"
         "    if 'databaseId' in args: print(int(tag.rsplit('.', 1)[1]))\n"
-        "    else: print(json.dumps({'isDraft': tag not in state['published']}))\n"
+        "    else: print(json.dumps(tag not in state['published']))\n"
         "elif args[:2] == ['api', '--paginate']:\n"
         "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "elif args[:2] == ['api', '--method']:\n"

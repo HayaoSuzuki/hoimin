@@ -63,6 +63,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Missing",
           "value": {
@@ -131,6 +132,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Missing",
           "value": {
@@ -199,6 +201,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -267,6 +270,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -343,6 +347,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -393,7 +398,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -422,6 +427,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -475,7 +481,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -507,6 +513,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -560,7 +567,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -592,6 +599,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -638,7 +646,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -660,6 +668,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -675,76 +684,12 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
-        },
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Changed",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Changed",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+          "#set": [
+            {
+              "#bigint": "2"
+            }
           ]
         },
-        "attempts": {
-          "#bigint": "2"
-        },
-        "completed": {
-          "#set": []
-        },
-        "extraAsset": false,
-        "localExtra": true,
-        "phase": {
-          "tag": "Uploading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "release": {
-          "tag": "Draft",
-          "value": {
-            "#tup": []
-          }
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "s": {
-        "acknowledged": {
-          "#set": []
-        },
         "assets": {
           "#map": [
             [
@@ -763,7 +708,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -774,7 +719,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -793,13 +738,94 @@
           ]
         },
         "extraAsset": false,
-        "localExtra": true,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
             "#tup": []
           }
         },
+        "publishedByJob": false,
+        "release": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadedExtra": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "acknowledged": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
+        },
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "localExtra": false,
+        "phase": {
+          "tag": "Uploading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -815,7 +841,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -824,7 +854,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -835,7 +865,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -846,7 +876,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -875,6 +905,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -892,6 +923,9 @@
         "acknowledged": {
           "#set": [
             {
+              "#bigint": "2"
+            },
+            {
               "#bigint": "3"
             }
           ]
@@ -903,7 +937,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -914,7 +948,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -957,6 +991,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -974,6 +1009,9 @@
         "acknowledged": {
           "#set": [
             {
+              "#bigint": "2"
+            },
+            {
               "#bigint": "3"
             }
           ]
@@ -985,7 +1023,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -996,7 +1034,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1039,6 +1077,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1063,7 +1102,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1074,7 +1113,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1107,6 +1146,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1122,7 +1162,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1131,7 +1175,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1142,7 +1186,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1179,6 +1223,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1194,7 +1239,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1203,7 +1252,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1214,7 +1263,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1251,6 +1300,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1266,7 +1316,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1275,7 +1329,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Absent",
+                "tag": "Verified",
                 "value": {
                   "#tup": []
                 }
@@ -1286,7 +1340,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1297,7 +1351,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1326,6 +1380,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1341,7 +1396,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1361,7 +1420,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1372,7 +1431,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1404,6 +1463,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {
@@ -1419,7 +1479,11 @@
       },
       "s": {
         "acknowledged": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
         },
         "assets": {
           "#map": [
@@ -1439,7 +1503,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Absent",
+                "tag": "Changed",
                 "value": {
                   "#tup": []
                 }
@@ -1450,7 +1514,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Verified",
+                "tag": "Starter",
                 "value": {
                   "#tup": []
                 }
@@ -1482,6 +1546,7 @@
             "#tup": []
           }
         },
+        "publishedByJob": false,
         "release": {
           "tag": "Draft",
           "value": {

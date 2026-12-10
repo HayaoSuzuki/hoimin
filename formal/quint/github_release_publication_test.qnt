@@ -31,9 +31,32 @@ module GitHubReleasePublicationTest {
 
   run lostPublishResponseReusesPublishedReleaseTest = init.then(createForUpload).then(uploadAll)
     .then(lookupAndCheck).then(publish(AppliedWithoutReply))
-    .expect(complete and s.release == Published and s.phase == Failed and Safety)
-    .then(inspect).expect(s.release == Published and s.phase == Succeeded and Safety)
+    .expect(s.release == Published and s.phase == ConfirmingPublication and Safety)
+    .then(confirmPublication(true)).then(checkPublishedAssets(true))
+    .expect(s.release == Published and s.phase == Succeeded and Safety)
     .then(transfer(1, RemovedThenFailed).fail())
+
+  run lostResponseWithUnavailableConfirmationCanRetryTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupAndCheck).then(publish(AppliedWithoutReply)).then(confirmPublication(false))
+    .expect(s.release == Published and s.phase == Failed and Safety)
+    .then(inspect).then(lookupId(true)).then(checkPublishedAssets(true))
+    .expect(s.phase == Succeeded and s.acknowledged == Set() and Safety)
+
+  run lostResponseWithBadListingFailsTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupAndCheck).then(publish(AppliedWithoutReply)).then(confirmPublication(true))
+    .then(checkPublishedAssets(false)).expect(s.release == Published and s.phase == Failed and Safety)
+
+  run rejectedPublicationRemainsDraftTest = init.then(createForUpload).then(uploadAll)
+    .then(lookupAndCheck).then(publish(Rejected)).then(confirmPublication(true))
+    .expect(s.release == Draft and s.phase == Failed and Safety)
+
+  run preexistingPublicationWithDifferentAssetFailsTest = init.then(loadPublished(Previous))
+    .then(inspect).then(lookupId(true)).then(checkPublishedAssets(true))
+    .expect(s.release == Published and s.assets.get(1) == Previous and s.phase == Failed and Safety)
+
+  run trustingPublishedStateViolatesSafetyTest = init
+    .then(trustsPublishedStateStep).then(trustsPublishedStateStep)
+    .expect(s.phase == Succeeded and not(Safety))
 
   run unavailableAssetListingLeavesDraftTest = init.then(createForUpload).then(uploadAll)
     .then(lookupId(true)).then(checkDraftAssets(false, false))

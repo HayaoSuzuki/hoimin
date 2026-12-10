@@ -733,11 +733,24 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          if gh release view "$TAG" --json isDraft > release-state.json 2>/dev/null; then
-            if [[ $(python -c 'import json; print(json.load(open("release-state.json"))["isDraft"])') == False ]]; then
-              echo "Release $TAG is already published; leaving its assets unchanged."
-              exit 0
-            fi
+          verify_remote_assets() {
+            gh api --paginate --slurp "$1/assets" > release-assets.json
+            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
+          }
+          if is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft | select(type == "boolean")' 2>/dev/null); then
+            case "$is_draft" in
+              false)
+                release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+                verify_remote_assets "repos/$GH_REPO/releases/$release_id"
+                echo "Verified the published assets for $TAG."
+                exit 0
+                ;;
+              true) ;;
+              *)
+                echo "Missing draft status for $TAG." >&2
+                exit 1
+                ;;
+            esac
           else
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes
           fi
@@ -748,12 +761,21 @@ jobs:
           done <<< "$verified_names"
           gh release upload "$TAG" "${paths[@]}" --clobber
           release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
-          gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" > draft-assets.json
-          python tools/release_draft.py verified-release.SHA256SUMS --listing draft-assets.json
+          release_endpoint="repos/$GH_REPO/releases/$release_id"
+          verify_remote_assets "$release_endpoint"
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
-          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
-            -F draft=false -f make_latest=legacy
+          if gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy; then
+            exit 0
+          else
+            publish_status=$?
+          fi
+          if published=$(gh api "$release_endpoint" --jq '.draft == false') && [[ "$published" == true ]]; then
+            verify_remote_assets "$release_endpoint"
+            echo "Confirmed publication of $TAG after the publish request returned an error."
+          else
+            exit "$publish_status"
+          fi
 
 
   pypi-prepare:

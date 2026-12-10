@@ -22,6 +22,8 @@ class Job(TypedDict):
     publish: str
     asset_listing_available: bool
     unverified_local_asset: bool
+    publish_status_available: bool
+    published_listing: str
 
 
 def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
@@ -71,12 +73,52 @@ def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
     return acknowledged
 
 
+def list_published_assets(release: Release, listing: str) -> bool:
+    if listing == "unavailable":
+        return False
+    saved = Path("asset-listing.json")
+    if saved.exists():
+        pages = json.loads(saved.read_text())
+    else:
+        verified = json.loads(Path("verified-digests.json").read_text())
+        tracked = Path("tracked-assets.txt").read_text().splitlines()
+        assets = dict(zip(tracked, release["assets"], strict=True))
+        pages = [
+            [
+                {
+                    "name": name,
+                    "state": "uploaded",
+                    "digest": digest if asset == "verified" else "sha256:" + "0" * 64,
+                }
+                for name, digest in verified.items()
+                if (asset := assets.get(name, "verified")) != "missing"
+            ]
+        ]
+        if release["extra_asset"]:
+            pages.append(
+                [{"name": "older-extra-file", "state": "uploaded", "digest": ""}]
+            )
+    if listing == "mismatching":
+        pages[0].pop()
+    sys.stdout.write(json.dumps(pages))
+    return True
+
+
 def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
-    assert release["phase"] == "draft"
     if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
+        if release["phase"] == "published":
+            return "inspect_published_assets", list_published_assets(
+                release, job["published_listing"]
+            )
+        assert release["phase"] == "draft"
         if job["asset_listing_available"]:
             sys.stdout.write(Path("asset-listing.json").read_text())
         return "inspect_draft_assets", job["asset_listing_available"]
+    if arguments == ["repos/owner/project/releases/42", "--jq", ".draft == false"]:
+        # A nonzero command may still have written a partial response.
+        sys.stdout.write(json.dumps(release["phase"] == "published") + "\n")
+        return "confirm_publication", job["publish_status_available"]
+    assert release["phase"] == "draft"
     assert arguments == [
         "--method",
         "PATCH",
@@ -93,10 +135,18 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
 
 def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
     match arguments:
-        case ["release", "view", "v1.2.3", "--json", "isDraft"]:
+        case [
+            "release",
+            "view",
+            "v1.2.3",
+            "--json",
+            "isDraft",
+            "--jq",
+            '.isDraft | select(type == "boolean")',
+        ]:
             if release["phase"] == "missing":
                 return "inspect", False
-            sys.stdout.write(json.dumps({"isDraft": release["phase"] == "draft"}))
+            sys.stdout.write(json.dumps(release["phase"] == "draft") + "\n")
             return "inspect", True
         case [
             "release",
@@ -123,7 +173,7 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
             "--jq",
             ".databaseId",
         ]:
-            assert release["phase"] == "draft"
+            assert release["phase"] != "missing"
             if job["lookup_id"]:
                 sys.stdout.write("42\n")
             return "lookup_id", job["lookup_id"]

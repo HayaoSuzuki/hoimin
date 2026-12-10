@@ -1,4 +1,4 @@
-"""Verify the required assets of a GitHub Release draft before publishing."""
+"""Verify the required assets of a GitHub Release."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def verified_digests(content: bytes) -> dict[str, str]:
     return digests
 
 
-def draft_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
+def release_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
     if not isinstance(pages, list):
         return False
     checked: set[str] = set()
@@ -63,10 +63,10 @@ def main() -> None:
     expected = verified_digests(args.manifest.read_bytes())
     if args.list_names:
         sys.stdout.write("".join(f"{name}\n" for name in expected))
-    elif not draft_matches_verified_assets(
+    elif not release_matches_verified_assets(
         expected, json.loads(args.listing.read_bytes())
     ):
-        sys.exit("Draft assets differ from the verified release files")
+        sys.exit("Remote assets differ from the verified release files")
 
 
 if __name__ == "__main__":

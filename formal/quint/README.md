@@ -97,6 +97,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | --- | --- | --- |
 | PyPI artifact inspection | With the previous inspection, a ZIP containing two wheels and a metadata 404 authorized upload. Twine accepted the two wheels and left a partial index release. The inspection CLI now checks the full staged inventory before authorizing upload. | `internal-fixture`. The replay supplies local index replies and checks the real CLI's output. The historical transport result is reproduced by running Twine directly. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI build attestation | A correctly named but malformed or unrelated build proof previously passed the check on an absent release. Inspection now verifies every staged proof against its wheel, its original build workflow, and the release commit before allowing upload. | The local replay covers corrupt bytes, a different wheel or digest, a different predicate, and signature or source-commit rejection. [Artifact inspection](#downloading-the-pypi-publication-artifact) |
+| GitHub Release publication retry | A lost publish response previously failed the job after the release became public. A rerun could also succeed for a published release with missing or different assets. The job now verifies the published state and asset digests on recovery. | The replay runs the workflow script against a local GitHub CLI double, with controls for rejected writes and unavailable reads. [Publication replay](#github-release-draft-publication) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
@@ -190,8 +191,9 @@ uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
 ### GitHub Release draft publication
 
 `GitHubReleasePublication` follows a reserved tag through draft creation,
-asset upload, release ID lookup, remote digest verification, and the publish
-request. The model assumes serial publishing for the tag and that the
+asset upload, release ID lookup, remote digest verification, the publish
+request, and confirmation after a lost reply. The model assumes serial
+publishing for the tag and that the draft
 listing reflects the uploaded assets through the publish request. Two or
 more upload workers can finish in either order. Quint uses three representative
 assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
@@ -208,18 +210,23 @@ unrelated assets on an existing draft. [GitHub release asset listing](https://do
 An upload with `--clobber` can delete the previous asset and fail before the
 replacement arrives. An error can leave a `starter` asset, and a lost reply
 can leave a complete asset. A later successful job can replace the files and
-publish. If the publish request applies and its reply is lost, a later job
-sees a published release and exits before uploading. The request retains
+publish. If the publish command fails, the job reads the release by ID and
+requires an explicit published status and matching assets before succeeding.
+A rerun that finds an already published release also checks the assets and
+leaves them untouched. The request retains
 `make_latest=legacy`, so GitHub selects Latest across tags.
-[GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) · [GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
+[GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
+[GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
 
-Lean proves that a newly published draft passed the listing check with all
-required assets verified, and that an acknowledged upload of changed bytes
-remains a draft. Quint detects uploading the entire directory and bypassing
-the digest comparison. The thirteen generated cases run the actual verification
-CLI and publish shell against a local `gh` double. They compare command order,
-exit status, and server state, including a retry after replacing an archive or
-manifest. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) · [Workflow replay](../../tests/test_release.py).
+Lean proves that success requires a published release with all required assets
+verified, and that rerunning a published release performs only reads. Quint
+detects mutations that upload the whole directory, bypass the draft digest
+check, or trust the published state alone. The nineteen generated cases run the
+actual verification CLI and publish shell against a local `gh` double.
+They compare command order, exit status, and server state, including lost
+replies, a published release with a different manifest, and unavailable
+confirmation reads. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
+[Workflow replay](../../tests/test_release.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \

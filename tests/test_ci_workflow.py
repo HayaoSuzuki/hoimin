@@ -816,18 +816,20 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         "python tools/release_draft.py verified-release.SHA256SUMS --list-names"
     )
     upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
-    list_assets = (
-        'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets"'
-    )
-    check_draft = (
+    list_assets = 'gh api --paginate --slurp "$1/assets"'
+    check_remote_assets = (
         "python tools/release_draft.py verified-release.SHA256SUMS"
-        " --listing draft-assets.json"
+        " --listing release-assets.json"
     )
-    publish_draft = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
+    verify_remote_assets = 'verify_remote_assets "$release_endpoint"'
+    publish_draft = 'gh api --method PATCH "$release_endpoint"'
+    confirm_publish = """gh api "$release_endpoint" --jq '.draft == false'"""
+    assert publish.index(list_assets) < publish.index(check_remote_assets)
     assert publish.index(select_uploads) < publish.index(upload)
-    assert publish.index(upload) < publish.index(list_assets)
-    assert publish.index(list_assets) < publish.index(check_draft)
-    assert publish.index(check_draft) < publish.index(publish_draft)
+    assert publish.index(upload) < publish.index(verify_remote_assets)
+    assert publish.index(verify_remote_assets) < publish.index(publish_draft)
+    assert publish.index(publish_draft) < publish.index(confirm_publish)
+    assert publish.index(confirm_publish) < publish.rindex(verify_remote_assets)
     action = next(
         step for step in job_steps(attest) if step.get("uses") == "actions/attest"
     )

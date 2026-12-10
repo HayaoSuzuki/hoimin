@@ -2237,6 +2237,7 @@ MODELS = (
             "uploadLostReplyStep",
             "createLostReplyStep",
             "publishLostReplyStep",
+            "publishedMismatchStep",
             "changedAssetThenRetryStep",
             "unverifiedLocalFileStep",
         ),

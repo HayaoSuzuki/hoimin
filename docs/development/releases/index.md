@@ -131,10 +131,13 @@ gh workflow run release.yml --ref <BRANCH>
 ```
 
 If CI or release fails on `main`, rerun the failed jobs of that **Build and
-release** run. The release reuses the tag for the same commit, resumes a draft
-release, and leaves an already published release
-unchanged. All three builds and wheel smoke tests must succeed before
-publication. Manually pushing a tag does not trigger this workflow.
+release** run. The release reuses the tag for the same commit and resumes a
+draft release. For an already published release, the job verifies its required
+assets against the run's checksum manifest and leaves those assets untouched.
+If the publish request returns an error, the job reads the same release by ID
+and succeeds only after confirming that it is published and its assets match.
+All three builds and wheel smoke tests must succeed before publication.
+Manually pushing a tag does not trigger this workflow.
 Publication explicitly uses GitHub's `make_latest=legacy` selection by version
 and date, so a delayed older release does not become `Latest` merely by finishing
 last. There is no separate client-side read/compare/update of `Latest` that could

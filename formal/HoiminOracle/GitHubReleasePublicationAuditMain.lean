@@ -17,6 +17,8 @@ private def normal : Job assetCount := {
 private def populatedDraft : Release assetCount :=
   .draft ⟨fun name => ([.previous, .starter, .missing] : List Asset)[name.val]?.getD .missing, true⟩
 
+private def publishedRelease : Release assetCount := .published ⟨fun _ => .verified, true⟩
+
 private def fixtures : List Fixture := [
   ⟨"fresh_release", .missing, [normal]⟩,
   ⟨"unverified_local_file_appears_after_verification", .missing,
@@ -38,7 +40,19 @@ private def fixtures : List Fixture := [
     { normal with upload := fun name => if name.val = 0 then .storedWithoutReply else .acknowledged }, normal]⟩,
   ⟨"id_lookup_fails", .missing, [{ normal with lookupId := false }, normal]⟩,
   ⟨"publish_rejected", .missing, [{ normal with publish := .rejected }, normal]⟩,
-  ⟨"publish_reply_lost", .missing, [{ normal with publish := .appliedWithoutReply }, normal]⟩
+  ⟨"publish_reply_lost", .missing, [{ normal with publish := .appliedWithoutReply }, normal]⟩,
+  ⟨"lost_reply_and_publication_lookup_unavailable_then_retry", .missing,
+    [{ normal with publish := .appliedWithoutReply, publishStatusAvailable := false }, normal]⟩,
+  ⟨"lost_reply_and_listing_mismatch_then_retry", .missing,
+    [{ normal with publish := .appliedWithoutReply, publishedListing := .mismatching }, normal]⟩,
+  ⟨"published_listing_unavailable_then_retry", publishedRelease,
+    [{ normal with publishedListing := .unavailable }, normal]⟩,
+  ⟨"published_release_id_unavailable_then_retry", publishedRelease,
+    [{ normal with lookupId := false }, normal]⟩,
+  ⟨"already_published_with_missing_asset", .published
+    ⟨fun name => if name.val = 1 then .missing else .verified, true⟩, [normal]⟩,
+  ⟨"already_published_with_different_manifest", .published
+    ⟨fun name => if name.val = 2 then .previous else .verified, true⟩, [normal]⟩
 ]
 
 private def uploadName : Upload → String
@@ -67,6 +81,13 @@ private def commandName : Command → String
   | .lookupId => "lookup_id"
   | .inspectDraftAssets => "inspect_draft_assets"
   | .publish => "publish"
+  | .confirmPublication => "confirm_publication"
+  | .inspectPublishedAssets => "inspect_published_assets"
+
+private def listingName : PublishedListing → String
+  | .current => "current"
+  | .unavailable => "unavailable"
+  | .mismatching => "mismatching"
 
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
@@ -74,7 +95,9 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("changed_assets", Lean.toJson (((List.finRange assetCount).filter job.changedAfterVerification).map Fin.val)),
   ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish)),
   ("asset_listing_available", Lean.toJson job.assetListingAvailable),
-  ("unverified_local_asset", Lean.toJson job.unverifiedLocalAsset)]
+  ("unverified_local_asset", Lean.toJson job.unverifiedLocalAsset),
+  ("publish_status_available", Lean.toJson job.publishStatusAvailable),
+  ("published_listing", .str (listingName job.publishedListing))]
 
 private def releaseJson (release : Release assetCount) : Lean.Json :=
   let (phase, assets) := match release with
@@ -96,9 +119,6 @@ private def replay (step : Release assetCount → Job assetCount → Result asse
 
 private def unchecked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
   run release job
-
-private def checked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
-  run release job true
 
 private def uploadDirectory (step : Release assetCount → Job assetCount → Result assetCount)
     (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
@@ -166,6 +186,21 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: upload_entire_local_directory"
       return 2
     IO.println s!"upload_entire_local_directory: {witness.id}"
+    let original := fun release job => run release job true
+    let some witness := fixtures.find? (fun fixture => match fixture.initial, fixture.jobs with
+      | .published _, job :: _ =>
+        job.lookupId && job.publishedListing == .current &&
+          (original fixture.initial job).succeeded && !(checked fixture.initial job).succeeded
+      | _, _ => false) | do
+      IO.eprintln "missed GitHub release publication variant: omit_published_release_verification"
+      return 2
+    IO.println s!"omit_published_release_verification: {witness.id}"
+    let some witness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+      job.publish == .appliedWithoutReply && !(original fixture.initial job).succeeded &&
+        (checked fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: treat_lost_reply_as_failure"
+      return 2
+    IO.println s!"treat_lost_reply_as_failure: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_github_release_publication --output PATH | --check PATH | --sensitivity"
