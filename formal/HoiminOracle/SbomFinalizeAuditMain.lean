@@ -34,7 +34,12 @@ private def privateOnly : List (String × List Event) := [
   ("late_cleanup_leaves_the_other_candidate_available", lateCleanup.dropLast ++
     [⟨.b, .replace true⟩, ⟨.b, .unlink true⟩]),
   ("failed_write_cleanup_leaves_the_other_candidate_available", [⟨.a, .write .valid⟩,
-    ⟨.b, .write .refused⟩, ⟨.b, .unlink true⟩, ⟨.a, .validate⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩])
+    ⟨.b, .write .refused⟩, ⟨.b, .unlink true⟩, ⟨.a, .validate⟩, ⟨.a, .replace true⟩, ⟨.a, .unlink true⟩]),
+  ("cleanup_failure_after_another_caller_replaces_output", [⟨.a, .write .valid⟩, ⟨.a, .validate⟩,
+    ⟨.a, .replace true⟩, ⟨.b, .write .valid⟩, ⟨.b, .validate⟩, ⟨.b, .replace true⟩,
+    ⟨.a, .unlink false⟩, ⟨.b, .unlink true⟩]),
+  ("refused_replacement_leaves_the_other_candidate_available", [⟨.a, .write .valid⟩,
+    ⟨.a, .validate⟩] ++ serial .b .valid false ++ [⟨.a, .replace true⟩, ⟨.a, .unlink true⟩])
 ]
 
 private def callerName : Caller → String | .a => "a" | .b => "b"

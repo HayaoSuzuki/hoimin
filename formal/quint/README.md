@@ -98,7 +98,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI artifact inspection | Extract a ZIP with two of the three wheels. A metadata 404 makes inspection emit `published=false`. Twine sends the two wheels and completes whether or not the missing wheel's build attestation remains in the ZIP. After the simulated index retains the wheels, verification fails, and fresh inspection with all three wheels rejects the partial index release. | `internal-fixture`. The inspection CLI and pinned Twine run locally. The fixture supplies publish attestations and index replies. The proposed inventory check was exercised in tests. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI wheel identity | Replace a source wheel between SHA-256 validation and copying. The direct copy stages bytes that differ from the manifest entry. With a matching build bundle for the copied bytes that passes the commit policy, the outer staging command also succeeds. With only the original bundle available, it rejects the wheel. | `internal-fixture`. Real wheel bytes and subject digests are compared. The fixture supplies successful external signature checks for the replacement. [Wheel preparation](#pypi-wheel-preparation-directory) |
-| SBOM finalization | Let the first call validate its temporary file, then let a second call write at the same path before the first renames it. The first can publish another document or malformed bytes and return success. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the overwrite and rename boundaries. [SBOM finalization](#sbom-finalization) |
+| SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
@@ -645,41 +645,27 @@ uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
 
 ### SBOM finalization
 
-`sbom.finalize` uses a temporary pathname derived from the final SBOM name.
-Two calls for different artifacts in the same directory can share both paths
-when their version, platform, and kind agree. In a controlled replay, call A
-validated its document and paused immediately before `Path.replace`. Call B
-wrote and validated its own document at the same temporary path, then paused
-at its `Path.replace`. A resumed and returned success, moving B's document
-into the final path. B resumed and raised `FileNotFoundError`. Validation
-of the final file succeeded against B's artifact and failed against A's
-artifact. [SBOM finalization](../../tools/sbom.py#L212).
+`sbom.finalize` allocates a temporary file in the output directory for each
+call, validates that file, and moves it to the final SBOM pathname. Calls for
+the same version, platform, and kind can both succeed. The last successful
+replacement determines which document remains at the final pathname. In the
+former shared-path implementation, a controlled overlap let A validate A's
+document and move B's document. B then failed with `FileNotFoundError`.
+[SBOM finalization](../../tools/sbom.py).
 
-`SbomFinalize` tracks the document read by validation and the document moved
-by replacement. The driver also exercises a caller publishing malformed
-content written after its validation and unlinking another caller's pending
-candidate. The [Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean)
-proves that per-call temporary paths preserve the binding from validation to
-replacement for any schedule of the two modeled calls. Both calls still use
-the same final pathname. The model starts after capture verification and
-assumes each file operation is scheduled as one step. A failed write can
-retain the earlier document or leave a prefix.
+Quint tracks the document each caller validates and moves under both layouts.
+Lean proves that for private paths, every operation preserves the other
+caller's candidate and every successful caller moves the document it validated.
+The finite model covers two callers after capture verification. Each operation
+is a scheduler step, and each private path remains under its caller's control.
+[Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean).
 
-The driver replays 15 schedules against the shared path and 13 against a
-proposed layout with one temporary path per caller. Eleven schedules run in
-both layouts. Two more follow the private-path execution after a cleanup would
-have removed the other caller's file in the shared layout. The test changes
-only the temporary path selection for the proposed layout. Both layouts run
-the real finalizer, schema validation, and filesystem operations. The replay
-compares the document validated, the document renamed, the caller's result,
-and the bytes left at both candidate paths and the final path.
-
-With separate paths, both valid callers can succeed and the last rename
-determines the final SBOM. An invalid or interrupted write by B leaves A's
-validated document available for publication. Cleanup by a successful or
-failed call can no longer remove the other caller's candidate. The model
-assumes the temporary paths are unique and each remains under its caller's
-control during the operation. [Replay](../../tests/test_sbom_finalize_oracle.py).
+The Python replay runs 15 private-path schedules through the actual finalizer.
+It observes the document validated and moved, each caller's result, and the
+bytes remaining at the candidate and final paths. The new schedules cover a
+refused replacement while the other caller holds a validated candidate and a
+cleanup failure after the other caller has already published. The corpus also
+retains the historical shared-path schedules. [Replay](../../tests/test_sbom_finalize_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \

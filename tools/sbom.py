@@ -5,9 +5,11 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 from functools import lru_cache
 from pathlib import Path
+from tempfile import mkstemp
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
@@ -285,8 +287,10 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
                 }
             )
     output = asset.parent / filename(version, platform, kind)
-    temporary = output.with_suffix(".tmp")
+    descriptor, name = mkstemp(prefix=".sbom-", suffix=".tmp", dir=output.parent)
+    temporary = Path(name)
     try:
+        os.close(descriptor)
         temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         validate(temporary, asset, platform, kind, version, commit)
         temporary.replace(output)
