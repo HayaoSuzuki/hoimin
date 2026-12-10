@@ -21,6 +21,7 @@ class Job(TypedDict):
     lookup_id: bool
     publish: str
     asset_listing_available: bool
+    unverified_local_asset: bool
 
 
 def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
@@ -31,8 +32,14 @@ def transfer(release: Release, job: Job, arguments: list[str]) -> bool:
     )
     assert arguments[-1] == "--clobber"
     expected = {str(Path("dist") / name) for name in verified}
-    assert len(arguments) == len(expected) + 1
-    assert set(arguments[:-1]) == expected
+    uploaded = set(arguments[:-1])
+    assert len(arguments) == len(uploaded) + 1
+    assert expected <= uploaded
+    extra = uploaded - expected
+    if extra:
+        assert job["unverified_local_asset"]
+        assert extra == {"dist/unverified.zip"}
+        release["extra_asset"] = True
     observed = {
         name: "sha256:" + hashlib.sha256((Path("dist") / name).read_bytes()).hexdigest()
         for name in verified

@@ -196,9 +196,11 @@ more upload workers can finish in either order. Quint uses three representative
 assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
 
 The job keeps the exact manifest produced by local verification outside the
-upload directory. After upload, it checks all pages of the draft's asset
-listing. Each required name must appear once as an uploaded asset with the
-expected SHA-256 digest, including the manifest itself. A changed upload or
+upload directory. The upload arguments come from that verified manifest and
+include the manifest itself. Files added to the local directory after
+verification are outside the upload list. After upload, the job checks all
+pages of the draft's asset listing. Each required name must appear once in the
+uploaded state with the expected SHA-256 digest. A changed upload or
 an unavailable listing leaves the release as a draft. The job retains
 unrelated assets on an existing draft. [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) · [Draft check](../../tools/release_draft.py).
 
@@ -212,10 +214,11 @@ sees a published release and exits before uploading. The request retains
 
 Lean proves that a newly published draft passed the listing check with all
 required assets verified, and that an acknowledged upload of changed bytes
-remains a draft. Quint detects bypassing the comparison. The twelve
-generated cases run the actual verification CLI and publish shell against a
-local `gh` double. They compare command order, exit status, and server state,
-including a retry after replacing an archive or manifest. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) · [Workflow replay](../../tests/test_release.py).
+remains a draft. Quint detects uploading the entire directory and bypassing
+the digest comparison. The thirteen generated cases run the actual verification
+CLI and publish shell against a local `gh` double. They compare command order,
+exit status, and server state, including a retry after replacing an archive or
+manifest. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) · [Workflow replay](../../tests/test_release.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \

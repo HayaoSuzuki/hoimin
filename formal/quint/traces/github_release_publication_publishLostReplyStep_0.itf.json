@@ -56,6 +56,7 @@
           "#set": []
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Idle",
           "value": {
@@ -67,7 +68,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -122,6 +124,7 @@
           "#set": []
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Creating",
           "value": {
@@ -133,7 +136,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -188,6 +192,7 @@
           "#set": []
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -199,7 +204,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -262,6 +268,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -273,7 +280,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -342,6 +350,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -353,7 +362,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -428,6 +438,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Uploading",
           "value": {
@@ -439,7 +450,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -514,6 +526,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "LookingUpId",
           "value": {
@@ -525,7 +538,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -600,6 +614,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "InspectingAssets",
           "value": {
@@ -611,7 +626,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -686,6 +702,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Publishing",
           "value": {
@@ -697,7 +714,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -772,6 +790,7 @@
           ]
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Failed",
           "value": {
@@ -783,7 +802,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -838,6 +858,7 @@
           "#set": []
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Succeeded",
           "value": {
@@ -849,7 +870,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     },
     {
@@ -904,6 +926,7 @@
           "#set": []
         },
         "extraAsset": false,
+        "localExtra": false,
         "phase": {
           "tag": "Succeeded",
           "value": {
@@ -915,7 +938,8 @@
           "value": {
             "#tup": []
           }
-        }
+        },
+        "uploadedExtra": false
       }
     }
   ],

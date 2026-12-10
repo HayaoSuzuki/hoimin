@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import re
@@ -50,8 +51,21 @@ def draft_matches_verified_assets(expected: dict[str, str], pages: object) -> bo
     return checked == expected.keys()
 
 
-if __name__ == "__main__":
-    expected = verified_digests(Path(sys.argv[1]).read_bytes())
-    pages = json.loads(Path(sys.argv[2]).read_bytes())
-    if not draft_matches_verified_assets(expected, pages):
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("manifest", type=Path)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--list-names", action="store_true")
+    action.add_argument("--listing", type=Path)
+    args = parser.parse_args()
+    expected = verified_digests(args.manifest.read_bytes())
+    if args.list_names:
+        sys.stdout.write("".join(f"{name}\n" for name in expected))
+    elif not draft_matches_verified_assets(
+        expected, json.loads(args.listing.read_bytes())
+    ):
         sys.exit("Draft assets differ from the verified release files")
+
+
+if __name__ == "__main__":
+    main()

@@ -741,10 +741,15 @@ jobs:
           else
             gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes
           fi
-          gh release upload "$TAG" dist/* --clobber
+          verified_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-names)
+          paths=()
+          while IFS= read -r name; do
+            paths+=("dist/$name")
+          done <<< "$verified_names"
+          gh release upload "$TAG" "${paths[@]}" --clobber
           release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
           gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" > draft-assets.json
-          python tools/release_draft.py verified-release.SHA256SUMS draft-assets.json
+          python tools/release_draft.py verified-release.SHA256SUMS --listing draft-assets.json
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
           gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \

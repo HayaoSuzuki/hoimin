@@ -2238,9 +2238,10 @@ MODELS = (
             "createLostReplyStep",
             "publishLostReplyStep",
             "changedAssetThenRetryStep",
+            "unverifiedLocalFileStep",
         ),
         scenario_steps=20,
-        simulation_mutant_step="bypassesAssetCheckStep",
+        simulation_mutant_step="uploadsDirectoryStep",
         test_suite=(
             "github_release_publication_test.qnt",
             "GitHubReleasePublicationTest",

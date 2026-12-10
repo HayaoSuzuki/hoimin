@@ -7,12 +7,12 @@ module GitHubReleasePublication {
   type Reply = Rejected | AppliedWithoutReply | Acknowledged
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
-    completed: Set[int], acknowledged: Set[int], attempts: int }
+    localExtra: bool, uploadedExtra: bool, completed: Set[int], acknowledged: Set[int], attempts: int }
 
   var s: State
   pure val files = 1.to(3)
   pure val initial: State = { release: Missing, phase: Idle, assets: files.mapBy(_ => Absent),
-    extraAsset: false, completed: Set(), acknowledged: Set(), attempts: 0 }
+    extraAsset: false, localExtra: false, uploadedExtra: false, completed: Set(), acknowledged: Set(), attempts: 0 }
 
   action init = s' = initial
   action initDraft = s' = { ...initial, release: Draft, extraAsset: true,
@@ -20,8 +20,13 @@ module GitHubReleasePublication {
 
   action inspect = all {
     s.phase.in(Set(Idle, Failed, Succeeded)) and s.attempts < 3,
-    s' = { ...s, attempts: s.attempts + 1, completed: Set(), acknowledged: Set(),
+    s' = { ...s, attempts: s.attempts + 1, localExtra: false, completed: Set(), acknowledged: Set(),
       phase: match s.release { | Missing => Creating | Draft => Uploading | Published => Succeeded } },
+  }
+
+  action addUnverifiedLocalAsset = all {
+    s.phase == Uploading and not(s.localExtra),
+    s' = { ...s, localExtra: true },
   }
 
   action create(reply: Reply): bool = all {
@@ -53,10 +58,14 @@ module GitHubReleasePublication {
         s.acknowledged.union(Set(name)) else s.acknowledged },
   }
 
-  action finishUpload = all {
+  action finishUploadWith(useDirectory: bool): bool = all {
     s.phase == Uploading and remaining == Set(),
-    s' = { ...s, phase: if (s.acknowledged == files) LookingUpId else Failed },
+    val sentExtra = useDirectory and s.localExtra
+    s' = { ...s, phase: if (s.acknowledged == files) LookingUpId else Failed,
+      uploadedExtra: s.uploadedExtra or sentExtra, extraAsset: s.extraAsset or sentExtra },
   }
+
+  action finishUpload = finishUploadWith(false)
 
   action lookupId(ok: bool): bool = all {
     s.phase == LookingUpId,
@@ -82,7 +91,7 @@ module GitHubReleasePublication {
     nondet outcome = Set(Unchanged, RemovedThenFailed, LeftStarter, StoredWithoutReply, Uploaded, UploadedChanged).oneOf()
     nondet reply = Set(Rejected, AppliedWithoutReply, Acknowledged).oneOf()
     nondet ok = Set(false, true).oneOf()
-    any { inspect, create(reply), transfer(name, outcome), finishUpload, lookupId(ok),
+    any { inspect, create(reply), addUnverifiedLocalAsset, transfer(name, outcome), finishUpload, lookupId(ok),
       checkDraftAssets(ok, false), publish(reply) }
   }
 
@@ -105,6 +114,13 @@ module GitHubReleasePublication {
   action createLostReplyStep = scenario(Uploaded, AppliedWithoutReply, Acknowledged)
   action publishLostReplyStep = scenario(Uploaded, Acknowledged, AppliedWithoutReply)
   action changedAssetThenRetryStep = scenario(UploadedChanged, Acknowledged, Acknowledged)
+  action unverifiedLocalFileStep =
+    if (s.phase == Uploading and not(s.localExtra)) addUnverifiedLocalAsset
+    else scenario(Uploaded, Acknowledged, Acknowledged)
+
+  action uploadsDirectoryStep =
+    if (s.phase == Uploading and s.localExtra and remaining == Set()) finishUploadWith(true)
+    else unverifiedLocalFileStep
 
   action bypassesAssetCheckStep =
     if (s.phase == InspectingAssets) checkDraftAssets(true, true) else changedAssetThenRetryStep
@@ -115,6 +131,7 @@ module GitHubReleasePublication {
     else uploadLostReplyStep
 
   val Safety = all {
+    not(s.uploadedExtra),
     (s.phase == Creating) implies s.release == Missing,
     s.phase.in(Set(Uploading, LookingUpId, InspectingAssets, Publishing)) implies s.release == Draft,
     (s.phase == Succeeded) implies s.release == Published,

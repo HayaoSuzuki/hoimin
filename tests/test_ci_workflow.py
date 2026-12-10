@@ -812,13 +812,20 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
                 f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
             )
     publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    select_uploads = (
+        "python tools/release_draft.py verified-release.SHA256SUMS --list-names"
+    )
+    upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
     list_assets = (
         'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets"'
     )
     check_draft = (
-        "python tools/release_draft.py verified-release.SHA256SUMS draft-assets.json"
+        "python tools/release_draft.py verified-release.SHA256SUMS"
+        " --listing draft-assets.json"
     )
     publish_draft = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
+    assert publish.index(select_uploads) < publish.index(upload)
+    assert publish.index(upload) < publish.index(list_assets)
     assert publish.index(list_assets) < publish.index(check_draft)
     assert publish.index(check_draft) < publish.index(publish_draft)
     action = next(

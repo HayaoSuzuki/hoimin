@@ -19,6 +19,8 @@ private def populatedDraft : Release assetCount :=
 
 private def fixtures : List Fixture := [
   ⟨"fresh_release", .missing, [normal]⟩,
+  ⟨"unverified_local_file_appears_after_verification", .missing,
+    [{ normal with unverifiedLocalAsset := true }]⟩,
   ⟨"asset_changes_after_verification_and_is_published", .missing,
     [{ normal with changedAfterVerification := fun name => name.val == 0 }, normal]⟩,
   ⟨"manifest_changes_after_verification", .missing,
@@ -71,7 +73,8 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
   ("changed_assets", Lean.toJson (((List.finRange assetCount).filter job.changedAfterVerification).map Fin.val)),
   ("lookup_id", Lean.toJson job.lookupId), ("publish", .str (replyName job.publish)),
-  ("asset_listing_available", Lean.toJson job.assetListingAvailable)]
+  ("asset_listing_available", Lean.toJson job.assetListingAvailable),
+  ("unverified_local_asset", Lean.toJson job.unverifiedLocalAsset)]
 
 private def releaseJson (release : Release assetCount) : Lean.Json :=
   let (phase, assets) := match release with
@@ -97,10 +100,21 @@ private def unchecked (release : Release assetCount) (job : Job assetCount) : Re
 private def checked (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
   run release job true
 
+private def uploadDirectory (step : Release assetCount → Job assetCount → Result assetCount)
+    (release : Release assetCount) (job : Job assetCount) : Result assetCount :=
+  let result := step release job
+  if job.unverifiedLocalAsset && result.calls.contains .upload then
+    let modified := match result.release with
+      | .missing => .missing
+      | .draft assets => .draft { assets with extraAsset := true }
+      | .published assets => .published { assets with extraAsset := true }
+    { result with release := modified }
+  else result
+
 private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
-  ("without_draft_asset_check", .arr (replay unchecked fixture.initial fixture.jobs).toArray),
+  ("without_draft_asset_check", .arr (replay (uploadDirectory unchecked) fixture.initial fixture.jobs).toArray),
   ("expected", .arr (replay checked fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
 
 private def publishesChangedAsset (step : Release assetCount → Job assetCount → Result assetCount)
@@ -147,6 +161,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: bypass_draft_asset_check"
       return 2
     IO.println s!"bypass_draft_asset_check: {witness.id}"
+    let some witness := fixtures.find? (fun fixture =>
+        replay (uploadDirectory checked) fixture.initial fixture.jobs != replay checked fixture.initial fixture.jobs) | do
+      IO.eprintln "missed GitHub release publication variant: upload_entire_local_directory"
+      return 2
+    IO.println s!"upload_entire_local_directory: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_github_release_publication --output PATH | --check PATH | --sensitivity"

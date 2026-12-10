@@ -44,6 +44,7 @@ structure Job (count : Nat) where
   publish : Reply
   changedAfterVerification : Fin count → Bool := fun _ => false
   assetListingAvailable : Bool := true
+  unverifiedLocalAsset : Bool := false
 
 structure Result (count : Nat) where
   release : Release count
@@ -87,6 +88,10 @@ def run (release : Release count) (job : Job count) (checkDraftAssets := false) 
     | .rejected => ⟨.missing, false, [.inspect, .createDraft]⟩
     | .appliedWithoutReply => ⟨.draft (emptyAssets count), false, [.inspect, .createDraft]⟩
     | .acknowledged => continueDraft (emptyAssets count) job [.inspect, .createDraft] checkDraftAssets
+
+theorem guarded_upload_ignores_an_unverified_local_asset (release : Release count) (job : Job count) :
+    run release { job with unverifiedLocalAsset := true } true =
+      run release { job with unverifiedLocalAsset := false } true := rfl
 
 private theorem guarded_draft_only_publishes_verified_assets (before after : Assets count)
     (job : Job count) (calls : List Command)

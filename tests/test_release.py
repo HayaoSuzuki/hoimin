@@ -1110,6 +1110,8 @@ def test_publish_script_matches_draft_publication_model(
         )
         for index in job["changed_assets"]:
             tracked[index].write_bytes(original[index] + b"changed after verification")
+        if job["unverified_local_asset"]:
+            (dist / "unverified.zip").write_bytes(b"not in the verified inventory")
         log.write_text("")
         (tmp_path / "job.json").write_text(json.dumps(job))
         with patch.dict(os.environ, environment):

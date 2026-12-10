@@ -50,4 +50,12 @@ module GitHubReleasePublicationTest {
   run storedAssetsWithoutAcknowledgementCannotReachListingTest = init.then(createForUpload)
     .then(transfer(1, StoredWithoutReply)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
     .then(trustsStoredAssetsStep).expect(not(Safety))
+
+  run bypassingDraftDigestComparisonViolatesSafetyTest = init.then(createForUpload)
+    .then(transfer(1, UploadedChanged)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(finishUpload).then(lookupId(true)).then(bypassesAssetCheckStep).expect(not(Safety))
+
+  run newUnverifiedLocalAssetIsNeverUploadedTest = init.then(createForUpload)
+    .then(addUnverifiedLocalAsset).then(uploadAll).then(lookupAndCheck).then(publish(Acknowledged))
+    .expect(s.localExtra and not(s.extraAsset) and s.release == Published and Safety)
 }
