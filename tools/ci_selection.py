@@ -16,6 +16,7 @@ CATEGORIES = ("python", "rust", "formal", "creusot", "distribution")
 TOOL_CATEGORIES = {
     "tools/release.py": ("python", "distribution"),
     "tools/release_draft.py": ("python", "distribution"),
+    "tools/release_version.py": ("python", "distribution"),
     "tools/sbom.py": ("python", "distribution"),
     "tools/capture_sbom.py": ("python", "distribution"),
     "tools/verify_quint.py": ("python", "rust", "formal", "distribution"),

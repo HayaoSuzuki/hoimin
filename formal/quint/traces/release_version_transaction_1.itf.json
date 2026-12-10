@@ -1,0 +1,1716 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": false,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Stable",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": false,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "TransferFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": false,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Validating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Staging",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "busy": true,
+        "disk": {
+          "#map": [
+            [
+              {
+                "tag": "CargoLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "CargoManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonLock",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "PythonManifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "installed": {
+          "#bigint": "0"
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "request": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "TransferFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "staged": {
+          "#bigint": "1"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

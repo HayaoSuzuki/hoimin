@@ -101,10 +101,10 @@ section gives the cases, assumptions and proofs behind its observation.
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | A file changed after local verification could be uploaded and published. The job now compares the required assets on the draft with the verified digests before publication. | `internal-fixture`. The local replay changes an archive or the manifest after the actual verifier runs and returns uploaded digests through a GitHub CLI fixture. [GitHub Release publication](#github-release-draft-publication) |
-| Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
-| Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
-| Overlapping version updates | Pause the first call after it writes `Cargo.toml`. Run a second call for another version to completion, then resume the first. Both succeed. `Cargo.toml` retains the second version and the other three files retain the first. | `internal-fixture`. The replay uses actual writes and replacement operations in one temporary checkout. Locked Cargo rejects the resulting mismatch. [Version writes](#release-version-writes) |
-| Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
+| Release version writes | Previously, writing through hard-linked `Cargo.toml` and `uv.lock` could restore the old Cargo version. The updater now installs independent drafts by pathname. | A replay starts with a valid TOML document shared by the two paths and verifies both outputs after update and retry. [Version writes](#release-version-writes) |
+| Version fields in TOML examples | The former text substitutions could update examples and leave the manifest versions unchanged. The updater now edits the TOML fields identified by the parser. | A CLI replay checks the fields, both lockfiles, and the preserved multiline examples. [Version writes](#release-version-writes) |
+| Overlapping version updates | Two simultaneous updates previously could report success with mixed versions. A checkout lock now rejects a competing invocation during preparation and installation. | A subprocess replay pauses after the first replacement and checks the competing call and its retry against Lean. [Version writes](#release-version-writes) |
+| Release version retry | An interrupted direct write previously removed dependencies from a parseable `Cargo.lock`. A failed staged transfer now preserves all four originals. | Replays inject truncated writes and faults around replacement, then compare the retry with an uninterrupted update. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
@@ -296,124 +296,51 @@ uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 
 ### Release version writes
 
-`ReleaseVersionWrite` models seven text edits across four files. Each edit
-reads its path, including later edits to `Cargo.lock` that use the cached
-document. A read, decoding, or match-count error aborts the edit plan before
-the first write. The write order is `Cargo.toml`, `pyproject.toml`,
-`Cargo.lock`, and `uv.lock`. Cargo retains the development suffix `-dev.N`,
-Python uses `.devN`, and written files use LF. [Version update implementation](../../tools/release.py#L187).
+`set-version` acquires a checkout lock before reading the two manifests and
+two lockfiles. It uses the parsed TOML to update seven version fields. Cargo
+uses `-dev.N` and Python uses `.devN` for development releases. All four
+files are staged on the checkout filesystem and checked byte-for-byte before
+installation. The updater replaces `Cargo.toml`, `pyproject.toml`,
+`Cargo.lock`, and `uv.lock` in that order. The pathname used for locking is
+separate from those files. [Implementation](../../tools/release_version.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
-proves that a rejected plan leaves the files intact, attempted writes form
-a prefix of the four-file order, and file objects that receive no write
-attempt keep their bytes. The model represents the text recognized by the
-regular expressions. An intervening comment or an
-empty quoted version can prevent a match. A matching block inside a
-multiline string can be edited even if the actual TOML version field is
-unchanged.
+`ReleaseVersionTransaction` checks admission, metadata rejection, staging
+failure, prefix installation, and retry with one or two requests. Its
+negative control lets a competing writer bypass the lock and alter a pathname
+owned by the first request. The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
+proves that semantic edits preserve examples and are idempotent, that
+retrying any prefix recovers the complete update when each file edit is
+idempotent, and that a competing request cannot change a locked prefix.
 
-The CLI replay adds a comment before each manifest's actual version and a
-matching multiline documentation example, using copies of the repository
-files. `set-version` exits `0`. Parsing the files shows the new version in
-both examples and both lockfiles and the old version in both manifest fields.
-In a temporary checkout, locked Cargo accepts the initial lock with those
-manifests and rejects the updated lock with exit `101`. In a separate
-one-package Python fixture without dependencies, `uv lock --check --offline`
-reports the version mismatch with exit `1`. Checking the full Python
-dependency resolution offline requires cached packages that were unavailable
-in the local replay.
+The production replay checks failure immediately before or after each
+replacement and process exit before installation or after each replacement.
+It compares the resulting files and retries with Lean-generated expectations.
+A cross-process replay stops the first call after it replaces `Cargo.toml`,
+checks that a second request reports contention, and retries the second
+request after the first completes. Additional replays check malformed or
+ambiguous TOML, a truncated staged `Cargo.lock`, multiline examples, and
+initially hard-linked paths.
 
-`ReleaseVersionIdentity` models the write phase when two or more names
-resolve to the same file. The complete edit plan contains a separate draft
-for each name. A write changes the bytes visible through every name for its
-file. With `Cargo.toml` and `uv.lock` hard-linked together, the last write
-leaves the `uv.lock` draft visible through both names. The `Cargo.toml`
-field can retain its old version even when the call reports success. A
-retry repeats the same result. Lean proves that shared views remain equal
-and that each file's final bytes follow its ordered write history. The
-model treats the mapping from names to file objects as stable during the call.
+Each replacement installs a complete file. Readers may observe a prefix of
+the new versions after an interrupted invocation or during installation.
+A process exit can leave its private staging directory with the files it
+had yet to install. The model assumes cooperating writers, regular version
+files, and a filesystem that supports native locks and atomic replacement.
+It covers process exit and reported I/O errors with stable inputs between
+attempts. An already corrupted lockfile that remains valid TOML can still
+require separate dependency resolution.
 
-The 31 generated single-call and retry cases exercise `set_version` using
-temporary files. They compare the read and write order and the exact file
-bytes. The write faults cover refusal before writing, truncation, a partial
-write, and an error reported after the full write. A retry can finish after a
-refused write, reject an incomplete version record, or succeed with existing
-trailing data still missing.
-
-The repository replay cuts the `Cargo.lock` write just before `zstd-sys`.
-A clean retry reports success and completes the other files, while the
-parseable Cargo lock still has a reference from `zstd-safe` to the missing
-package. In a temporary copy of the workspace, `cargo metadata --locked
---offline --format-version=1 --no-default-features` exits `101` with the
-retried lock and `0` with the uninterrupted one. Cargo metadata without
-`--locked` restores the missing package offline and produces the same lock
-bytes as the uninterrupted update with the local dependency cache.
-
-A test-only update stages all four files on the destination filesystem and
-parses the two manifest versions and five lockfile versions before any
-replacement. The Cargo and Python documentation examples each cause a
-rejection with all four originals intact. An interrupted write to the
-staged `Cargo.lock` also preserves every original. Retrying after that
-write fault installs the same bytes as an uninterrupted update.
-
-Replacement itself is sequential. Eight replays inject a reported error
-immediately before or after each of the four replacement operations. The
-completed prefix has the new bytes, and the remaining files have their old
-bytes. The temporary stage is removed. An error after the last replacement
-can therefore be reported with all four new files already present. In every
-case, retrying the staged update with the same requested version produces
-the exact bytes of an uninterrupted update. The replays assume distinct
-regular files and stable inputs between attempts.
-
-The overlap replay stops the first call immediately after it installs
-`Cargo.toml` and lets the second call finish all four files. The first then
-finishes `pyproject.toml`, `Cargo.lock`, and `uv.lock`. With different requested
-versions, the final bytes come from the last writer for each path, and both
-calls succeed. This occurs with the direct writer and with the test-only
-validated stage. The same-version controls produce the bytes of a single
-complete call. Locked Cargo accepts both complete reference updates and
-rejects the mixed output with exit `101`. The replay shares one temporary
-checkout between calls. The Lean model reuses the first call's prepared edits
-across the intervening call. It proves the mixed output for the exercised
-schedule and generates the expected source call for each final file. The
-sensitivity check detects replacing that schedule with serial execution.
-
-The POSIX lock replay opens a stable checkout directory or the `Cargo.toml`
-file and holds an exclusive `flock` through staged preparation and all four
-replacements. It pauses after the first replacement and starts a second
-process. When the lock is on `Cargo.toml`, that process opens the newly
-installed file and acquires its lock while the first process still holds
-the old file's lock. The resulting versions mix as in the overlap replay.
-With the directory lock, the second process reports that the checkout is
-busy. Retrying after the first update completes installs the exact bytes of
-the second version. The proposal assumes that both writers acquire the same
-directory lock and that the directory keeps its identity during the update.
-
-The process-exit replay stops a child with `os._exit` before the first
-replacement and after each of the four replacements.
-The kernel releases the directory lock, and a fresh subprocess can retry the
-same version. Each retry produces the exact bytes of the complete reference
-update. The earlier temporary directory persists with the files that had
-yet to be installed, or as an empty directory when all were installed. The
-retry removes its own staging directory and leaves the interrupted one in
-place. The replay covers process exit on the local filesystem. Lean
-generates the expected source of each visible file and the abandoned file
-names for all five exit boundaries. The same model generates the eight
-replacement error outcomes and checks the result of retry. For the modeled
-regular files, Lean proves that retrying after any completed prefix recovers
-the full update. The sensitivity check detects discarding a replacement that
-completed before reporting an error.
+`ReleaseVersionWrite` and `ReleaseVersionIdentity` retain the historical
+direct writer as negative evidence. Their separate model and sensitivity
+checks preserve the counterexamples for regex matching, shared file
+identities, truncated writes, and overlapping calls.
 
 ```sh
-formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
-  --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
-formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_test.qnt \
-  --main=ReleaseVersionIdentityTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_transaction_test.qnt \
+  --main=ReleaseVersionTransactionTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
-uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py \
-  -k 'overlapping_version_updates or lock_tracks_the_checkout or abrupt_exit'
 ```
 
 ### Standalone release packaging

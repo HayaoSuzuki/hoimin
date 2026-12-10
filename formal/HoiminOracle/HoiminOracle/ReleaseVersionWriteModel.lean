@@ -319,6 +319,69 @@ def stagedReplacementError (attempt : Attempt) (file : File) (installed : Bool) 
 def stagedProcessExit (attempt : Attempt) (completed : Nat) : Observation × List File :=
   (stamp attempt (files.take completed), files.drop completed)
 
+namespace Staged
+
+/-- The parser has already identified the semantic version fields. A quoted
+    example has no editable field, regardless of its spelling or adjacency. -/
+def stampSemanticRow (edit : Edit) (version : String) (row : Row) : Row :=
+  if row.target == edit && !row.inLiteral then { row with version } else row
+
+theorem semantic_edit_preserves_example (edit : Edit) (version : String) (row : Row)
+    (quoted : row.inLiteral = true) :
+    stampSemanticRow edit version row = row := by
+  simp [stampSemanticRow, quoted]
+
+theorem semantic_edit_is_idempotent (edit : Edit) (version : String) (row : Row) :
+    stampSemanticRow edit version (stampSemanticRow edit version row) =
+      stampSemanticRow edit version row := by
+  by_cases selected : (row.target == edit && !row.inLiteral) = true <;>
+    simp [stampSemanticRow, selected]
+
+/-- Once preparation and transfer have succeeded, replacing a prefix installs
+    whole drafts by pathname, even when the original paths shared an inode. -/
+def installPrefix (original draft : File → α) (completed : Nat) : File → α :=
+  fun file => if file ∈ files.take completed then draft file else original file
+
+theorem uninstalled_path_keeps_original (original draft : File → α) (completed : Nat)
+    (file : File) (uninstalled : file ∉ files.take completed) :
+    installPrefix original draft completed file = original file := by
+  simp [installPrefix, uninstalled]
+
+/-- Each file's semantic version edit is idempotent for the same request. -/
+theorem retry_after_any_prefix (original : File → α) (stampFile : File → α → α)
+    (idempotent : ∀ file value, stampFile file (stampFile file value) = stampFile file value)
+    (completed : Nat) (file : File) :
+    stampFile file (installPrefix original (fun key => stampFile key (original key)) completed file) =
+      stampFile file (original file) := by
+  unfold installPrefix
+  split <;> simp [idempotent]
+
+inductive Admission | acquired | busy
+  deriving DecidableEq
+
+structure Checkout where
+  owner : Option Request
+  disk : Disk
+
+def acquire (checkout : Checkout) (request : Request) : Admission × Checkout :=
+  if checkout.owner.isSome then (.busy, checkout)
+  else (.acquired, { checkout with owner := some request })
+
+def install (checkout : Checkout) (prepared : Disk) (completed : Nat) : Checkout :=
+  { checkout with disk := installPrefix checkout.disk prepared completed }
+
+def release (checkout : Checkout) : Checkout := { checkout with owner := none }
+
+theorem competitor_cannot_change_a_locked_prefix (checkout : Checkout) (request retry : Request)
+    (prepared : Disk) (completed : Nat) (held : checkout.owner = some request) :
+    acquire (install checkout prepared completed) retry = (.busy, install checkout prepared completed) := by
+  simp [acquire, install, held]
+
+theorem later_request_can_acquire_after_release (checkout : Checkout) (request : Request) :
+    acquire (release checkout) request = (.acquired, { checkout with owner := some request }) := rfl
+
+end Staged
+
 theorem complete_staged_prefix_can_retry_same_version (completed : Nat) (file : File) :
     let attempt := { regular with request := .dev }
     let stopped := (stagedProcessExit attempt completed).1

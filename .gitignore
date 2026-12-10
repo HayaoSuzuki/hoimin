@@ -23,3 +23,5 @@ coverage.xml
 /.venv/
 .ruff_cache/
 .mypy_cache/
+/.hoimin-release-version.lock
+/.release-versions-*/

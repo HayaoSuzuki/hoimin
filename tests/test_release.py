@@ -85,7 +85,7 @@ def repository(tmp_path: Path, mocker: MockerFixture) -> Path:
     git(root, "init", "--initial-branch=main")
     git(root, "config", "user.name", "Release test")
     git(root, "config", "user.email", "release@example.invalid")
-    git(root, "add", ".")
+    git(root, "add", "--", *VERSION_FILES)
     git(root, "commit", "-m", "initial")
     remote = tmp_path / "remote.git"
     git(tmp_path, "init", "--bare", str(remote))

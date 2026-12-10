@@ -2484,6 +2484,18 @@ MODELS = (
         test_suite=("release_version_identity_test.qnt", "ReleaseVersionIdentityTest"),
     ),
     Model(
+        "release_version_transaction.qnt",
+        "ReleaseVersionTransaction",
+        "release_version_transaction",
+        scenarios=("retryAfterExitStep", "concurrentStep"),
+        scenario_steps=24,
+        simulation_mutant_step="bypassesLockStep",
+        test_suite=(
+            "release_version_transaction_test.qnt",
+            "ReleaseVersionTransactionTest",
+        ),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",

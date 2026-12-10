@@ -21,8 +21,10 @@ from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from .release_version import update_version_files
 else:
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = PLATFORM_NAMES
@@ -187,53 +189,7 @@ def reserve_tag(root: Path, commit: str) -> str | None:
 
 def set_version(root: Path, version: str) -> None:
     validate_version(version)
-    python_version = version.replace("-dev.", ".dev")
-    edits = (
-        ("Cargo.toml", r'(\[workspace\.package\]\nversion = ")[^"]+("\n)', version),
-        (
-            "pyproject.toml",
-            r'(\[project\]\nname = "hoimin"\nversion = ")[^"]+("\n)',
-            python_version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-cli"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-budget-math"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-core"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-python"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "uv.lock",
-            r'(\[\[package\]\]\nname = "hoimin"\nversion = ")[^"]+("\n)',
-            python_version,
-        ),
-    )
-    updated: dict[str, str] = {}
-    for name, pattern, replacement in edits:
-        contents = updated.get(name, (root / name).read_text(encoding="utf-8"))
-        contents, count = re.subn(
-            pattern, lambda m, value=replacement: m[1] + value + m[2], contents
-        )
-        if count != 1:
-            msg = f"expected exactly one package version in {name}"
-            raise ValueError(msg)
-        updated[name] = contents
-    # Validate every edit before changing any file. No dependency resolution needed.
-    for name, contents in updated.items():
-        (root / name).write_text(contents, encoding="utf-8", newline="\n")
+    update_version_files(root, version)
 
 
 def package(

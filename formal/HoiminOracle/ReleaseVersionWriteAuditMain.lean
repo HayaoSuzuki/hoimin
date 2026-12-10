@@ -168,6 +168,24 @@ private def recoveryJson (attempt : Attempt) : Lean.Json :=
       ("abandoned", Lean.toJson (abandoned.map fileName))] ++ expected stopped.disk)
   Lean.Json.mkObj [("failures", .arr failures.toArray), ("exits", .arr exits.toArray)]
 
+private def lockedOverlapJson (attempt : Attempt) (second : Request) : Lean.Json :=
+  let original := attempt.disk
+  let firstDraft := (stamp attempt).disk
+  let locked := (Staged.acquire ⟨none, original⟩ attempt.request).2
+  let firstReplacement := Staged.install locked firstDraft 1
+  let (admission, whileBusy) := Staged.acquire firstReplacement second
+  let firstCompleted := Staged.release (Staged.install whileBusy firstDraft files.length)
+  let retry := (Staged.acquire firstCompleted second).2
+  let secondDraft := (stamp { attempt with request := second, disk := retry.disk }).disk
+  let secondCompleted := Staged.install retry secondDraft files.length
+  Lean.Json.mkObj [
+    ("first_version", .str (requestName attempt.request)),
+    ("second_version", .str (requestName second)),
+    ("competing_result", .str (if admission == .busy then "busy" else "acquired")),
+    ("while_busy", sourcesJson whileBusy.disk [("original", original), ("first", firstDraft)]),
+    ("after_first", sourcesJson firstCompleted.disk [("first", firstDraft)]),
+    ("after_retry", sourcesJson secondCompleted.disk [("second", secondDraft)])]
+
 private def fixtureJson (fixture : Fixture) (extra : List (String × Lean.Json) := []) : Lean.Json :=
   let attempt := fixture.attempt
   let observed := stamp attempt
@@ -186,7 +204,9 @@ private def fixtureJson (fixture : Fixture) (extra : List (String × Lean.Json) 
 private def corpus : String :=
   let observations := fixtureCases.map (fun fixture => fixtureJson fixture) ++
     overlapCases.map (fun (fixture, second) => fixtureJson fixture [("overlap", overlapJson fixture.attempt second)]) ++
-    [fixtureJson recoveryFixture [("replacement_recovery", recoveryJson recoveryFixture.attempt)]]
+    [fixtureJson recoveryFixture [
+      ("replacement_recovery", recoveryJson recoveryFixture.attempt),
+      ("locked_overlap", lockedOverlapJson recoveryFixture.attempt .stable)]]
   String.join (observations.map fun observation => observation.compress ++ "\n")
 
 private def variants : List (String × (Attempt → Observation)) := [
