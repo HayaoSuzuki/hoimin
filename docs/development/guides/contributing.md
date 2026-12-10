@@ -892,10 +892,14 @@ npm run check:ts
 npm run format:ts
 ```
 
-`check:ts` runs Oxlint on the Node fixtures and Oxfmt in read-only mode on their
-TypeScript sources. `format:ts` applies formatting. The workflow lint job runs
-the same check with the versions in the root npm lockfile.
-[Oxlint](https://oxc.rs/docs/guide/usage/linter/) · [Oxfmt](https://oxc.rs/docs/guide/usage/formatter/).
+`check:ts` runs Oxlint with type-aware rules and strict TypeScript compiler
+diagnostics, then runs Oxfmt in read-only mode. The TypeScript fixtures use
+the correctness, suspicious, pedantic, performance, style, restriction, and
+nursery rule groups. Unused lint suppressions are errors. `format:ts` applies
+formatting. The workflow lint job runs the same check with the versions
+in the root npm lockfile.
+[Oxlint type-aware linting](https://oxc.rs/docs/guide/usage/linter/type-aware) ·
+[Oxfmt](https://oxc.rs/docs/guide/usage/formatter/).
 
 ## CI platform execution policy
 
