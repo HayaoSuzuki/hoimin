@@ -329,7 +329,7 @@
         "retried": false,
         "scanned": false,
         "scenario": {
-          "tag": "FullWritten",
+          "tag": "SourceDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -495,7 +495,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "FullWritten",
+          "tag": "SourceDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -668,7 +668,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "FullWritten",
+          "tag": "SourceDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -836,7 +836,7 @@
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "SourceIsDirectory",
               "value": {
                 "#tup": []
               }
@@ -852,7 +852,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "FullWritten",
+          "tag": "SourceDirectoryCase",
           "value": {
             "#tup": []
           }

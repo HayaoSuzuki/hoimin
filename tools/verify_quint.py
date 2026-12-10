@@ -2463,6 +2463,8 @@ MODELS = (
             "interruptedWheelStep",
             "reorderedWheelsStep",
             "fullWheelWithErrorStep",
+            "shortCopyStep",
+            "changedCopyStep",
             "retryRebuildStep",
             "retryDroppedWheelStep",
             "retryRejectedStep",

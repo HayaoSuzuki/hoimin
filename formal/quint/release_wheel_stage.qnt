@@ -2,9 +2,10 @@
 // A failed transfer or installation preserves that wheel's previous bytes.
 module ReleaseWheelStage {
   type Wheel = Alpha | Beta | Gamma | Spare
-  type File = Absent | Directory | Previous(int) | Copied(int)
-  type Fault = NoFault | MissingSource | SourceDirectory | EmptySource | TransferAfter(int)
-  type Issue = SourceMissing | SourceIsDirectory | DestinationIsDirectory | TransferError
+  type File = Absent | Directory | Previous(int) | Copied(int) | Changed(int)
+  type Fault = NoFault | MissingSource | SourceDirectory | EmptySource | TransferAfter(int) |
+    ShortCopy(int) | SameSizeChange
+  type Issue = SourceMissing | SourceIsDirectory | DestinationIsDirectory | TransferError | ContentChanged
   type Failure = { wheel: Wheel, issue: Issue }
   type Result = Pending | Staged | ArchiveFailed | WheelFailed(Failure)
   type Validation = ValidationSkipped | WrongWheelCount | ExtraAsset | UnreadableWheel | ReportMismatch | EmptyAsset | ManifestReady
@@ -12,7 +13,7 @@ module ReleaseWheelStage {
   type Phase = Idle | BuildingArchive | Copying | Done
   type Scenario = Empty | All | UnchangedArchive | FailedBody | FailedClose | DisappearingSource |
     SourceDirectoryCase | DestinationDirectoryCase | EmptySourceCase | Interrupted | Reordered | ZeroWritten | FullWritten |
-    Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive |
+    ShortCopyCase | SameSizeChangeCase | Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive |
     OnlyPartialWheel | OnlyEmptyWheel | OnlyFullWheelWithError | OnlyMatchingDirectory | ReplacementOnRetry | RepairOnRetry
   type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool, rebuilt: bool,
     clean: bool }
@@ -41,6 +42,8 @@ module ReleaseWheelStage {
     | Reordered => { ...normal, order: [Beta, Gamma, Alpha], fault: TransferAfter(4) }
     | ZeroWritten => { ...normal, faultWheel: Alpha, fault: TransferAfter(0) }
     | FullWritten => { ...normal, order: [Alpha, Beta], faultWheel: Beta, fault: TransferAfter(128) }
+    | ShortCopyCase => { ...normal, order: [Alpha, Gamma, Beta], fault: ShortCopy(4) }
+    | SameSizeChangeCase => { ...normal, order: [Alpha, Gamma, Beta], fault: SameSizeChange }
     | Rebuilt => rebuild
     | DroppedFailedWheel => { ...rebuild, order: [Spare, Beta] }
     | NoMatchesOnRetry => { ...rebuild, order: [] }
@@ -75,6 +78,8 @@ module ReleaseWheelStage {
     else match fault {
       | TransferAfter(count) => { file: Copied(if (count < payload) count else payload),
           result: WheelFailed({ wheel: wheel, issue: TransferError }) }
+      | ShortCopy(count) => { file: Copied(count), result: Pending }
+      | SameSizeChange => { file: Changed(payload), result: Pending }
       | _ => { file: Copied(payload), result: Pending }
     }
   }
@@ -82,6 +87,8 @@ module ReleaseWheelStage {
   pure def stage(i: Config, wheel: Wheel, before: File): Copy = {
     val candidate = copy(i, wheel, Absent)
     if (candidate.result != Pending) { ...candidate, file: before }
+    else if (candidate.file != Copied(payloadSize(i, wheel)))
+      { file: before, result: WheelFailed({ wheel: wheel, issue: ContentChanged }) }
     else if (before == Directory) { file: before, result: WheelFailed({ wheel: wheel, issue: DestinationIsDirectory }) }
     else candidate
   }
@@ -148,7 +155,8 @@ module ReleaseWheelStage {
   }
 
   pure val cases = Set(Empty, All, UnchangedArchive, FailedBody, FailedClose, DisappearingSource,
-    SourceDirectoryCase, DestinationDirectoryCase, EmptySourceCase, Interrupted, Reordered, ZeroWritten, FullWritten)
+    SourceDirectoryCase, DestinationDirectoryCase, EmptySourceCase, Interrupted, Reordered, ZeroWritten, FullWritten,
+    ShortCopyCase, SameSizeChangeCase)
   pure val retries = Set(Rebuilt, DroppedFailedWheel, NoMatchesOnRetry, InterruptedAgain, GoneOnRetry,
     RejectedRetry, IncompleteRetryArchive)
 
@@ -175,6 +183,8 @@ module ReleaseWheelStage {
   action interruptedWheelStep = scenarioStep(Interrupted)
   action reorderedWheelsStep = scenarioStep(Reordered)
   action fullWheelWithErrorStep = scenarioStep(FullWritten)
+  action shortCopyStep = scenarioStep(ShortCopyCase)
+  action changedCopyStep = scenarioStep(SameSizeChangeCase)
   action retryStep(initial: Scenario, rebuilt: Scenario): bool =
     if (s.phase == Idle) begin(initial)
     else if (canRetry) restart(rebuilt)
@@ -184,6 +194,7 @@ module ReleaseWheelStage {
   action retryRejectedStep = retryStep(Interrupted, RejectedRetry)
   action stageAfterArchiveErrorStep = if (s.phase == Idle) begin(FailedClose) else advance(true)
   action copiesDirectlyStep = if (s.phase == Copying) copyNextWith(false) else interruptedWheelStep
+  action trustsChangedCopyStep = if (s.phase == Copying) copyNextWith(false) else changedCopyStep
 
   val Safety = all {
     (s.phase == Done) iff s.result != Pending,

@@ -603,13 +603,16 @@ uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
 
 After the standalone archive returns successfully, the `package` CLI copies
 each direct `target/wheels/*.whl` match into a private directory on the
-destination filesystem. It replaces the wheel in `dist` once the transfer
-returns successfully. A failed transfer or replacement preserves the prior
-destination and stops the command. Earlier completed copies remain visible.
+destination filesystem. It records the source length and SHA-256 before the
+copy and compares them with the staged file before replacing the wheel in
+`dist`. A transfer error, a content mismatch, or a replacement error
+preserves the prior destination and stops the command. Earlier completed
+copies remain visible.
 [CLI implementation](../../tools/release.py).
 
-Lean proves that each completed wheel contains the observed source bytes
-and every other destination retains its prior contents. Its retry theorem
+Lean proves that each completed wheel contains the source bytes observed
+before the copy and that every other destination retains its prior contents.
+Its retry theorem
 also covers an archive failure before wheel staging, which preserves the
 previous archive and all wheel destinations. The caller assembles
 the archive again and scans the current wheel inputs from the start. Files
@@ -617,12 +620,15 @@ whose names are absent from that scan retain their previous bytes.
 [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
 
 Quint tracks copy order, interruption before the first byte and after the
-last byte, and reuse or rejection on retry. Its direct-copy negative control
-violates preservation of the failed destination. The 36 generated cases
+last byte, and reuse or rejection on retry. The negative controls copy
+directly or trust a successful transfer of different bytes. The 38 generated cases
 exercise the real `package` CLI and compare archive states, destination
 bytes, and retries. The replay fixes glob order and injects errors into
-real file transfers. The model treats wheel contents as opaque bytes and
-assumes separate source, archive, and wheel destinations. [Replay](../../tests/test_release_wheel_stage_oracle.py).
+real file transfers. In two cases it changes the source immediately before
+the copy, first to a shorter sequence and then to different bytes of the same
+length. The model treats wheel contents as opaque bytes, with digest equality
+representing byte equality, and assumes separate source, archive, and wheel
+destinations. [Replay](../../tests/test_release_wheel_stage_oracle.py).
 
 An end-to-end fixture interrupts the transfer of a valid wheel and then
 retries with an empty selection. The platform SBOM command finds no wheel

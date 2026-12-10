@@ -74,6 +74,7 @@ private def validationName : WheelValidation.BatchOutcome → String
 private def issueName : CopyIssue → String
   | .sourceMissing => "source_missing" | .sourceDirectory => "source_directory"
   | .destinationDirectory => "destination_directory" | .interrupted => "transfer_failed"
+  | .contentChanged => "content_changed"
 
 private def resultName : Result → String
   | .prepared => "prepared" | .outputExists => "output_exists" | .createFailed => "create_failed"

@@ -212,7 +212,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -284,7 +284,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -329,7 +329,7 @@
         "retried": false,
         "scanned": false,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "DestinationDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -378,7 +378,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -450,7 +450,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -495,7 +495,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "DestinationDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -551,7 +551,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -623,7 +623,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -668,7 +668,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "DestinationDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -724,7 +724,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -796,7 +796,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -836,13 +836,13 @@
           "tag": "WheelFailed",
           "value": {
             "issue": {
-              "tag": "TransferError",
+              "tag": "DestinationIsDirectory",
               "value": {
                 "#tup": []
               }
             },
             "wheel": {
-              "tag": "Gamma",
+              "tag": "Beta",
               "value": {
                 "#tup": []
               }
@@ -852,7 +852,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "Interrupted",
+          "tag": "DestinationDirectoryCase",
           "value": {
             "#tup": []
           }
@@ -901,7 +901,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -973,7 +973,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1067,7 +1067,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1139,7 +1139,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1233,7 +1233,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1305,7 +1305,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1410,7 +1410,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1482,7 +1482,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1587,7 +1587,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1659,7 +1659,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1764,7 +1764,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1836,7 +1836,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -1941,7 +1941,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2013,7 +2013,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2118,7 +2118,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2190,7 +2190,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2295,7 +2295,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2367,7 +2367,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2472,7 +2472,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2544,7 +2544,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2649,7 +2649,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2721,7 +2721,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2826,7 +2826,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -2898,7 +2898,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3003,7 +3003,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3075,7 +3075,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3180,7 +3180,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3252,7 +3252,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3357,7 +3357,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3429,7 +3429,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3534,7 +3534,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3606,7 +3606,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3711,7 +3711,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3783,7 +3783,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3888,7 +3888,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -3960,7 +3960,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -4065,7 +4065,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -4137,7 +4137,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -4242,7 +4242,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }
@@ -4314,7 +4314,7 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Directory",
                 "value": {
                   "#tup": []
                 }

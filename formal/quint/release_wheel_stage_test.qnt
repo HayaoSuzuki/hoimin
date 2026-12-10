@@ -129,4 +129,21 @@ module ReleaseWheelStageTest {
 
   run stagingAfterArchiveErrorViolatesSafetyTest = init.then(begin(FailedClose))
     .then(stageAfterArchiveErrorStep).expect(not(Safety))
+
+  run aShortCopyWithSuccessStatusPreservesPriorBytesTest = init
+    .then(begin(ShortCopyCase)).then(openStage).then(writeTwo)
+    .expect(s.result == WheelFailed({ wheel: Gamma, issue: ContentChanged }) and
+      s.files.get(Gamma) == Previous(15) and s.completed == [Alpha] and Safety)
+
+  run aSameSizeChangeStopsBeforeTheNextWheelAndAllowsRetryTest = init
+    .then(begin(SameSizeChangeCase)).then(openStage).then(writeTwo)
+    .expect(s.result == WheelFailed({ wheel: Gamma, issue: ContentChanged }) and
+      s.files.get(Gamma) == Previous(15) and attempted == [Alpha, Gamma] and Safety)
+    .then(restart(RepairOnRetry)).then(openStage).then(copyNext)
+    .expect(s.result == Staged and s.files.get(Gamma) == Copied(12) and
+      s.files.get(Alpha) == Copied(16) and Safety)
+
+  run trustingASuccessfulTransferAcceptsChangedBytesTest = init
+    .then(begin(SameSizeChangeCase)).then(openStage).then(trustsChangedCopyStep).then(trustsChangedCopyStep)
+    .expect(s.files.get(Gamma) == Changed(16) and not(Safety))
 }

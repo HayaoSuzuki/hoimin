@@ -329,7 +329,7 @@
         "retried": false,
         "scanned": false,
         "scenario": {
-          "tag": "ZeroWritten",
+          "tag": "FullWritten",
           "value": {
             "#tup": []
           }
@@ -495,7 +495,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "ZeroWritten",
+          "tag": "FullWritten",
           "value": {
             "#tup": []
           }
@@ -519,8 +519,87 @@
             "#tup": []
           }
         },
-        "completed": [],
+        "completed": [
+          {
+            "tag": "Alpha",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
         "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorArchive": {
+          "tag": "RetainedPrior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
           "#map": [
             [
               {
@@ -533,6 +612,107 @@
                 "tag": "Absent",
                 "value": {
                   "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Beta",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Absent",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Gamma",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Spare",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Previous",
+                "value": {
+                  "#bigint": "15"
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scanned": true,
+        "scenario": {
+          "tag": "FullWritten",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "archive": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "archiveResult": {
+          "tag": "ArchiveReady",
+          "value": {
+            "#tup": []
+          }
+        },
+        "completed": [
+          {
+            "tag": "Alpha",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Alpha",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Copied",
+                "value": {
+                  "#bigint": "16"
                 }
               }
             ],
@@ -662,7 +842,7 @@
               }
             },
             "wheel": {
-              "tag": "Alpha",
+              "tag": "Beta",
               "value": {
                 "#tup": []
               }
@@ -672,7 +852,7 @@
         "retried": false,
         "scanned": true,
         "scenario": {
-          "tag": "ZeroWritten",
+          "tag": "FullWritten",
           "value": {
             "#tup": []
           }
@@ -681,7 +861,7 @@
     },
     {
       "#meta": {
-        "index": 4
+        "index": 5
       },
       "s": {
         "archive": {
@@ -707,9 +887,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -779,9 +959,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -847,172 +1027,6 @@
     },
     {
       "#meta": {
-        "index": 5
-      },
-      "s": {
-        "archive": {
-          "tag": "ArchiveReady",
-          "value": {
-            "#tup": []
-          }
-        },
-        "archiveResult": {
-          "tag": "PartialArchive",
-          "value": {
-            "#tup": []
-          }
-        },
-        "completed": [],
-        "files": {
-          "#map": [
-            [
-              {
-                "tag": "Alpha",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Beta",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Gamma",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Spare",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
-        "priorArchive": {
-          "tag": "ArchiveReady",
-          "value": {
-            "#tup": []
-          }
-        },
-        "priorFiles": {
-          "#map": [
-            [
-              {
-                "tag": "Alpha",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Beta",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Absent",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Gamma",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Spare",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Previous",
-                "value": {
-                  "#bigint": "15"
-                }
-              }
-            ]
-          ]
-        },
-        "result": {
-          "tag": "ArchiveFailed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": true,
-        "scanned": false,
-        "scenario": {
-          "tag": "IncompleteRetryArchive",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
         "index": 6
       },
       "s": {
@@ -1039,9 +1053,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1111,9 +1125,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1205,9 +1219,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1277,9 +1291,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1371,9 +1385,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1443,9 +1457,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1537,9 +1551,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1609,9 +1623,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1703,9 +1717,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1775,9 +1789,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1869,9 +1883,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -1941,9 +1955,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2035,9 +2049,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2107,9 +2121,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2201,9 +2215,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2273,9 +2287,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2367,9 +2381,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2439,9 +2453,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2533,9 +2547,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2605,9 +2619,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2699,9 +2713,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2771,9 +2785,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2865,9 +2879,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -2937,9 +2951,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3031,9 +3045,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3103,9 +3117,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3197,9 +3211,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3269,9 +3283,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3363,9 +3377,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3435,9 +3449,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3529,9 +3543,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3601,9 +3615,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3695,9 +3709,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3767,9 +3781,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3861,9 +3875,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -3933,9 +3947,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -4027,9 +4041,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],
@@ -4099,9 +4113,9 @@
                 }
               },
               {
-                "tag": "Absent",
+                "tag": "Copied",
                 "value": {
-                  "#tup": []
+                  "#bigint": "16"
                 }
               }
             ],

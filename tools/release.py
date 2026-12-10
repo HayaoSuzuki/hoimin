@@ -7,6 +7,7 @@ import hashlib
 import importlib
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tomllib
@@ -18,11 +19,11 @@ import deal
 from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
-    from .release_archive import install_archive
+    from .release_archive import fingerprint_file, install_archive
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
     from .release_version import update_version_files
 else:
-    from release_archive import install_archive
+    from release_archive import fingerprint_file, install_archive
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
     from release_version import update_version_files
 
@@ -349,9 +350,16 @@ def verify_checksum_file(path: Path, content: bytes) -> None:
 
 
 def stage_wheel(source: Path, destination: Path) -> None:
+    if stat.S_ISFIFO(source.stat().st_mode):
+        msg = f"wheel source is a named pipe: {source}"
+        raise shutil.SpecialFileError(msg)
+    expected = fingerprint_file(source)
     with TemporaryDirectory(prefix=".wheel-", dir=destination.parent) as staging:
         candidate = Path(staging) / destination.name
         shutil.copyfile(source, candidate)
+        if fingerprint_file(candidate) != expected:
+            msg = f"wheel content changed during staging: {source.name}"
+            raise ValueError(msg)
         candidate.replace(destination)
 
 

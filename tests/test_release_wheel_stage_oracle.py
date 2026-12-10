@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tarfile
@@ -53,6 +54,7 @@ class CopyPlan(TypedDict):
     order: list[str]
     sources: dict[str, File]
     fail_after: dict[str, int]
+    copy_changes: NotRequired[dict[str, list[int]]]
 
 
 class Retry(CopyPlan):
@@ -222,6 +224,7 @@ class StageReplay:
     def observe_calls(self, mocks: ExitStack) -> None:
         glob = Path.glob
         copy = shutil.copyfile
+        stage = release.stage_wheel
 
         def ordered_glob(path: Path, pattern: str) -> Iterator[Path]:
             assert path == self.wheels
@@ -234,14 +237,20 @@ class StageReplay:
             # The order is a fixture input because the filesystem does not promise one.
             return iter(matched[name] for name in self.plan["order"])
 
-        def copy_wheel(source: Path, target: Path) -> Path:
+        def stage_wheel(source: Path, target: Path) -> None:
             assert self.scanned
             assert source.parent == self.wheels
-            assert target.name == source.name
-            assert target.parent.parent.resolve() == self.directory.resolve()
             self.attempted.append(source.name)
             if self.plan["sources"][source.name]["kind"] == "absent":
                 source.unlink()
+            stage(source, target)
+
+        def copy_wheel(source: Path, target: Path) -> Path:
+            assert target.name == source.name
+            assert target.parent.parent.resolve() == self.directory.resolve()
+            changes = self.plan.get("copy_changes", {})
+            if source.name in changes:
+                source.write_bytes(bytes(changes[source.name]))
             return copy(source, target)
 
         mocks.enter_context(
@@ -249,6 +258,9 @@ class StageReplay:
         )
         mocks.enter_context(
             patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+        )
+        mocks.enter_context(
+            patch.object(release, "stage_wheel", autospec=True, side_effect=stage_wheel)
         )
 
     def inject_errors(self, mocks: ExitStack) -> None:
@@ -329,6 +341,10 @@ class StageReplay:
         source = self.wheels / name
         if isinstance(error, TransferError):
             return f"transfer_error:{name}"
+        if isinstance(error, ValueError) and error.args == (
+            f"wheel content changed during staging: {name}",
+        ):
+            return f"content_changed:{name}"
         if isinstance(error, FileNotFoundError) and error.filename == str(source):
             return f"missing_source:{name}"
         reported = error.__cause__ if isinstance(error, FileNotFoundError) else error
@@ -590,3 +606,21 @@ def test_staged_wheel_copy_installs_only_successful_transfers(
     result = replay.execute()
 
     assert replay.observe(result) == expected["retry_expected"]
+
+
+def test_wheel_staging_rejects_a_pipe_before_fingerprinting(tmp_path: Path) -> None:
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("named pipes require POSIX mkfifo")
+    source = tmp_path / "input.whl"
+    destination = tmp_path / "published.whl"
+    os.mkfifo(source)
+    destination.write_bytes(b"previous wheel")
+
+    with (
+        patch.object(release, "fingerprint_file", autospec=True) as fingerprint,
+        pytest.raises(shutil.SpecialFileError, match="named pipe"),
+    ):
+        release.stage_wheel(source, destination)
+
+    fingerprint.assert_not_called()
+    assert destination.read_bytes() == b"previous wheel"

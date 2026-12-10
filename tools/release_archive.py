@@ -31,6 +31,11 @@ def fingerprint(stream: Readable) -> Fingerprint:
     return size, digest.digest()
 
 
+def fingerprint_file(path: Path) -> Fingerprint:
+    with path.open("rb") as stream:
+        return fingerprint(stream)
+
+
 def write_archive(output: Path, files: dict[str, Path], *, windows: bool) -> None:
     if windows:
         with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -92,10 +97,7 @@ def verify_archive(
 
 
 def install_archive(output: Path, files: dict[str, Path], *, windows: bool) -> None:
-    expected = {}
-    for name, source in files.items():
-        with source.open("rb") as stream:
-            expected[name] = fingerprint(stream)
+    expected = {name: fingerprint_file(source) for name, source in files.items()}
     if expected["hoimin.exe" if windows else "hoimin"][0] == 0:
         msg = "empty executable"
         raise ValueError(msg)
