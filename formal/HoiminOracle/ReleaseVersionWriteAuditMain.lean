@@ -214,6 +214,66 @@ private def lockedOverlapJson (attempt : Attempt) (second : Request) : Lean.Json
     ("after_first", sourcesJson firstCompleted.disk [("first", firstDraft)]),
     ("after_retry", sourcesJson secondCompleted.disk [("second", secondDraft)])]
 
+private structure TextFixture where
+  id : String
+  request : Request
+  mixed : Bool
+  interrupted : Option Nat := none
+
+private def textFixtures : List TextFixture := [
+  ⟨"stable_crlf", .stable, false, none⟩,
+  ⟨"dev_mixed_without_final_newline", .dev, true, none⟩,
+  ⟨"dev_mixed_after_two_replacements", .dev, true, some 2⟩
+]
+
+private def unbound (text : String) : Formatted.Line := { leading := text }
+
+private def versionToken (edit : Edit) (leading trailing : String) : Formatted.Line :=
+  { leading, field := some (edit, "0.16.0"), trailing }
+
+private def cargoPackage (name : String) (edit : Edit) : List Formatted.Line :=
+  [unbound "[[package]]", unbound s!"name = \"{name}\"", versionToken edit "version = \"" "\""]
+
+private def textTemplate : File → List Formatted.Line
+  | .cargoManifest => [
+    unbound "# Cargo release metadata", unbound "[workspace.package]",
+    versionToken .workspace "version  =  \"" "\"  # ワークスペースの版番号",
+    unbound "[workspace.metadata.documentation]", unbound "example = '''",
+    unbound "[workspace.package]", unbound "version = \"0.16.0\"", unbound "'''"]
+  | .pythonManifest => [
+    unbound "[project]", unbound "name = 'hoimin'",
+    versionToken .project "'version' = '" "'  # Python release",
+    unbound "[tool.hoimin.documentation]", unbound "example = \"\"\"",
+    unbound "version = '0.16.0'", unbound "\"\"\""]
+  | .cargoLock =>
+    [unbound "version = 4", unbound "[[package]]", unbound "name = 'external'",
+      unbound "version = '0.16.0'"] ++ cargoPackage "hoimin-cli" .cli ++
+    cargoPackage "hoimin-budget-math" .budgetMath ++ cargoPackage "hoimin-core" .core ++
+    cargoPackage "hoimin-python" .python
+  | .pythonLock => [
+    unbound "version = 1", unbound "[[package]]", unbound "name = 'external'",
+    unbound "version = '0.16.0'", unbound "[[package]]", unbound "name = 'hoimin'",
+    versionToken .lockProject "version = '" "' # keep the final comment"]
+
+private def TextFixture.source (fixture : TextFixture) (file : File) : List Formatted.Line :=
+  let lines := textTemplate file
+  lines.mapIdx fun index line => { line with terminator :=
+    if !fixture.mixed then .crlf else if index + 1 == lines.length then .eof
+    else if index % 2 == 0 then .crlf else .lf }
+
+private def textDiskJson (text : File → String) : Lean.Json :=
+  Lean.Json.mkObj (files.map fun file => (fileName file, .str (text file)))
+
+private def TextFixture.json (fixture : TextFixture) : Lean.Json :=
+  let source := fun file => Formatted.renderDocument (fixture.source file)
+  let updated := fun file => Formatted.renderDocument (Formatted.updateDocument fixture.request (fixture.source file))
+  Lean.Json.mkObj [
+    ("id", .str fixture.id), ("version", .str (requestName fixture.request)),
+    ("input", textDiskJson source), ("expected", textDiskJson updated),
+    ("interrupt_after", Lean.toJson fixture.interrupted),
+    ("before_retry", (fixture.interrupted.map fun count =>
+      textDiskJson (Staged.installPrefix source updated count)).getD .null)]
+
 private def fixtureJson (fixture : Fixture) (extra : List (String × Lean.Json) := []) : Lean.Json :=
   let attempt := fixture.attempt
   let observed := stamp attempt
@@ -234,7 +294,8 @@ private def corpus : String :=
     overlapCases.map (fun (fixture, second) => fixtureJson fixture [("overlap", overlapJson fixture.attempt second)]) ++
     [fixtureJson recoveryFixture [
       ("replacement_recovery", recoveryJson recoveryFixture.attempt),
-      ("locked_overlap", lockedOverlapJson recoveryFixture.attempt .stable)]]
+      ("locked_overlap", lockedOverlapJson recoveryFixture.attempt .stable),
+      ("text_fixtures", .arr (textFixtures.map TextFixture.json).toArray)]]
   String.join (observations.map fun observation => observation.compress ++ "\n")
 
 private def variants : List (String × (Attempt → Observation)) := [
@@ -288,6 +349,20 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed staging recovery variant: keep_abandoned_drafts"
       return 2
     IO.println "keep_abandoned_drafts: Cargo.lock"
+    let newlineVariants : List (String × (Formatted.Terminator → Formatted.Terminator)) := [
+      ("normalize_crlf", fun ending => if ending == .crlf then .lf else ending),
+      ("add_final_newline", fun ending => if ending == .eof then .lf else ending)]
+    for (name, convert) in newlineVariants do
+      let differs := fun fixture : TextFixture => files.any fun file =>
+        let text := fixture.source file
+        let mutant := text.map fun line => { line with terminator := convert line.terminator }
+        Formatted.renderDocument (Formatted.updateDocument fixture.request mutant) !=
+          Formatted.renderDocument (Formatted.updateDocument fixture.request text)
+      if let some witness := textFixtures.find? differs then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed text preservation variant: {name}"
+        return 2
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_version_write --output PATH | --check PATH | --sensitivity"

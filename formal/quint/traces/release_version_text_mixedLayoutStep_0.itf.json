@@ -1,0 +1,1083 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "AwaitingInput",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "0"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Staged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "1"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Dev",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Stable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Staged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Stable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "attempts": {
+          "#bigint": "2"
+        },
+        "before": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Dev",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "disk": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "draft": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Stable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "original": {
+          "endings": [
+            {
+              "tag": "Crlf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Lf",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "EndOfFile",
+              "value": {
+                "#tup": []
+              }
+            }
+          ],
+          "version": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "requested": {
+          "tag": "Stable",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

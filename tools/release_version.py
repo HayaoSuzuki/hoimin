@@ -125,7 +125,9 @@ def install_version_files(root: Path, version: str) -> None:
             msg = f"expected a regular file at {path}"
             raise ValueError(msg)
         modes[filename] = stat.S_IMODE(mode)
-        documents[filename] = tomlkit.parse(path.read_text(encoding="utf-8"))
+        # Keep the input line endings available to the style-preserving parser.
+        contents = path.read_text(encoding="utf-8", newline="")
+        documents[filename] = tomlkit.parse(contents)
 
     python_version = version.replace("-dev.", ".dev")
     workspace = table(documents["Cargo.toml"].get("workspace"), "Cargo.toml workspace")

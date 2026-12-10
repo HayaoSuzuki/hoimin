@@ -85,10 +85,20 @@ class ReplacementRecovery(TypedDict):
     stage_cases: list[StageCase]
 
 
+class TextFixture(TypedDict):
+    id: str
+    version: str
+    input: dict[str, str]
+    expected: dict[str, str]
+    interrupt_after: int | None
+    before_retry: dict[str, str] | None
+
+
 class Fixture(TypedDict):
     version: str
     replacement_recovery: NotRequired[ReplacementRecovery]
     locked_overlap: NotRequired[LockedOverlap]
+    text_fixtures: NotRequired[list[TextFixture]]
 
 
 class WriteError(OSError):
@@ -194,6 +204,35 @@ def test_version_cli_updates_toml_fields_and_preserves_examples(tmp_path: Path) 
     (wheel,) = (package for package in python_packages if package["name"] == "hoimin")
     assert cli["version"] == "1.2.3-dev.7"
     assert wheel["version"] == "1.2.3.dev7"
+
+
+@pytest.mark.parametrize("layout", ["crlf", "mixed_without_final_newline"])
+def test_version_cli_preserves_newlines_in_the_checkout(
+    tmp_path: Path, layout: str
+) -> None:
+    copy_repository_version_files(tmp_path)
+    expected = {}
+    for filename in FILES:
+        path = tmp_path / filename
+        lines = path.read_bytes().splitlines()
+        if layout == "crlf":
+            contents = b"\r\n".join(lines) + b"\r\n"
+        else:
+            terminated = b"".join(
+                line + (b"\r\n" if index % 2 == 0 else b"\n")
+                for index, line in enumerate(lines[:-1])
+            )
+            contents = terminated + lines[-1]
+        path.write_bytes(contents)
+        expected[filename] = re.findall(rb"\r?\n", contents)
+
+    result = run_release(tmp_path, "set-version", "1.2.3-dev.7")
+
+    assert result.returncode == 0, result.stderr
+    assert {
+        filename: re.findall(rb"\r?\n", (tmp_path / filename).read_bytes())
+        for filename in FILES
+    } == expected
 
 
 def version_file_bytes(root: Path) -> dict[str, bytes]:
@@ -595,3 +634,34 @@ def test_version_stage_admission_matches_lean(tmp_path: Path, case: StageCase) -
         assert case["after"] == "occupied"
         assert version_file_bytes(tmp_path) == original
         assert {path.name: path.read_bytes() for path in stage.iterdir()} == contents
+
+
+@pytest.mark.parametrize(
+    "case",
+    replacement_recovery_fixture()["text_fixtures"],
+    ids=lambda row: row["id"],
+)
+def test_formatted_version_files_match_lean_bytes(
+    tmp_path: Path, case: TextFixture
+) -> None:
+    for name, text in case["input"].items():
+        (tmp_path / name).write_bytes(text.encode("utf-8"))
+    version = case["version"]
+    if case["interrupt_after"] is not None:
+        interrupted = install_locked_version_in_subprocess(
+            tmp_path, version, stop_after=case["interrupt_after"]
+        )
+        assert interrupted.returncode == 74, interrupted.stderr
+        before_retry = case["before_retry"]
+        assert before_retry is not None
+        assert version_file_bytes(tmp_path) == {
+            name: text.encode("utf-8") for name, text in before_retry.items()
+        }
+
+    expected = {name: text.encode("utf-8") for name, text in case["expected"].items()}
+    result = run_release(tmp_path, "set-version", version)
+    assert result.returncode == 0, result.stderr
+    assert version_file_bytes(tmp_path) == expected
+    retry = run_release(tmp_path, "set-version", version)
+    assert retry.returncode == 0, retry.stderr
+    assert version_file_bytes(tmp_path) == expected

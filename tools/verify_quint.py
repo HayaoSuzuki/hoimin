@@ -2531,6 +2531,15 @@ MODELS = (
         ),
     ),
     Model(
+        "release_version_text.qnt",
+        "ReleaseVersionText",
+        "release_version_text",
+        scenarios=("mixedLayoutStep", "interruptedStep"),
+        scenario_steps=8,
+        simulation_mutant_step="normalizesCrlfStep",
+        test_suite=("release_version_text_test.qnt", "ReleaseVersionTextTest"),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",

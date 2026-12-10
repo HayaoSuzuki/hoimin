@@ -408,6 +408,59 @@ theorem successful_stage_has_no_directory (prior : Stage) (opened : Stage)
 
 end Staged
 
+namespace Formatted
+
+inductive Terminator | lf | crlf | eof
+  deriving DecidableEq, Repr
+
+def Terminator.render : Terminator → String
+  | .lf => "\n"
+  | .crlf => "\r\n"
+  | .eof => ""
+
+/-- TOML parsing has already located editable version tokens. The surrounding
+    text includes quotes, whitespace, comments, and unbound example lines. -/
+structure Line where
+  leading : String
+  field : Option (Edit × String) := none
+  trailing : String := ""
+  terminator : Terminator := .lf
+
+def Line.render (line : Line) : String :=
+  line.leading ++ (line.field.map Prod.snd).getD "" ++ line.trailing ++ line.terminator.render
+
+def updateLine (request : Request) (line : Line) : Line :=
+  { line with field := line.field.map fun (edit, _) => (edit, request.render edit) }
+
+def renderDocument (lines : List Line) : String := String.join (lines.map Line.render)
+
+def updateDocument (request : Request) (lines : List Line) : List Line :=
+  lines.map (updateLine request)
+
+theorem unbound_line_is_preserved (request : Request) (line : Line) (unbound : line.field = none) :
+    updateLine request line = line := by
+  cases line
+  simp_all [updateLine]
+
+theorem surrounding_text_is_preserved (request : Request) (line : Line) :
+    let updated := updateLine request line
+    (updated.leading, updated.trailing) = (line.leading, line.trailing) := rfl
+
+theorem update_preserves_line_terminators (request : Request) (lines : List Line) :
+    (updateDocument request lines).map Line.terminator = lines.map Line.terminator := by
+  simp only [updateDocument, List.map_map] <;> rfl
+
+theorem repeated_update_preserves_the_serialized_document (request : Request) (lines : List Line) :
+    renderDocument (updateDocument request (updateDocument request lines)) =
+      renderDocument (updateDocument request lines) := by
+  have idempotent (line : Line) : updateLine request (updateLine request line) = updateLine request line := by
+    cases line with
+    | mk leading field trailing terminator =>
+      cases field <;> simp [updateLine]
+  simp [updateDocument, List.map_map, Function.comp_def, idempotent]
+
+end Formatted
+
 theorem complete_staged_prefix_can_retry_same_version (completed : Nat) (file : File) :
     let attempt := { regular with request := .dev }
     let stopped := (stagedProcessExit attempt completed).1

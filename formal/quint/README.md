@@ -468,6 +468,17 @@ request after the first completes. Additional replays check malformed or
 ambiguous TOML, a truncated staged `Cargo.lock`, multiline examples, and
 initially hard-linked paths.
 
+`ReleaseVersionText` checks line endings at the read, staging, and replacement
+boundaries for one file across two requests. The model varies LF and CRLF by
+line and permits an unterminated final line. Its negative control translates
+CRLF during the read. The production reader passes UTF-8 text to the parser
+with its terminators intact. The Lean text model takes the selected version
+tokens as input and proves that an edit preserves terminators and unbound
+lines, and that a second edit with the same request preserves the serialized
+result. Three generated cases compare all four installed files byte-for-byte.
+They cover version-looking text inside multiline literals, comments and
+unrelated lock entries, including an interruption after two replacements.
+
 Each replacement installs a complete file. Readers may observe a prefix of
 the new versions after an interrupted invocation or during installation.
 The model assumes cooperating writers, regular version files, and a
@@ -484,6 +495,8 @@ identities, truncated writes, and overlapping calls.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_version_transaction_test.qnt \
   --main=ReleaseVersionTransactionTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_text_test.qnt \
+  --main=ReleaseVersionTextTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
