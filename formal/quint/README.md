@@ -137,6 +137,31 @@ uv run --frozen --no-sync --with 'twine==7.0.0' pytest -q \
 
 ### Release tag reservation
 
+`ReleaseAncestry` models the check that precedes a tag proposal. It explores
+a five-commit graph with a divergent branch and a merge. Fetch can fail or
+leave shallow boundaries. A visible path proves ancestry. A negative
+comparison permits a skip only when the candidate can reach no shallow
+boundary. A cut on another branch has no bearing on that decision. The
+negative control treats a negative comparison as conclusive after a
+successful fetch and skips a real descendant whose parent path is hidden.
+
+The [Lean ancestry model](../HoiminOracle/HoiminOracle/ReleaseAncestryModel.lean)
+proves these path properties for an arbitrary parent relation with omitted
+edges at shallow boundaries. Eight generated cases build the graph in local
+Git and compare the verdict with `follows_commit`. A separate test starts with
+a shallow origin that lacks a parent object and invokes `reserve_tag`.
+[`git fetch --unshallow`](https://git-scm.com/docs/git-fetch) can finish with
+only the history the shallow source has. Git treats listed shallow commits
+as roots during traversal. [Git shallow history](https://git-scm.com/docs/shallow).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_ancestry_test.qnt \
+  --main=ReleaseAncestryTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_ancestry -- --check corpus/release-ancestry.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_ancestry -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release.py -k 'ancestry or shallow'
+```
+
 `ReleaseTagReservation` models three reservation jobs for two commits on
 the same history. It covers the remote read, version proposal, ref
 advertisement, atomic application, lost response, retry, and final tag lookup.

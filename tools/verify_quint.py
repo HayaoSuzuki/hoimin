@@ -2215,6 +2215,15 @@ MODELS = (
         simulation_mutant_step="keepsConsumedHandleStep",
     ),
     Model(
+        "release_ancestry.qnt",
+        "ReleaseAncestry",
+        "release_ancestry",
+        scenarios=("hiddenAncestorStep", "unrelatedCutStep"),
+        scenario_steps=5,
+        simulation_mutant_step="assumesCompleteStep",
+        test_suite=("release_ancestry_test.qnt", "ReleaseAncestryTest"),
+    ),
+    Model(
         "release_tag_reservation.qnt",
         "ReleaseTagReservation",
         "release_tag_reservation",

@@ -123,14 +123,28 @@ def remote_tags(root: Path) -> dict[str, str]:
     return remote_release_state(root)[0]
 
 
+def reaches_shallow_boundary(root: Path, commit: str) -> bool:
+    resolved = git(root, "rev-parse", "--path-format=absolute", "--git-path", "shallow")
+    path = Path(resolved.stdout.strip())
+    try:
+        boundaries = set(path.read_text(encoding="ascii").splitlines())
+    except FileNotFoundError:
+        return False
+    roots = git(root, "rev-list", "--max-parents=0", commit, "--").stdout.splitlines()
+    return not boundaries.isdisjoint(roots)
+
+
 def follows_commit(root: Path, commit: str, ancestor: str) -> bool:
     # Another run may have tagged a commit absent from this checkout. Fetch its
-    # history before comparing; shallow boundaries cannot establish ancestry.
+    # history before comparing, and deepen the checkout when possible.
     if git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
         git(root, "fetch", "--unshallow", "--no-tags", "origin")
     git(root, "fetch", "--no-tags", "origin", ancestor)
     result = git(root, "merge-base", "--is-ancestor", ancestor, commit, check=False)
     if result.returncode == 1:
+        if reaches_shallow_boundary(root, commit):
+            msg = f"cannot verify release ancestry for {commit} with shallow history"
+            raise RuntimeError(msg)
         return False
     result.check_returncode()
     return True

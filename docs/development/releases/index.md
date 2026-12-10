@@ -92,7 +92,9 @@ Cargo metadata without compiling Rust.
 
 Before reserving a new tag, CI checks ancestry against the highest stable
 tag's commit and the release-state branch, when present. It fetches complete
-history when needed. A delayed run for an older or divergent commit is skipped
+history when needed. If a negative ancestry comparison still reaches a shallow
+boundary, the reservation fails with an incomplete-history error. A delayed run
+for an older or divergent commit with a conclusive ancestry check is skipped
 without a tag, build, or release. A reservation creates the version tag and advances
 `hoimin-release-state` in one atomic push when the branch needs to move.
 The lease protects that branch update against a change since the remote

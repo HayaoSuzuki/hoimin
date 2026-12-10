@@ -473,6 +473,7 @@ jobs:
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
             HoiminOracle.ReleaseTagPushModel
+            HoiminOracle.ReleaseAncestryModel
             HoiminOracle.PyPIPropagationModel
             HoiminOracle.PyPIIndexVerificationModel
             HoiminOracle.PyPIPublicationModel
@@ -499,6 +500,7 @@ jobs:
             ReleaseTagPushAuditMain
             ReleaseTagTimeoutAuditMain
             ReleaseTagSnapshotAuditMain
+            ReleaseAncestryAuditMain
             BuildAttestationStagingAuditMain
             PyPIIndexVerificationAuditMain
             PyPIPropagationAuditMain
@@ -1045,6 +1047,7 @@ jobs:
             'generate_release_tag_push|corpus/release-tag-push.jsonl|sensitivity'
             'generate_release_tag_timeout|corpus/release-tag-timeout.jsonl|sensitivity'
             'generate_release_tag_snapshot|corpus/release-tag-snapshot.jsonl|sensitivity'
+            'generate_release_ancestry|corpus/release-ancestry.jsonl|sensitivity'
             'generate_build_attestation_staging|corpus/build-attestation-staging.jsonl|sensitivity'
             'generate_pypi_index_verification|corpus/pypi-index-verification.jsonl|sensitivity'
             'generate_pypi_propagation|corpus/pypi-propagation.jsonl|sensitivity'

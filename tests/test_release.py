@@ -518,6 +518,89 @@ def test_shallow_checkout_is_deepened_before_ancestry_check(
     assert shallow_after == "false"
 
 
+def test_shallow_origin_cannot_turn_unknown_ancestry_into_skip(
+    repository: Path, tmp_path: Path
+) -> None:
+    released = git(repository, "rev-parse", "HEAD")
+    git(repository, "commit", "--allow-empty", "-m", "missing parent")
+    git(repository, "commit", "--allow-empty", "-m", "release candidate")
+    candidate = git(repository, "rev-parse", "HEAD")
+    assert git(repository, "merge-base", "--is-ancestor", released, candidate) == ""
+    origin = tmp_path / "shallow-origin.git"
+    git(tmp_path, "clone", "--bare", "--depth=1", repository.as_uri(), str(origin))
+    git(origin, "fetch", repository.as_uri(), f"{released}:refs/tags/v0.1.0")
+    checkout = tmp_path / "candidate"
+    git(tmp_path, "clone", origin.as_uri(), str(checkout))
+
+    with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
+        automation.reserve_tag(checkout, candidate)
+
+    assert automation.remote_release_state(checkout) == ({"v0.1.0": released}, "")
+
+
+class AncestryCase(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    parents: list[list[int]]
+    candidate: int
+    released: int
+    cuts: list[int]
+    full_ancestor: bool
+    visible_ancestor: bool
+    reachable_cuts: list[int]
+    verdict: Literal["eligible", "skipped", "incomplete"]
+
+
+def release_ancestry_cases() -> list[AncestryCase]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-ancestry.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", release_ancestry_cases(), ids=lambda case: case["id"])
+def test_release_ancestry_matches_lean_on_git_histories(
+    repository: Path, tmp_path: Path, case: AncestryCase
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    commits = [git(repository, "rev-parse", "HEAD")]
+    tree = git(repository, "rev-parse", "HEAD^{tree}")
+    assert case["parents"][0] == []
+    for index, parents in enumerate(case["parents"][1:], 1):
+        links = [arg for parent in parents for arg in ("-p", commits[parent])]
+        oid = git(repository, "commit-tree", tree, *links, "-m", str(index))
+        commits.append(oid)
+        git(repository, "update-ref", f"refs/heads/history-{index}", oid)
+
+    candidate, released = commits[case["candidate"]], commits[case["released"]]
+    comparison = ("git", "merge-base", "--is-ancestor", released, candidate)
+    assert command(*comparison, cwd=repository).returncode == int(
+        not case["full_ancestor"]
+    )
+    origin = tmp_path / "history.git"
+    git(tmp_path, "clone", "--bare", repository.as_uri(), str(origin))
+    for cut in case["cuts"]:
+        git(origin, "fetch", "--depth=1", repository.as_uri(), commits[cut])
+    checkout = tmp_path / "candidate"
+    git(tmp_path, "clone", origin.as_uri(), str(checkout))
+
+    if case["verdict"] == "incomplete":
+        with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
+            automation.follows_commit(checkout, candidate, released)
+    else:
+        assert automation.follows_commit(checkout, candidate, released) == (
+            case["verdict"] == "eligible"
+        )
+
+    visible = command(*comparison, cwd=checkout)
+    assert visible.returncode == int(not case["visible_ancestor"])
+    roots = git(checkout, "rev-list", "--max-parents=0", candidate, "--").splitlines()
+    reachable_cuts = [cut for cut in case["cuts"] if commits[cut] in roots]
+    assert reachable_cuts == case["reachable_cuts"]
+
+
 @pytest.fixture
 def prepare_workflow(tmp_path: Path, mocker: MockerFixture) -> dict[str, Any]:
     fake_bin = tmp_path / "bin"

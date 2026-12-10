@@ -1,0 +1,107 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "candidate": {
+          "#bigint": "0"
+        },
+        "cuts": {
+          "#set": []
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "released": {
+          "#bigint": "0"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "candidate": {
+          "#bigint": "4"
+        },
+        "cuts": {
+          "#set": []
+        },
+        "phase": {
+          "tag": "Fetching",
+          "value": {
+            "#tup": []
+          }
+        },
+        "released": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "candidate": {
+          "#bigint": "4"
+        },
+        "cuts": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Comparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "released": {
+          "#bigint": "4"
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "candidate": {
+          "#bigint": "4"
+        },
+        "cuts": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "phase": {
+          "tag": "Eligible",
+          "value": {
+            "#tup": []
+          }
+        },
+        "released": {
+          "#bigint": "4"
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

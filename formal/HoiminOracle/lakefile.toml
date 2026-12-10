@@ -119,6 +119,10 @@ name = "generate_release_tag_snapshot"
 root = "ReleaseTagSnapshotAuditMain"
 
 [[lean_exe]]
+name = "generate_release_ancestry"
+root = "ReleaseAncestryAuditMain"
+
+[[lean_exe]]
 name = "generate_build_attestation_staging"
 root = "BuildAttestationStagingAuditMain"
 
