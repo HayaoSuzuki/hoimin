@@ -71,10 +71,20 @@ def check_assembly(tmp_path: Path, fixture: Fixture, mocker: MockerFixture) -> N
     selected_wheels = []
 
     def record_pair(
-        _sbom: Path, asset: Path, _platform: str, kind: str, _version: str, _commit: str
-    ) -> None:
+        report: Path,
+        asset: Path,
+        _platform: str,
+        kind: str,
+        _version: str,
+        _commit: str,
+    ) -> sbom.ValidatedPair:
         if kind == "wheel":
             selected_wheels.append(asset.name)
+        return sbom.ValidatedPair(
+            report_digest=sbom.digest(report),
+            asset_digest=sbom.digest(asset),
+            lock_digest="0" * 64,
+        )
 
     manifest = directory / "SHA256SUMS"
     before = manifest.read_bytes() if manifest.exists() else None
