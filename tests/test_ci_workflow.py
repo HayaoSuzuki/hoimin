@@ -840,8 +840,9 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     assert publish.index(list_assets) < publish.index(check_remote_assets)
     assert publish.index(read_remote_assets) < publish.index(select_uploads)
     assert publish.index(select_uploads) < publish.index(upload)
-    assert publish.index(upload) < publish.index(verify_remote_assets)
-    assert publish.index(verify_remote_assets) < publish.index(publish_draft)
+    assert publish.index(verify_remote_assets, publish.index(upload)) < publish.index(
+        publish_draft
+    )
     assert publish.index(publish_draft) < publish.index(confirm_publish)
     assert publish.index(confirm_publish) < publish.rindex(verify_remote_assets)
     action = next(
@@ -873,6 +874,19 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         "WORKFLOW_SHA": "${{ github.workflow_sha }}",
     }
     assert "unexpectedly accepted" in command
+
+
+def test_release_rechecks_inventory_after_create_before_inspecting_assets() -> None:
+    jobs = workflow_jobs(
+        workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
+    )
+    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    find_release = "state=$(find_release)"
+    create_draft = 'gh release create "$TAG" --verify-tag --draft'
+    read_remote_assets = 'read_remote_assets "$release_endpoint"'
+    assert publish.index(find_release) < publish.index(create_draft)
+    assert publish.index(create_draft) < publish.rindex(find_release)
+    assert publish.rindex(find_release) < publish.index(read_remote_assets)
 
 
 def test_release_provenance_rejects_preview_write() -> None:

@@ -38,7 +38,8 @@ private def fixtures : List Fixture := [
     { normal with upload := fun name => if name.val = 0 then .leftStarter else .acknowledged }, normal]⟩,
   ⟨"upload_reply_lost", .missing, [
     { normal with upload := fun name => if name.val = 0 then .storedWithoutReply else .acknowledged }, normal]⟩,
-  ⟨"id_lookup_fails", .missing, [{ normal with lookupId := false }, normal]⟩,
+  ⟨"created_release_listing_unavailable", .missing,
+    [{ normal with lookupId := false, createdListing := .unavailable }, normal]⟩,
   ⟨"publish_rejected", .missing, [{ normal with publish := .rejected }, normal]⟩,
   ⟨"publish_reply_lost", .missing, [{ normal with publish := .appliedWithoutReply }, normal]⟩,
   ⟨"lost_reply_and_publication_lookup_unavailable_then_retry", .missing,
@@ -47,8 +48,8 @@ private def fixtures : List Fixture := [
     [{ normal with publish := .appliedWithoutReply, publishedListing := .mismatching }, normal]⟩,
   ⟨"published_listing_unavailable_then_retry", publishedRelease,
     [{ normal with publishedListing := .unavailable }, normal]⟩,
-  ⟨"published_release_id_unavailable_then_retry", publishedRelease,
-    [{ normal with lookupId := false }, normal]⟩,
+  ⟨"published_release_id_invalid_then_retry", publishedRelease,
+    [{ normal with lookupId := false, initialListing := .malformed }, normal]⟩,
   ⟨"already_published_with_missing_asset", .published
     ⟨fun name => if name.val = 1 then .missing else .verified, true⟩, [normal]⟩,
   ⟨"already_published_with_different_manifest", .published
@@ -67,7 +68,15 @@ private def fixtures : List Fixture := [
     [{ normal with upload := fun _ => .storedWithoutReply, assetListingAvailable := false }, normal]⟩,
   ⟨"lost_upload_reply_with_incomplete_inventory", .missing, [
     { normal with upload := fun name =>
-      ([.storedWithoutReply, .unchanged, .acknowledged] : List Upload)[name.val]?.getD .unchanged }, normal]⟩
+      ([.storedWithoutReply, .unchanged, .acknowledged] : List Upload)[name.val]?.getD .unchanged }, normal]⟩,
+  ⟨"initial_inventory_failure_blocks_create", .missing,
+    [{ normal with initialListing := .unavailable }, normal]⟩,
+  ⟨"duplicate_tag_across_inventory_pages_blocks_upload", populatedDraft,
+    [{ normal with initialListing := .duplicate }]⟩,
+  ⟨"lost_create_reply_and_uncertain_listing", .missing,
+    [{ normal with create := .appliedWithoutReply, createdListing := .unavailable }, normal]⟩,
+  ⟨"invalid_confirmation_after_create_blocks_upload", .missing,
+    [{ normal with createdListing := .malformed }, normal]⟩
 ]
 
 private def uploadName : Upload → String
@@ -99,6 +108,7 @@ private def commandName : Command → String
   | .confirmPublication => "confirm_publication"
   | .inspectPublishedAssets => "inspect_published_assets"
   | .planDraftUpload => "plan_draft_upload"
+  | .inspectAfterCreate => "inspect_after_create"
 
 private def listingName : PublishedListing → String
   | .current => "current"
@@ -110,6 +120,12 @@ private def preflightName : DraftListing → String
   | .unavailable => "unavailable"
   | .malformed => "malformed"
 
+private def releaseListingName : ReleaseListing → String
+  | .current => "current"
+  | .unavailable => "unavailable"
+  | .malformed => "malformed"
+  | .duplicate => "duplicate"
+
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
   ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
@@ -119,7 +135,9 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("unverified_local_asset", Lean.toJson job.unverifiedLocalAsset),
   ("publish_status_available", Lean.toJson job.publishStatusAvailable),
   ("published_listing", .str (listingName job.publishedListing)),
-  ("preflight_listing", .str (preflightName job.preflightListing))]
+  ("preflight_listing", .str (preflightName job.preflightListing)),
+  ("initial_listing", .str (releaseListingName job.initialListing)),
+  ("created_listing", .str (releaseListingName job.createdListing))]
 
 private def releaseJson (release : Release assetCount) : Lean.Json :=
   let (phase, assets) := match release with
@@ -159,8 +177,8 @@ private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Js
   ("without_draft_asset_check", .arr (replay (uploadDirectory unchecked) fixture.initial fixture.jobs).toArray),
   ("expected", .arr (replay reconciled fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
 
-private def initialResult (result : Result assetCount) : List Asset :=
-  match result.release with
+private def assetSnapshot (release : Release assetCount) : List Asset :=
+  match release with
   | .missing => []
   | .draft assets | .published assets => (List.finRange assetCount).map assets.required
 
@@ -231,8 +249,9 @@ def main (args : List String) : IO UInt32 := do
     let some witness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
       let repaired := reconciled fixture.initial job
       let original := checked fixture.initial job
-      (initialResult repaired).head? == some .verified &&
-        (initialResult original).head? == some .missing) | do
+      (assetSnapshot fixture.initial).head? == some .verified &&
+        (assetSnapshot repaired.release).head? == some .verified &&
+        (assetSnapshot original.release).head? == some .missing) | do
       IO.eprintln "missed GitHub release publication variant: replace_verified_assets"
       return 2
     IO.println s!"replace_verified_assets: {witness.id}"
@@ -242,6 +261,18 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: trust_upload_exit_status"
       return 2
     IO.println s!"trust_upload_exit_status: {witness.id}"
+    let some witness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+      job.initialListing != .current && (checked fixture.initial job).calls.contains .createDraft &&
+        !(reconciled fixture.initial job).calls.contains .createDraft) | do
+      IO.eprintln "missed GitHub release publication variant: create_after_failed_listing"
+      return 2
+    IO.println s!"create_after_failed_listing: {witness.id}"
+    let some witness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+      job.create == .appliedWithoutReply && !(checked fixture.initial job).succeeded &&
+        (reconciled fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: fail_on_lost_create_reply"
+      return 2
+    IO.println s!"fail_on_lost_create_reply: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_github_release_publication --output PATH | --check PATH | --sensitivity"

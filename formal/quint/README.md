@@ -99,6 +99,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI build attestation | A correctly named but malformed or unrelated build proof previously passed the check on an absent release. Inspection now verifies every staged proof against its wheel, its original build workflow, and the release commit before allowing upload. | The local replay covers corrupt bytes, a different wheel or digest, a different predicate, and signature or source-commit rejection. [Artifact inspection](#downloading-the-pypi-publication-artifact) |
 | GitHub Release publication retry | A lost publish response previously failed the job after the release became public. A rerun could also succeed for a published release with missing or different assets. The job now verifies the published state and asset digests on recovery. | The replay runs the workflow script against a local GitHub CLI double, with controls for rejected writes and unavailable reads. [Publication replay](#github-release-draft-publication) |
 | GitHub Release draft repair | Reuploading every file could delete a verified draft asset, and a failed upload could leave all files stored without letting the job proceed. The job now retains matching files and checks the complete remote inventory after an upload. | Replays cover missing assets, `starter` assets, changed bytes, rejected listings, and a response lost after storage. [Draft repair replay](#github-release-draft-publication) |
+| GitHub Release draft creation | A failed initial lookup could trigger draft creation, and losing the create response could fail the job after the draft was saved. Creation now requires a complete inventory with no match for the reserved tag. A fresh inventory read can recover a saved draft. | Replays reject a duplicate tag across pages, a malformed release ID, and an incomplete response even when the partial output contains valid JSON. [Draft creation replay](#github-release-draft-publication) |
 | Release artifact handoff | Fixed artifact names could conflict with retained uploads when a job ran again. The release workflow now names uploads by producing attempt and downloads the exact IDs emitted by its dependencies. | Lean and the pinned download action cover earlier outputs retained across partial reruns, missing IDs, and expired archives. [Artifact handoff replay](#release-artifact-handoff) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
@@ -231,13 +232,21 @@ and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
 
 ### GitHub Release draft publication
 
-`GitHubReleasePublication` follows a reserved tag through draft creation,
-release ID lookup, upload planning, transfer, remote digest verification, the publish
-request, and confirmation after a lost reply. The model assumes serial
+`GitHubReleasePublication` follows a reserved tag through release lookup,
+draft creation and confirmation, transfer planning, uploads, remote digest
+verification, and the publish request. The model assumes serial
 publishing for the tag and that the draft
 listing reflects the uploaded assets through the publish request. Two or
 more upload workers can finish in either order. Quint uses three representative
 assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+
+The job reads all pages of the GitHub release inventory. A single record for
+the exact tag supplies both the release ID and its draft status. An
+unavailable or ambiguous inventory stops the job before any write. A
+successful inventory without that tag permits one create request. The
+job reads the inventory again after the request, including after errors.
+An observed draft can proceed even if the create response was lost.
+[GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
 
 The job keeps the exact manifest produced by local verification outside the
 upload directory. It compares the draft's asset listing with that manifest,
@@ -261,11 +270,11 @@ leaves them untouched. The request retains
 [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
 [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
 
-Lean proves that success requires a published release with all required assets
-verified, draft repair preserves matching files, and rerunning a published
-release performs only reads. Quint detects mutations that overwrite verified
-draft assets, upload the whole directory, bypass the draft digest check, or
-trust the published state alone. The twenty-five generated cases run the
+Lean proves that an identified release uses one matching row, success requires
+a published release with all required assets verified, and draft repair
+preserves matching files. Quint detects mutations that assume absence after
+a failed lookup, bypass draft creation confirmation, overwrite verified
+draft assets, or bypass the digest checks. The twenty-nine generated cases run the
 actual verification CLI and publish shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable

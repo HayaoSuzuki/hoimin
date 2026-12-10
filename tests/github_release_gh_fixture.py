@@ -18,9 +18,10 @@ class Release(TypedDict):
 class Job(TypedDict):
     create: str
     upload: list[str]
-    lookup_id: bool
     publish: str
     preflight_listing: str
+    initial_listing: str
+    created_listing: str
     asset_listing_available: bool
     unverified_local_asset: bool
     publish_status_available: bool
@@ -111,7 +112,36 @@ def emit_listing(
     sys.stdout.write(json.dumps([rows[:4], rows[4:]]))
 
 
+def list_releases(release: Release, job: Job) -> tuple[str, bool]:
+    calls = Path("calls.jsonl").read_text().splitlines()
+    after_create = json.dumps("create") in calls
+    listing = job["created_listing"] if after_create else job["initial_listing"]
+    pages: list[list[dict[str, object]]] = [
+        [{"id": 99, "tag_name": "v1.2.33", "draft": False}],
+        [],
+    ]
+    if release["phase"] != "missing":
+        row: dict[str, object] = {
+            "id": True if listing == "malformed" else 42,
+            "tag_name": "v1.2.3",
+            "draft": release["phase"] == "draft",
+        }
+        pages[-1].append(row)
+        if listing == "duplicate":
+            pages[0].append({**row, "id": 43, "draft": True})
+    sys.stdout.write(json.dumps(pages))
+    return (
+        "inspect_after_create" if after_create else "inspect"
+    ), listing != "unavailable"
+
+
 def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
+    if arguments == [
+        "--paginate",
+        "--slurp",
+        "repos/owner/project/releases?per_page=100",
+    ]:
+        return list_releases(release, job)
     if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
         if release["phase"] == "published":
             available = job["published_listing"] != "unavailable"
@@ -153,19 +183,6 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
     match arguments:
         case [
             "release",
-            "view",
-            "v1.2.3",
-            "--json",
-            "isDraft",
-            "--jq",
-            '.isDraft | select(type == "boolean")',
-        ]:
-            if release["phase"] == "missing":
-                return "inspect", False
-            sys.stdout.write(json.dumps(release["phase"] == "draft") + "\n")
-            return "inspect", True
-        case [
-            "release",
             "create",
             "v1.2.3",
             "--verify-tag",
@@ -181,19 +198,6 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
             return "create", job["create"] == "acknowledged"
         case ["release", "upload", "v1.2.3", *files]:
             return "upload", transfer(release, job, files)
-        case [
-            "release",
-            "view",
-            "v1.2.3",
-            "--json",
-            "databaseId",
-            "--jq",
-            ".databaseId",
-        ]:
-            assert release["phase"] != "missing"
-            if job["lookup_id"]:
-                sys.stdout.write("42\n")
-            return "lookup_id", job["lookup_id"]
         case ["api", *parameters]:
             return invoke_api(parameters, release, job)
         case _:

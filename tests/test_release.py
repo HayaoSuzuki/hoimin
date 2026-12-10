@@ -949,14 +949,22 @@ def publication(
         "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
         "    stream.write(json.dumps(args) + '\\n')\n"
         "state = os.environ['RELEASE_TEST_STATE']\n"
-        "if args[:2] == ['release', 'view']:\n"
-        "    if state == 'missing' and 'databaseId' not in args: sys.exit(1)\n"
-        "    if 'databaseId' in args: print(42)\n"
-        "    elif state != 'missing-status': print(json.dumps(state != 'published'))\n"
+        "if args[-1].endswith('/releases?per_page=100'):\n"
+        "    row = {'id': 42, 'tag_name': 'v1.2.3'}\n"
+        "    if state != 'missing-status': row['draft'] = state != 'published'\n"
+        "    if state == 'inventory-unavailable':\n"
+        "        print('[[]]')\n"
+        "        sys.exit(1)\n"
+        "    if state == 'no-pages': print('[]')\n"
+        "    elif state == 'missing' and not pathlib.Path('created').exists():\n"
+        "        print('[[]]')\n"
+        "    else: print(json.dumps([[row]]))\n"
+        "elif args[:2] == ['release', 'create']:\n"
+        "    pathlib.Path('created').touch()\n"
         "if args[:2] == ['release', 'upload']:\n"
         "    if state == 'upload-fails': sys.exit(1)\n"
         "    pathlib.Path('uploaded').touch()\n"
-        "if args[:2] == ['api', '--paginate']:\n"
+        "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
         "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[]')\n"
@@ -990,10 +998,9 @@ def test_published_release_preserves_assets(
     result, calls = publication
 
     assert result.returncode == 0, result.stderr
-    assert [args[:2] for args in calls] == [
-        ["release", "view"],
-        ["release", "view"],
-        ["api", "--paginate"],
+    assert calls == [
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases/42/assets"],
     ]
 
 
@@ -1004,7 +1011,19 @@ def test_unrecognized_release_status_stops_before_upload(
 ) -> None:
     result, calls = publication
     assert result.returncode != 0
-    assert [args[:2] for args in calls] == [["release", "view"]]
+    assert [args[:2] for args in calls] == [["api", "--paginate"]]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", ["inventory-unavailable", "no-pages"], indirect=True
+)
+def test_invalid_release_inventory_stops_before_create(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+    assert result.returncode != 0
+    assert [args[:2] for args in calls] == [["api", "--paginate"]]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1016,8 +1035,7 @@ def test_failed_upload_leaves_release_unpublished(
 
     assert result.returncode != 0
     assert [args[1] for args in calls] == [
-        "view",
-        "view",
+        "--paginate",
         "--paginate",
         "upload",
         "--paginate",
@@ -1162,10 +1180,10 @@ def test_publish_script_matches_draft_publication_model(
     [
         (
             "missing",
-            ["view", "create", "view", "api", "upload", "api", "api"],
+            ["api", "create", "api", "api", "upload", "api", "api"],
             [(True, True)],
         ),
-        ("draft", ["view", "view", "api", "upload", "api", "api"], []),
+        ("draft", ["api", "api", "upload", "api", "api"], []),
     ],
     indirect=["publication"],
 )
@@ -1214,9 +1232,10 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "tag = os.environ['TAG']\n"
         "path = pathlib.Path('server.json')\n"
         "state = json.loads(path.read_text())\n"
-        "if args[:2] == ['release', 'view']:\n"
-        "    if 'databaseId' in args: print(int(tag.rsplit('.', 1)[1]))\n"
-        "    else: print(json.dumps(tag not in state['published']))\n"
+        "if args[-1].endswith('/releases?per_page=100'):\n"
+        "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
+        "           'draft': tag not in state['published']}\n"
+        "    print(json.dumps([[row]]))\n"
         "elif args[:2] == ['api', '--paginate']:\n"
         "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "elif args[:2] == ['api', '--method']:\n"

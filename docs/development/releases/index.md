@@ -132,7 +132,12 @@ gh workflow run release.yml --ref <BRANCH>
 
 If CI or release fails on `main`, rerun the failed jobs of that **Build and
 release** run. The release reuses the tag for the same commit and resumes a
-draft release. The job checks the draft inventory, keeps matching files, and
+draft release. It reads all pages of the release inventory and requires an
+unambiguous result for the reserved tag before creating or resuming a draft.
+After a create request, a fresh inventory read can confirm the draft even if
+the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
+
+The job checks the draft assets, keeps matching files, and
 uploads only missing or mismatching files. After an upload attempt, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required

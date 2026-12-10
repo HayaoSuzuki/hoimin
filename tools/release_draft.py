@@ -7,7 +7,9 @@ import hashlib
 import json
 import re
 import sys
+from collections.abc import Iterator
 from pathlib import Path
+from typing import cast
 
 MANIFEST = "SHA256SUMS"
 ROW = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)")
@@ -29,18 +31,53 @@ def verified_digests(content: bytes) -> dict[str, str]:
     return digests
 
 
-def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
+def listing_rows(pages: object) -> Iterator[dict[str, object]]:
+    msg = "Malformed paginated release listing"
     if not isinstance(pages, list):
-        return None
-    seen: set[str] = set()
-    matching: set[str] = set()
+        raise TypeError(msg)
     for page in pages:
         if not isinstance(page, list):
-            return None
-        for asset in page:
-            if not isinstance(asset, dict) or not isinstance(
-                name := asset.get("name"), str
-            ):
+            raise TypeError(msg)
+        for row in page:
+            if not isinstance(row, dict):
+                raise TypeError(msg)
+            yield cast("dict[str, object]", row)
+
+
+def find_release(tag: str, pages: object) -> tuple[int, bool] | None:
+    if pages == []:
+        msg = "Release inventory has no pages"
+        raise ValueError(msg)
+    selected = None
+    for row in listing_rows(pages):
+        name = row.get("tag_name")
+        if not isinstance(name, str):
+            msg = "Missing tag in release listing"
+            raise TypeError(msg)
+        if name != tag:
+            continue
+        if selected is not None:
+            msg = f"Multiple releases use tag {tag}"
+            raise ValueError(msg)
+        release_id, draft = row.get("id"), row.get("draft")
+        if (
+            type(release_id) is not int
+            or release_id <= 0
+            or not isinstance(draft, bool)
+        ):
+            msg = f"Invalid release ID or draft status for {tag}"
+            raise ValueError(msg)
+        selected = (release_id, draft)
+    return selected
+
+
+def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
+    seen: set[str] = set()
+    matching: set[str] = set()
+    try:
+        for asset in listing_rows(pages):
+            name = asset.get("name")
+            if not isinstance(name, str):
                 return None
             if name not in expected:
                 continue
@@ -50,6 +87,8 @@ def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | 
             seen.add(name)
             if state == "uploaded" and asset.get("digest") == expected[name]:
                 matching.add(name)
+    except TypeError:
+        return None
     return matching
 
 
@@ -59,13 +98,25 @@ def release_matches_verified_assets(expected: dict[str, str], pages: object) -> 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("manifest", type=Path)
+    parser.add_argument("input_file", type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--find-release", metavar="TAG")
     action.add_argument("--list-names", action="store_true")
     action.add_argument("--list-pending", type=Path)
     action.add_argument("--listing", type=Path)
     args = parser.parse_args()
-    expected = verified_digests(args.manifest.read_bytes())
+    content = args.input_file.read_bytes()
+    if args.find_release is not None:
+        try:
+            release = find_release(args.find_release, json.loads(content))
+        except (TypeError, ValueError) as error:
+            sys.exit(str(error))
+        state = (
+            "missing" if release is None else f"{release[0]} {json.dumps(release[1])}"
+        )
+        sys.stdout.write(state + "\n")
+        return
+    expected = verified_digests(content)
     if args.list_names:
         sys.stdout.write("".join(f"{name}\n" for name in expected))
     elif args.list_pending:

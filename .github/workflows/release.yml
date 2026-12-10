@@ -754,6 +754,10 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
+          find_release() {
+            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > release-listing.json || return
+            python tools/release_draft.py release-listing.json --find-release "$TAG"
+          }
           read_remote_assets() {
             gh api --paginate --slurp "$1/assets" > release-assets.json
           }
@@ -761,25 +765,26 @@ jobs:
             read_remote_assets "$1"
             python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
           }
-          if is_draft=$(gh release view "$TAG" --json isDraft --jq '.isDraft | select(type == "boolean")' 2>/dev/null); then
-            case "$is_draft" in
-              false)
-                release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
-                verify_remote_assets "repos/$GH_REPO/releases/$release_id"
-                echo "Verified the published assets for $TAG."
-                exit 0
-                ;;
-              true) ;;
-              *)
-                echo "Missing draft status for $TAG." >&2
-                exit 1
-                ;;
-            esac
-          else
-            gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes
+          state=$(find_release)
+          if [[ "$state" == missing ]]; then
+            create_status=0
+            gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes || create_status=$?
+            state=$(find_release)
+            if [[ "$state" == missing ]]; then
+              echo "Release $TAG is still missing after the create request." >&2
+              exit 1
+            fi
+            if [[ "$create_status" != 0 ]]; then
+              echo "Found release $TAG after the create request returned an error."
+            fi
           fi
-          release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          read -r release_id is_draft <<< "$state"
           release_endpoint="repos/$GH_REPO/releases/$release_id"
+          if [[ "$is_draft" == false ]]; then
+            verify_remote_assets "$release_endpoint"
+            echo "Verified the published assets for $TAG."
+            exit 0
+          fi
           read_remote_assets "$release_endpoint"
           pending_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-pending release-assets.json)
           if [[ -n "$pending_names" ]]; then
