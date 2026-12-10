@@ -12,10 +12,12 @@ module ReleaseWheelStageTest {
       and s.files.get(Spare) == Previous(15) and Safety)
 
   run incompleteArchiveSkipsWheelStagingTest = init.then(begin(FailedBody)).then(openStage)
-    .expect(s.result == ArchiveFailed and s.archive == PartialArchive and not(s.scanned) and Safety)
+    .expect(s.result == ArchiveFailed and s.archiveResult == PartialArchive
+      and s.archive == RetainedPrior and not(s.scanned) and Safety)
 
   run lateCloseErrorAlsoSkipsWheelStagingTest = init.then(begin(FailedClose)).then(openStage)
-    .expect(s.result == ArchiveFailed and s.archive == LateArchiveError and not(s.scanned) and Safety)
+    .expect(s.result == ArchiveFailed and s.archiveResult == LateArchiveError
+      and s.archive == RetainedPrior and not(s.scanned) and Safety)
 
   run failedSourceOpenKeepsPriorWheelTest = init.then(begin(DisappearingSource)).then(openStage).then(writeTwo)
     .expect(s.result == WheelFailed({ wheel: Gamma, issue: SourceMissing }) and attempted == [Alpha, Gamma]
@@ -82,9 +84,9 @@ module ReleaseWheelStageTest {
     .expect(s.result == ArchiveFailed and s.archiveResult == RetainedPrior and s.archive == ArchiveReady
       and not(s.scanned) and s.files.get(Gamma) == Previous(15) and Safety)
 
-  run retryArchiveBodyErrorReplacesArchiveButKeepsWheelsTest = init.then(firstCopyFailure).then(restart(IncompleteRetryArchive))
+  run retryArchiveBodyErrorKeepsArchiveAndWheelsTest = init.then(firstCopyFailure).then(restart(IncompleteRetryArchive))
     .then(openStage)
-    .expect(s.result == ArchiveFailed and s.archive == PartialArchive
+    .expect(s.result == ArchiveFailed and s.archiveResult == PartialArchive and s.archive == ArchiveReady
       and not(s.scanned) and s.files.get(Gamma) == Previous(15) and Safety)
 
   run retryAfterArchiveFailureCanStageWheelsTest = init.then(begin(FailedBody)).then(openStage).then(restart(Rebuilt))

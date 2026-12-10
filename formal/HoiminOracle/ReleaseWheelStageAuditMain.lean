@@ -110,7 +110,7 @@ private def fixtures : List Fixture := [
     id := "retry_binary_preflight_failure_preserves_archive_and_wheels"
     next := some { hasBinary := false } },
   { interrupted with
-    id := "retry_archive_body_failure_replaces_archive_and_preserves_wheels"
+    id := "retry_archive_body_failure_preserves_archive_and_wheels"
     next := some { hasLicense := false } },
   { id := "retry_after_archive_failure_can_stage_wheels", archive := ReleasePackage.withSource platformAttempt .license .missing,
     next := some {} },

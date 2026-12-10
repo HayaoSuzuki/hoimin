@@ -391,7 +391,7 @@ class StageReplay:
         return self.archive_path.read_bytes() if self.archive_path.is_file() else None
 
     def verify_retry_archive(self, retry: Retry, previous: bytes | None) -> None:
-        if not retry["has_binary"] or not self.fixture["archive"]["valid_version"]:
+        if retry["expected"]["result"] == "archive_failed":
             assert self.archive_bytes() == previous
         elif self.archive_path.suffix == ".zip":
             with zipfile.ZipFile(self.archive_path) as archive:

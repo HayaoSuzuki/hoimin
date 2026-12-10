@@ -118,7 +118,7 @@ module ReleaseWheelStage {
 
   action buildArchive(ignoreError: bool): bool = all {
     s.phase == BuildingArchive,
-    val output = if (spec.archive == RetainedPrior) s.archive else spec.archive
+    val output = if (spec.archive == ArchiveReady) ArchiveReady else s.archive
     val built = { ...s, archive: output, archiveResult: spec.archive }
     s' = if (spec.archive != ArchiveReady and not(ignoreError))
       { ...built, phase: Done, result: ArchiveFailed }
@@ -188,8 +188,8 @@ module ReleaseWheelStage {
   val Safety = all {
     (s.phase == Done) iff s.result != Pending,
     s.scanned iff s.archiveResult == ArchiveReady,
-    if (s.archiveResult.in(Set(ArchivePending, RetainedPrior))) s.archive == s.priorArchive
-    else s.archive == s.archiveResult,
+    if (s.archiveResult == ArchiveReady) s.archive == ArchiveReady
+    else s.archive == s.priorArchive,
     attempted.length() <= spec.order.length(),
     attempted == spec.order.slice(0, attempted.length()),
     not(s.scanned) implies (attempted == [] and s.files == s.priorFiles),

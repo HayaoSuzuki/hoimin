@@ -155,6 +155,7 @@ private def issueName : Issue → String
   | .readFailed member .prematureEOF => "unexpected_eof:" ++ memberName member
   | .closeFailed => "close_failed"
   | .gzipCloseFailed => "gzip_close_failed"
+  | .candidateMismatch => "candidate_mismatch"
 
 private def outcomeName : Outcome → String
   | .packaged => "packaged" | .failed issue => issueName issue
@@ -230,7 +231,8 @@ private def fixtureJson (fixture : Fixture) : Lean.Json :=
       output := observation.output, layout := fixture.attempt.layout }) else .null
   Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
     ("id", .str fixture.id), ("attempt", attemptJson fixture.attempt),
-    ("expected", observationJson observation), ("retry_expected", retry)]
+    ("expected", observationJson observation), ("retry_expected", retry),
+    ("installation", observationJson (stagedPackage fixture.attempt))]
 
 private def corpus : String := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
@@ -321,6 +323,14 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed release package variant: {name}"
         return 2
+    let acceptsAnyClosedCandidate (attempt : Attempt) : Observation :=
+      installCandidate attempt.output (package attempt) true true
+    if let some witness := fixtures.find? (fun f =>
+      acceptsAnyClosedCandidate f.attempt != stagedPackage f.attempt) then
+      IO.println s!"accept_closed_candidate_without_fingerprints: {witness.id}"
+    else
+      IO.eprintln "missed release package variant: accept_closed_candidate_without_fingerprints"
+      return 2
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_package --output PATH | --check PATH | --sensitivity"

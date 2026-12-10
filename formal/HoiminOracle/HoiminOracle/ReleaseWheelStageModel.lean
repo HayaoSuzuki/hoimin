@@ -80,7 +80,7 @@ def run (archive : Attempt) (order : List Wheel) (sources prior : Files)
 
 def runStaged (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
-  let packaged := ReleasePackage.package archive
+  let packaged := ReleasePackage.stagedPackage archive
   match packaged.outcome with
   | .failed _ => ⟨packaged, { files := prior }⟩
   | .packaged => ⟨packaged, stageWith stagedCopy sources failAfter order prior⟩
@@ -100,6 +100,15 @@ theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (
     (failed : (ReleasePackage.package archive).outcome = .failed issue) :
     (run archive order sources prior failAfter).wheels = { files := prior } := by
   simp [run, failed]
+
+theorem staged_archive_failure_preserves_outputs (archive : Attempt) (order : List Wheel)
+    (sources prior : Files) (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
+    (failed : (ReleasePackage.stagedPackage archive).outcome = .failed issue) :
+    (runStaged archive order sources prior failAfter).archive.output = archive.output ∧
+      (runStaged archive order sources prior failAfter).wheels = { files := prior } := by
+  have preserved : (ReleasePackage.stagedPackage archive).output = archive.output :=
+    ReleasePackage.install_failure_preserves_output _ _ _ _ issue failed
+  simp [runStaged, failed, preserved]
 
 theorem staging_preserves_archive_observation (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) :
@@ -184,7 +193,7 @@ theorem staged_retry_preserves_every_uncompleted_wheel (previous : CommandResult
     (order : List Wheel) (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel)
     (incomplete : wheel ∉ (retryStaged previous archive order sources failAfter).wheels.completed) :
     (retryStaged previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
-  cases status : (ReleasePackage.package { archive with output := previous.archive.output }).outcome with
+  cases status : (ReleasePackage.stagedPackage { archive with output := previous.archive.output }).outcome with
   | failed error => simp [retryStaged, runStaged, status]
   | packaged =>
     simp [retryStaged, runStaged, status] at incomplete ⊢

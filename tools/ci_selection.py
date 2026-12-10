@@ -15,6 +15,7 @@ from typing import TypeGuard
 CATEGORIES = ("python", "rust", "formal", "creusot", "distribution")
 TOOL_CATEGORIES = {
     "tools/release.py": ("python", "distribution"),
+    "tools/release_archive.py": ("python", "distribution"),
     "tools/release_draft.py": ("python", "distribution"),
     "tools/release_version.py": ("python", "distribution"),
     "tools/sbom.py": ("python", "distribution"),

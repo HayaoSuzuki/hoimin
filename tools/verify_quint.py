@@ -2419,6 +2419,18 @@ MODELS = (
         test_suite=("release_package_test.qnt", "ReleasePackageTest"),
     ),
     Model(
+        "release_archive_installation.qnt",
+        "ReleaseArchiveInstallation",
+        "release_archive_installation",
+        scenarios=("sameSizeEditStep",),
+        scenario_steps=9,
+        simulation_mutant_step="sizeOnlyVerificationStep",
+        test_suite=(
+            "release_archive_installation_test.qnt",
+            "ReleaseArchiveInstallationTest",
+        ),
+    ),
+    Model(
         "release_wheel_stage.qnt",
         "ReleaseWheelStage",
         "release_wheel_stage",

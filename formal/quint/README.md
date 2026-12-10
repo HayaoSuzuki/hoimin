@@ -105,7 +105,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Version fields in TOML examples | The former text substitutions could update examples and leave the manifest versions unchanged. The updater now edits the TOML fields identified by the parser. | A CLI replay checks the fields, both lockfiles, and the preserved multiline examples. [Version writes](#release-version-writes) |
 | Overlapping version updates | Two simultaneous updates previously could report success with mixed versions. A checkout lock now rejects a competing invocation during preparation and installation. | A subprocess replay pauses after the first replacement and checks the competing call and its retry against Lean. [Version writes](#release-version-writes) |
 | Release version retry | An interrupted direct write previously removed dependencies from a parseable `Cargo.lock`. A failed staged transfer now preserves all four originals. | Replays inject truncated writes and faults around replacement, then compare the retry with an uninterrupted update. [Version writes](#release-version-writes) |
-| Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
+| Standalone package | A ZIP writer can close successfully after a short notice read. The release command now verifies member names and uncompressed fingerprints in a private candidate before replacement. | Production replays cover shrinkage, growth, equal-size edits in ZIP and TAR, and reported close or replacement failure. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
 | Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
@@ -345,6 +345,20 @@ uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
 
 ### Standalone release packaging
 
+`package` reads the size and SHA-256 of each input, then writes a private
+candidate on the destination filesystem. It checks the member names in order
+and matches each uncompressed fingerprint before replacing the output. The
+TAR check also reads through the gzip trailer and requires a regular
+executable with mode `0755`. [Implementation](../../tools/release_archive.py).
+
+`ReleaseArchiveInstallation` checks write, verification, replacement, and
+retry. A size-only negative control accepts an equal-size edit and violates
+the invariant that an installed candidate carries the approved bytes. Lean
+proves that publication requires approval and successful replacement and
+that a reported preparation, verification, or replacement failure leaves
+the previous archive intact. The model treats digests as observations of
+the bytes read, with a baseline obtained one input at a time.
+
 `ReleasePackage` models the checks before opening the archive, the five
 members written in order, and the close outcome. The [Lean model](../HoiminOracle/HoiminOracle/ReleasePackageModel.lean)
 proves that a successful call produces the complete ordered inventory, that
@@ -389,7 +403,7 @@ size. Lean proves the two byte counts, including when the sampled size is
 zero. A TAR hard link still refers to the data already written under the
 earlier name, even if the file grows when the packager opens the later name.
 
-The 71 generated cases exercise the real packager and decode its outputs.
+The 71 generated cases exercise the archive writer used for the private candidate and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Read errors before EOF are injected at
 chunk boundaries. The premature-EOF and growth fixtures check the sampled size
@@ -403,40 +417,27 @@ or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,
 a nonzero inode, and a link count greater than one during an attempt.
 
-Two of the ZIP cases carry the resulting Windows archive through local release
-validation. The replay supplies the companion fixture assets and finalizes
-their SBOMs, including the SBOM for the real ZIP. Both `checksums` and
-`checksums --verify` succeed with the shortened or empty `LICENSE`. The
-manifest records the digest of the packaged ZIP. The smoke script's extraction
-function checks the expected names and file types and extracts the unchanged
-executable. The replay ends at extraction before the platform executable runs.
+The historical checksum replay sends two archives straight from the writer
+to checksum assembly. Those ZIPs contain a shortened or empty notice.
+The manifest binds the resulting archive bytes, and extracting the
+unchanged executable succeeds. The production packager rejects those
+candidates before creating or replacing the release archive.
 
-A test-only packager records the expected member sizes, calls the real ZIP
-writer in a temporary directory on the destination filesystem, and compares
-the member names and sizes after a successful close. It replaces the earlier
-archive only after that comparison succeeds. The two shrink fixtures, the two
-growth fixtures, and the late close error leave an earlier valid ZIP byte for
-byte intact and remove the temporary directory. Restoring the inputs and
-retrying installs a ZIP containing the full new payloads.
-
-A second replay rewrites `LICENSE` after the checker's baseline reads and
-before the ZIP writer reads the notice. Both versions have the same size.
-The size-only check installs a ZIP containing the edited notice. The digest
-check reads the source files before packaging and compares their SHA-256
-digests with the uncompressed ZIP members. It rejects the changed notice,
-keeps the previous ZIP, and removes staging. A clean retry reads the edited
-notice as the new baseline and installs a complete ZIP. The baseline reads
-each input in sequence. The replay covers an edit after the baseline read
-and normal process-level replacement.
+The production replays cover short and growing ZIP members and late ZIP,
+TAR, and gzip close errors. Each error preserves the prior archive and
+removes the private candidate. The same-size edit replays replace the
+notice between the baseline and archive read, and both formats reject the
+changed candidate. A clean retry reads the current sources and installs a
+complete archive. The TAR growth case can retain the previously sampled
+prefix because those are the bytes in the baseline. Replacement checks
+assume an ordinary process-level filesystem rename.
 
 ```sh
-formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
-  --main=ReleasePackageTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_archive_installation_test.qnt \
+  --main=ReleaseArchiveInstallationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_package -- --check corpus/release-package.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_package -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
-uv run --frozen --no-sync pytest tests/test_release_package_oracle.py \
-  -k 'size_checked_zip or same_size_notice_edit'
 ```
 
 ### Wheel staging after standalone packaging
@@ -450,7 +451,8 @@ destination and stops the command. Earlier completed copies remain visible.
 
 Lean proves that each completed wheel contains the observed source bytes
 and every other destination retains its prior contents. Its retry theorem
-also covers an archive failure before wheel staging. The caller assembles
+also covers an archive failure before wheel staging, which preserves the
+previous archive and all wheel destinations. The caller assembles
 the archive again and scans the current wheel inputs from the start. Files
 whose names are absent from that scan retain their previous bytes.
 [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).

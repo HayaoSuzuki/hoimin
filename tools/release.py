@@ -9,9 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import tomllib
-import zipfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
@@ -20,9 +18,11 @@ import deal
 from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
+    from .release_archive import install_archive
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
     from .release_version import update_version_files
 else:
+    from release_archive import install_archive
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
     from release_version import update_version_files
 
@@ -195,6 +195,15 @@ def set_version(root: Path, version: str) -> None:
 def package(
     root: Path, binary: Path, platform: str, version: str, directory: Path
 ) -> None:
+    output, files = standalone_package_inputs(
+        root, binary, platform, version, directory
+    )
+    install_archive(output, files, windows=platform.startswith("windows"))
+
+
+def standalone_package_inputs(
+    root: Path, binary: Path, platform: str, version: str, directory: Path
+) -> tuple[Path, dict[str, Path]]:
     validate_version(version)
     if platform not in PLATFORMS:
         msg = f"unsupported platform: {platform}"
@@ -211,20 +220,8 @@ def package(
         "vendor/ruff_python_parser/LICENSE": root / "vendor/ruff_python_parser/LICENSE",
         "licenses/zstandard.txt": root / "licenses/zstandard.txt",
     }
-    if platform.startswith("windows"):
-        with zipfile.ZipFile(
-            directory / (prefix + ".zip"), "w", zipfile.ZIP_DEFLATED
-        ) as archive:
-            for name, path in files.items():
-                archive.write(path, name)
-    else:
-        with tarfile.open(directory / (prefix + ".tar.gz"), "w:gz") as archive:
-            for name, path in files.items():
-                info = archive.gettarinfo(path, arcname=name)
-                if name == "hoimin":
-                    info.mode = 0o755
-                with path.open("rb") as stream:
-                    archive.addfile(info, stream)
+    suffix = ".zip" if platform.startswith("windows") else ".tar.gz"
+    return directory / (prefix + suffix), files
 
 
 def checksums(
