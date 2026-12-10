@@ -22,7 +22,7 @@ from pypi_attestations import Attestation, Distribution, GitHubPublisher
 from sigstore.models import Bundle
 
 from tools.ci_selection import object_mapping
-from tools.pypi_release import prepare_wheels
+from tools.pypi_release import new_staging_output, prepare_wheels
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -193,7 +193,8 @@ def stage(
             wheel.with_suffix(".whl.slsa.attestation").write_text(
                 selected.model_dump_json(), encoding="utf-8"
             )
-        shutil.copytree(staged, output)
+        with new_staging_output(output):
+            shutil.copytree(staged, output, dirs_exist_ok=True)
 
 
 def fetch_json(url: str) -> dict[str, object]:

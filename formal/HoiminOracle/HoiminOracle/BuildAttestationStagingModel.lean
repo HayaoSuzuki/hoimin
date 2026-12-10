@@ -1,6 +1,6 @@
 /- A flat, private staging directory contains the authenticated wheel and
 attestation pairs. The output name is checked before staging and claimed again
-by copytree. Successful bytes, successful copies, and successful preparation
+with an exclusive directory creation. Successful bytes, copies, and preparation
 are separate observations. -/
 namespace HoiminOracle.BuildAttestationStaging
 
@@ -33,6 +33,7 @@ inductive StageResult
   | validationFailed
   | claimFailed
   | copyFailed
+  | discardFailed
   | cleanupFailed
   | staged
   deriving DecidableEq, Repr
@@ -46,6 +47,7 @@ structure Attempt where
   transfers : List Transfer
   directoryAttributesOK : Bool
   cleanupOK : Bool
+  discardOK : Bool := true
 
 structure Observation where
   result : StageResult
@@ -72,7 +74,8 @@ private def copyVerified (expected : Nat) (attempt : Attempt) : Observation :=
     | .created =>
       let output := Output.owned (attempt.transfers.map Transfer.contents)
       if copiedAll expected attempt then ⟨.staged, output⟩
-      else ⟨.copyFailed, output⟩
+      else if attempt.discardOK then ⟨.copyFailed, .absent⟩
+      else ⟨.discardFailed, output⟩
 
 def stage (expected : Nat) (attempt : Attempt) : Observation :=
   if attempt.occupiedAtCheck then ⟨.alreadyExists, .foreign⟩
@@ -150,6 +153,16 @@ theorem late_output_claim_preserved (expected : Nat) (attempt : Attempt)
   cases cleanup : attempt.cleanupOK <;> cases verified : attempt.verified <;>
     simp [stage, copyVerified, available, verified, collision, cleanup]
 
+theorem reported_copy_failure_does_not_occupy_output (expected : Nat) (attempt : Attempt)
+    (failed : (stage expected attempt).result = .copyFailed) :
+    (stage expected attempt).output = .absent := by
+  by_cases occupied : attempt.occupiedAtCheck <;> simp [stage, occupied] at failed ⊢
+  cases cleanup : attempt.cleanupOK <;> simp [cleanup] at failed ⊢
+  by_cases verified : attempt.verified <;> cases claim : attempt.claim <;>
+    simp [copyVerified, verified, claim] at failed ⊢
+  by_cases complete : copiedAll expected attempt <;> cases discard : attempt.discardOK <;>
+    simp_all
+
 theorem staged_requires_verified_complete_output (expected : Nat) (attempt : Attempt)
     (success : (stage expected attempt).result = .staged) :
     attempt.verified = true ∧ attempt.cleanupOK = true ∧
@@ -173,7 +186,8 @@ theorem staged_requires_verified_complete_output (expected : Nat) (attempt : Att
           obtain ⟨transfer, member, rfl⟩ := List.mem_map.mp present
           rw [allCopied transfer member]
           rfl
-      · simp [stage, copyVerified, occupied, verified, claim, copied, cleanup] at success
+      · cases discard : attempt.discardOK <;>
+          simp [stage, copyVerified, occupied, verified, claim, copied, cleanup, discard] at success
     case occupied => simp [stage, copyVerified, occupied, verified, claim, cleanup] at success
     case denied => simp [stage, copyVerified, occupied, verified, claim, cleanup] at success
   · simp [stage, copyVerified, occupied, verified, cleanup] at success

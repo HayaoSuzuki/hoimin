@@ -65,15 +65,19 @@ module PypiWheelPreparation {
       else { ...claiming, phase: Copying, directory: Claimed },
   }
 
-  action copyNext = all {
+  action copyNextWith(discardOnFailure: bool): bool = all {
     s.phase == Copying,
     val wheel = inventory.nth(s.completed.length())
     val copying = { ...s, attempted: s.attempted.append(wheel) }
     val fault = if (wheel == spec.wheel) spec.fault else NoFault
     s' = match fault {
-      | SourceGone => { ...copying, phase: Done, result: SourceMissing }
+      | SourceGone => { ...copying, phase: Done, result: SourceMissing,
+        directory: if (discardOnFailure) Absent else Claimed,
+        files: if (discardOnFailure) empty else s.files }
       | TransferAfter(count) => { ...copying, phase: Done, result: CopyFailed,
-        files: s.files.put(wheel, if (count >= 1000000) Complete else Prefix(count)) }
+        directory: if (discardOnFailure) Absent else Claimed,
+        files: if (discardOnFailure) empty
+          else s.files.put(wheel, if (count >= 1000000) Complete else Prefix(count)) }
       | _ => {
         val completed = s.completed.append(wheel)
         val copied = { ...copying, files: s.files.put(wheel, if (fault == SourceChanged) Changed else Complete),
@@ -82,6 +86,7 @@ module PypiWheelPreparation {
       }
     },
   }
+  action copyNext = copyNextWith(true)
 
   action checkCopies(trustCopy: bool): bool = all {
     s.phase == Checking,
@@ -132,7 +137,8 @@ module PypiWheelPreparation {
     s.result.in(Set(Exists, CreateFailed)) implies s.attempted == [],
     (s.result == Prepared) implies s.directory == Claimed and s.completed == inventory
       and names.forall(wheel => s.files.get(wheel) == Complete),
-    (s.result == CopyDigestFailed) implies s.directory == Absent and s.files == empty,
+    s.result.in(Set(CopyFailed, SourceMissing, CopyDigestFailed))
+      implies s.directory == Absent and s.files == empty,
     names.forall(wheel => not(s.attempted.indices().exists(i => s.attempted.nth(i) == wheel))
       implies s.files.get(wheel) == s.priorFiles.get(wheel)),
   }

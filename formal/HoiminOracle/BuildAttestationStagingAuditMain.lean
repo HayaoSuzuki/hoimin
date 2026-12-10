@@ -17,7 +17,7 @@ private structure Fixture where
 
 private def fileCount : Nat := 6
 
-private def normal : Attempt := ⟨false, true, .created, List.replicate fileCount .copied, true, true⟩
+private def normal : Attempt := ⟨false, true, .created, List.replicate fileCount .copied, true, true, true⟩
 
 private def faultyEntry (fault : Transfer) : List Transfer :=
   fault :: List.replicate (fileCount - 1) .copied
@@ -39,6 +39,10 @@ private def fixtures : List Fixture := [
   { id := "prefix_file", attempt := { normal with transfers := faultyEntry .failedWithPrefix } },
   { id := "file_metadata_error", attempt := { normal with transfers := faultyEntry .failedAfterBytes } },
   { id := "directory_metadata_error", attempt := { normal with directoryAttributesOK := false } },
+  { id := "destination_cleanup_denied_after_partial_copy",
+    attempt := { normal with transfers := faultyEntry .failedWithPrefix, discardOK := false } },
+  { id := "destination_cleanup_denied_after_directory_metadata_error",
+    attempt := { normal with directoryAttributesOK := false, discardOK := false } },
   { id := "cleanup_error", attempt := { normal with cleanupOK := false },
     workflow := [{ id := "cleanup_failure_leaves_files_without_outputs" }] },
   { id := "copy_and_cleanup_error", attempt := { normal with transfers := faultyEntry .failedWithPrefix, cleanupOK := false } },
@@ -71,6 +75,7 @@ private def resultName : StageResult → String
   | .validationFailed => "validation_failed"
   | .claimFailed => "claim_failed"
   | .copyFailed => "copy_failed"
+  | .discardFailed => "discard_failed"
   | .cleanupFailed => "cleanup_failed"
   | .staged => "staged"
 
@@ -101,7 +106,8 @@ private def Fixture.json (fixture : Fixture) : Lean.Json :=
     ("occupied_at_check", Lean.toJson attempt.occupiedAtCheck), ("verified", Lean.toJson attempt.verified),
     ("claim", .str (claimName attempt.claim)), ("transfers", Lean.toJson (attempt.transfers.map transferName)),
     ("directory_attributes_ok", Lean.toJson attempt.directoryAttributesOK),
-    ("cleanup_ok", Lean.toJson attempt.cleanupOK), ("expected", Lean.Json.mkObj [
+    ("cleanup_ok", Lean.toJson attempt.cleanupOK), ("discard_ok", Lean.toJson attempt.discardOK),
+    ("expected", Lean.Json.mkObj [
       ("result", .str (resultName observation.result)), ("output", outputJson observation.output)])]
   Lean.Json.mkObj <| if fixture.workflow.isEmpty then fields
     else fields ++ [("workflow", .arr (fixture.workflow.map (workflowJson observation)).toArray)]
@@ -116,6 +122,8 @@ private def variants : List (String × (Attempt → Observation)) := [
     else observation),
   ("reuse_destination", fun attempt =>
     stage fileCount { attempt with occupiedAtCheck := false, claim := .created }),
+  ("keeps_destination_after_copy_error", fun attempt =>
+    stage fileCount { attempt with discardOK := false }),
   ("stop_at_first_copy_error", fun attempt =>
     let first := attempt.transfers.takeWhile (· == .copied)
     stage fileCount { attempt with transfers := first ++ (attempt.transfers.drop first.length).take 1 }),

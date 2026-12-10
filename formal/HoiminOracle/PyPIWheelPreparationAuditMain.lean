@@ -30,7 +30,7 @@ private structure Fixture where
   retry : Retry := .none
 
 private def partialCopy : Fixture := {
-  id := "second_transfer_leaves_first_wheel_and_partial_second"
+  id := "second_transfer_failure_removes_claimed_output"
   failed := some (.beta, 17)
 }
 
@@ -43,11 +43,11 @@ private def fixtures : List Fixture := [
   { id := "destination_creation_refused_after_validation", claimOK := false },
   { id := "source_disappears_before_first_copy_open", missing := some .alpha, retry := .same },
   { id := "source_disappears_after_first_successful_copy", missing := some .beta },
-  { id := "failure_after_open_leaves_empty_first_wheel", failed := some (.alpha, 0) },
+  { id := "failure_after_open_removes_empty_first_wheel", failed := some (.alpha, 0) },
   partialCopy,
-  { partialCopy with id := "same_destination_retry_refuses_partial_directory", retry := .same },
+  { partialCopy with id := "same_destination_retry_recopies_after_failed_transfer", retry := .same },
   { partialCopy with id := "fresh_destination_retry_recopies_all_wheels", retry := .fresh },
-  { id := "last_transfer_error_keeps_all_bytes_but_retry_is_refused", failed := some (.gamma, 1000000), retry := .same },
+  { id := "last_transfer_error_discards_even_complete_bytes", failed := some (.gamma, 1000000), retry := .same },
   { id := "same_destination_retry_refuses_successful_directory", retry := .same },
   { id := "same_size_source_update_is_rejected_before_preparation_succeeds",
     changed := some .gamma, retry := .fresh }
@@ -109,7 +109,7 @@ private def retryJson (fixture : Fixture) (observed : Observation) : List (Strin
   | .fresh => [("retry", Json.mkObj [("destination", .str "fresh"), ("expected", result .absent)])]
 
 private def fixtureJson (fixture : Fixture) : Json :=
-  let observed := verifyPreparedCopy (sources none none) (evaluate fixture)
+  let observed := discardFailedTransfer (sources none none) (evaluate fixture)
   let prior := match fixture.prior with | .absent => "absent" | .directory => "directory" | .file => "file"
   let transfer := match fixture.failed with
     | none => []
@@ -131,11 +131,6 @@ private def variants : List (String × (Fixture → Observation)) := [
       (sources fixture.missing fixture.changed) (failAfter fixture)),
   ("reuse_existing_output", fun fixture =>
     prepare fixture.validation .absent fixture.claimOK (sources fixture.missing fixture.changed) (failAfter fixture)),
-  ("remove_partially_copied_directory", fun fixture =>
-    let observed := evaluate fixture
-    match observed.result with
-    | .copyFailed .. => { observed with output := .absent }
-    | _ => observed),
   ("ignore_transfer_error_after_complete_copy", fun fixture =>
     prepare fixture.validation (initial fixture.prior) fixture.claimOK (sources fixture.missing fixture.changed)
       (fun wheel => (failAfter fixture wheel).filter (· < completeSize))),
@@ -160,6 +155,11 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed PyPI wheel preparation variant: {label}"
         return 2
+    let failed := evaluate partialCopy
+    if observedJson failed == observedJson (discardFailedTransfer (sources none none) failed) then
+      IO.eprintln "missed PyPI wheel preparation variant: leave_failed_output"
+      return 2
+    IO.println s!"leave_failed_output: {partialCopy.id}"
     let some witness := fixtures.find? (fun fixture =>
         let observed := evaluate fixture
         passesCopyRecheck (sources none fixture.changed) observed !=

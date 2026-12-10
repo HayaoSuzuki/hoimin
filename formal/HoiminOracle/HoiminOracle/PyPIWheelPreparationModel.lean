@@ -60,6 +60,25 @@ def verifyPreparedCopy (approved : Files) (observed : Observation) : Observation
     { observed with result := .copyDigestFailed, output := .absent }
   else observed
 
+/-- A reported transfer failure discards the newly claimed destination.
+    Validation and claim failures leave any earlier owner alone. -/
+def discardFailedTransfer (approved : Files) (observed : Observation) : Observation :=
+  match observed.result with
+  | .copyFailed .. => { observed with output := .absent }
+  | _ => verifyPreparedCopy approved observed
+
+theorem failed_transfer_leaves_destination_available (approved : Files) (observed : Observation)
+    (wheel : Wheel) (issue : CopyIssue) (failed : observed.result = .copyFailed wheel issue) :
+    (discardFailedTransfer approved observed).output = .absent := by
+  simp [discardFailedTransfer, failed]
+
+theorem retry_after_failed_transfer_repeats_with_fresh_output
+    (approved : Files) (observed : Observation) (wheel : Wheel) (issue : CopyIssue)
+    (failed : observed.result = .copyFailed wheel issue) (sources : Files) :
+    (prepare .readyToStage (discardFailedTransfer approved observed).output true sources (fun _ => none)).copies =
+      (prepare .readyToStage .absent true sources (fun _ => none)).copies := by
+  rw [failed_transfer_leaves_destination_available _ _ _ _ failed]
+
 theorem verified_preparation_binds_each_copied_wheel (approved copied : Files) (observed : Observation)
     (prepared : (verifyPreparedCopy approved observed).result = .prepared)
     (owned : (verifyPreparedCopy approved observed).output = .owned copied)

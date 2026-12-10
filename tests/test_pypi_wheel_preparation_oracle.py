@@ -285,6 +285,8 @@ def test_prepare_wheel_destination_matches_lean(
         missing=fixture["missing"],
         transfer=fixture.get("transfer"),
     )
+    if fixture.get("transfer") is not None:
+        assert not output.exists()
     assert actual == fixture["expected"]
     passes_recheck = actual["result"] == "prepared" and all(
         (output / name).read_bytes() == approved
@@ -303,9 +305,11 @@ def test_prepare_wheel_destination_matches_lean(
         )
         retried = PreparationReplay(assets, release_state, source_bytes, other, prior)
         assert retried.run() == retry["expected"]
-        assert (
-            observe_output(output, source_bytes, prior, replacement) == actual["output"]
-        )
+        if other != output:
+            assert (
+                observe_output(output, source_bytes, prior, replacement)
+                == actual["output"]
+            )
 
 
 def test_copied_metadata_is_checked_on_the_approved_bytes(tmp_path: Path) -> None:
@@ -340,7 +344,7 @@ def test_copied_metadata_is_checked_on_the_approved_bytes(tmp_path: Path) -> Non
 def test_failed_private_preparation_is_cleaned_before_attestation_or_public_output(
     tmp_path: Path,
 ) -> None:
-    assets, release_state, source_bytes = make_release_inputs(tmp_path, "valid")
+    assets, release_state, _ = make_release_inputs(tmp_path, "valid")
     public = tmp_path / "public"
     private: list[Path] = []
 
@@ -351,11 +355,7 @@ def test_failed_private_preparation_is_cleaned_before_attestation_or_public_outp
             try:
                 yield directory
             finally:
-                staged = Path(directory) / "dist"
-                assert {path.name: path.read_bytes() for path in staged.iterdir()} == {
-                    WHEELS[0]: source_bytes[WHEELS[0]],
-                    WHEELS[1]: source_bytes[WHEELS[1]][:17],
-                }
+                assert not (Path(directory) / "dist").exists()
 
     def unexpected_attestation(
         _arguments: list[str], *, cwd: Path | None = None

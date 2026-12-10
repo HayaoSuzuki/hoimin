@@ -1403,7 +1403,7 @@
         },
         "outputsOK": false,
         "phase": {
-          "tag": "Cleaning",
+          "tag": "Discarding",
           "value": {
             "#tup": []
           }
@@ -1444,7 +1444,7 @@
                 "#bigint": "1"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1455,7 +1455,7 @@
                 "#bigint": "2"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1466,7 +1466,7 @@
                 "#bigint": "3"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1477,7 +1477,7 @@
                 "#bigint": "4"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1488,7 +1488,7 @@
                 "#bigint": "5"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1499,7 +1499,119 @@
                 "#bigint": "6"
               },
               {
-                "tag": "Complete",
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "failure": {
+          "tag": "CopyFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "outputsOK": false,
+        "phase": {
+          "tag": "Cleaning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stageOK": false,
+        "stored": false,
+        "target": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "verified": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "copyFault": true,
+        "entries": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "5"
+              },
+              {
+                "tag": "Unvisited",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "6"
+              },
+              {
+                "tag": "Unvisited",
                 "value": {
                   "#tup": []
                 }
@@ -1523,7 +1635,7 @@
         "stageOK": false,
         "stored": false,
         "target": {
-          "tag": "Owned",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
