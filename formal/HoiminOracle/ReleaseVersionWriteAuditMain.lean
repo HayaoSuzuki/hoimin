@@ -152,6 +152,22 @@ private def overlapJson (attempt : Attempt) (second : Request) : Lean.Json :=
       ("first_result", .str (resultName finished)), ("second_result", .str (resultName middle)),
       ("final_sources", sourcesJson finished.disk [("first", firstReference.disk), ("second", secondReference.disk)])]
 
+private def stageName : Staged.Stage → String
+  | .missing => "missing"
+  | .empty => "empty"
+  | .marked _ => "marked"
+  | .occupied => "occupied"
+
+private def stageCases : List (String × Staged.Stage) := [
+  ("empty", .empty), ("marked_draft", .marked [.cargoLock]),
+  ("unmarked_occupied", .occupied), ("unexpected_in_marked", .occupied),
+  ("linked_draft", .occupied)]
+
+private def stageCasesJson : Lean.Json := .arr (stageCases.map fun (input, stage) =>
+  let result := Staged.openStage stage
+  Lean.Json.mkObj [("input", .str input), ("updated", .bool result.isSome),
+    ("after", .str (stageName ((result.map Staged.closeStage).getD stage))) ]).toArray
+
 private def recoveryJson (attempt : Attempt) : Lean.Json :=
   let references := [("original", attempt.disk), ("updated", (stamp attempt).disk)]
   let expected (disk : Disk) : List (String × Lean.Json) :=
@@ -164,9 +180,21 @@ private def recoveryJson (attempt : Attempt) : Lean.Json :=
       ("result", .str (resultName stopped))] ++ expected stopped.disk)
   let exits := (List.range (files.length + 1)).map fun count =>
     let (stopped, abandoned) := stagedProcessExit attempt count
+    let retriedStage := (Staged.openStage (.marked abandoned)).map Staged.closeStage
     Lean.Json.mkObj ([("completed", Lean.toJson count),
-      ("abandoned", Lean.toJson (abandoned.map fileName))] ++ expected stopped.disk)
-  Lean.Json.mkObj [("failures", .arr failures.toArray), ("exits", .arr exits.toArray)]
+      ("abandoned", Lean.toJson (abandoned.map fileName)),
+      ("after_retry_stage", .str (stageName (retriedStage.getD (.marked abandoned))))] ++ expected stopped.disk)
+  let (interrupted, abandoned) := stagedProcessExit attempt 1
+  let afterDiscard := Staged.discardPrefix abandoned 1
+  let remaining := match afterDiscard with | .marked leftovers => leftovers | _ => []
+  let retryStage := (Staged.openStage afterDiscard).map Staged.closeStage
+  let reclaimed := Lean.Json.mkObj [("first_installations", Lean.toJson (1 : Nat)),
+    ("before_retry", sourcesJson interrupted.disk references),
+    ("remaining", Lean.toJson (remaining.map fileName)),
+    ("retry_version", .str (requestName .stable)),
+    ("after_retry_stage", .str (stageName (retryStage.getD afterDiscard)))]
+  Lean.Json.mkObj [("failures", .arr failures.toArray), ("exits", .arr exits.toArray),
+    ("interrupted_reclaim", reclaimed), ("stage_cases", stageCasesJson)]
 
 private def lockedOverlapJson (attempt : Attempt) (second : Request) : Lean.Json :=
   let original := attempt.disk
@@ -255,6 +283,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed staged replacement variant: ignore_completed_replacement"
       return 2
     IO.println "ignore_completed_replacement: Cargo.toml"
+    let prior := Staged.Stage.marked [.cargoLock]
+    if (Staged.openStage prior).map Staged.closeStage == some prior then
+      IO.eprintln "missed staging recovery variant: keep_abandoned_drafts"
+      return 2
+    IO.println "keep_abandoned_drafts: Cargo.lock"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_version_write --output PATH | --check PATH | --sensitivity"

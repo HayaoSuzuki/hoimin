@@ -18,7 +18,7 @@ import pytest
 from test_release import command
 from test_release import release as run_release
 
-from tools import release
+from tools import release, release_version
 
 ROOT = Path(__file__).resolve().parents[1]
 FILES = ("Cargo.toml", "pyproject.toml", "Cargo.lock", "uv.lock")
@@ -61,11 +61,28 @@ class ReplacementFailure(RecoveryState):
 class ProcessExit(RecoveryState):
     completed: int
     abandoned: list[str]
+    after_retry_stage: str
+
+
+class InterruptedReclaim(TypedDict):
+    first_installations: int
+    before_retry: FileSources
+    remaining: list[str]
+    retry_version: str
+    after_retry_stage: str
+
+
+class StageCase(TypedDict):
+    input: str
+    updated: bool
+    after: str
 
 
 class ReplacementRecovery(TypedDict):
     failures: list[ReplacementFailure]
     exits: list[ProcessExit]
+    interrupted_reclaim: InterruptedReclaim
+    stage_cases: list[StageCase]
 
 
 class Fixture(TypedDict):
@@ -334,7 +351,11 @@ def test_version_staging_retry_after_replacement_error(
 
 
 def install_locked_version_in_subprocess(
-    root: Path, version: str, *, stop_after: int | None = None
+    root: Path,
+    version: str,
+    *,
+    stop_after: int | None = None,
+    stop_during_reclaim: bool = False,
 ) -> CompletedProcess[str]:
     return command(
         sys.executable,
@@ -346,6 +367,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import release
+from tools.release_version import VERSION_STAGE
 
 root = Path(sys.argv[1])
 version = sys.argv[2]
@@ -365,8 +387,22 @@ def stop_after_replacements(remaining):
 
     return patch.object(Path, "replace", autospec=True, side_effect=replace_then_exit)
 
+def stop_after_discard():
+    unlink = Path.unlink
+
+    def unlink_then_exit(path, *, missing_ok=False):
+        had_draft = path.parent == root / VERSION_STAGE and path.is_file()
+        unlink(path, missing_ok=missing_ok)
+        if had_draft:
+            os._exit(74)
+
+    return patch.object(Path, "unlink", autospec=True, side_effect=unlink_then_exit)
+
 try:
-    if sys.argv[3]:
+    if sys.argv[4] == "reclaim":
+        with stop_after_discard():
+            release.set_version(root, version)
+    elif sys.argv[3]:
         with stop_after_replacements(int(sys.argv[3])):
             release.set_version(root, version)
     else:
@@ -377,6 +413,7 @@ except BlockingIOError:
         str(root),
         version,
         "" if stop_after is None else str(stop_after),
+        "reclaim" if stop_during_reclaim else "",
         cwd=ROOT,
     )
 
@@ -470,7 +507,8 @@ def test_locked_version_update_can_retry_after_abrupt_exit(
     assert {
         name: (checkout / name).read_bytes() for name in FILES
     } == expected_recovery_bytes(references, exited["before_retry"])
-    (abandoned,) = (path for path in checkout.iterdir() if path.is_dir())
+    abandoned = checkout / release_version.VERSION_STAGE
+    assert (abandoned / release_version.VERSION_STAGE_MARKER).is_file()
     staged = {name: complete[name] for name in exited["abandoned"]}
     assert version_file_bytes(abandoned) == staged
 
@@ -481,5 +519,79 @@ def test_locked_version_update_can_retry_after_abrupt_exit(
     assert {
         name: (checkout / name).read_bytes() for name in FILES
     } == expected_recovery_bytes(references, exited["retry_sources"])
-    assert [path for path in checkout.iterdir() if path.is_dir()] == [abandoned]
-    assert version_file_bytes(abandoned) == staged
+    assert exited["after_retry_stage"] == "missing"
+    assert not abandoned.exists()
+
+
+def test_version_update_can_retry_after_an_exit_during_reclaim(tmp_path: Path) -> None:
+    checkout = tmp_path / "checkout"
+    first = tmp_path / "first"
+    last = tmp_path / "last"
+    for directory in (checkout, first, last):
+        directory.mkdir()
+        copy_repository_version_files(directory)
+    fixture = replacement_recovery_fixture()
+    expected = fixture["replacement_recovery"]["interrupted_reclaim"]
+    release.set_version(first, fixture["version"])
+    release.set_version(last, expected["retry_version"])
+    original = version_file_bytes(checkout)
+    staged = version_file_bytes(first)
+
+    interrupted = install_locked_version_in_subprocess(
+        checkout, fixture["version"], stop_after=expected["first_installations"]
+    )
+    assert interrupted.returncode == 74, interrupted.stderr
+    interrupted_again = install_locked_version_in_subprocess(
+        checkout, expected["retry_version"], stop_during_reclaim=True
+    )
+    assert interrupted_again.returncode == 74, interrupted_again.stderr
+    directory = checkout / release_version.VERSION_STAGE
+    assert (directory / release_version.VERSION_STAGE_MARKER).is_file()
+    remaining = {name: staged[name] for name in expected["remaining"]}
+    assert version_file_bytes(directory) == remaining
+    assert version_file_bytes(checkout) == expected_recovery_bytes(
+        {"original": original, "updated": staged}, expected["before_retry"]
+    )
+
+    completed = install_locked_version_in_subprocess(
+        checkout, expected["retry_version"]
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert version_file_bytes(checkout) == version_file_bytes(last)
+    assert expected["after_retry_stage"] == "missing"
+    assert not directory.exists()
+
+
+@pytest.mark.parametrize(
+    "case",
+    replacement_recovery_fixture()["replacement_recovery"]["stage_cases"],
+    ids=lambda row: row["input"],
+)
+def test_version_stage_admission_matches_lean(tmp_path: Path, case: StageCase) -> None:
+    copy_repository_version_files(tmp_path)
+    stage = tmp_path / release_version.VERSION_STAGE
+    stage.mkdir()
+    marker = stage / release_version.VERSION_STAGE_MARKER
+    if case["input"] in {"marked_draft", "unexpected_in_marked", "linked_draft"}:
+        marker.touch()
+    if case["input"] == "marked_draft":
+        (stage / "Cargo.lock").write_bytes(b"[incomplete")
+    elif case["input"] in {"unmarked_occupied", "unexpected_in_marked"}:
+        (stage / "notes").write_bytes(b"keep this file")
+    elif case["input"] == "linked_draft":
+        (stage / "Cargo.lock").hardlink_to(tmp_path / "Cargo.lock")
+    contents = {path.name: path.read_bytes() for path in stage.iterdir()}
+    original = version_file_bytes(tmp_path)
+    version = replacement_recovery_fixture()["version"]
+
+    if case["updated"]:
+        release.set_version(tmp_path, version)
+        assert case["after"] == "missing"
+        assert not stage.exists()
+        assert version_file_bytes(tmp_path) != original
+    else:
+        with pytest.raises(ValueError, match="version staging"):
+            release.set_version(tmp_path, version)
+        assert case["after"] == "occupied"
+        assert version_file_bytes(tmp_path) == original
+        assert {path.name: path.read_bytes() for path in stage.iterdir()} == contents

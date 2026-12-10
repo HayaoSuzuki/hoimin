@@ -380,6 +380,32 @@ theorem competitor_cannot_change_a_locked_prefix (checkout : Checkout) (request 
 theorem later_request_can_acquire_after_release (checkout : Checkout) (request : Request) :
     acquire (release checkout) request = (.acquired, { checkout with owner := some request }) := rfl
 
+inductive Stage where
+  | missing | empty | marked (drafts : List File) | occupied
+  deriving DecidableEq
+
+/-- An occupied directory has unrecognized content or an invalid ownership
+    marker. Only drafts in a recognized directory are eligible for removal. -/
+def openStage : Stage → Option Stage
+  | .occupied => none
+  | .missing | .empty | .marked _ => some (.marked [])
+
+def discardPrefix (drafts : List File) (count : Nat) : Stage := .marked (drafts.drop count)
+
+def closeStage : Stage → Stage
+  | .marked _ => .missing
+  | other => other
+
+theorem occupied_stage_is_refused : openStage .occupied = none := rfl
+
+theorem retry_discards_every_draft_even_after_interrupted_cleanup (drafts : List File) (count : Nat) :
+    openStage (discardPrefix drafts count) = some (.marked []) := rfl
+
+theorem successful_stage_has_no_directory (prior : Stage) (opened : Stage)
+    (approved : openStage prior = some opened) (newDrafts : List File) :
+    opened = .marked [] ∧ closeStage (.marked newDrafts) = .missing := by
+  cases prior <;> simp_all [openStage, closeStage]
+
 end Staged
 
 theorem complete_staged_prefix_can_retry_same_version (completed : Nat) (file : File) :

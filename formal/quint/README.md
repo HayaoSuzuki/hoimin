@@ -438,19 +438,30 @@ uses `-dev.N` and Python uses `.devN` for development releases. All four
 files are staged on the checkout filesystem and checked byte-for-byte before
 installation. The updater replaces `Cargo.toml`, `pyproject.toml`,
 `Cargo.lock`, and `uv.lock` in that order. The pathname used for locking is
-separate from those files. [Implementation](../../tools/release_version.py).
+separate from those files. A single staging directory is reserved for the
+checkout. After validating the TOML and while holding the lock, a retry
+discards the earlier drafts from the marked directory and stages fresh copies.
+An empty directory left before marking or after removing the marker can be
+claimed again. The updater refuses an occupied directory without an ownership
+marker, unexpected entries, and linked drafts. [Implementation](../../tools/release_version.py).
 
 `ReleaseVersionTransaction` checks admission, metadata rejection, staging
-failure, prefix installation, and retry with one or two requests. Its
-negative control lets a competing writer bypass the lock and alter a pathname
-owned by the first request. The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
+failure, prefix installation, and retry with one or two requests. It covers
+exit while claiming, writing, installing, and clearing the staging directory.
+One negative control lets a competing writer bypass the lock and alter a pathname
+owned by the first request. A second negative control skips removing the
+staging directory on success. The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
 proves that semantic edits preserve examples and are idempotent, that
 retrying any prefix recovers the complete update when each file edit is
-idempotent, and that a competing request cannot change a locked prefix.
+idempotent, and that a competing request cannot change a locked prefix. The
+namespace model requires an empty owned stage after a partial cleanup retry.
 
 The production replay checks failure immediately before or after each
 replacement and process exit before installation or after each replacement.
 It compares the resulting files and retries with Lean-generated expectations.
+A second exit during the removal of stale drafts leaves the installed prefix
+intact. The next invocation can use a different version and removes the
+staging directory on success.
 A cross-process replay stops the first call after it replaces `Cargo.toml`,
 checks that a second request reports contention, and retries the second
 request after the first completes. Additional replays check malformed or
@@ -459,12 +470,11 @@ initially hard-linked paths.
 
 Each replacement installs a complete file. Readers may observe a prefix of
 the new versions after an interrupted invocation or during installation.
-A process exit can leave its private staging directory with the files it
-had yet to install. The model assumes cooperating writers, regular version
-files, and a filesystem that supports native locks and atomic replacement.
-It covers process exit and reported I/O errors with stable inputs between
-attempts. An already corrupted lockfile that remains valid TOML can still
-require separate dependency resolution.
+The model assumes cooperating writers, regular version files, and a
+filesystem that supports native locks and atomic replacement. It covers
+process exit and reported write errors with stable inputs between attempts.
+An already corrupted lockfile that remains valid TOML can still require
+separate dependency resolution.
 
 `ReleaseVersionWrite` and `ReleaseVersionIdentity` retain the historical
 direct writer as negative evidence. Their separate model and sensitivity
