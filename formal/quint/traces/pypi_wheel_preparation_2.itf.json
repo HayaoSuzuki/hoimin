@@ -144,7 +144,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -152,7 +152,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -263,7 +263,7 @@
         },
         "retried": false,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -277,7 +277,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -285,7 +285,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -396,7 +396,7 @@
         },
         "retried": false,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -410,7 +410,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Absent",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -418,147 +418,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "files": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Copying",
-          "value": {
-            "#tup": []
-          }
-        },
-        "priorFiles": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": false,
-        "scenario": {
-          "tag": "MissingFirst",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 4
-      },
-      "s": {
-        "attempted": [
-          {
-            "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "before": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "claimAttempted": true,
-        "completed": [],
-        "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -662,14 +522,14 @@
           ]
         },
         "result": {
-          "tag": "SourceMissing",
+          "tag": "Exists",
           "value": {
             "#tup": []
           }
         },
         "retried": false,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -678,12 +538,12 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 4
       },
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -691,7 +551,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -802,7 +662,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -811,12 +671,12 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 5
       },
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -824,7 +684,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -935,7 +795,140 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [],
+        "directory": {
+          "tag": "Foreign",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Exists",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -949,7 +942,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -957,7 +950,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1068,7 +1061,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1082,7 +1075,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1090,7 +1083,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1201,7 +1194,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1215,7 +1208,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1223,7 +1216,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1334,7 +1327,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1348,7 +1341,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1356,7 +1349,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1467,7 +1460,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1481,7 +1474,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1489,7 +1482,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1600,7 +1593,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1614,7 +1607,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1622,7 +1615,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1733,7 +1726,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1747,7 +1740,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1755,7 +1748,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1866,7 +1859,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -1880,7 +1873,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1888,7 +1881,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -1999,7 +1992,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2013,7 +2006,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2021,7 +2014,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2132,7 +2125,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2146,7 +2139,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2154,7 +2147,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2265,7 +2258,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2279,7 +2272,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2287,7 +2280,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2398,7 +2391,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2412,7 +2405,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2420,7 +2413,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2531,7 +2524,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2545,7 +2538,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2553,7 +2546,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2664,7 +2657,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2678,7 +2671,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2686,7 +2679,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2797,7 +2790,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2811,7 +2804,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2819,7 +2812,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2930,7 +2923,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -2944,7 +2937,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -2952,7 +2945,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -3063,7 +3056,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -3077,7 +3070,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -3085,7 +3078,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -3196,7 +3189,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }
@@ -3210,7 +3203,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -3218,7 +3211,7 @@
         "claimAttempted": true,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Foreign",
           "value": {
             "#tup": []
           }
@@ -3329,7 +3322,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "MissingFirst",
+          "tag": "Occupied",
           "value": {
             "#tup": []
           }

@@ -25,6 +25,11 @@ LICENSE_FILES = (
 )
 
 
+def _wheel_digest(wheel: Path) -> str:
+    with wheel.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
 def validate_wheel(wheel: Path, version: str) -> None:
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
         "project"
@@ -111,9 +116,7 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
         raise ValueError(msg)
     for wheel in wheels:
-        with wheel.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if checksums[wheel.name] != digest:
+        if checksums[wheel.name] != _wheel_digest(wheel):
             msg = f"checksum mismatch: {wheel.name}"
             raise ValueError(msg)
         validate_wheel(wheel, version)
@@ -121,6 +124,24 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
     output.mkdir(parents=True, exist_ok=False)
     for wheel in wheels:
         shutil.copyfile(wheel, output / wheel.name)
+    _verify_copied_wheels(output, [wheel.name for wheel in wheels], checksums, version)
+
+
+def _verify_copied_wheels(
+    output: Path, names: list[str], approved: dict[str, str], version: str
+) -> None:
+    verified = False
+    try:
+        for name in names:
+            copied = output / name
+            if _wheel_digest(copied) != approved[name]:
+                msg = f"staged wheel checksum mismatch: {name}"
+                raise ValueError(msg)
+            validate_wheel(copied, version)
+        verified = True
+    finally:
+        if not verified:
+            shutil.rmtree(output)
 
 
 def main() -> None:

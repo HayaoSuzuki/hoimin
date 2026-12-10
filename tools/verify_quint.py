@@ -2443,9 +2443,10 @@ MODELS = (
             "invalidOccupiedStep",
             "partialCopyStep",
             "sameDirectoryRetryStep",
+            "changedCopyStep",
         ),
         scenario_steps=10,
-        simulation_mutant_step="reuseExistingOutputStep",
+        simulation_mutant_step="acceptChangedCopyStep",
         test_suite=("pypi_wheel_preparation_test.qnt", "PypiWheelPreparationTest"),
     ),
     Model(

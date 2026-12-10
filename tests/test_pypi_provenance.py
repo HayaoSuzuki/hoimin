@@ -922,69 +922,13 @@ def test_stage_verification_failure_leaves_destination_absent(
     assert not output.exists()
 
 
-@contextmanager
-def check_private_copy_against_approved_manifest() -> Generator[None]:
-    prepare = pypi_provenance.prepare_wheels
-    read_text = Path.read_text
-
-    def prepare_checked(
-        tag: str, release_json: Path, assets: Path, output: Path
-    ) -> None:
-        manifest_text: str | None = None
-
-        def capture_manifest(
-            path: Path,
-            encoding: str | None = None,
-            errors: str | None = None,
-            newline: str | None = None,
-        ) -> str:
-            nonlocal manifest_text
-            text = read_text(path, encoding=encoding, errors=errors, newline=newline)
-            if path == assets / "SHA256SUMS":
-                assert manifest_text is None
-                manifest_text = text
-            return text
-
-        with patch.object(
-            Path, "read_text", autospec=True, side_effect=capture_manifest
-        ):
-            prepare(tag, release_json, assets, output)
-        assert manifest_text is not None
-        for digest, name in (row.split("  ", 1) for row in manifest_text.splitlines()):
-            if (
-                name.endswith(".whl")
-                and pypi_provenance.sha256(output / name) != digest
-            ):
-                msg = f"staged wheel checksum mismatch: {name}"
-                raise ValueError(msg)
-
-    with patch.object(
-        pypi_provenance,
-        "prepare_wheels",
-        create_autospec(prepare, side_effect=prepare_checked),
-    ):
-        yield
-
-
 @pytest.mark.parametrize(
-    ("stage_environment", "mutation", "recheck", "expected_error"),
+    ("stage_environment", "mutation"),
     [
-        pytest.param(
-            "original-digest", "wheel", False, "attestation", id="original-attestation"
-        ),
-        pytest.param("valid", "wheel", False, None, id="attestation-for-replacement"),
-        pytest.param(
-            "valid", "wheel_and_manifest", False, None, id="matching-new-manifest"
-        ),
-        pytest.param("valid", "none", True, None, id="unchanged-wheel-passes-recheck"),
-        pytest.param("valid", "wheel", True, "checksum", id="recheck-rejects-wheel"),
-        pytest.param(
-            "valid",
-            "wheel_and_manifest",
-            True,
-            "checksum",
-            id="recheck-rejects-updated-manifest",
-        ),
+        pytest.param("valid", "none", id="unchanged-wheel"),
+        pytest.param("original-digest", "wheel", id="original-attestation"),
+        pytest.param("valid", "wheel", id="replacement-attestation"),
+        pytest.param("valid", "wheel_and_manifest", id="replacement-manifest"),
     ],
     indirect=["stage_environment"],
 )
@@ -993,8 +937,6 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     stage_environment: tuple[Path, Path, dict[str, bytes]],
     *,
     mutation: Literal["none", "wheel", "wheel_and_manifest"],
-    recheck: bool,
-    expected_error: Literal["attestation", "checksum"] | None,
 ) -> None:
     assets, release_json, statements = stage_environment
     wheels = sorted(assets.glob("*.whl"))
@@ -1014,17 +956,14 @@ def test_stage_checks_copied_wheel_against_available_attestation(
         return copyfile(source, destination)
 
     copy = SimpleNamespace(
-        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel)
+        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel),
+        rmtree=shutil.rmtree,
     )
-    diagnostics = {
-        "attestation": r"^Missing original single-wheel build attestation$",
-        "checksum": r"^staged wheel checksum mismatch:",
-    }
+    changed_source = mutation != "none"
     with (
         patch.object(pypi_release, "shutil", copy),
-        check_private_copy_against_approved_manifest() if recheck else nullcontext(),
-        pytest.raises(ValueError, match=diagnostics[expected_error])
-        if expected_error
+        pytest.raises(ValueError, match=r"^staged wheel checksum mismatch:")
+        if changed_source
         else nullcontext(),
     ):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
@@ -1040,9 +979,9 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     else:
         assert present_manifest == original_manifest
     assert set(statements) == (
-        set() if expected_error == "checksum" else {wheel.name for wheel in wheels}
+        set() if changed_source else {wheel.name for wheel in wheels}
     )
-    if expected_error:
+    if changed_source:
         assert not output.exists()
         return
 

@@ -6,6 +6,7 @@ module PypiWheelPreparationTest {
   action failOnSecond = begin(PartialSecond).then(openStage).then(copyNext).then(copyNext)
 
   run copiesVerifiedWheelsInFilenameOrderTest = init.then(begin(Canonical)).then(openStage).then(copyAll)
+    .then(checkCopies(false))
     .expect(s.result == Prepared and s.attempted == inventory and s.directory == Claimed and Safety)
 
   run refusesPreviouslyOwnedDirectoryTest = init.then(begin(Occupied)).then(openStage)
@@ -40,4 +41,12 @@ module PypiWheelPreparationTest {
   run allBytesCanBePresentWhenLastCopyFailsTest = init.then(begin(ErrorAfterFullLast)).then(openStage).then(copyAll)
     .expect(s.result == CopyFailed and s.completed == [Macos, Manylinux]
       and s.files.get(Windows) == Complete and Safety)
+
+  run sourceChangeIsRejectedAfterCopyTest = init.then(begin(ChangedAfterValidation)).then(openStage).then(copyAll)
+    .expect(s.phase == Checking and s.files.get(Windows) == Changed)
+    .then(checkCopies(false))
+    .expect(s.result == CopyDigestFailed and s.directory == Absent and s.files == empty and Safety)
+
+  run reusingOccupiedOutputViolatesSafetyTest = init.then(begin(Occupied)).then(validate).then(claim(true))
+    .expect(not(Safety))
 }

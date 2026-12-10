@@ -49,7 +49,7 @@ private def fixtures : List Fixture := [
   { partialCopy with id := "fresh_destination_retry_recopies_all_wheels", retry := .fresh },
   { id := "last_transfer_error_keeps_all_bytes_but_retry_is_refused", failed := some (.gamma, 1000000), retry := .same },
   { id := "same_destination_retry_refuses_successful_directory", retry := .same },
-  { id := "same_size_source_update_copies_new_bytes_then_fails_fresh_retry",
+  { id := "same_size_source_update_is_rejected_before_preparation_succeeds",
     changed := some .gamma, retry := .fresh }
 ]
 
@@ -79,6 +79,7 @@ private def resultName : Result → String
   | .prepared => "prepared" | .outputExists => "output_exists" | .createFailed => "create_failed"
   | .validationFailed reason => validationName reason
   | .copyFailed wheel issue => issueName issue ++ ":" ++ name wheel
+  | .copyDigestFailed => "copy_digest_failed"
 
 private def fileJson : File → Json
   | .absent => Json.mkObj [("kind", .str "absent")]
@@ -108,7 +109,7 @@ private def retryJson (fixture : Fixture) (observed : Observation) : List (Strin
   | .fresh => [("retry", Json.mkObj [("destination", .str "fresh"), ("expected", result .absent)])]
 
 private def fixtureJson (fixture : Fixture) : Json :=
-  let observed := evaluate fixture
+  let observed := verifyPreparedCopy (sources none none) (evaluate fixture)
   let prior := match fixture.prior with | .absent => "absent" | .directory => "directory" | .file => "file"
   let transfer := match fixture.failed with
     | none => []

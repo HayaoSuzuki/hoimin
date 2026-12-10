@@ -947,7 +947,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Checking",
           "value": {
             "#tup": []
           }
@@ -999,7 +999,7 @@
           ]
         },
         "result": {
-          "tag": "Prepared",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }

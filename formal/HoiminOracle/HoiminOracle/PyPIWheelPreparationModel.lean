@@ -15,7 +15,8 @@ inductive Output
 
 inductive Result
   | validationFailed (reason : WheelValidation.BatchOutcome)
-  | outputExists | createFailed | copyFailed (wheel : Wheel) (issue : CopyIssue) | prepared
+  | outputExists | createFailed | copyFailed (wheel : Wheel) (issue : CopyIssue)
+  | copyDigestFailed | prepared
   deriving DecidableEq, Repr
 
 structure Observation where
@@ -53,6 +54,23 @@ theorem accepted_recheck_binds_each_copied_wheel (approved copied : Files) (obse
     copied wheel = approved wheel := by
   simp [passesCopyRecheck, prepared, owned, List.all_eq_true] at accepted
   exact accepted wheel listed
+
+def verifyPreparedCopy (approved : Files) (observed : Observation) : Observation :=
+  if observed.result = .prepared ∧ passesCopyRecheck approved observed = false then
+    { observed with result := .copyDigestFailed, output := .absent }
+  else observed
+
+theorem verified_preparation_binds_each_copied_wheel (approved copied : Files) (observed : Observation)
+    (prepared : (verifyPreparedCopy approved observed).result = .prepared)
+    (owned : (verifyPreparedCopy approved observed).output = .owned copied)
+    (wheel : Wheel) (listed : wheel ∈ inventory) : copied wheel = approved wheel := by
+  unfold verifyPreparedCopy at prepared owned
+  split at prepared <;> rename_i checked
+  · contradiction
+  · simp [checked] at owned
+    have accepted : passesCopyRecheck approved observed = true := by
+      cases value : passesCopyRecheck approved observed <;> simp_all
+    exact accepted_recheck_binds_each_copied_wheel approved copied observed prepared owned accepted wheel listed
 
 theorem rejected_batch_never_claims_destination (validation : WheelValidation.BatchOutcome)
     (before : Output) (claimOK : Bool) (sources : Files) (failAfter : Wheel → Option Nat)

@@ -213,16 +213,14 @@ class PreparationReplay:
             and error.filename == str(self.assets / self.copies[-1])
         ):
             return f"source_missing:{self.copies[-1]}"
-        if (
-            isinstance(error, ValueError)
-            and str(error) == f"checksum mismatch: {WHEELS[-1]}"
-        ):
-            return "digest_failed"
-        if (
-            isinstance(error, ValueError)
-            and str(error) == f"unexpected License-Expression in {WHEELS[-1]}"
-        ):
-            return "wheel_failed"
+        if isinstance(error, ValueError):
+            outcome = {
+                f"checksum mismatch: {WHEELS[-1]}": "digest_failed",
+                f"staged wheel checksum mismatch: {WHEELS[-1]}": "copy_digest_failed",
+                f"unexpected License-Expression in {WHEELS[-1]}": "wheel_failed",
+            }.get(str(error))
+            if outcome is not None:
+                return outcome
         raise error
 
     def run(
@@ -293,9 +291,6 @@ def test_prepare_wheel_destination_matches_lean(
         for name, approved in source_bytes.items()
     )
     assert passes_recheck == fixture["passes_copy_recheck"]
-    if changed is not None:
-        pypi_release.validate_wheel(output / changed, VERSION)
-
     if "retry" in fixture:
         if fixture["missing"] is not None:
             name = fixture["missing"]
@@ -311,6 +306,35 @@ def test_prepare_wheel_destination_matches_lean(
         assert (
             observe_output(output, source_bytes, prior, replacement) == actual["output"]
         )
+
+
+def test_copied_metadata_is_checked_on_the_approved_bytes(tmp_path: Path) -> None:
+    assets, release_state, source_bytes = make_release_inputs(tmp_path, "wheel_failed")
+    source = assets / WHEELS[-1]
+    output = tmp_path / "dist"
+    validate = pypi_release.validate_wheel
+
+    def validate_during_replacement(wheel: Path, version: str) -> None:
+        if wheel != source:
+            validate(wheel, version)
+            return
+        write_wheel(wheel)
+        try:
+            validate(wheel, version)
+        finally:
+            wheel.write_bytes(source_bytes[wheel.name])
+
+    with (
+        patch.object(
+            pypi_release,
+            "validate_wheel",
+            autospec=True,
+            side_effect=validate_during_replacement,
+        ),
+        pytest.raises(ValueError, match="unexpected License-Expression"),
+    ):
+        pypi_release.prepare_wheels(TAG, release_state, assets, output)
+    assert not output.exists()
 
 
 def test_failed_private_preparation_is_cleaned_before_attestation_or_public_output(

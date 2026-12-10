@@ -97,7 +97,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | --- | --- | --- |
 | PyPI artifact inspection | With the previous inspection, a ZIP containing two wheels and a metadata 404 authorized upload. Twine accepted the two wheels and left a partial index release. The inspection CLI now checks the full staged inventory before authorizing upload. | `internal-fixture`. The replay supplies local index replies and checks the real CLI's output. The historical transport result is reproduced by running Twine directly. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
-| PyPI wheel identity | Replace a source wheel between SHA-256 validation and copying. The direct copy stages bytes that differ from the manifest entry. With a matching build bundle for the copied bytes that passes the commit policy, the outer staging command also succeeds. With only the original bundle available, it rejects the wheel. | `internal-fixture`. Real wheel bytes and subject digests are compared. The fixture supplies successful external signature checks for the replacement. [Wheel preparation](#pypi-wheel-preparation-directory) |
+| PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
@@ -1091,38 +1091,23 @@ files in an already claimed directory. The 15 fixtures use real wheel ZIPs,
 checksums, metadata checks, and destination files. The model covers the
 output leaf and assumes exclusive access to it once created. [Lean model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
 
-Validation and copying read the source files separately. Lean proves that
-each staged wheel matches the bytes checked earlier if its source bytes stay
-the same through the copy. One fixture updates the ZIP comment after
-validation, preserving the wheel's length and valid metadata. The direct
-call stages the updated bytes successfully. A retry into a fresh directory
-fails the digest check against the unchanged manifest before creating the
-directory.
+After a successful transfer of the entire batch, preparation hashes each
+copy against the manifest values it read before copying and checks the
+copied metadata. If verification fails, it removes the output directory it
+created. This check assumes the invocation owns that directory. Lean treats
+digest identities as byte identities and proves that each accepted copy
+matches the approved input. Quint's negative control accepts a changed copy
+without rechecking it and violates the prepared state invariant.
+[PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
 
-The release workflow calls `pypi_provenance.stage`, which runs this preparation
-inside a temporary directory. A separate replay verifies that a failed
-private copy is cleaned up before attestation starts or the public output
-directory is created. Another replay provides attestations for the original
-wheel bytes and updates a source before the private copy. Staging rejects the
-changed wheel because its copied digest has no matching attestation, and the
-public output remains absent. When the attestation service supplies a bundle
-for the copied bytes that passes the same release-commit policy, the same
-schedule can stage the changed wheel while `SHA256SUMS` still lists the digest
-of the original. The replay changes an actual wheel ZIP between validation
-and copying and checks the resulting wheel and attestation bytes. Signature
-authentication is supplied by the local fixture. Lean proves the subject
-selection for the two digest identities given successful authentication.
-[Outer staging implementation](../../tools/pypi_provenance.py#L138) · [Attestation selection model](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean) · [Replay](../../tests/test_pypi_provenance.py).
-
-The proposed copy recheck compares each private wheel with the digest from
-the manifest that preparation actually validated. In the replay, the check
-rejects a changed wheel before attestation retrieval and leaves the public
-directory absent. It also rejects the change when the source manifest has
-been rewritten to match the new wheel. Unchanged inputs still reach
-attestation and publication staging. Lean treats digest identities as byte
-identities and proves that each accepted copy matches the approved version.
-The replay adds the check only in the test and assumes its private staging
-files remain under the same caller's control. [PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean) · [Recheck replay](../../tests/test_pypi_provenance.py).
+The release workflow calls `pypi_provenance.stage`, which prepares the wheel
+copies in a private directory before requesting attestations. The replays
+change an actual wheel ZIP between initial validation and copying. They
+verify rejection before attestation retrieval, including when the source
+manifest has already been rewritten to match the new wheel. Another fixture
+uses different metadata at the initial validation and copies the approved
+bytes with invalid metadata. The second metadata check rejects those bytes
+and removes the output. [Outer staging implementation](../../tools/pypi_provenance.py) · [Replay](../../tests/test_pypi_provenance.py) · [Metadata replay](../../tests/test_pypi_wheel_preparation_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
