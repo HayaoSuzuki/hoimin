@@ -59,7 +59,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -99,7 +99,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -146,7 +146,7 @@
           "#bigint": "1"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -193,7 +193,7 @@
           "#bigint": "1"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -246,7 +246,7 @@
           "#bigint": "2"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -299,7 +299,7 @@
           "#bigint": "2"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -352,7 +352,7 @@
           "#bigint": "3"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -405,7 +405,7 @@
           "#bigint": "3"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -458,7 +458,7 @@
           "#bigint": "4"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -511,7 +511,7 @@
           "#bigint": "4"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -564,7 +564,7 @@
           "#bigint": "5"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -617,7 +617,7 @@
           "#bigint": "5"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -670,7 +670,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -723,7 +723,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -776,7 +776,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -829,7 +829,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -882,7 +882,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -935,7 +935,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -988,7 +988,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -1041,7 +1041,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -1094,7 +1094,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -1147,7 +1147,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }
@@ -1200,7 +1200,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "DifferentClaims",
+          "tag": "DisagreeAtValidation",
           "value": {
             "#tup": []
           }

@@ -704,7 +704,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -722,13 +722,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -751,7 +751,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -769,13 +769,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -798,7 +798,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -816,13 +816,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -845,7 +845,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "4"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -863,13 +863,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -892,7 +892,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "5"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -910,13 +910,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -939,7 +939,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -957,7 +957,7 @@
           }
         },
         "outcome": {
-          "tag": "Accepted",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
@@ -986,7 +986,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -1004,7 +1004,7 @@
           }
         },
         "outcome": {
-          "tag": "Accepted",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
@@ -1033,7 +1033,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -1051,7 +1051,7 @@
           }
         },
         "outcome": {
-          "tag": "Accepted",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }
@@ -1080,7 +1080,7 @@
           ]
         },
         "hashed": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "index": {
           "#bigint": "6"
@@ -1098,7 +1098,7 @@
           }
         },
         "outcome": {
-          "tag": "Accepted",
+          "tag": "UnreadableHash",
           "value": {
             "#tup": []
           }

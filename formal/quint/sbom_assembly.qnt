@@ -1,5 +1,5 @@
-// Assembly reopens each report after validation and later hashes the release
-// inventory. The inputs name the bytes present at each individual read.
+// Assembly takes the lock claims from validated reports and rehashes the
+// release inventory before accepting a manifest.
 module SbomAssembly {
   type Claim = Captured | Different | Malformed | OtherMalformed | NoClaim
   type Asset = OriginalAsset | DifferentAsset | EmptyAsset | MissingAsset
@@ -10,10 +10,10 @@ module SbomAssembly {
   type Phase = Idle | Validating | SamplingLock | ComparingLocks | Hashing | Done
   type Mode = WriteManifest | VerifyHashed | VerifyChecked | VerifyMissing
   type Scenario = Stable | GraphReplaced | AssetReplaced | MalformedConsensus | DifferentMalformed |
-    DifferentClaims | BadJsonAtHash | MissingAtLockRead | ClaimRemoved | InvalidAtValidation |
+    DifferentClaims | DisagreeAtValidation | BadJsonAtHash | MissingAtLockRead | ClaimRemoved | InvalidAtValidation |
     RemovedAfterProbe | EmptyAtProbe | EmptyAfterProbe
   type Outcome = Pending | InvalidReport | UnreadableLock | DifferentLocks | UnreadableHash |
-    ManifestMismatch | Accepted
+    ChangedAfterValidation | ManifestMismatch | Accepted
   type State = { phase: Phase, input: Scenario, index: int, claims: Set[Claim],
     outcome: Outcome, hashed: int, mode: Mode }
 
@@ -34,6 +34,7 @@ module SbomAssembly {
     | DifferentMalformed => six({ ...regular, lockRead: report(Malformed) })
       .replaceAt(0, { ...regular, lockRead: report(OtherMalformed) })
     | DifferentClaims => first({ ...regular, lockRead: report(Different) })
+    | DisagreeAtValidation => first({ ...regular, checkedReport: report(Different), hashedReport: report(Different) })
     | BadJsonAtHash => first({ ...regular, hashedReport: BadJson })
     | MissingAtLockRead => first({ ...regular, lockRead: MissingReport })
     | ClaimRemoved => first({ ...regular, lockRead: report(NoClaim) })
@@ -61,17 +62,15 @@ module SbomAssembly {
   pure def hashable(pair: Pair): bool =
     pair.reportPassedProbe and pair.assetPassedProbe
       and pair.hashedReport != MissingReport and pair.hashedAsset != MissingAsset
+    and pair.hashedReport != EmptyReport and pair.hashedAsset != EmptyAsset
 
-  pure def stableReads(pair: Pair): bool =
-    pair.lockRead == pair.checkedReport and pair.hashedReport == pair.checkedReport
+  pure def sameBytes(pair: Pair): bool =
+    pair.hashedReport == pair.checkedReport
       and pair.hashedAsset == pair.checkedAsset
 
   pure def manifestMatches(mode: Mode, pairs: List[Pair]): bool = match mode {
     | VerifyMissing => false
-    | VerifyChecked => pairs.indices().forall(i => {
-      val pair = pairs.nth(i)
-      pair.hashedReport == pair.checkedReport and pair.hashedAsset == pair.checkedAsset
-    })
+    | VerifyChecked => pairs.indices().forall(i => sameBytes(pairs.nth(i)))
     | _ => true
   }
 
@@ -107,11 +106,13 @@ module SbomAssembly {
       else { ...s, phase: Done, outcome: DifferentLocks },
   }
 
-  action hashNext = all {
+  action hashNext(useValidationRead: bool): bool = all {
     s.phase == Hashing,
     s' = if (not(hashable(pairs.nth(s.hashed)))) { ...s, phase: Done, outcome: UnreadableHash }
       else if (s.hashed + 1 == pairs.length()) { ...s, phase: Done, hashed: s.hashed + 1,
-        outcome: if (manifestMatches(s.mode, pairs)) Accepted else ManifestMismatch }
+        outcome: if (useValidationRead and not(pairs.indices().forall(i => sameBytes(pairs.nth(i)))))
+          ChangedAfterValidation
+        else if (manifestMatches(s.mode, pairs)) Accepted else ManifestMismatch }
       else { ...s, hashed: s.hashed + 1 },
   }
 
@@ -119,33 +120,33 @@ module SbomAssembly {
     | Validating => validateNext
     | SamplingLock => sampleNext(useValidationRead)
     | ComparingLocks => compareLocks
-    | Hashing => hashNext
+    | Hashing => hashNext(useValidationRead)
     | _ => s' = s
   }
 
   pure val cases = Set(Stable, GraphReplaced, AssetReplaced, MalformedConsensus, DifferentMalformed,
-    DifferentClaims, BadJsonAtHash, MissingAtLockRead, ClaimRemoved, InvalidAtValidation,
+    DifferentClaims, DisagreeAtValidation, BadJsonAtHash, MissingAtLockRead, ClaimRemoved, InvalidAtValidation,
     RemovedAfterProbe, EmptyAtProbe, EmptyAfterProbe)
 
   action step = if (s.phase == Idle) {
     nondet input = cases.oneOf()
     nondet mode = Set(WriteManifest, VerifyHashed, VerifyChecked, VerifyMissing).oneOf()
     startWith(input, mode)
-  } else advance(false)
+  } else advance(true)
 
-  action scenario(input: Scenario): bool = if (s.phase == Idle) start(input) else advance(false)
+  action scenario(input: Scenario): bool = if (s.phase == Idle) start(input) else advance(true)
   action stableStep = scenario(Stable)
   action graphReplacementStep = scenario(GraphReplaced)
   action changedAssetStep = scenario(AssetReplaced)
   action malformedConsensusStep = scenario(MalformedConsensus)
-  action splitConsensusStep = scenario(DifferentClaims)
+  action splitConsensusStep = scenario(DisagreeAtValidation)
   action badJsonAtHashStep = scenario(BadJsonAtHash)
   action emptyAfterProbeStep = scenario(EmptyAfterProbe)
   action verifyReplacementStep =
-    if (s.phase == Idle) startWith(GraphReplaced, VerifyHashed) else advance(false)
+    if (s.phase == Idle) startWith(GraphReplaced, VerifyHashed) else advance(true)
   action verifyEarlierManifestStep =
-    if (s.phase == Idle) startWith(GraphReplaced, VerifyChecked) else advance(false)
-  action usesValidatedClaimStep = if (s.phase == Idle) start(DifferentClaims) else advance(true)
+    if (s.phase == Idle) startWith(GraphReplaced, VerifyChecked) else advance(true)
+  action trustsUncheckedAssetStep = if (s.phase == Idle) start(AssetReplaced) else advance(false)
 
   val Binding = s.outcome == Accepted implies pairs.indices().forall(i => {
     val pair = pairs.nth(i)
@@ -154,13 +155,13 @@ module SbomAssembly {
 
   val Safety = all {
     s.hashed <= s.index and s.index <= pairs.length(),
-    s.claims == pairs.slice(0, s.index).indices().map(i => sample(pairs.nth(i).lockRead)),
+    s.claims == pairs.slice(0, s.index).indices().map(i => sample(pairs.nth(i).checkedReport)),
     (s.phase == Done) iff s.outcome != Pending,
     (s.phase == Hashing or s.outcome == Accepted) implies
       (s.index == pairs.length() and agrees(s.claims)),
     (s.outcome == Accepted) implies
       (s.hashed == pairs.length() and manifestMatches(s.mode, pairs)
         and pairs.indices().forall(i => hashable(pairs.nth(i)))),
-    pairs.indices().forall(i => stableReads(pairs.nth(i))) implies Binding,
+    Binding,
   }
 }

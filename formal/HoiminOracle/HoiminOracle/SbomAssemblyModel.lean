@@ -31,7 +31,7 @@ structure Pair where
   deriving DecidableEq, Repr
 
 inductive Error | invalidReport | unreadableLockClaim | differentLocks | unreadableHash | manifestMismatch
-  | snapshotUnavailable
+  | snapshotUnavailable | changedAfterValidation
   deriving DecidableEq, Repr
 
 def validDocument (document : Document) (asset : Asset) : Bool :=
@@ -82,6 +82,21 @@ def checkedVersions (pairs : List Pair) : List (Document × Asset) :=
 
 def hashedVersions (pairs : List Pair) : List (Document × Asset) :=
   pairs.map fun pair => (pair.hashedReport, pair.hashedAsset)
+
+def sampleFromValidation (pair : Pair) : Pair := { pair with
+  lockRead := pair.checkedReport
+  reportPassedProbe := pair.reportPassedProbe && pair.hashedReport != .empty
+  assetPassedProbe := pair.assetPassedProbe && pair.hashedAsset != .empty }
+
+def assembleBound (pairs : List Pair) : Except Error Claim :=
+  match assemble (pairs.map sampleFromValidation) with
+  | .error error => .error error
+  | .ok agreed => if hashedVersions pairs = checkedVersions pairs then .ok agreed else .error .changedAfterValidation
+
+def verifyBound (pairs : List Pair) (manifest : Option (List (Document × Asset))) : Except Error Claim := do
+  let agreed ← assembleBound pairs
+  if manifest = some (hashedVersions pairs) then return agreed
+  else throw .manifestMismatch
 
 /-- A canonical manifest is represented by the byte versions it records.
     ReleaseChecksum models the exact sort order and serialized rows. -/
@@ -179,6 +194,24 @@ theorem accepted_stable_inputs_bind_manifest (pairs : List Pair) (claim : Claim)
   obtain ⟨checked, sampled, _⟩ := accepted_observed_every_pair pairs claim accepted pair member
   rcases unchanged with ⟨lockRead, report, asset⟩
   simpa [report, asset, lockRead] using And.intro checked sampled
+
+theorem accepted_bound_assembly_binds_every_pair (pairs : List Pair) (claim : Claim)
+    (accepted : assembleBound pairs = .ok claim) (pair : Pair) (member : pair ∈ pairs) :
+    validDocument pair.hashedReport pair.hashedAsset = true ∧ sample pair.hashedReport = some claim := by
+  cases assembled : assemble (pairs.map sampleFromValidation) with
+  | error error => simp [assembleBound, assembled] at accepted
+  | ok claim' =>
+    by_cases same : hashedVersions pairs = checkedVersions pairs
+    · have equal : claim' = claim := by simpa [assembleBound, assembled, same] using accepted
+      subst claim'
+      have pairsEqual : pairs.map (fun p => (p.hashedReport, p.hashedAsset)) =
+          pairs.map (fun p => (p.checkedReport, p.checkedAsset)) := same
+      have pairEqual := List.map_inj_left.mp pairsEqual pair member
+      have validated := accepted_stable_inputs_bind_manifest (pairs.map sampleFromValidation) claim assembled
+        (sampleFromValidation pair) (List.mem_map_of_mem member)
+        ⟨rfl, congrArg Prod.fst pairEqual, congrArg Prod.snd pairEqual⟩
+      exact validated
+    · simp [assembleBound, assembled, same] at accepted
 
 theorem accepted_snapshot_binds_every_captured_pair (inputs pairs : List Pair) (claim : Claim)
     (captured : capture inputs = .ok pairs) (accepted : assemble pairs = .ok claim)

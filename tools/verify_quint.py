@@ -2383,7 +2383,7 @@ MODELS = (
             "verifyEarlierManifestStep",
         ),
         scenario_steps=23,
-        simulation_mutant_step="usesValidatedClaimStep",
+        simulation_mutant_step="trustsUncheckedAssetStep",
         test_suite=("sbom_assembly_test.qnt", "SbomAssemblyTest"),
     ),
     Model(

@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
-import json
 import re
 import shutil
 import subprocess
@@ -30,6 +29,7 @@ PLATFORMS = PLATFORM_NAMES
 TAG_ATTEMPTS = 5
 RELEASE_STATE_REF = "refs/heads/hoimin-release-state"
 VERSION_COMPONENT_COUNT = 3
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 
 type VersionTuple = tuple[int, int, int]
 
@@ -310,6 +310,7 @@ def checksums(
         )
         raise ValueError(msg)
     lock_digests = set()
+    approved = {}
     for platform in PLATFORMS:
         suffix = "zip" if platform.startswith("windows") else "tar.gz"
         for kind in sbom.KINDS:
@@ -319,29 +320,38 @@ def checksums(
                 if kind == "wheel"
                 else f"hoimin-v{version}-{platform}.{suffix}"
             )
-            sbom.validate(path, asset, platform, kind, version, commit)
-            data = json.loads(path.read_text(encoding="utf-8"))
-            lock_digests.add(
-                sbom.properties(data["metadata"]["properties"])["hoimin:lock:sha256"]
-            )
+            validated = sbom.validate(path, asset, platform, kind, version, commit)
+            lock_digests.add(validated.lock_digest)
+            approved[path.name] = validated.report_digest
+            approved[asset.name] = validated.asset_digest
     if len(lock_digests) != 1:
         msg = "SBOMs describe different Cargo.lock files"
         raise ValueError(msg)
-    lines = []
-    for name in sorted(expected):
-        path = directory / name
-        if not path.is_file() or not path.stat().st_size:
-            msg = f"empty or non-file release asset: {name}"
+    observed = {name: hash_release_asset(directory / name) for name in sorted(approved)}
+    for name, digest in observed.items():
+        if digest != approved[name]:
+            msg = f"release asset changed after validation: {name}"
             raise ValueError(msg)
-        with path.open("rb") as source:
-            digest = hashlib.file_digest(source, "sha256").hexdigest()
-        lines.append(f"{digest}  {name}\n")
-    content = "".join(lines).encode("utf-8")
+    content = "".join(
+        f"{digest}  {name}\n" for name, digest in observed.items()
+    ).encode("utf-8")
     path = directory / "SHA256SUMS"
     if verify:
         verify_checksum_file(path, content)
     else:
         write_checksum_file(path, content)
+
+
+def hash_release_asset(path: Path) -> str:
+    if not path.is_file() or not path.stat().st_size:
+        msg = f"empty or non-file release asset: {path.name}"
+        raise ValueError(msg)
+    with path.open("rb") as source:
+        actual_digest = hashlib.file_digest(source, "sha256").hexdigest()
+    if actual_digest == EMPTY_SHA256:
+        msg = f"empty or non-file release asset: {path.name}"
+        raise ValueError(msg)
+    return actual_digest
 
 
 def write_checksum_file(path: Path, content: bytes) -> None:

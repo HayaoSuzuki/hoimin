@@ -99,7 +99,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
-| SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
+| SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
 | Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
@@ -677,45 +677,26 @@ uv run --frozen --no-sync pytest tests/test_sbom_finalize_oracle.py
 
 ### SBOM assembly and manifest verification
 
-`SbomAssembly` models three observations after inventory admission. Validation
-reads the SBOM and checks the companion artifact digest. Assembly reopens the
-SBOM to collect its reported Cargo.lock digest, then hashes the inventory and
-writes or verifies `SHA256SUMS`. Digest agreement compares the strings from
-those second reads. The normal workflow finalizes the SBOMs against the local
-lock file before assembly. Assembly itself has no checkout digest input.
-[Assembly implementation](../../tools/release.py#L273).
+During SBOM validation, assembly records the raw report digest, the companion
+asset digest, and the lock claim from the validated report. It requires the
+lock claims to agree and rehashes the admitted files. A changed, missing, or
+empty file aborts before the command writes or accepts `SHA256SUMS`. The
+workflow finalizes each SBOM against the local lock file. Checksum assembly
+checks agreement among the validated SBOMs. [Assembly implementation](../../tools/release.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean) proves
-that when files remain stable between observations, an accepted manifest
-covers SBOMs that bind their companion artifacts and report the same lock
-digest. It also proves that manifest verification compares the canonical
-manifest of the hashed byte versions. The replay demonstrates that a changed
-SBOM or artifact can be hashed after validation succeeded on earlier bytes,
-and that a matching manifest of changed bytes passes `--verify`. Uniform
-malformed strings on the second read pass the agreement check. Distinct
-malformed strings disagree.
+Quint checks that every accepted manifest covers the SBOMs and companion
+bytes that passed validation. The negative control accepts a changed
+companion asset and violates the binding invariant. Lean proves the binding
+for an arbitrary list of pairs, with digest equality represented as byte
+identity. Each read observes one path. A later writer may change a path
+after its final hash. [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean).
 
-The size probe and hash read are also separate observations. Truncating a
-regular file after its positive size probe can produce a manifest row for an
-empty file. Removing it after that probe fails when the hash read opens it.
-
-The 26 generated cases run the real schema validator, lock collection, hashing,
-and manifest writer or verifier with the current directory and with a private
-snapshot. The snapshot replay copies the input files before validation. The
-same replacement and truncation operations then affect the original paths,
-while validation, lock reads, and hashing use the copied files. A file that
-disappears before it can be copied aborts snapshot creation. The replay checks
-the snapshot manifest against the copied bytes and verifies successful
-outputs again after removing the hooks. If a manifest describes the replacing
-graph, snapshot verification rejects it. A manifest of the captured graph
-passes even when the source changes during validation.
-
-Lean proves that an accepted snapshot binds every hashed SBOM to its captured
-artifact and the agreed lock digest. The copy is per file. The claim covers
-the captured inputs and does not require an atomic observation of the source
-directory. Publication would need to consume the same snapshot whose files
-were verified. This replay exercises the checksum command with a private
-snapshot in the test. [Snapshot replay](../../tests/test_sbom_assembly_oracle.py).
+The 26 generated cases exercise the real verifier and manifest writer.
+They schedule file changes after validation or after a positive size probe
+and check that rejection preserves the existing manifest. The corpus also
+retains the historical observations and the private-copy model. The new
+replay drives assembly directly and checks that the lock claim comes from
+the validation read. [Filesystem replay](../../tests/test_sbom_assembly_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_assembly_test.qnt \

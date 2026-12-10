@@ -59,7 +59,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -99,7 +99,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -111,13 +111,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -130,23 +130,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -158,13 +151,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Validating",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -177,23 +170,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -205,13 +191,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -224,23 +210,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -252,13 +231,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Validating",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -271,23 +250,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -299,13 +271,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -318,23 +290,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -346,13 +311,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Validating",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -365,23 +330,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "3"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -393,13 +351,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -412,23 +370,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "4"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -440,13 +391,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Validating",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -459,23 +410,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "4"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -487,13 +431,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -506,23 +450,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "5"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -534,13 +471,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Validating",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -553,23 +490,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "5"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -581,13 +511,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "SamplingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -600,23 +530,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -628,13 +551,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "ComparingLocks",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -647,23 +570,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -675,13 +591,13 @@
           }
         },
         "outcome": {
-          "tag": "Pending",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Hashing",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
@@ -694,23 +610,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -722,7 +631,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -741,23 +650,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -769,7 +671,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -788,23 +690,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -816,7 +711,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -835,23 +730,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -863,7 +751,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -882,23 +770,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -910,7 +791,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -929,23 +810,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -957,7 +831,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -976,23 +850,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -1004,7 +871,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -1023,23 +890,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -1051,7 +911,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -1070,23 +930,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -1098,7 +951,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
@@ -1117,23 +970,16 @@
       },
       "s": {
         "claims": {
-          "#set": [
-            {
-              "tag": "Captured",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
         },
         "hashed": {
           "#bigint": "0"
         },
         "index": {
-          "#bigint": "6"
+          "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAtProbe",
+          "tag": "InvalidAtValidation",
           "value": {
             "#tup": []
           }
@@ -1145,7 +991,7 @@
           }
         },
         "outcome": {
-          "tag": "UnreadableHash",
+          "tag": "InvalidReport",
           "value": {
             "#tup": []
           }
