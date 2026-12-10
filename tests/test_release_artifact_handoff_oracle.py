@@ -181,7 +181,7 @@ def pinned_selection(
     )
     result = command(
         "node",
-        str(ROOT / "tests/fixtures/release-artifact-selection-replay.mjs"),
+        str(ROOT / "tests/fixtures/release-artifact-selection-replay.mts"),
         str(upstream),
         str(plan),
         cwd=tmp_path,

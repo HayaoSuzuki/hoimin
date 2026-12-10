@@ -881,6 +881,22 @@ results with each measurement. Distinguish sampled runs, full-suite witnesses an
 static review. Add tests for observable contracts; equivalent collection rewrites,
 diagnostic punctuation and unspecified formatting do not justify new assertions.
 
+## TypeScript fixture checks
+
+Prefer TypeScript for new Node-based test fixtures. Use `.mts` for standalone
+ES modules that Node 24 can execute with native type stripping.
+
+```sh
+npm ci --ignore-scripts --no-audit --no-fund
+npm run check:ts
+npm run format:ts
+```
+
+`check:ts` runs Oxlint on the Node fixtures and Oxfmt in read-only mode on their
+TypeScript sources. `format:ts` applies formatting. The workflow lint job runs
+the same check with the versions in the root npm lockfile.
+[Oxlint](https://oxc.rs/docs/guide/usage/linter/) · [Oxfmt](https://oxc.rs/docs/guide/usage/formatter/).
+
 ## CI platform execution policy
 
 Pull requests and pushes to `main` run the repository gates on Linux. Linux CI

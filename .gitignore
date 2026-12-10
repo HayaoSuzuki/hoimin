@@ -2,6 +2,7 @@
 .superpowers/
 /target/
 /site/
+/node_modules/
 /.agents/skills/
 /.claude/skills/
 __pycache__/
