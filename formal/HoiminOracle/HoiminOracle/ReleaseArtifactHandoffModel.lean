@@ -1,0 +1,157 @@
+import Std.Data.String.ToNat
+
+/- A rerun retains successful job outputs from jobs it did not rerun.
+The store represents artifacts visible in one workflow run. Retained names
+are immutable, and an artifact ID identifies the stored archive. -/
+namespace HoiminOracle.ReleaseArtifactHandoff
+
+inductive Producer | windows | linux | macos | validate
+  deriving DecidableEq, Repr
+
+def Producer.stem : Producer → String
+  | .windows => "release-windows-x86_64"
+  | .linux => "release-linux-x86_64"
+  | .macos => "release-macos-aarch64"
+  | .validate => "verified-release"
+
+def Producer.slot : Producer → Nat
+  | .windows => 1 | .linux => 2 | .macos => 3 | .validate => 4
+
+def artifactName (producer : Producer) (attempt : Nat) (fixed : Bool := false) : String :=
+  if fixed then producer.stem else producer.stem ++ "-" ++ attempt.repr
+
+def artifactId (producer : Producer) (attempt : Nat) : Nat := 10 * attempt + producer.slot
+
+structure Artifact where
+  name : String
+  id : Nat
+  deriving DecidableEq, Repr
+
+structure Receipt where
+  succeeded : Bool := false
+  artifactId : Option Nat := none
+  deriving DecidableEq, Repr
+
+structure State where
+  stored : List Artifact := []
+  output : Producer → Receipt := fun _ => {}
+
+inductive Reply | acknowledged | storedWithoutReply | missingOutput | refused
+  deriving DecidableEq, Repr
+
+inductive UploadResult | acknowledged | storedWithoutReply | missingOutput | refused | conflict
+  deriving DecidableEq, Repr
+
+def State.record (state : State) (producer : Producer) (receipt : Receipt) : State :=
+  { state with output := fun job => if job = producer then receipt else state.output job }
+
+def upload (state : State) (producer : Producer) (attempt : Nat) (reply : Reply)
+    (fixed : Bool := false) : State × UploadResult :=
+  let cleared := state.record producer {}
+  let name := artifactName producer attempt fixed
+  if state.stored.any (fun artifact => artifact.name == name) then (cleared, .conflict)
+  else
+    let id := artifactId producer attempt
+    let stored := { cleared with stored := ⟨name, id⟩ :: state.stored }
+    match reply with
+    | .acknowledged => (stored.record producer ⟨true, some id⟩, .acknowledged)
+    | .missingOutput => (stored.record producer ⟨true, none⟩, .missingOutput)
+    | .storedWithoutReply => (stored, .storedWithoutReply)
+    | .refused => (cleared, .refused)
+
+def expire (state : State) (id : Nat) : State :=
+  { state with stored := state.stored.filter (fun artifact => artifact.id != id) }
+
+inductive Download | missingOutput | notFound (id : Nat) | downloaded (id : Nat)
+  deriving DecidableEq, Repr
+
+def download (state : State) (producer : Producer) : Download :=
+  match (state.output producer).artifactId with
+  | none => .missingOutput
+  | some id =>
+    if state.stored.any (fun artifact => artifact.id == id) then .downloaded id
+    else .notFound id
+
+/-- One nonempty ID per action step. The workflow skips a job with an
+    unsuccessful direct dependency and stops after the first download error. -/
+def downloads (state : State) : List Producer → List Download
+  | [] => []
+  | producer :: rest =>
+    let result := download state producer
+    match result with
+    | .downloaded _ => result :: downloads state rest
+    | _ => [result]
+
+def consume (state : State) (producers : List Producer) : Option (List Download) :=
+  if producers.all (fun producer => (state.output producer).succeeded)
+  then some (downloads state producers)
+  else none
+
+theorem different_attempts_have_different_names (producer : Producer) (a b : Nat) :
+    artifactName producer a = artifactName producer b ↔ a = b := by
+  simp [artifactName, Nat.repr_inj]
+
+theorem rerunning_one_job_preserves_other_outputs (state : State) (producer other : Producer)
+    (attempt : Nat) (reply : Reply) (separate : other ≠ producer) :
+    ((upload state producer attempt reply).1.output other) = state.output other := by
+  by_cases occupied : state.stored.any (fun artifact => artifact.name == artifactName producer attempt) <;>
+    cases reply <;> simp [upload, occupied, State.record, separate]
+
+theorem lost_upload_reply_gives_no_current_job_output (state : State) (producer : Producer)
+    (attempt : Nat) :
+    ((upload state producer attempt .storedWithoutReply).1.output producer) = {} := by
+  by_cases occupied : state.stored.any (fun artifact => artifact.name == artifactName producer attempt) <;>
+    simp [upload, occupied, State.record]
+
+theorem acknowledged_upload_records_stored_id (state : State) (producer : Producer) (attempt : Nat)
+    (success : (upload state producer attempt .acknowledged).2 = .acknowledged) :
+    let next := (upload state producer attempt .acknowledged).1
+    next.output producer = ⟨true, some (artifactId producer attempt)⟩ ∧
+      ⟨artifactName producer attempt, artifactId producer attempt⟩ ∈ next.stored := by
+  by_cases occupied : state.stored.any (fun artifact => artifact.name == artifactName producer attempt)
+  · simp [upload, occupied] at success
+  · simp [upload, occupied, State.record]
+
+theorem download_uses_receipt (state : State) (producer : Producer) (id : Nat)
+    (success : download state producer = .downloaded id) :
+    (state.output producer).artifactId = some id ∧
+      ∃ artifact ∈ state.stored, artifact.id = id := by
+  cases receipt : (state.output producer).artifactId with
+  | none => simp [download, receipt] at success
+  | some observed =>
+    by_cases available : state.stored.any (fun artifact => artifact.id == observed)
+    · simp [download, receipt, available] at success
+      subst id
+      simpa using (List.any_eq_true.mp available)
+    · simp [download, receipt, available] at success
+
+theorem missing_output_cannot_download (state : State) (producer : Producer)
+    (missing : (state.output producer).artifactId = none) :
+    download state producer = .missingOutput := by
+  simp [download, missing]
+
+theorem successful_download_steps_cover_every_producer (state : State) (producers : List Producer)
+    (successful : ∀ result ∈ downloads state producers, ∃ id, result = .downloaded id) :
+    ∀ producer ∈ producers, ∃ id, (state.output producer).artifactId = some id ∧
+      ∃ artifact ∈ state.stored, artifact.id = id := by
+  induction producers with
+  | nil => simp
+  | cons first rest ih =>
+    have firstRead : ∃ id, download state first = .downloaded id := by
+      apply successful
+      cases read : download state first <;> simp [downloads, read]
+    obtain ⟨id, read⟩ := firstRead
+    intro producer member
+    rcases List.mem_cons.mp member with same | later
+    · subst producer
+      exact ⟨id, download_uses_receipt _ _ _ read⟩
+    · apply ih _ producer later
+      intro result retained
+      exact successful result (by simp [downloads, read, retained])
+
+theorem expire_prevents_read_of_pinned_id (state : State) (producer : Producer) (id : Nat)
+    (receipt : (state.output producer).artifactId = some id) :
+    download (expire state id) producer = .notFound id := by
+  simp [download, expire, receipt, List.any_filter]
+
+end HoiminOracle.ReleaseArtifactHandoff

@@ -98,6 +98,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | PyPI artifact inspection | With the previous inspection, a ZIP containing two wheels and a metadata 404 authorized upload. Twine accepted the two wheels and left a partial index release. The inspection CLI now checks the full staged inventory before authorizing upload. | `internal-fixture`. The replay supplies local index replies and checks the real CLI's output. The historical transport result is reproduced by running Twine directly. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
 | PyPI build attestation | A correctly named but malformed or unrelated build proof previously passed the check on an absent release. Inspection now verifies every staged proof against its wheel, its original build workflow, and the release commit before allowing upload. | The local replay covers corrupt bytes, a different wheel or digest, a different predicate, and signature or source-commit rejection. [Artifact inspection](#downloading-the-pypi-publication-artifact) |
 | GitHub Release publication retry | A lost publish response previously failed the job after the release became public. A rerun could also succeed for a published release with missing or different assets. The job now verifies the published state and asset digests on recovery. | The replay runs the workflow script against a local GitHub CLI double, with controls for rejected writes and unavailable reads. [Publication replay](#github-release-draft-publication) |
+| Release artifact handoff | Fixed artifact names could conflict with retained uploads when a job ran again. The release workflow now names uploads by producing attempt and downloads the exact IDs emitted by its dependencies. | Lean and the pinned download action cover earlier outputs retained across partial reruns, missing IDs, and expired archives. [Artifact handoff replay](#release-artifact-handoff) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
@@ -187,6 +188,45 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qn
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
 ```
+
+### Release artifact handoff
+
+The three platform build jobs and the validation job give uploads names
+scoped to the producing attempt and expose the returned artifact IDs.
+Validation downloads one ID per platform step. The smoke, attestation,
+and publication jobs each use the ID from validation. A partial rerun
+keeps the job outputs of dependencies that are outside that rerun.
+[Release workflow](../../.github/workflows/release.yml) ·
+[GitHub rerun behavior](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+The pinned downloader warns when a request for several IDs finds only a
+subset and proceeds with the available artifacts. Each required platform uses
+a separate download step, so an unavailable ID fails that step. The workflow
+passes an invalid ID when a successful producer supplies an empty output,
+which fails before the action can select any archives.
+[Pinned downloader](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts).
+
+Lean proves that rerunning one producer preserves other outputs, every
+successful download uses its producer's recorded ID, and a sequence of
+successful downloads covers all required producers. Ten generated replays
+exercise the workflow's download inputs and upload names with scripted
+job outcomes. The optional upstream replay runs the pinned action against
+those inputs and a local artifact inventory. Quint explores two representative
+builders and detects a variant that accepts a partial batch.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean) ·
+[Workflow replay](../../tests/test_release_artifact_handoff_oracle.py).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_artifact_handoff_test.qnt \
+  --main=ReleaseArtifactHandoffTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py
+```
+
+For the optional upstream selector replay, use the same Node 24 installation
+and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
+[PyPI downloader replay](#downloading-the-pypi-publication-artifact).
 
 ### GitHub Release draft publication
 

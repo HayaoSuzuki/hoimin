@@ -2249,6 +2249,15 @@ MODELS = (
         ),
     ),
     Model(
+        "release_artifact_handoff.qnt",
+        "ReleaseArtifactHandoff",
+        "release_artifact_handoff",
+        scenarios=("partialRerunStep", "expiresSelectedArtifactStep"),
+        scenario_steps=8,
+        simulation_mutant_step="acceptsPartialDownloadsStep",
+        test_suite=("release_artifact_handoff_test.qnt", "ReleaseArtifactHandoffTest"),
+    ),
+    Model(
         "release_dispatch.qnt",
         "ReleaseDispatch",
         "release_dispatch",

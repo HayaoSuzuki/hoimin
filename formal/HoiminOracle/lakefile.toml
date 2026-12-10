@@ -143,6 +143,10 @@ name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
 
 [[lean_exe]]
+name = "generate_release_artifact_handoff"
+root = "ReleaseArtifactHandoffAuditMain"
+
+[[lean_exe]]
 name = "generate_release_dispatch"
 root = "ReleaseDispatchAuditMain"
 

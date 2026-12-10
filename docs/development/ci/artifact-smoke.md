@@ -1,7 +1,7 @@
 # Packaged artifact smoke checks
 
 Release preview and publication use the same checks. After checksum/SBOM
-validation, separate read-only jobs download `verified-release` and verify its
+validation, separate read-only jobs download the verified artifact by ID and verify its
 checksums again. Three existing platform targets run `tests/archive_smoke.py`.
 Attestation requires successful archive smoke and Linux ABI jobs; publication
 already requires that attestation. A failure/cancellation cannot publish.
@@ -42,15 +42,15 @@ glibc-floor runtime check, not coverage of all Linux installations.
 
 ## Retained artifacts and maintenance
 
-- `smoke-archive-<platform>`: archive name/SHA-256, binary SHA-256, expected and
+- `smoke-archive-<platform>-<attempt>`: archive name/SHA-256, binary SHA-256, expected and
   checked version, system, architecture, Python and libc; Linux symbol versions.
-- `smoke-wheel-<host>`: wheel name/SHA-256, checked version and runtime identity
+- `smoke-wheel-<host>-<attempt>`: wheel name/SHA-256, checked version and runtime identity
   from the build job's outside-checkout installation smoke, with separate
   `wheel-smoke.json` (3.14) and `wheel-smoke-315.json` (3.15) reports.
-- `smoke-linux-abi`: the same wheel identity/runtime evidence at glibc 2.17,
+- `smoke-linux-abi-<attempt>`: the same wheel identity/runtime evidence at glibc 2.17,
   auditwheel output and the pinned container image identity.
 
-Evidence is separate from `verified-release`; adding it cannot change signed
+Evidence is separate from `verified-release-<attempt>`; adding it cannot change signed
 release files or their checksum set. ABI logs are retained when execution fails;
 a successful JSON report is emitted only after the checks pass. Failed jobs do
 not imply a successful floor check. CI retains evidence with its normal artifact

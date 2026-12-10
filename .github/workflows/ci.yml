@@ -99,6 +99,7 @@ jobs:
           tests/test_pypi_upload_transport_oracle.py
           tests/test_pypi_artifact_handoff_oracle.py
           tests/test_pypi_artifact_producer_oracle.py
+          tests/test_release_artifact_handoff_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
@@ -475,6 +476,7 @@ jobs:
             HoiminOracle.BuildAttestationChoiceModel
             HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.GitHubReleasePublicationModel
+            HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel
             HoiminOracle.WheelValidationModel
@@ -498,6 +500,7 @@ jobs:
             PyPIArtifactHandoffAuditMain
             PyPIArtifactProducerAuditMain
             GitHubReleasePublicationAuditMain
+            ReleaseArtifactHandoffAuditMain
             ReleaseDispatchAuditMain
             ReleaseChecksumAuditMain
             WheelValidationAuditMain
@@ -1041,6 +1044,7 @@ jobs:
             'generate_pypi_artifact_handoff|corpus/pypi-artifact-handoff.jsonl|sensitivity'
             'generate_pypi_artifact_producer|corpus/pypi-artifact-producer.jsonl|sensitivity'
             'generate_github_release_publication|corpus/github-release-publication.jsonl|sensitivity'
+            'generate_release_artifact_handoff|corpus/release-artifact-handoff.jsonl|sensitivity'
             'generate_release_dispatch|corpus/release-dispatch.jsonl|sensitivity'
             'generate_release_checksum|corpus/release-checksum.jsonl|sensitivity'
             'generate_wheel_validation|corpus/wheel-validation.jsonl|sensitivity'
