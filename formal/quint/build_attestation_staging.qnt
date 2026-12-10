@@ -10,7 +10,7 @@ module BuildAttestationStaging {
   type Failure = NoFailure | AlreadyExists | ValidationFailed | ClaimFailed |
     CopyFailed | DiscardFailed | CleanupFailed | OutputFailed | ArtifactConflict | UploadFailed
   type State = { phase: Phase, target: Target, verified: Set[int], entries: int -> Contents,
-    copyFault: bool, stageOK: bool, outputsOK: bool, stored: bool, failure: Failure }
+    copyFault: bool, stageOK: bool, outputsOK: bool, stored: bool, rerun: bool, failure: Failure }
 
   var s: State
 
@@ -18,7 +18,7 @@ module BuildAttestationStaging {
   pure val files = 1.to(6)
   pure val initial: State = { phase: Initial, target: Absent, verified: Set(),
     entries: files.mapBy(_ => Unvisited), copyFault: false, stageOK: false,
-    outputsOK: false, stored: false, failure: NoFailure }
+    outputsOK: false, stored: false, rerun: false, failure: NoFailure }
 
   action init = s' = initial
 
@@ -28,12 +28,13 @@ module BuildAttestationStaging {
       else { ...s, phase: Failed, failure: AlreadyExists },
   }
 
-  // A rerun starts with a clean checkout. The artifact name survives while
-  // the run ID and the stored artifact do. A fresh dispatch has a new run ID.
-  action retryJob(sameRun: bool): bool = all {
+  // Stored refers to the name selected for the current run and attempt.
+  // A rerun selects a new name even when the workflow run ID stays the same.
+  action retryWithName(reusesName: bool): bool = all {
     s.phase == Failed,
-    s' = { ...initial, phase: Validating, stored: sameRun and s.stored },
+    s' = { ...initial, phase: Validating, rerun: true, stored: reusesName and s.stored },
   }
+  action retryJob = retryWithName(false)
 
   action contend = all {
     s.phase.in(Set(Initial, Validating, Claiming)) and s.target == Absent,
@@ -112,11 +113,12 @@ module BuildAttestationStaging {
   action step = any {
     all { s.phase == Initial, start },
     all { s.phase == Failed and s.failure == CopyFailed and s.target == Absent, start },
+    retryJob,
     contend,
     interruptCopy,
     {
       nondet succeeded = Bool.oneOf()
-      any { retryJob(succeeded), claim(succeeded), finishCopy(succeeded),
+      any { claim(succeeded), finishCopy(succeeded),
         discard(succeeded), cleanup(succeeded), writeOutputs(succeeded) }
     },
     {
@@ -156,9 +158,9 @@ module BuildAttestationStaging {
   action metadataFailureStep = copyScenario(Copied, false, true, Accepted)
   action lostArtifactReplyStep = copyScenario(Copied, true, true, StoredWithoutReply)
   action completedPreparationStep = copyScenario(Copied, true, true, Accepted)
-  action sameRunArtifactConflictStep =
-    if (s.phase == Failed and s.failure == UploadFailed and s.stored) retryJob(true)
-    else lostArtifactReplyStep
+  action rerunAfterLostArtifactReplyStep =
+    if (s.phase == Failed and s.failure == UploadFailed and s.stored) retryJob
+    else if (s.rerun) completedPreparationStep else lostArtifactReplyStep
 
   action trustsCopiedBytesStep =
     if (s.phase == Discarding and fullBytes)
@@ -172,6 +174,7 @@ module BuildAttestationStaging {
     (s.failure == CopyFailed) implies s.target == Absent,
     (s.failure == DiscardFailed) implies s.target == Owned and s.copyFault,
     s.stageOK implies (s.target == Owned and fullBytes and not(s.copyFault)),
+    (s.rerun and not(s.outputsOK)) implies not(s.stored),
     s.outputsOK implies s.stageOK,
     indexEligible implies (s.outputsOK and s.stored and s.failure == NoFailure),
     (s.failure == ArtifactConflict) implies (s.outputsOK and s.stored),

@@ -57,6 +57,7 @@ class WorkflowFixture(TypedDict):
     open_ok: bool
     remaining: int | None
     platform: str | None
+    run_attempt: int
     expected: WorkflowExpected
 
 
@@ -152,7 +153,7 @@ def preparation_result(
     assert outputs == {
         "tag": "v1.2.3",
         "commit": sha,
-        "artifact": f"pypi-wheels-{child_id}-{sha}",
+        "artifact": f"pypi-wheels-{child_id}-1-{sha}",
     }
     assert (repo / "dist").is_dir()
     revision = next(
@@ -184,6 +185,7 @@ def prepare_child(
         os.environ,
         GITHUB_OUTPUT=str(output),
         GITHUB_RUN_ID=str(child["id"]),
+        GITHUB_RUN_ATTEMPT="1",
         EXPECTED_TAG_COMMIT=revisions[1 if action["tag_exists"] else 2],
     ):
         result = command("bash", "-e", "-x", "-c", script, cwd=repo)
@@ -222,6 +224,7 @@ def test_pypi_job_output_append_matches_lean(
         os.environ,
         GITHUB_OUTPUT=str(outputs),
         GITHUB_RUN_ID="123",
+        GITHUB_RUN_ATTEMPT=str(case["run_attempt"]),
         EXPECTED_TAG_COMMIT=sha,
         STAGE_FIXTURE_CLEANUP="ok" if stage_result == "staged" else "failed",
     )

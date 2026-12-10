@@ -2553,7 +2553,7 @@ MODELS = (
             "metadataFailureStep",
             "lostArtifactReplyStep",
             "completedPreparationStep",
-            "sameRunArtifactConflictStep",
+            "rerunAfterLostArtifactReplyStep",
         ),
         scenario_steps=32,
         simulation_mutant_step="trustsCopiedBytesStep",

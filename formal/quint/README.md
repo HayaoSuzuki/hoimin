@@ -1016,12 +1016,15 @@ already reached before the first append, the Linux replay retains zero new bytes
 and the macOS replay retains the first line. Both report failure. The upload
 gate is checked against the workflow's default success condition.
 
-The artifact name includes `GITHUB_RUN_ID` and the release commit. A rerun of
-the failed job still uses that name. If the original artifact was stored and
-is still retained, the upload reports a name conflict because replacement is
-disabled. A separate dispatch has a new run ID and can upload into its own
-namespace. Quint and Lean model both retries from a fresh workspace.
-[GitHub Actions run variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml).
+The artifact name includes `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, and the
+release commit. When an artifact is stored but its upload reports failure,
+rerunning preparation selects a new name while the previous artifact remains
+retained. Dependent jobs use the name emitted by the preparation job, which
+also lets a downstream-only rerun retrieve the earlier successful artifact.
+The Bash replay checks the names for two attempts of the same run. Lean and
+Quint check the conflict that would result from reusing the prior attempt's
+name with replacement disabled.
+[GitHub Actions run variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) · [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging_test.qnt \

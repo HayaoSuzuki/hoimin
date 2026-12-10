@@ -1,3 +1,5 @@
+import Std.Data.String.ToNat
+
 /- A flat, private staging directory contains the authenticated wheel and
 attestation pairs. The output name is checked before staging and claimed again
 with an exclusive directory creation. Successful bytes, copies, and preparation
@@ -135,12 +137,27 @@ theorem incomplete_output_append_blocks_upload (staged : Observation) (payload :
   · exact False.elim (incomplete (successful_output_append_is_complete _ _ _ _ _ success).2)
   · simp [prepare, success]
 
-/-- A rerun uses a fresh workspace and the previous run's artifact name.
-A separate dispatch uses a new run ID. The previous artifact is still retained. -/
-def retry (sameRun previouslyOccupied : Bool) (previous : Preparation) (staged : Observation)
+structure ArtifactName where
+  runId : Nat
+  attempt : Nat
+  commit : String
+  deriving DecidableEq, Repr
+
+def ArtifactName.render (name : ArtifactName) : String :=
+  (s!"pypi-wheels-{name.runId}-" ++ name.attempt.repr) ++ ("-" ++ name.commit)
+
+theorem artifact_attempt_injective (runId first second : Nat) (commit : String) :
+    (ArtifactName.mk runId first commit).render = (ArtifactName.mk runId second commit).render ↔
+      first = second := by
+  simp [ArtifactName.render, Nat.repr_inj]
+
+/-- The new upload conflicts with an earlier retained artifact only when
+    it uses the same run, attempt and commit. -/
+def retry (previousName nextName : ArtifactName) (previouslyOccupied : Bool)
+    (previous : Preparation) (staged : Observation)
     (outputsOK : Bool) (reply : UploadReply) : Preparation :=
   let retained := previouslyOccupied || previous == .storedWithoutSuccess || previous == .ready
-  prepare staged outputsOK reply (sameRun && retained)
+  prepare staged outputsOK reply ((previousName.render == nextName.render) && retained)
 
 theorem existing_output_preserved (expected : Nat) (attempt : Attempt)
     (occupied : attempt.occupiedAtCheck = true) :
@@ -206,14 +223,19 @@ theorem stage_error_blocks_artifact (observation : Observation)
     (occupied : Bool) : prepare observation outputsOK reply occupied = .blocked := by
   simp [prepare, failed]
 
-theorem same_run_conflicts_after_lost_reply (staged : Observation)
+theorem same_attempt_conflicts_after_lost_reply (staged : Observation) (name : ArtifactName)
     (success : staged.result = .staged) (reply : UploadReply) :
-    retry true false (prepare staged true .storedWithoutReply) staged true reply = .nameConflict := by
+    retry name name false (prepare staged true .storedWithoutReply) staged true reply = .nameConflict := by
   simp [retry, prepare, success]
 
-theorem fresh_run_can_acknowledge_after_lost_reply (staged : Observation)
+theorem fresh_attempt_can_acknowledge_after_lost_reply (staged : Observation) (name : ArtifactName)
     (success : staged.result = .staged) :
-    retry false false (prepare staged true .storedWithoutReply) staged true .acknowledged = .ready := by
-  simp [retry, prepare, success]
+    retry name { name with attempt := name.attempt + 1 } false
+      (prepare staged true .storedWithoutReply) staged true .acknowledged = .ready := by
+  have different : name.render ≠ { name with attempt := name.attempt + 1 }.render := by
+    intro equal
+    have attempt := (artifact_attempt_injective name.runId name.attempt (name.attempt + 1) name.commit).mp equal
+    simp at attempt
+  simp [retry, prepare, success, different]
 
 end HoiminOracle.BuildAttestationStaging

@@ -9,6 +9,7 @@ private structure WorkflowFixture where
   remaining : Option Nat := none
   initialBytes : Nat := 0
   platform : Option String := none
+  runAttempt : Nat := 1
 
 private structure Fixture where
   id : String
@@ -25,9 +26,10 @@ private def faultyEntry (fault : Transfer) : List Transfer :=
 private def tagLine := "tag=v1.2.3\n"
 
 -- The replay substitutes the SHA of its local tagged commit for the Z characters.
-private def outputPayload : String :=
+private def outputPayload (runAttempt : Nat := 1) : String :=
   let commit := String.ofList (List.replicate 40 'Z')
-  tagLine ++ s!"commit={commit}\nartifact=pypi-wheels-123-{commit}\n"
+  let artifact : ArtifactName := ⟨123, runAttempt, commit⟩
+  tagLine ++ s!"commit={commit}\nartifact={artifact.render}\n"
 
 private def fixtures : List Fixture := [
   { id := "existing_output", attempt := { normal with occupiedAtCheck := true } },
@@ -48,14 +50,15 @@ private def fixtures : List Fixture := [
   { id := "copy_and_cleanup_error", attempt := { normal with transfers := faultyEntry .failedWithPrefix, cleanupOK := false } },
   { id := "complete", attempt := normal, workflow := [
     { id := "appends_all_three_outputs" },
+    { id := "rerun_appends_distinct_artifact_name", runAttempt := 2 },
     { id := "output_path_refuses_open", openOK := false },
     { id := "write_fails_before_first_byte", remaining := some 0, platform := some "linux" },
     { id := "first_append_exceeds_limit", remaining := some 0, initialBytes := tagLine.length,
       platform := some "darwin" },
     { id := "write_fails_after_first_line", remaining := some tagLine.length },
     { id := "write_fails_mid_commit", remaining := some (tagLine.length + "commit=".length + 4) },
-    { id := "write_fails_before_final_newline", remaining := some (outputPayload.length - 1) },
-    { id := "exact_capacity_succeeds", remaining := some outputPayload.length }
+    { id := "write_fails_before_final_newline", remaining := some ((outputPayload 1).length - 1) },
+    { id := "exact_capacity_succeeds", remaining := some (outputPayload 1).length }
   ] }
 ]
 
@@ -91,8 +94,10 @@ private def outputJson : Output → Lean.Json
       ("kind", .str "owned"), ("entries", Lean.toJson (entries.map contentsName))]
 
 private def workflowJson (staged : Observation) (fixture : WorkflowFixture) : Lean.Json :=
-  let observed := appendOutputs staged outputPayload fixture.openOK fixture.remaining fixture.initialBytes
+  let observed := appendOutputs staged (outputPayload fixture.runAttempt)
+    fixture.openOK fixture.remaining fixture.initialBytes
   Lean.Json.mkObj [("id", .str fixture.id), ("open_ok", Lean.toJson fixture.openOK),
+    ("run_attempt", Lean.toJson fixture.runAttempt),
     ("remaining", Lean.toJson fixture.remaining), ("platform", Lean.toJson fixture.platform), ("expected", Lean.Json.mkObj [
       ("append_attempted", Lean.toJson observed.appendAttempted),
       ("appended", .str observed.retained), ("success", Lean.toJson observed.success),
@@ -148,11 +153,15 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed attestation staging variant: {name}"
         return 2
     let complete := stage fileCount normal
-    let truncated := appendOutputs complete outputPayload true (some 22)
+    let truncated := appendOutputs complete (outputPayload 1) true (some 22)
     if prepare complete truncated.success .acknowledged == prepare complete true .acknowledged then
       IO.eprintln "missed variant that treats a partial append as success"
       return 2
     IO.println "trust_partial_output: write_fails_mid_commit"
+    if outputPayload 1 == outputPayload 2 then
+      IO.eprintln "missed variant that reuses an artifact name on rerun"
+      return 2
+    IO.println "reuse_previous_artifact_name: rerun_appends_distinct_artifact_name"
     return 0
   | _ =>
     IO.eprintln "usage: generate_build_attestation_staging --output PATH | --check PATH | --sensitivity"

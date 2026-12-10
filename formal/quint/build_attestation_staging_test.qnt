@@ -63,9 +63,13 @@ module BuildAttestationStagingTest {
     .then(finishCopy(true)).then(cleanup(true)).then(writeOutputs(true)).then(upload(Accepted))
     .expect(s.stored and indexEligible and fullBytes and Safety)
 
-  run lostArtifactReceiptCollidesWithSameRunRetryTest = init.then(start).then(prepareUpload)
-    .then(upload(StoredWithoutReply)).then(retryJob(true)).then(prepareUpload)
-    .then(upload(Accepted)).expect(s.stored and s.failure == ArtifactConflict and Safety)
-    .then(retryJob(false)).then(prepareUpload).then(upload(Accepted))
+  run newerAttemptCanUploadAfterLostReceiptTest = init.then(start).then(prepareUpload)
+    .then(upload(StoredWithoutReply)).then(retryJob).then(prepareUpload).then(upload(Accepted))
     .expect(indexEligible and Safety)
+
+  run reusingThePriorAttemptNameConflictsWithRetainedArtifactTest = init
+    .then(start).then(prepareUpload).then(upload(StoredWithoutReply))
+    .then(retryWithName(true)).expect(not(Safety))
+    .then(prepareUpload).then(upload(Accepted))
+    .expect(s.failure == ArtifactConflict and not(indexEligible))
 }
