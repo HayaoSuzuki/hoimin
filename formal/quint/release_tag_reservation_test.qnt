@@ -32,6 +32,19 @@ module ReleaseTagReservationTest {
     .then(prepare(1, 1)).then(push(1, RemoteFailure)).then(prepare(1, 1))
     .expect(s.frontier == 0 and s.workers.get(1).phase == Failed and Safety)
 
+  run timeoutWithoutWriteRetriesAndFinalReadRecoversAppliedTimeoutTest = init
+    .then(timeoutThenFinalReadStep).then(timeoutThenFinalReadStep)
+    .expect(s.frontier == 0 and s.workers.get(1).phase == Retry and Safety)
+    .then(timeoutThenFinalReadStep).then(timeoutThenFinalReadStep)
+    .expect(s.frontier == 1 and s.workers.get(1).phase == Retry and Safety)
+    .then(timeoutThenFinalReadStep)
+    .expect(s.workers.get(1).phase == Done and s.tags.get(2) == 1 and Safety)
+
+  run unappliedTimeoutsExhaustTheBudgetTest = init
+    .then(prepare(1, 1)).then(push(1, TimedOutUnapplied))
+    .then(prepare(1, 1)).then(push(1, TimedOutUnapplied)).then(prepare(1, 1))
+    .expect(s.frontier == 0 and s.workers.get(1).phase == Failed and Safety)
+
   run shaConcurrencyBlocksOverlappingReservationTest = init
     .then(prepareInWorkflow(1, 2)).expect(not(workflowAvailable(s, 3, 2)))
     .then(prepareInWorkflow(2, 1)).then(push(2, Receipt))

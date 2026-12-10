@@ -12,7 +12,7 @@ import tomllib
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple, TypedDict
 from unittest.mock import create_autospec, patch
 
 import pytest
@@ -617,6 +617,78 @@ def test_tag_push_with_lost_response_is_recovered(
 
     assert tag == "v0.1.0"
     assert tags == {"v0.1.0": commit}
+
+
+class TimeoutExpectation(TypedDict):
+    result: Literal["reserved", "exhausted", "read_failed"]
+    commands: list[str]
+    installed: bool
+
+
+class TagPushTimeout(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    attempts: int
+    applied: bool
+    readable: bool
+    expected: TimeoutExpectation
+
+
+def tag_push_timeout_cases() -> list[TagPushTimeout]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-timeout.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", tag_push_timeout_cases(), ids=lambda case: case["id"])
+def test_tag_push_timeout_reconciles_remote_state_from_lean(
+    repository: Path, mocker: MockerFixture, case: TagPushTimeout
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    commit = git(repository, "rev-parse", "HEAD")
+    original_git = automation.git
+    commands: list[str] = []
+
+    def timeout_command(
+        root: Path, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        commands.append(args[0])
+        if args[0] == "push" and commands.count("push") == 1:
+            if case["applied"]:
+                original_git(root, *args)
+            raise subprocess.TimeoutExpired(args, 120)
+        if (
+            not case["readable"]
+            and args[0] == "ls-remote"
+            and commands.count("ls-remote") == 2
+        ):
+            raise subprocess.TimeoutExpired(args, 120)
+        return original_git(root, *args, check=check)
+
+    mocker.patch.object(automation, "TAG_ATTEMPTS", case["attempts"])
+    mocker.patch.object(automation, "git", side_effect=timeout_command)
+
+    expected = case["expected"]
+    if expected["result"] == "exhausted":
+        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+            automation.reserve_tag(repository, commit)
+    elif expected["result"] == "read_failed":
+        with pytest.raises(subprocess.TimeoutExpired) as error:
+            automation.reserve_tag(repository, commit)
+        assert error.value.cmd[0] == "ls-remote"
+    else:
+        assert automation.reserve_tag(repository, commit) == "v0.1.0"
+
+    assert [name for name in commands if name in {"ls-remote", "push"}] == expected[
+        "commands"
+    ]
+    tags, frontier = automation.remote_release_state(repository)
+    assert (tags, frontier) == (
+        ({"v0.1.0": commit}, commit) if expected["installed"] else ({}, "")
+    )
 
 
 @pytest.mark.parametrize("version", ["0.2.0", "1.0.0"])

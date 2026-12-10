@@ -2,7 +2,7 @@
 // stable-version ordering and one modeled increment stands for a patch bump.
 module ReleaseTagReservation {
   type Phase = Idle | Staged | Advertised | Retry | Done | Superseded | Failed
-  type Reply = Receipt | Lost | RemoteFailure
+  type Reply = Receipt | Lost | RemoteFailure | TimedOutApplied | TimedOutUnapplied
   type Worker = { phase: Phase, commit: int, lease: int, version: int, attempts: int,
     updateFrontier: bool, createTag: bool }
   type State = { frontier: int, tags: int -> int, workers: int -> Worker }
@@ -76,7 +76,7 @@ module ReleaseTagReservation {
   }
 
   pure def applyCommands(state: State, job: int, worker: Worker, reply: Reply): State = {
-    val accepted = worker.phase == Advertised and reply != RemoteFailure and
+    val accepted = worker.phase == Advertised and reply.in(Set(Receipt, Lost, TimedOutApplied)) and
       (not(worker.updateFrontier) or state.frontier == worker.lease) and
       (not(worker.createTag) or state.tags.get(worker.version) == 0)
     val settled = { ...worker, phase: if (accepted and reply == Receipt) Done else Retry,
@@ -108,7 +108,7 @@ module ReleaseTagReservation {
   action step = {
     nondet job = jobs.oneOf()
     nondet commit = commits.oneOf()
-    nondet reply = Set(Receipt, Lost, RemoteFailure).oneOf()
+    nondet reply = Set(Receipt, Lost, RemoteFailure, TimedOutApplied, TimedOutUnapplied).oneOf()
     any { prepareInWorkflow(job, commit), advertisePush(job), receivePush(job, reply) }
   }
 
@@ -146,6 +146,11 @@ module ReleaseTagReservation {
     else if (s.workers.get(2).phase == Idle) prepare(2, 2)
     else if (s.workers.get(2).phase == Staged) push(2, Receipt)
     else prepare(1, 1)
+
+  action timeoutThenFinalReadStep =
+    if (s.workers.get(1).phase == Staged)
+      push(1, if (s.workers.get(1).attempts == 1) TimedOutUnapplied else TimedOutApplied)
+    else prepareInWorkflow(1, 1)
 
   action receiveConflictStep =
     if (s.workers.get(1).phase == Idle) prepareInWorkflow(1, 2)

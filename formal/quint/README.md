@@ -145,9 +145,10 @@ The normal step uses the
 to serialize jobs for a single main-push SHA. Jobs releasing different commits
 can overlap. The model uses two attempts in place of five, and ordered integers
 in place of stable version tuples. A lost response represents a completed push
-process that returned failure after writing the refs. The retry path excludes
-exceptions such as a subprocess timeout. Artifact publication is outside the
-model.
+process that returned failure after writing the refs. A timeout enters the
+same recovery path whether the refs were updated or left unchanged. The model
+settles the server's write outcome before the next read. A receive that remains
+in flight beyond that read and artifact publication are outside the model.
 
 The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
 proves that changing the state ref to a different commit requires a matching
@@ -167,6 +168,15 @@ records the old and new values sent by the client and runs a competing push
 before the first transaction applies. The test compares the emitted commands,
 success or failure, and the resulting refs. Fixtures exercise Git directly
 with lightweight tags and model the overlap at the receive boundary.
+
+After a push times out, `reserve_tag` reads the remote again before another
+push. That read also runs when the last push attempt times out. Lean proves
+that observing the requested commit's tag recovers the reservation at any
+remaining budget, and that retry requires both observed absence and budget.
+Six Lean-generated cases replay the ordering in local repositories with a
+timeout injected at the client boundary. A failed recovery read propagates
+the error and prevents another push. The tests shorten the attempt limit and
+do not wait for the subprocess deadline.
 
 The `overlappingSameCommitStep` negative control removes SHA serialization.
 One clean checkout prepares a low tag for the newer commit. A second job
@@ -188,7 +198,10 @@ formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qn
 (cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
+(cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --check corpus/release-tag-timeout.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
+uv run --frozen --no-sync pytest tests/test_release.py -k tag_push_timeout
 ```
 
 ### Release artifact handoff

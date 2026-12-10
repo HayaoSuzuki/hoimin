@@ -228,4 +228,33 @@ theorem no_interference_agrees_with_atomic_push (remote : Remote) (request : Req
     · rfl
   · rfl
 
+/-- The lookup already selects the highest stable tag for the requested
+commit. A failed lookup supplies no evidence of whether the push applied. -/
+inductive TagLookup where
+  | found (version : Nat) | missing | unavailable
+  deriving DecidableEq, Repr
+
+inductive Recovery where
+  | reserved (version : Nat) | retry | exhausted | readFailed
+  deriving DecidableEq, Repr
+
+def recoverUncertainPush (remaining : Nat) : TagLookup → Recovery
+  | .found version => .reserved version
+  | .missing => if remaining = 0 then .exhausted else .retry
+  | .unavailable => .readFailed
+
+theorem observed_tag_recovers_uncertain_push (remaining version : Nat) :
+    recoverUncertainPush remaining (.found version) = .reserved version := rfl
+
+theorem retry_requires_missing_tag_and_budget (remaining : Nat) (lookup : TagLookup) :
+    recoverUncertainPush remaining lookup = .retry ↔ lookup = .missing ∧ remaining > 0 := by
+  cases lookup <;> cases remaining <;> simp [recoverUncertainPush]
+
+theorem exhausted_budget_only_accepts_observed_tag (lookup : TagLookup) (version : Nat) :
+    recoverUncertainPush 0 lookup = .reserved version ↔ lookup = .found version := by
+  cases lookup <;> simp [recoverUncertainPush]
+
+theorem unavailable_lookup_disallows_retry (remaining : Nat) :
+    recoverUncertainPush remaining .unavailable = .readFailed := rfl
+
 end HoiminOracle.ReleaseTagPush

@@ -166,16 +166,21 @@ def reserve_tag(root: Path, commit: str) -> str | None:
         # when version floors differ. Git can omit an already-current state
         # ref, so the workflow groups reservations of the same SHA. Atomic
         # push applies the sent updates together and version tags are immutable.
-        pushed = git(
-            root,
-            "push",
-            "--atomic",
-            f"--force-with-lease={RELEASE_STATE_REF}:{state}",
-            "origin",
-            f"{commit}:refs/tags/{tag}",
-            f"{commit}:{RELEASE_STATE_REF}",
-            check=False,
-        )
+        try:
+            pushed = git(
+                root,
+                "push",
+                "--atomic",
+                f"--force-with-lease={RELEASE_STATE_REF}:{state}",
+                "origin",
+                f"{commit}:refs/tags/{tag}",
+                f"{commit}:{RELEASE_STATE_REF}",
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            # The remote may already have applied the push. The next read,
+            # including the final lookup, can recover the installed tag.
+            continue
         if pushed.returncode == 0:
             return tag
         # Re-read remote state, including a successful push whose response was lost.

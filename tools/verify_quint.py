@@ -2223,6 +2223,7 @@ MODELS = (
             "newerWinsStep",
             "lostAcknowledgementStep",
             "receiveConflictStep",
+            "timeoutThenFinalReadStep",
         ),
         scenario_steps=8,
         simulation_mutant_step="overlappingSameCommitStep",

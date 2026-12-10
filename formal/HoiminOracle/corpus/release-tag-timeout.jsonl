@@ -1,0 +1,6 @@
+{"applied":true,"attempts":2,"expected":{"commands":["ls-remote","push","ls-remote"],"installed":true,"result":"reserved"},"id":"observed_after_timeout","mode":"internal-fixture","readable":true,"schema":1}
+{"applied":false,"attempts":2,"expected":{"commands":["ls-remote","push","ls-remote","push"],"installed":true,"result":"reserved"},"id":"retry_after_unapplied_timeout","mode":"internal-fixture","readable":true,"schema":1}
+{"applied":true,"attempts":1,"expected":{"commands":["ls-remote","push","ls-remote"],"installed":true,"result":"reserved"},"id":"final_read_finds_applied_timeout","mode":"internal-fixture","readable":true,"schema":1}
+{"applied":false,"attempts":1,"expected":{"commands":["ls-remote","push","ls-remote"],"installed":false,"result":"exhausted"},"id":"final_read_confirms_absence","mode":"internal-fixture","readable":true,"schema":1}
+{"applied":true,"attempts":2,"expected":{"commands":["ls-remote","push","ls-remote"],"installed":true,"result":"read_failed"},"id":"unavailable_read_after_applied_timeout","mode":"internal-fixture","readable":false,"schema":1}
+{"applied":false,"attempts":2,"expected":{"commands":["ls-remote","push","ls-remote"],"installed":false,"result":"read_failed"},"id":"unavailable_read_after_unapplied_timeout","mode":"internal-fixture","readable":false,"schema":1}

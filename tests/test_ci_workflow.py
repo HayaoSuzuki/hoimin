@@ -109,6 +109,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
+    "generate_release_tag_timeout": "corpus/release-tag-timeout.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
