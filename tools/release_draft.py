@@ -17,7 +17,9 @@ def verified_digests(content: bytes) -> dict[str, str]:
     if not content.endswith(b"\n"):
         msg = "Missing verified release checksums"
         raise ValueError(msg)
-    digests = {MANIFEST: f"sha256:{hashlib.sha256(content).hexdigest()}"}
+    digests: dict[str, str] = {
+        MANIFEST: f"sha256:{hashlib.sha256(content).hexdigest()}"
+    }
     for row in content.decode("utf-8").splitlines():
         match = ROW.fullmatch(row)
         if match is None or match[2] in digests:
