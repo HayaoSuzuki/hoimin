@@ -19,6 +19,23 @@ module PyPIArtifactInspectionTest {
   run extraDistributionBlocksUploadTest = init.then(receive(MatchingDigest, extraDistribution)).then(absentRelease)
     .expect(s.inspection == InvalidLayout and Safety)
 
+  run proofForDifferentBytesBlocksUploadTest = init
+    .then(receiveWithProofs(MatchingDigest, complete, validProofs.put(2, WrongDigest)))
+    .then(absentRelease).expect(s.inspection == InvalidBuildAttestation and Safety)
+
+  run validExistingReleaseUsesTheIndexProofsTest = init
+    .then(receiveWithProofs(MatchingDigest, complete, validProofs.put(2, Malformed)))
+    .then(existingRelease).expect(s.inspection == Reuse and Safety)
+
+  run treatingFilenamesAsProofViolatesSafetyTest = init
+    .then(receiveWithProofs(MatchingDigest, complete, validProofs.put(2, BadSignature)))
+    .then(observe(Absent)).then(inspectWithChecks(false, true))
+    .expect(s.inspection == Upload and not(Safety))
+
+  run bypassingLayoutStillViolatesSafetyTest = init
+    .then(receive(MatchingDigest, missingWheel)).then(observe(Absent)).then(inspect(true))
+    .expect(s.inspection == Upload and not(Safety))
+
   run reuseCanVerifyIndexAttestationsTest = init.then(receive(MatchingDigest, missingAttestation)).then(existingRelease)
     .expect(s.inspection == Reuse and Safety)
 

@@ -13,6 +13,7 @@ inductive Status | downloaded | digestError | notFound
   deriving DecidableEq, Repr
 
 inductive Inspection | blocked | absent | verified | stagedWheelCount | invalidUploadLayout
+  | invalidBuildAttestation
   deriving DecidableEq, Repr
 
 structure Download where
@@ -90,6 +91,41 @@ theorem guard_preserves_existing_release_inspection (download : Download) :
       simp [inspectWithUploadLayoutCheck, inspect, available, count]
   · simp [inspectWithUploadLayoutCheck, inspect, available]
 
+inductive BuildEvidence
+  | valid | malformed | wrongWheel | wrongDigest | wrongPredicate | badSignature | wrongCommit
+  deriving DecidableEq, Repr
+
+def verifiedBuilds (evidence : Nat → BuildEvidence) : Bool :=
+  ([0, 1, 2] : List Nat).all fun platform => evidence platform == .valid
+
+/-- Evidence abstracts the outcome of parsing the statement, comparing the
+    single subject, and verifying its signature and original signer identity. -/
+def inspectWithVerifiedBuilds (download : Download) (visible : Bool)
+    (evidence : Nat → BuildEvidence) : Inspection :=
+  match inspectWithUploadLayoutCheck download visible with
+  | .absent => if verifiedBuilds evidence then .absent else .invalidBuildAttestation
+  | observed => observed
+
+theorem upload_requires_every_original_build (download : Download) (visible : Bool)
+    (evidence : Nat → BuildEvidence) :
+    uploadEligible (inspectWithVerifiedBuilds download visible evidence) = true ↔
+      inspect download visible = .absent ∧ uploadLayoutValid download.entries = true ∧
+      ∀ platform ∈ ([0, 1, 2] : List Nat), evidence platform = .valid := by
+  have pass : verifiedBuilds evidence = true ↔
+      ∀ platform ∈ ([0, 1, 2] : List Nat), evidence platform = .valid := by
+    simp [verifiedBuilds]
+  rw [← pass, ← and_assoc, ← guarded_upload_requires_absence_and_exact_layout]
+  cases status : inspectWithUploadLayoutCheck download visible <;>
+    cases builds : verifiedBuilds evidence <;>
+    simp [inspectWithVerifiedBuilds, status, builds, uploadEligible]
+
+theorem reuse_preserves_index_verification_regardless_of_local_proofs (download : Download)
+    (evidence : Nat → BuildEvidence) :
+    inspectWithVerifiedBuilds download true evidence = inspect download true := by
+  rw [inspectWithVerifiedBuilds, guard_preserves_existing_release_inspection]
+  by_cases available : download.status = .downloaded <;>
+    by_cases count : wheelCount download.entries = 3 <;> simp [inspect, available, count]
+
 theorem digest_mismatch_blocks_inspection_after_extraction (layout : Layout) (visible : Bool) :
     (receive .mismatches layout).entries = entries layout ∧
       (receive .mismatches layout).reportsOutput = false ∧
@@ -138,7 +174,7 @@ def produce (selected : List Entry) (change : SourceChange) : Upload :=
 def inspectUploaded (uploaded : Upload) (visible : Bool) : Inspection :=
   match uploaded.archive with
   | none => .blocked
-  | some files => inspectWithUploadLayoutCheck (receiveEntries .matches files) visible
+  | some files => inspectWithVerifiedBuilds (receiveEntries .matches files) visible (fun _ => .valid)
 
 theorem selected_file_missing_at_specification_blocks_upload (selected : List Entry) (file : Entry)
     (member : file ∈ selected) :

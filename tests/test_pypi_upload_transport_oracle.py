@@ -23,6 +23,7 @@ import yaml
 from test_pypi_artifact_handoff_oracle import inspect_download
 from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay, record
 from test_pypi_propagation_oracle import NORMAL
+from test_pypi_provenance import build_attestation_bytes
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_pypi_release import write_wheel
 
@@ -35,7 +36,6 @@ TWINE_VERSION = "7.0.0"
 PINNED_PUBLISHER = (
     "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
 )
-BUILD_ATTESTATION = {"fixture": "original build"}
 PUBLISH_ATTESTATION = {"fixture": "publish"}
 
 
@@ -167,7 +167,9 @@ class RepositoryReplay:
         proofs = json.loads(parts["attestations"].get_content())
         expected_proofs = [PUBLISH_ATTESTATION]
         if filename != NAMES[-1] or self.final_input != "publish_only":
-            expected_proofs.append(BUILD_ATTESTATION)
+            expected_proofs.append(
+                json.loads(build_attestation_bytes(filename, payload))
+            )
         assert proofs == expected_proofs
         status, reason, signal = self.accept(filename, payload)
         self.requests.append([NAMES.index(filename), signal])
@@ -202,9 +204,11 @@ def write_wheel_input(path: Path, layout: str) -> None:
     if layout not in {"no_attestations", "publish_only"}:
         sidecar = path.with_suffix(".whl.slsa.attestation")
         data = (
-            "{" if layout == "malformed_attestation" else json.dumps(BUILD_ATTESTATION)
+            b"{"
+            if layout == "malformed_attestation"
+            else build_attestation_bytes(path.name, path.read_bytes())
         )
-        sidecar.write_text(data, encoding="utf-8")
+        sidecar.write_bytes(data)
 
 
 def add_publish_attestations(paths: dict[str, Path], final_input: str) -> None:
@@ -305,8 +309,8 @@ def prepare_upload_files(fixture: Fixture, directory: Path) -> dict[str, Path]:
             fixture["final_input"] if name == NAMES[-1] else "complete",
         )
     if fixture["last_wheel"] == "orphan_attestation":
-        (directory / (NAMES[-1] + ".slsa.attestation")).write_text(
-            json.dumps(BUILD_ATTESTATION), encoding="utf-8"
+        (directory / (NAMES[-1] + ".slsa.attestation")).write_bytes(
+            build_attestation_bytes(NAMES[-1], b"")
         )
     return {name: directory / name for name in names}
 

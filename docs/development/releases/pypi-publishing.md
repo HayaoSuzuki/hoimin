@@ -112,9 +112,12 @@ publication. TestPyPI verification must succeed before production upload can
 start. A production verification failure marks the publication run failed.
 Files that PyPI already accepted and the public GitHub Release remain available.
 
-Before each upload, the index is inspected. A version-level HTTP 404 permits a
-new upload immediately; inspection does not wait for an absent version. After
-upload, verification retries HTTP 404 responses with exponential backoff
+Before each upload, the index is inspected. On a version-level HTTP 404,
+inspection verifies the three staged wheels and their original SLSA build
+attestations. Each attestation must match its wheel's filename and digest,
+the expected GitHub workflow, and the source and signer commit. Upload
+starts only after all three pass. After upload, verification retries HTTP
+404 responses with exponential backoff
 (10, 20, 40 seconds, then capped at 60 seconds) for a
 600-second propagation budget, with at most 61 attempts. Request and verification
 time count against that budget; an in-flight request can finish after it expires.

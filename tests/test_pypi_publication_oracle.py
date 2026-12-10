@@ -14,6 +14,7 @@ import pytest
 import yaml
 from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexName
 from test_pypi_propagation_oracle import Attempt, PropagationReplay
+from test_pypi_provenance import build_attestation_bytes
 
 from tools import pypi_provenance
 
@@ -115,9 +116,6 @@ def run_command(  # noqa: PLR0913 -- Keep workflow inputs explicit.
     root.mkdir()
     directory = root / "dist"
     directory.mkdir()
-    for name in NAMES:
-        (directory / name).touch()
-        (directory / (name + ".slsa.attestation")).touch()
     output = (root if output_ok else root / "missing-parent") / "job-outputs"
     attempt: Attempt = {
         "response": {
@@ -130,6 +128,11 @@ def run_command(  # noqa: PLR0913 -- Keep workflow inputs explicit.
         "start_lag": 0,
     }
     replay = PropagationReplay(directory, [attempt], index)
+    for name in NAMES:
+        wheel = directory / name
+        wheel.with_suffix(".whl.slsa.attestation").write_bytes(
+            build_attestation_bytes(name, wheel.read_bytes())
+        )
     status: JobResult = "success"
     try:
         # The index instrumentation compares the relative CLI path with this directory.

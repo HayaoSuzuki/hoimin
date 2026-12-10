@@ -9,10 +9,18 @@ private structure Fixture where
   digest : Digest := .matches
   layout : Layout := .complete
   visible : Bool := false
+  proof : BuildEvidence := .valid
 
 private def fixtures : List Fixture := [
   { id := "complete_archive_and_absent_release" },
   { id := "complete_archive_and_existing_release", visible := true },
+  { id := "malformed_original_build_attestation_blocks_upload", proof := .malformed },
+  { id := "proof_for_a_different_wheel_blocks_upload", proof := .wrongWheel },
+  { id := "proof_for_different_bytes_blocks_upload", proof := .wrongDigest },
+  { id := "publish_predicate_cannot_replace_original_build_proof", proof := .wrongPredicate },
+  { id := "invalid_signature_blocks_upload", proof := .badSignature },
+  { id := "wrong_build_commit_blocks_upload", proof := .wrongCommit },
+  { id := "existing_release_uses_index_proofs", visible := true, proof := .malformed },
   { id := "matching_archive_with_missing_wheel_and_absent_release", layout := .missingWheel },
   { id := "matching_archive_with_missing_wheel_and_existing_release", layout := .missingWheel, visible := true },
   { id := "matching_archive_with_missing_local_attestation_and_absent_release", layout := .missingAttestation },
@@ -32,12 +40,21 @@ private def layoutName : Layout → String
   | .complete => "complete" | .missingWheel => "missing_wheel" | .missingAttestation => "missing_attestation"
   | .wrongPlatform => "wrong_platform" | .extraDistribution => "extra_distribution"
 
+private def proofName : BuildEvidence → String
+  | .valid => "valid" | .malformed => "malformed" | .wrongWheel => "wrong_wheel"
+  | .wrongDigest => "wrong_digest" | .wrongPredicate => "wrong_predicate"
+  | .badSignature => "bad_signature" | .wrongCommit => "wrong_commit"
+
+private def evidence (fixture : Fixture) (platform : Nat) : BuildEvidence :=
+  if platform = 2 then fixture.proof else .valid
+
 private def statusName : Status → String
   | .downloaded => "downloaded" | .digestError => "digest_error" | .notFound => "not_found"
 
 private def inspectionName : Inspection → String
   | .blocked => "blocked" | .absent => "absent" | .verified => "verified" | .stagedWheelCount => "staged_wheel_count"
   | .invalidUploadLayout => "invalid_upload_layout"
+  | .invalidBuildAttestation => "invalid_build_attestation"
 
 private def entryName : Entry → String
   | .wheel index => s!"wheel:{index}" | .attestation index => s!"attestation:{index}" | .unexpected => "unexpected"
@@ -55,8 +72,9 @@ private def corpus : String := String.join <| fixtures.map fun fixture =>
   let actual := receive fixture.digest fixture.layout
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("digest", .str (digestName fixture.digest)), ("layout", .str (layoutName fixture.layout)),
+    ("proof", .str (proofName fixture.proof)),
     ("visible", toJson fixture.visible), ("before_layout_check", observe fixture),
-    ("expected", outputJson actual (inspectWithUploadLayoutCheck actual fixture.visible))]).compress ++ "\n"
+    ("expected", outputJson actual (inspectWithVerifiedBuilds actual fixture.visible (evidence fixture)))]).compress ++ "\n"
 
 private def variants : List (String × (Fixture → Json)) := [
   ("continue_on_digest_mismatch", fun fixture =>
@@ -105,6 +123,13 @@ def main (args : List String) : IO UInt32 := do
         IO.eprintln s!"missed PyPI upload layout variant: {label}"
         return 2
       IO.println s!"{label}: {fixture.id}"
+    let some fixture := fixtures.find? (fun fixture =>
+      let download := receive fixture.digest fixture.layout
+      inspectWithUploadLayoutCheck download fixture.visible !=
+        inspectWithVerifiedBuilds download fixture.visible (evidence fixture)) | do
+      IO.eprintln "missed PyPI upload variant: trusts_proof_filename"
+      return 2
+    IO.println s!"trusts_proof_filename: {fixture.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_artifact_handoff --output PATH | --check PATH | --sensitivity"

@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import subprocess
 import zipfile
 from contextlib import chdir
 from email.message import Message
@@ -13,6 +14,8 @@ from urllib.error import HTTPError
 
 import pytest
 import yaml
+from sigstore.errors import VerificationError
+from sigstore.models import Bundle
 from test_pypi_index_verification_oracle import (
     CONTENTS,
     NAMES,
@@ -21,8 +24,11 @@ from test_pypi_index_verification_oracle import (
     IndexReplay,
 )
 from test_pypi_propagation_oracle import NORMAL
+from test_pypi_provenance import build_attestation_bytes
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_release import command
+
+from tools import pypi_provenance
 
 ROOT = Path(__file__).resolve().parents[1]
 ACTION_SHA = "9000827ccba6bdab643e8b6fd33ac0654aef8333"
@@ -64,6 +70,7 @@ class Fixture(TypedDict):
     id: str
     digest: str
     layout: str
+    proof: str
     visible: bool
     expected: Expected
 
@@ -74,7 +81,23 @@ def cases() -> list[object]:
     return [pytest.param(row, id=row["id"]) for row in rows]
 
 
-def write_archive(path: Path, layout: str) -> dict[str, bytes]:
+def build_proof(entry: str, proof: str) -> bytes:
+    name = FILES[entry].removesuffix(".slsa.attestation")
+    contents = CONTENTS["original"]
+    predicate = pypi_provenance.SLSA
+    if entry == "attestation:2":
+        if proof == "malformed":
+            return b"{"
+        if proof == "wrong_wheel":
+            name = NAMES[0]
+        if proof == "wrong_digest":
+            contents = CONTENTS["updated"]
+        if proof == "wrong_predicate":
+            predicate = pypi_provenance.PUBLISH
+    return build_attestation_bytes(name, contents, predicate=predicate)
+
+
+def write_archive(path: Path, layout: str, proof: str) -> dict[str, bytes]:
     omitted, extra = {
         "complete": ((), ()),
         "missing_wheel": (("wheel:2",), ()),
@@ -83,7 +106,11 @@ def write_archive(path: Path, layout: str) -> dict[str, bytes]:
         "extra_distribution": ((), ("unexpected",)),
     }[layout]
     payload = {
-        FILES[entry]: CONTENTS["original"] if entry.startswith("wheel:") else b"{}"
+        FILES[entry]: (
+            build_proof(entry, proof)
+            if entry.startswith("attestation:")
+            else CONTENTS["original"]
+        )
         for entry in (*STAGED_FILES, *extra)
         if entry not in omitted
     }
@@ -118,6 +145,7 @@ def inspect_download(
     *,
     visible: bool,
     index: IndexName,
+    proof: str = "valid",
 ) -> tuple[str, bool]:
     assert directory.name == "dist"
     jobs = yaml.safe_load(
@@ -137,6 +165,24 @@ def inspect_download(
     replay = IndexReplay(reference, [NORMAL] * len(NAMES), index=index)
     replay.directory = directory
 
+    def authenticate_build(wheel: Path, bundle: Path, commit: str) -> None:
+        replay.verify_build(wheel, bundle, commit)
+        if not visible and proof == "wrong_commit" and wheel.name == NAMES[-1]:
+            raise subprocess.CalledProcessError(1, "gh attestation verify")
+
+    verify_dsse = replay.verify_dsse
+
+    def authenticate_signature(bundle: Bundle, policy: object) -> tuple[str, bytes]:
+        verified = verify_dsse(bundle, policy)
+        if (
+            not visible
+            and proof == "bad_signature"
+            and replay.events[-1] == ["verify_statement", len(NAMES) - 1]
+        ):
+            msg = "scripted signature rejection"
+            raise VerificationError(msg)
+        return verified
+
     def fetch(url: str) -> dict[str, object]:
         if url == f"{replay.base}/pypi/hoimin/{TAG[1:]}/json" and not visible:
             raise HTTPError(url, 404, "Not Found", Message(), None)
@@ -145,6 +191,8 @@ def inspect_download(
     output = tmp_path / "inspection-outputs"
     with (
         replay.instrument(fetch=fetch),
+        patch.object(replay, "verify_dsse", side_effect=authenticate_signature),
+        patch.object(pypi_provenance, "verify_build", side_effect=authenticate_build),
         chdir(directory.parent),
         patch.dict(os.environ, GITHUB_OUTPUT=str(output)),
     ):
@@ -155,6 +203,8 @@ def inspect_download(
                 "Expected 3 staged wheels": "staged_wheel_count",
                 "Invalid wheel and attestation inventory": "invalid_upload_layout",
             }.get(str(error))
+            if str(error).startswith("Invalid staged build attestation for "):
+                rejected = "invalid_build_attestation"
             if rejected is None:
                 raise
             assert not output.exists()
@@ -185,6 +235,18 @@ def test_upload_requires_regular_files(tmp_path: Path, entry_type: str) -> None:
     )
 
 
+def test_unparseable_build_attestation_blocks_upload(tmp_path: Path) -> None:
+    destination = tmp_path / "dist"
+    destination.mkdir()
+    for file in STAGED_FILES.values():
+        (destination / file).write_bytes(b"{}")
+
+    assert inspect_download(destination, tmp_path, visible=False, index="testpypi") == (
+        "invalid_build_attestation",
+        False,
+    )
+
+
 def assert_handoff(
     fixture: Fixture,
     tmp_path: Path,
@@ -204,7 +266,13 @@ def assert_handoff(
     }
     entries = [entry for entry, filename in FILES.items() if filename in retained]
     inspection, eligible = (
-        inspect_download(destination, tmp_path, visible=fixture["visible"], index=index)
+        inspect_download(
+            destination,
+            tmp_path,
+            visible=fixture["visible"],
+            index=index,
+            proof=fixture["proof"],
+        )
         if transfer["download"] == "downloaded"
         else ("blocked", False)
     )
@@ -228,7 +296,7 @@ def test_pypi_inspection_after_archive_delivery_matches_lean(
     assert fixture["mode"] == "internal-fixture"
     archive = tmp_path / "release.zip"
     destination = tmp_path / "dist"
-    payload = write_archive(archive, fixture["layout"])
+    payload = write_archive(archive, fixture["layout"], fixture["proof"])
     status = "not_found"
     requested = fixture["digest"] != "not_found"
     if requested:
@@ -265,7 +333,7 @@ def test_pinned_artifact_download_and_inspection_match_lean(
     assert json.loads(manifest.read_text(encoding="utf-8"))["version"] == SDK_VERSION
     archive = tmp_path / "release.zip"
     destination = tmp_path / "dist"
-    payload = write_archive(archive, fixture["layout"])
+    payload = write_archive(archive, fixture["layout"], fixture["proof"])
     result = command(
         "node",
         str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mjs"),

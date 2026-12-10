@@ -296,6 +296,18 @@ def attestation(predicate: str, name: str, digest: str) -> dict[str, object]:
     }
 
 
+def build_attestation_bytes(
+    name: str, payload: bytes, *, predicate: str = pypi_provenance.SLSA
+) -> bytes:
+    """Build a typed fixture envelope; callers substitute signature services."""
+    value = Attestation.from_bundle(Bundle.from_json(json.dumps(recorded_bundle())))
+    data = value.model_dump(mode="json")
+    data["envelope"] = attestation(
+        predicate, name, hashlib.sha256(payload).hexdigest()
+    )["envelope"]
+    return json.dumps(data).encode()
+
+
 def test_accepts_one_build_and_one_publish_statement() -> None:
     statements = [
         attestation("https://slsa.dev/provenance/v1", "a.whl", "a" * 64),

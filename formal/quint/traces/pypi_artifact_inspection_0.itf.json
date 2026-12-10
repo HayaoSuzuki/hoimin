@@ -35,6 +35,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -106,6 +143,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -177,6 +251,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -248,6 +359,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -319,6 +467,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -390,6 +575,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -461,6 +683,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -532,6 +791,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -603,6 +899,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -674,6 +1007,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -745,6 +1115,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -816,6 +1223,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -887,6 +1331,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -958,6 +1439,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1029,6 +1547,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1100,6 +1655,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1171,6 +1763,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1242,6 +1871,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1313,6 +1979,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1384,6 +2087,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1455,6 +2195,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1526,6 +2303,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1597,6 +2411,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1668,6 +2519,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1739,6 +2627,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "WrongCommit",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     }

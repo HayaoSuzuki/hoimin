@@ -2541,7 +2541,8 @@ MODELS = (
         "pypi_artifact_inspection.qnt",
         "PyPIArtifactInspection",
         "pypi_artifact_inspection",
-        simulation_mutant_step="incompleteUploadStep",
+        scenarios=("wrongProofStep",),
+        simulation_mutant_step="trustsProofNamesStep",
         test_suite=("pypi_artifact_inspection_test.qnt", "PyPIArtifactInspectionTest"),
     ),
     Model(

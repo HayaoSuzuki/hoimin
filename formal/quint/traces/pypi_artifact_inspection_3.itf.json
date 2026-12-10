@@ -35,6 +35,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -44,7 +81,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -66,7 +103,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -84,7 +127,7 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
@@ -106,6 +149,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -115,7 +195,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -137,7 +217,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -155,13 +241,13 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -177,6 +263,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -186,7 +309,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -208,7 +331,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -226,19 +355,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -248,6 +377,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -257,7 +423,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -279,7 +445,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -297,19 +469,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -319,6 +491,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -328,7 +537,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -350,7 +559,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -368,19 +583,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -390,6 +605,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -399,7 +651,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -421,7 +673,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -439,19 +697,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -461,6 +719,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -470,7 +765,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -492,7 +787,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -510,19 +811,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -532,6 +833,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -541,7 +879,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -563,7 +901,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -581,19 +925,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -603,6 +947,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -612,7 +993,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -634,7 +1015,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -652,19 +1039,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -674,6 +1061,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -683,7 +1107,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -705,7 +1129,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -723,19 +1153,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -745,6 +1175,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -754,7 +1221,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -776,7 +1243,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -794,19 +1267,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -816,6 +1289,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -825,7 +1335,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -847,7 +1357,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -865,19 +1381,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -887,6 +1403,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -896,7 +1449,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -918,7 +1471,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -936,19 +1495,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -958,6 +1517,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -967,7 +1563,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -989,7 +1585,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1007,19 +1609,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1029,6 +1631,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1038,7 +1677,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1060,7 +1699,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1078,19 +1723,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1100,6 +1745,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1109,7 +1791,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1131,7 +1813,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1149,19 +1837,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1171,6 +1859,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1180,7 +1905,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1202,7 +1927,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1220,19 +1951,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1242,6 +1973,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1251,7 +2019,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1273,7 +2041,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1291,19 +2065,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1313,6 +2087,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1322,7 +2133,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1344,7 +2155,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1362,19 +2179,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1384,6 +2201,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1393,7 +2247,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1415,7 +2269,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1433,19 +2293,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1455,6 +2315,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1464,7 +2361,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1486,7 +2383,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1504,19 +2407,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1526,6 +2429,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1535,7 +2475,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1557,7 +2497,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1575,19 +2521,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1597,6 +2543,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1606,7 +2589,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1628,7 +2611,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1646,19 +2635,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1668,6 +2657,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -1677,7 +2703,7 @@
       },
       "s": {
         "delivery": {
-          "tag": "NoDigest",
+          "tag": "MatchingDigest",
           "value": {
             "#tup": []
           }
@@ -1699,7 +2725,13 @@
             {
               "tag": "Attestation",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
+              }
+            },
+            {
+              "tag": "OtherDistribution",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -1717,19 +2749,19 @@
             {
               "tag": "Wheel",
               "value": {
-                "#bigint": "3"
+                "#bigint": "2"
               }
             }
           ]
         },
         "index": {
-          "tag": "Existing",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Reuse",
+          "tag": "InvalidLayout",
           "value": {
             "#tup": []
           }
@@ -1739,6 +2771,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "WrongPredicate",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     }

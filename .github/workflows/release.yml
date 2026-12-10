@@ -851,7 +851,7 @@ jobs:
         with:
           name: ${{ needs.pypi-prepare.outputs.artifact }}
           path: dist
-      - name: Inspect existing files and both attestations
+      - name: Inspect index and verify upload inputs
         id: inspect
         env:
           INDEX: testpypi
@@ -936,7 +936,7 @@ jobs:
         with:
           name: ${{ needs.pypi-prepare.outputs.artifact }}
           path: dist
-      - name: Inspect existing files and both attestations
+      - name: Inspect index and verify upload inputs
         id: inspect
         env:
           INDEX: pypi

@@ -118,7 +118,8 @@ class PropagationReplay(IndexReplay):
 
     @override
     def verify_build(self, wheel: Path, bundle: Path, commit: str) -> None:
-        self.download_roots.add(wheel.parent)
+        if wheel.parent != self.directory:
+            self.download_roots.add(wheel.parent)
         super().verify_build(wheel, bundle, commit)
 
     @contextmanager

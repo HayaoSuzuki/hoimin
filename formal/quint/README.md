@@ -96,7 +96,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Surface | Trigger and observed result | Evidence and limits |
 | --- | --- | --- |
 | PyPI artifact inspection | With the previous inspection, a ZIP containing two wheels and a metadata 404 authorized upload. Twine accepted the two wheels and left a partial index release. The inspection CLI now checks the full staged inventory before authorizing upload. | `internal-fixture`. The replay supplies local index replies and checks the real CLI's output. The historical transport result is reproduced by running Twine directly. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
-| PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
+| PyPI build attestation | A correctly named but malformed or unrelated build proof previously passed the check on an absent release. Inspection now verifies every staged proof against its wheel, its original build workflow, and the release commit before allowing upload. | The local replay covers corrupt bytes, a different wheel or digest, a different predicate, and signature or source-commit rejection. [Artifact inspection](#downloading-the-pypi-publication-artifact) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
 | SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
@@ -1082,29 +1082,30 @@ in `dist` even though inspection is blocked. A matching digest identifies the
 stored archive bytes. The download can succeed with fewer than three wheels
 or with a missing local build attestation. [Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
 
-On a metadata 404, inspection requires the three expected wheel filenames and
-their three build attestation filenames before it writes `published=false`.
-It requires regular files and rejects unexpected entries. A visible release
-continues through three-wheel index verification, which uses attestations from
-the index. [Inspection implementation](../../tools/pypi_provenance.py) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
+On a metadata 404, inspection requires the three expected wheels and their
+three original build attestations as regular files. It checks each
+attestation's predicate, single wheel subject, digest, signature, and
+original build identity before writing `published=false`. The build policy
+binds the repository, workflow, source and signer commit, and GitHub-hosted
+runner. A visible release uses three-wheel index verification and reads
+attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
 
-Eleven Lean-generated cases cover named artifact lookup, ZIP extraction,
-digest outcomes, and the release workflow's inspection CLI. The local replay
-uses the command and environment inputs from each index's inspection job,
-then compares the value written to `GITHUB_OUTPUT` with the publisher's step
-conditions. For production, this checks the upload condition once the
-production inspection runs. The optional upstream
-replay uses the pinned action and SDK with local lookup and ZIP responses. It
-compares their output or failure report and the extracted bytes before running
-Hoimin's inspection. [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+Eighteen Lean-generated cases cover named artifact lookup, ZIP extraction,
+digest outcomes, and the inspection CLI. The replays compare the value
+written to `GITHUB_OUTPUT` with the publisher's step conditions. They use
+fixture proofs whose signature and commit checks are supplied locally. For
+both indexes the real CLI parses the staged attestations and checks the
+wheel subjects and digests. A separate unit check exercises a directory
+and a symbolic link at a required attestation pathname. The optional
+upstream replay runs the pinned action and SDK against local ZIP responses
+before passing the extracted files to the same inspector.
+[Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean) · [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
 
-Quint checks the complete finite graph of archive delivery, index lookup, and
-inspection. Its negative control bypasses the inventory check and authorizes
-upload with a missing wheel. Lean proves upload eligibility requires both an
-absent release and the exact required inventory. The model represents entry
-names and assumes successful provenance verification for an existing release.
-The Python replay also exercises a directory and a symbolic link placed at an
-expected attestation filename. [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
+Quint explores archive delivery, index lookup, and inspection. Its negative
+controls accept a missing wheel or trust proof filenames alone. Lean proves
+that allowing an upload requires an absent release, the exact required
+inventory, and valid original build evidence for each platform. The model
+treats cryptographic verification as an observation.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_artifact_inspection_test.qnt \

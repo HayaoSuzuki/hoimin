@@ -338,7 +338,7 @@ def verify_with_propagation(
                 raise
 
 
-def check_upload_layout(tag: str, directory: Path) -> None:
+def check_upload_layout(tag: str, directory: Path) -> list[Path]:
     wheels = {
         f"hoimin-{tag[1:]}-py3-none-{target.published_wheel_tag}.whl"
         for target in RELEASE_PLATFORMS
@@ -350,6 +350,45 @@ def check_upload_layout(tag: str, directory: Path) -> None:
     ):
         msg = "Invalid wheel and attestation inventory"
         raise ValueError(msg)
+    return [directory / name for name in sorted(wheels)]
+
+
+def _verify_staged_build(
+    wheel: Path, bundle: Path, commit: str, publisher: GitHubPublisher
+) -> None:
+    sidecar = wheel.with_suffix(".whl.slsa.attestation")
+    attestation = Attestation.model_validate_json(sidecar.read_bytes())
+    statement = statement_of(attestation.model_dump(mode="json"))
+    if statement.get("predicateType") != SLSA:
+        msg = "Expected an original SLSA build attestation"
+        raise ValueError(msg)
+    distribution = Distribution.from_file(wheel)
+    if statement.get("subject") != [
+        {"name": wheel.name, "digest": {"sha256": distribution.digest}}
+    ]:
+        msg = "Expected exactly one matching wheel subject"
+        raise ValueError(msg)
+    bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+    verify_build(wheel, bundle, commit)
+    attestation.verify(publisher, distribution)
+
+
+def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
+    wheels = check_upload_layout(tag, directory)
+    publisher = GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW)
+    with tempfile.TemporaryDirectory(prefix="hoimin-pypi-upload-check-") as temporary:
+        bundle = Path(temporary) / "original-build.json"
+        for wheel in wheels:
+            try:
+                _verify_staged_build(wheel, bundle, commit, publisher)
+            except (
+                KeyError,
+                TypeError,
+                ValueError,
+                subprocess.CalledProcessError,
+            ) as error:
+                msg = f"Invalid staged build attestation for {wheel.name}"
+                raise ValueError(msg) from error
 
 
 def main() -> None:
@@ -378,7 +417,7 @@ def main() -> None:
         )
         if args.mode == "inspect":
             if not published:
-                check_upload_layout(args.tag, args.directory)
+                verify_upload_artifact(args.tag, args.commit, args.directory)
             with Path(os.environ["GITHUB_OUTPUT"]).open(
                 "a", encoding="utf-8"
             ) as output:

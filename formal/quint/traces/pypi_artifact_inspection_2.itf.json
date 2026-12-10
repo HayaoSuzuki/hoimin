@@ -35,6 +35,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -44,13 +81,50 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
           "tag": "Absent",
@@ -59,16 +133,53 @@
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Received",
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -78,31 +189,105 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Observed",
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -112,22 +297,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -137,6 +359,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -146,22 +405,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -171,6 +467,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -180,22 +513,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -205,6 +575,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -214,22 +621,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -239,6 +683,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -248,22 +729,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -273,6 +791,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -282,22 +837,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -307,6 +899,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -316,22 +945,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -341,6 +1007,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -350,22 +1053,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -375,6 +1115,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -384,22 +1161,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -409,6 +1223,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -418,22 +1269,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -443,6 +1331,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -452,22 +1377,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -477,6 +1439,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -486,22 +1485,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -511,6 +1547,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -520,22 +1593,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -545,6 +1655,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -554,22 +1701,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -579,6 +1763,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -588,22 +1809,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -613,6 +1871,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -622,22 +1917,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -647,6 +1979,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -656,22 +2025,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -681,6 +2087,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -690,22 +2133,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -715,6 +2195,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -724,22 +2241,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -749,6 +2303,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -758,22 +2349,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -783,6 +2411,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -792,22 +2457,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -817,6 +2519,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     },
@@ -826,22 +2565,59 @@
       },
       "s": {
         "delivery": {
-          "tag": "MissingArtifact",
+          "tag": "NoDigest",
           "value": {
             "#tup": []
           }
         },
         "entries": {
-          "#set": []
+          "#set": [
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Attestation",
+              "value": {
+                "#bigint": "3"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "0"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "1"
+              }
+            },
+            {
+              "tag": "Wheel",
+              "value": {
+                "#bigint": "3"
+              }
+            }
+          ]
         },
         "index": {
-          "tag": "Absent",
+          "tag": "Existing",
           "value": {
             "#tup": []
           }
         },
         "inspection": {
-          "tag": "Blocked",
+          "tag": "Reuse",
           "value": {
             "#tup": []
           }
@@ -851,6 +2627,43 @@
           "value": {
             "#tup": []
           }
+        },
+        "proofs": {
+          "#map": [
+            [
+              {
+                "#bigint": "0"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Valid",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "WrongDigest",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
         }
       }
     }

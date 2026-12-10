@@ -4,12 +4,19 @@ module PyPIArtifactInspection {
   type Entry = Wheel(int) | Attestation(int) | OtherDistribution
   type Delivery = MatchingDigest | NoDigest | BadDigest | MissingArtifact
   type Index = Absent | Existing
+  type BuildEvidence = Valid | Malformed | WrongWheel | WrongDigest | WrongPredicate |
+    BadSignature | WrongCommit
   type Phase = Waiting | Received | Observed | Done
-  type Inspection = Pending | Blocked | InvalidLayout | WrongWheelCount | Reuse | Upload
+  type Inspection = Pending | Blocked | InvalidLayout | InvalidBuildAttestation |
+    WrongWheelCount | Reuse | Upload
   type State = { phase: Phase, delivery: Delivery, entries: Set[Entry],
-    index: Index, inspection: Inspection }
+    index: Index, proofs: int -> BuildEvidence, inspection: Inspection }
 
-  pure val complete: Set[Entry] = Set(0, 1, 2).fold(Set(), (files, platform) =>
+  pure val platforms = Set(0, 1, 2)
+  pure val validProofs = platforms.mapBy(_ => Valid)
+  pure val proofOutcomes = Set(Valid, Malformed, WrongWheel, WrongDigest, WrongPredicate,
+    BadSignature, WrongCommit)
+  pure val complete: Set[Entry] = platforms.fold(Set(), (files, platform) =>
     files.union(Set(Wheel(platform), Attestation(platform))))
   pure val missingWheel = complete.exclude(Set(Wheel(2)))
   pure val missingAttestation = complete.exclude(Set(Attestation(2)))
@@ -28,34 +35,40 @@ module PyPIArtifactInspection {
   }).size()
 
   action init = s' = { phase: Waiting, delivery: MissingArtifact, entries: Set(),
-    index: Absent, inspection: Pending }
+    index: Absent, proofs: validProofs, inspection: Pending }
 
-  action receive(delivery: Delivery, entries: Set[Entry]): bool = all {
+  action receiveWithProofs(delivery: Delivery, entries: Set[Entry], proofs: int -> BuildEvidence): bool = all {
     s.phase == Waiting,
-    s' = { ...s, delivery: delivery,
+    s' = { ...s, delivery: delivery, proofs: proofs,
       entries: if (delivery == MissingArtifact) Set() else entries,
       phase: if (delivered(delivery)) Received else Done,
       inspection: if (delivered(delivery)) Pending else Blocked },
   }
+  action receive(delivery: Delivery, entries: Set[Entry]): bool =
+    receiveWithProofs(delivery, entries, validProofs)
 
   action observe(index: Index): bool = all {
     s.phase == Received,
     s' = { ...s, phase: Observed, index: index },
   }
 
-  action inspect(ignoreLayout: bool): bool = all {
+  action inspectWithChecks(ignoreLayout: bool, ignoreProofs: bool): bool = all {
     s.phase == Observed,
     s' = { ...s, phase: Done, inspection:
       if (s.index == Existing) {
         if (wheelCount(s.entries) == 3) Reuse else WrongWheelCount
-      } else if (ignoreLayout or s.entries == complete) Upload else InvalidLayout },
+      } else if (not(ignoreLayout) and s.entries != complete) InvalidLayout
+      else if (ignoreProofs or s.proofs == validProofs) Upload else InvalidBuildAttestation },
   }
+  action inspect(ignoreLayout: bool): bool = inspectWithChecks(ignoreLayout, false)
 
   action step = match s.phase {
     | Waiting => {
       nondet delivery = deliveries.oneOf()
       nondet entries = inventories.oneOf()
-      receive(delivery, entries)
+      nondet platform = platforms.oneOf()
+      nondet outcome = proofOutcomes.oneOf()
+      receiveWithProofs(delivery, entries, validProofs.put(platform, outcome))
     }
     | Received => {
       nondet index = Set(Absent, Existing).oneOf()
@@ -72,10 +85,20 @@ module PyPIArtifactInspection {
     | Done => s' = s
   }
 
+  action proofScenario(ignoreProofs: bool): bool = match s.phase {
+    | Waiting => receiveWithProofs(MatchingDigest, complete, validProofs.put(2, WrongDigest))
+    | Received => observe(Absent)
+    | Observed => inspectWithChecks(false, ignoreProofs)
+    | Done => s' = s
+  }
+  action wrongProofStep = proofScenario(false)
+  action trustsProofNamesStep = proofScenario(true)
+
   val Safety = all {
     (s.inspection == Pending) iff (s.phase != Done),
-    s.inspection.in(Set(Upload, InvalidLayout, Reuse, WrongWheelCount)) implies delivered(s.delivery),
-    s.inspection == Upload implies s.index == Absent and s.entries == complete,
+    s.inspection.in(Set(Upload, InvalidLayout, InvalidBuildAttestation, Reuse, WrongWheelCount))
+      implies delivered(s.delivery),
+    s.inspection == Upload implies s.index == Absent and s.entries == complete and s.proofs == validProofs,
     s.inspection == Reuse implies s.index == Existing and wheelCount(s.entries) == 3,
     s.inspection == Blocked implies not(delivered(s.delivery)),
   }
