@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -70,6 +76,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -127,6 +139,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -176,6 +194,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -233,6 +257,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -282,6 +312,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -339,6 +375,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -388,6 +430,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -445,6 +493,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -498,6 +552,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -547,6 +607,189 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Refused",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "OpenFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "RefusePrevious",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Refused",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "OpenFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "RefusePrevious",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Refused",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "OpenFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "RefusePrevious",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }

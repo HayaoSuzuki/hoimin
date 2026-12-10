@@ -14,6 +14,7 @@ import tarfile
 import tomllib
 import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 import deal
@@ -340,7 +341,16 @@ def checksums(
     if verify:
         verify_checksum_file(path, content)
     else:
-        path.write_bytes(content)
+        write_checksum_file(path, content)
+
+
+def write_checksum_file(path: Path, content: bytes) -> None:
+    with TemporaryDirectory(prefix=".checksums-", dir=path.parent) as staging:
+        candidate = Path(staging) / path.name
+        if candidate.write_bytes(content) != len(content):
+            msg = "short write while staging SHA256SUMS"
+            raise OSError(msg)
+        candidate.replace(path)
 
 
 def verify_checksum_file(path: Path, content: bytes) -> None:

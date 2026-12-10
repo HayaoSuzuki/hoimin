@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -70,6 +76,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -127,6 +139,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -180,10 +198,16 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "0"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -233,10 +257,75 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "128"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Interrupted",
+            "value": {
+              "#bigint": "128"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Aborting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -271,7 +360,7 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 6
       },
       "s": {
         "access": {
@@ -281,15 +370,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -324,7 +419,7 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 7
       },
       "s": {
         "access": {
@@ -334,15 +429,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -377,7 +478,7 @@
     },
     {
       "#meta": {
-        "index": 7
+        "index": 8
       },
       "s": {
         "access": {
@@ -387,15 +488,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "0"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -430,7 +537,7 @@
     },
     {
       "#meta": {
-        "index": 8
+        "index": 9
       },
       "s": {
         "access": {
@@ -440,15 +547,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -483,7 +596,7 @@
     },
     {
       "#meta": {
-        "index": 9
+        "index": 10
       },
       "s": {
         "access": {
@@ -493,9 +606,74 @@
           }
         },
         "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
           "tag": "Prefix",
           "value": {
-            "#bigint": "128"
+            "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Complete",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Publishing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
@@ -536,7 +714,7 @@
     },
     {
       "#meta": {
-        "index": 10
+        "index": 12
       },
       "s": {
         "access": {
@@ -546,9 +724,74 @@
           }
         },
         "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
           "tag": "Prefix",
           "value": {
-            "#bigint": "128"
+            "#bigint": "1316"
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Complete",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Written",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {

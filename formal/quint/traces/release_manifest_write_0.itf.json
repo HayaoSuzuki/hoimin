@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -69,25 +75,26 @@
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Preparing",
@@ -103,7 +110,7 @@
         },
         "retried": false,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -122,28 +129,29 @@
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
-          "tag": "Opening",
+          "tag": "Reading",
           "value": {
             "#tup": []
           }
@@ -156,7 +164,7 @@
         },
         "retried": false,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -169,31 +177,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -202,14 +211,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
         "retried": false,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -222,47 +231,48 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Preparing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -275,47 +285,48 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Reading",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -328,31 +339,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -361,14 +373,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -381,31 +393,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -414,14 +427,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -434,31 +447,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -467,14 +481,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -487,31 +501,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -520,14 +535,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -540,31 +555,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -573,14 +589,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -593,31 +609,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -626,14 +643,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -646,31 +663,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -679,14 +697,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -699,31 +717,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -732,14 +751,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -752,31 +771,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -785,14 +805,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -805,31 +825,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -838,14 +859,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -858,31 +879,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -891,14 +913,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -911,31 +933,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -944,14 +967,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -964,31 +987,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -997,14 +1021,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1017,31 +1041,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1050,14 +1075,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1070,31 +1095,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1103,14 +1129,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1123,31 +1149,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1156,14 +1183,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1176,31 +1203,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1209,14 +1237,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1229,31 +1257,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1262,14 +1291,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }
@@ -1282,31 +1311,32 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
+          "tag": "Prefix",
+          "value": {
+            "#bigint": "1316"
+          }
+        },
+        "candidate": {
           "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Missing",
+          "tag": "Prefix",
           "value": {
-            "#tup": []
+            "#bigint": "1316"
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1315,14 +1345,14 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Verified",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "RefuseMissing",
+          "tag": "VerifyComplete",
           "value": {
             "#tup": []
           }

@@ -2283,9 +2283,11 @@ MODELS = (
             "verifyPartialStep",
             "verifyAfterCloseErrorStep",
             "retryTransferStep",
+            "retryReplaceStep",
+            "verifyAfterShortWriteStep",
         ),
-        scenario_steps=10,
-        simulation_mutant_step="truncateRefusedOpenStep",
+        scenario_steps=13,
+        simulation_mutant_step="publishShortWriteStep",
         test_suite=("release_manifest_write_test.qnt", "ReleaseManifestWriteTest"),
     ),
     Model(

@@ -3,9 +3,7 @@ from __future__ import annotations
 import json
 from collections.abc import Buffer, Callable, Generator
 from contextlib import AbstractContextManager, ExitStack, contextmanager
-from functools import partial
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import IO, Any, BinaryIO, Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
@@ -45,9 +43,6 @@ class Fixture(TypedDict):
     before: Manifest
     attempt: Attempt
     valid: bool
-    expected: Observed
-    verify_after: NotRequired[Observed]
-    retry: NotRequired[Observed]
     replace_ok: bool
     atomic_expected: Observed
     atomic_verify_after: NotRequired[Observed]
@@ -150,10 +145,12 @@ def classify(error: OSError | ValueError, manifest: Path) -> str:
     if injected is not None:
         return injected
     match error:
-        case IsADirectoryError() | PermissionError():
-            if error.filename != str(manifest) or not manifest.is_dir():
-                raise error
-            return "open_failed"
+        case IsADirectoryError() | PermissionError() if (
+            error.filename2 == str(manifest) and manifest.is_dir()
+        ):
+            return "replace_failed"
+        case OSError() if str(error) == "short write while staging SHA256SUMS":
+            return "transfer_failed"
         case ValueError() if (
             str(error) == "SHA256SUMS does not match the validated release assets"
         ):
@@ -164,23 +161,6 @@ def classify(error: OSError | ValueError, manifest: Path) -> str:
             return "validation_failed"
         case _:
             raise error
-
-
-def write_then_replace(manifest: Path, data: Buffer, *, replace_ok: bool) -> int:
-    payload = memoryview(data)
-    with TemporaryDirectory(dir=manifest.parent) as directory:
-        temporary = Path(directory) / manifest.name
-        with temporary.open("wb") as stream:
-            count = stream.write(payload)
-        if count != len(payload):
-            raise ManifestTransferError
-        if not replace_ok:
-            raise ManifestReplaceError
-        try:
-            temporary.replace(manifest)
-        except OSError as error:
-            raise ManifestReplaceError from error
-    return count
 
 
 @contextmanager
@@ -205,10 +185,10 @@ def run_attempt(
     canonical: bytes,
     attempt: Attempt,
     *,
-    atomic: bool,
     replace_ok: bool = True,
 ) -> Observed:
     original_open = Path.open
+    original_replace = Path.replace
     accesses: list[str] = []
     fault = attempt["fault"]
 
@@ -232,21 +212,24 @@ def run_attempt(
                 raise ManifestReadError
         return original_open(file, mode, buffering, encoding, errors, newline)
 
+    def tracked_replace(candidate: Path, target: Path) -> Path:
+        assert target == path
+        assert candidate != path
+        assert candidate.is_relative_to(path.parent)
+        assert candidate.read_bytes() == canonical
+        if not replace_ok:
+            raise ManifestReplaceError
+        return original_replace(candidate, target)
+
     verify = attempt["operation"] == "verify"
     status = "verified" if verify else "written"
     with ExitStack() as mocks:
         mocks.enter_context(
             patch.object(Path, "open", autospec=True, side_effect=tracked_open)
         )
-        if atomic:
-            mocks.enter_context(
-                patch.object(
-                    Path,
-                    "write_bytes",
-                    autospec=True,
-                    side_effect=partial(write_then_replace, replace_ok=replace_ok),
-                )
-            )
+        mocks.enter_context(
+            patch.object(Path, "replace", autospec=True, side_effect=tracked_replace)
+        )
         try:
             release.checksums(path.parent, VERSION, COMMIT, verify=verify)
         except (OSError, ValueError) as error:
@@ -260,10 +243,7 @@ def run_attempt(
 
 
 @pytest.mark.parametrize("fixture", cases())
-@pytest.mark.parametrize("atomic", [False, True], ids=["current", "atomic-candidate"])
-def test_release_manifest_write_matches_lean(
-    tmp_path: Path, fixture: Fixture, *, atomic: bool
-) -> None:
+def test_release_manifest_write_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     directory = tmp_path / "assets"
@@ -276,26 +256,22 @@ def test_release_manifest_write_matches_lean(
     canonical = manifest_bytes(inputs)
     manifest = directory / "SHA256SUMS"
     materialize_manifest(manifest, fixture["before"], canonical)
-    expected = fixture["atomic_expected"] if atomic else fixture["expected"]
     assert (
         run_attempt(
             manifest,
             canonical,
             fixture["attempt"],
-            atomic=atomic,
             replace_ok=fixture["replace_ok"],
         )
-        == expected
+        == fixture["atomic_expected"]
     )
-    if "verify_after" in fixture:
+    if "atomic_verify_after" in fixture:
         verify: Attempt = {"operation": "verify", "fault": "none"}
-        assert run_attempt(manifest, canonical, verify, atomic=atomic) == (
-            fixture["atomic_verify_after"] if atomic else fixture["verify_after"]
+        assert (
+            run_attempt(manifest, canonical, verify) == fixture["atomic_verify_after"]
         )
-    if "retry" in fixture:
+    if "atomic_retry" in fixture:
         retry: Attempt = {"operation": "write", "fault": "none"}
-        assert run_attempt(manifest, canonical, retry, atomic=atomic) == (
-            fixture["atomic_retry"] if atomic else fixture["retry"]
-        )
+        assert run_attempt(manifest, canonical, retry) == fixture["atomic_retry"]
     assert {asset: asset.read_bytes() for asset in files} == inputs
     assert set(directory.iterdir()) - {manifest} == set(files)

@@ -107,7 +107,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
 | Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
 | Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
-| Checksum manifest write | Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The writer receives a transfer fault and the replay inspects the resulting on-disk bytes. [Manifest writes](#writing-and-verifying-sha256sums) |
+| Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
 | Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
@@ -780,33 +780,28 @@ uv run --frozen --no-sync pytest tests/test_release_checksum_oracle.py
 
 ### Writing and verifying `SHA256SUMS`
 
-After assembly prepares the canonical bytes, `checksums` opens `SHA256SUMS`
-for writing and replaces its contents. A write open refused before mutation
-preserves the old file. A transfer error after opening can leave a prefix, including a
-zero-length file. A late error can leave every byte in the file. A subsequent
-`--verify` reads the result and compares it byte for byte. It rejects an
-incomplete prefix and can accept a complete manifest left by a call that
-returned an error. [Writer and verifier](../../tools/release.py#L339).
+After validating the assets and computing the canonical bytes, `checksums`
+writes a private candidate on the destination filesystem. It checks the
+transfer length and waits for the stream to close before replacing
+`SHA256SUMS`. While the staging directory exists, a concurrent invocation
+can reject it during the exact inventory check. The directory is removed
+on normal exit and after the modeled I/O failures. [Writer and verifier](../../tools/release.py).
 
-The Lean model composes SBOM assembly with canonical rendering and proves
-that validation failure opens no manifest stream, verification preserves
-its bytes, and a successful retry replaces an interrupted prefix. Quint
-models the open, transfer, close, and read transitions. The 20 Python cases
-use real files, observe the manifest's `Path.open` calls, inject errors at
-the file I/O boundaries, and compare bytes after write, verification, and
-retry. The close fault is reported after the stream has closed successfully.
-The assets stay stable during each sequence. [Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
+Quint models open, transfer, close, replacement, and verification, followed by
+at most one retry or verification. The negative control publishes a short
+candidate and violates manifest preservation. Lean proves that any finite
+sequence of failed write attempts preserves the public file and that a
+successful write publishes the canonical bytes. The model assumes stable
+input assets during each sequence and successful candidate cleanup. It covers
+file visibility at the command boundary. Crash durability is outside the model.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
 
-The replay also runs each case with a proposed writer that saves the canonical
-bytes in a temporary file on the destination filesystem. It requires the full
-write and a successful close before replacing `SHA256SUMS`. The existing
-manifest survives open, transfer, close, and replace failures under the
-modeled I/O outcomes. An injected short return from the stream makes the
-current writer report success with incomplete bytes. The proposed writer
-rejects that return and leaves the old manifest verifiable. The replay uses
-real file operations and cleans each temporary directory. The model covers
-file visibility at the command boundary and leaves crash durability unmeasured.
-[Write replay](../../tests/test_release_manifest_write_oracle.py).
+The 22 Lean-generated Python cases run the actual `checksums` command
+function. They inject faults at the file I/O boundaries, exercise replacement
+of a directory, and compare the manifest after writes, verification, and
+retries. The close fault is reported after the stream closes successfully.
+The historical direct-write expectations remain in the corpus to show the
+original failure. [Write replay](../../tests/test_release_manifest_write_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \

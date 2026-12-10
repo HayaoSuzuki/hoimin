@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -70,6 +76,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -127,6 +139,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -180,6 +198,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -222,13 +246,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -240,27 +270,22 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Preparing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -275,13 +300,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -293,27 +324,22 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Reading",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -328,13 +354,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -346,13 +378,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -361,12 +388,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -381,13 +408,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -399,13 +432,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -414,12 +442,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -434,13 +462,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -452,13 +486,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -467,12 +496,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -487,13 +516,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -505,13 +540,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -520,12 +550,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -540,13 +570,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -558,13 +594,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -573,12 +604,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -593,13 +624,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -611,13 +648,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -626,12 +658,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -646,13 +678,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -664,13 +702,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -679,12 +712,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -699,13 +732,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -717,13 +756,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -732,12 +766,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -752,13 +786,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -770,13 +810,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -785,12 +820,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -805,13 +840,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -823,13 +864,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -838,12 +874,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -858,13 +894,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -876,13 +918,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -891,12 +928,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -911,13 +948,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -929,13 +972,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -944,12 +982,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -964,13 +1002,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -982,13 +1026,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -997,12 +1036,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1017,13 +1056,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1035,13 +1080,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1050,12 +1090,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1070,13 +1110,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1088,13 +1134,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1103,12 +1144,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1123,13 +1164,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1141,13 +1188,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1156,12 +1198,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1176,13 +1218,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1194,13 +1242,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1209,12 +1252,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1229,13 +1272,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1247,13 +1296,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1262,12 +1306,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {
@@ -1282,13 +1326,19 @@
       },
       "s": {
         "access": {
-          "tag": "WriteAccess",
+          "tag": "ReadAccess",
           "value": {
             "#tup": []
           }
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1300,13 +1350,8 @@
           }
         },
         "mode": {
-          "tag": "Replace",
-          "value": {
-            "tag": "Refused",
-            "value": {
-              "#tup": []
-            }
-          }
+          "tag": "Verify",
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1315,12 +1360,12 @@
           }
         },
         "result": {
-          "tag": "OpenFailed",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "RefusePrevious",
           "value": {

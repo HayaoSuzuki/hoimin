@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -69,13 +75,127 @@
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": false
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "InvalidBeforeRead",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": false
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "ValidationFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "InvalidBeforeRead",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "access": {
+          "tag": "Untouched",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -96,105 +216,9 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 2
-      },
-      "s": {
-        "access": {
-          "tag": "Untouched",
-          "value": {
-            "#tup": []
-          }
-        },
-        "before": {
-          "tag": "Altered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "file": {
-          "tag": "Altered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "mode": {
-          "tag": "Verify",
-          "value": true
-        },
-        "phase": {
-          "tag": "Reading",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": false,
-        "scenario": {
-          "tag": "VerifyAltered",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "access": {
-          "tag": "ReadAccess",
-          "value": {
-            "#tup": []
-          }
-        },
-        "before": {
-          "tag": "Altered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "file": {
-          "tag": "Altered",
-          "value": {
-            "#tup": []
-          }
-        },
-        "mode": {
-          "tag": "Verify",
-          "value": true
-        },
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Mismatch",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": false,
-        "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -207,19 +231,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -235,14 +265,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -255,19 +285,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -283,14 +319,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -303,19 +339,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -331,14 +373,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -351,19 +393,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -379,14 +427,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -399,19 +447,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -427,14 +481,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -447,19 +501,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -475,14 +535,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -495,19 +555,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -523,14 +589,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -543,19 +609,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -571,14 +643,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -591,19 +663,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -619,14 +697,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -639,19 +717,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -667,14 +751,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -687,19 +771,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -715,14 +805,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -735,19 +825,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -763,14 +859,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -783,19 +879,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -811,14 +913,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -831,19 +933,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -859,14 +967,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -879,19 +987,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -907,14 +1021,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -927,19 +1041,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -955,14 +1075,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -975,19 +1095,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -1003,14 +1129,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -1023,19 +1149,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -1051,14 +1183,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -1071,19 +1203,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -1099,14 +1237,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -1119,19 +1257,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -1147,14 +1291,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }
@@ -1167,19 +1311,25 @@
       },
       "s": {
         "access": {
-          "tag": "ReadAccess",
+          "tag": "Untouched",
           "value": {
             "#tup": []
           }
         },
         "before": {
-          "tag": "Altered",
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
         },
         "file": {
-          "tag": "Altered",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -1195,14 +1345,14 @@
           }
         },
         "result": {
-          "tag": "Mismatch",
+          "tag": "ValidationFailed",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
-          "tag": "VerifyAltered",
+          "tag": "InvalidBeforeRead",
           "value": {
             "#tup": []
           }

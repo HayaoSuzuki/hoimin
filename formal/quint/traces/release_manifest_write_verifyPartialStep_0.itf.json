@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -70,6 +76,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -127,6 +139,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -180,10 +198,16 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "0"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -233,10 +257,75 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "128"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Replace",
+          "value": {
+            "tag": "Interrupted",
+            "value": {
+              "#bigint": "128"
+            }
+          }
+        },
+        "phase": {
+          "tag": "Aborting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "access": {
+          "tag": "WriteAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -271,7 +360,7 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 6
       },
       "s": {
         "access": {
@@ -281,15 +370,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -319,7 +414,7 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 7
       },
       "s": {
         "access": {
@@ -329,15 +424,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -367,54 +468,6 @@
     },
     {
       "#meta": {
-        "index": 7
-      },
-      "s": {
-        "access": {
-          "tag": "ReadAccess",
-          "value": {
-            "#tup": []
-          }
-        },
-        "before": {
-          "tag": "Prefix",
-          "value": {
-            "#bigint": "128"
-          }
-        },
-        "file": {
-          "tag": "Prefix",
-          "value": {
-            "#bigint": "128"
-          }
-        },
-        "mode": {
-          "tag": "Verify",
-          "value": true
-        },
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
-        "result": {
-          "tag": "Mismatch",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": true,
-        "scenario": {
-          "tag": "SomeBytes",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
         "index": 8
       },
       "s": {
@@ -425,15 +478,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -473,15 +532,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
           }
         },
         "mode": {
@@ -521,15 +586,183 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "128"
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "SomeBytes",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
