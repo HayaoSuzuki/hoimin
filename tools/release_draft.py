@@ -184,8 +184,7 @@ def verify_release_identity(
     tag: str,
     *,
     draft: bool,
-    verified_manifest: Path | None,
-) -> None:
+) -> dict[str, object]:
     try:
         document: object = json.loads(content)
     except ValueError:
@@ -195,11 +194,37 @@ def verify_release_identity(
             f"Expected release {release_id} for tag {tag} "
             f"with draft={json.dumps(draft)} and prerelease=false"
         )
-    if verified_manifest is not None:
-        release = cast("dict[str, object]", document)
-        expected = verified_digests(verified_manifest.read_bytes())
-        if not release_matches_verified_assets(expected, [release.get("assets")]):
-            sys.exit("Draft response assets differ from the verified release files")
+    return cast("dict[str, object]", document)
+
+
+def replacement_action(
+    expected: dict[str, str], pages: object, name: str, planned_id: str
+) -> str:
+    if name not in expected:
+        sys.exit(f"Unknown release asset {name}")
+    plan = draft_uploads({name: expected[name]}, pages)
+    if plan is None:
+        sys.exit("Malformed draft response asset listing")
+    if name not in plan:
+        return "keep"
+    observed_id = plan[name]
+    if observed_id is None:
+        return "upload"
+    if str(observed_id) == planned_id:
+        return "replace"
+    sys.exit(f"Release asset {name} now uses ID {observed_id}, expected {planned_id}")
+
+
+def verify_draft_assets(
+    release: dict[str, object], manifest: Path, replacement: list[str] | None
+) -> None:
+    expected = verified_digests(manifest.read_bytes())
+    pages = [release.get("assets")]
+    if replacement is not None:
+        name, planned_id = replacement
+        sys.stdout.write(replacement_action(expected, pages, name, planned_id) + "\n")
+    elif not release_matches_verified_assets(expected, pages):
+        sys.exit("Draft response assets differ from the verified release files")
 
 
 def main() -> None:
@@ -214,9 +239,12 @@ def main() -> None:
     action.add_argument("--plan-upload", type=Path)
     action.add_argument("--listing", type=Path)
     parser.add_argument("--verified-manifest", type=Path)
+    parser.add_argument("--replacement-target", nargs=2, metavar=("NAME", "ID"))
     args = parser.parse_args()
     if args.verified_manifest is not None and args.verify_draft is None:
         parser.error("--verified-manifest requires --verify-draft")
+    if args.replacement_target is not None and args.verified_manifest is None:
+        parser.error("--replacement-target requires --verified-manifest")
     content = args.input_file.read_bytes()
     if args.find_release is not None:
         try:
@@ -230,13 +258,16 @@ def main() -> None:
         return
     if selector := args.verify_draft or args.verify_published:
         release_id, tag = selector
-        verify_release_identity(
+        release = verify_release_identity(
             content,
             release_id,
             tag,
             draft=args.verify_draft is not None,
-            verified_manifest=args.verified_manifest,
         )
+        if args.verified_manifest is not None:
+            verify_draft_assets(
+                release, args.verified_manifest, args.replacement_target
+            )
         return
     run_asset_command(content, args)
 

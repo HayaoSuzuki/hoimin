@@ -875,11 +875,22 @@ jobs:
             upload_failed=false
             while read -r name asset_id; do
               if [[ "$asset_id" != - ]]; then
-                verify_draft
-                if ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
-                  upload_failed=true
-                  continue
-                fi
+                replacement=$(verify_draft --verified-manifest verified-release.SHA256SUMS \
+                  --replacement-target "$name" "$asset_id")
+                case "$replacement" in
+                  keep) continue ;;
+                  upload) ;;
+                  replace)
+                    if ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
+                      upload_failed=true
+                      continue
+                    fi
+                    ;;
+                  *)
+                    echo "Invalid replacement decision for $name." >&2
+                    exit 1
+                    ;;
+                esac
               fi
               verify_draft
               if ! gh api --method POST "https://uploads.github.com/$release_endpoint/assets?name=$name" \

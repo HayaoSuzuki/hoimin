@@ -105,10 +105,11 @@ def main() -> int:
         else:
             return emit_draft(
                 case["observations"][prior.count(READ_DRAFT)],
-                stored_assets(case["plan"], prior),
+                observed_assets(case["plan"], prior, case.get("replacement")),
             )
     elif call == ASSETS:
-        emit([stored_assets(case["plan"], prior)])
+        change = case.get("replacement") if READ_DRAFT in prior else None
+        emit([observed_assets(case["plan"], prior, change)])
     else:
         return handle_write(call)
     return 0
@@ -136,6 +137,38 @@ def stored_assets(plan: list[str], prior: list[list[str]]) -> list[AssetRow]:
         elif replace and delete(row["id"]) not in prior:
             current.append({**row, "state": "starter"})
     return current
+
+
+def observed_assets(
+    plan: list[str], prior: list[list[str]], change: str | None
+) -> list[AssetRow]:
+    rows = stored_assets(plan, prior)
+    if change in (None, "unchanged"):
+        return rows
+    planned, *_ = fixture_assets()
+    asset_id = planned["id"]
+    if delete(asset_id) in prior:
+        return rows
+    remaining = [row for row in rows if row["id"] != asset_id]
+    remaining.extend(changed_replacement_rows(planned, change))
+    if upload(planned["name"]) in prior:
+        remaining.append({**planned, "id": asset_id + 1000})
+    return remaining
+
+
+def changed_replacement_rows(planned: AssetRow, change: str) -> list[AssetRow]:
+    starter: AssetRow = {**planned, "state": "starter"}
+    new_id = planned["id"] + 1000
+    alternatives: dict[str, list[AssetRow]] = {
+        "renamed": [{**starter, "name": "retained-backup"}],
+        "verified": [planned],
+        "verified_new_id": [{**planned, "id": new_id}],
+        "different_id": [{**starter, "id": new_id}],
+        "duplicate_id": [starter, {**starter, "name": "duplicate"}],
+        "duplicate_name": [starter, {**starter, "id": new_id}],
+        "missing": [],
+    }
+    return alternatives[change]
 
 
 def handle_write(call: list[str]) -> int:

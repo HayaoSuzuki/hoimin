@@ -297,7 +297,39 @@ private def draftWriteCorpus : String := String.join <| draftWriteCases.map fun 
     ("succeeded", Lean.toJson (sent.length == mutations.length))
   ]).compress ++ "\n"
 
-private def corpus : String := publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus
+private def replacementCases : List (String × String × List UploadIdentity.Row) :=
+  let planned := { name := "SHA256SUMS", assetId := some 100, verified := false : UploadIdentity.Row }
+  let other := { name := "payload.zip", assetId := some 101, verified := true : UploadIdentity.Row }
+  [
+    ("unchanged_draft_replacement", "unchanged", [planned, other]),
+    ("renamed_asset_is_retained", "renamed", [{ planned with name := "retained-backup" }, other]),
+    ("verified_asset_is_retained", "verified", [{ planned with verified := true }, other]),
+    ("verified_replacement_is_retained", "verified_new_id",
+      [{ planned with assetId := some 1100, verified := true }, other]),
+    ("missing_target_can_be_uploaded", "missing", [other]),
+    ("new_mismatching_id_is_not_deleted", "different_id", [{ planned with assetId := some 1100 }, other]),
+    ("duplicate_asset_id_halts_repair", "duplicate_id",
+      [planned, { planned with name := "duplicate" }, other]),
+    ("duplicate_asset_name_halts_repair", "duplicate_name",
+      [planned, { planned with assetId := some 1100 }, other])
+  ]
+
+private def replacementWrites : UploadIdentity.ReplacementDecision → List String
+  | .keep => ["PATCH"]
+  | .upload => ["POST", "PATCH"]
+  | .replace => ["DELETE", "POST", "PATCH"]
+  | .stop => []
+
+private def replacementCorpus : String := String.join <| replacementCases.map fun (id, change, rows) =>
+  let writes := replacementWrites (UploadIdentity.refreshedReplacement "SHA256SUMS" 100 rows)
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "replacement-guard"), ("id", .str id),
+    ("plan", Lean.toJson (replacementWrites .replace)), ("replacement", .str change),
+    ("observations", Lean.toJson (List.replicate 3 "expected")), ("expected", Lean.toJson writes),
+    ("succeeded", Lean.toJson (!writes.isEmpty))
+  ]).compress ++ "\n"
+
+private def corpus : String := publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -346,6 +378,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: reuses_previous_draft_check"
       return 2
     IO.println s!"reuses_previous_draft_check: {staleId}"
+    let some (renamedId, _, _) := replacementCases.find? (fun (_, change, rows) =>
+        change == "renamed" &&
+          replacementWrites (UploadIdentity.refreshedReplacement "SHA256SUMS" 100 rows) !=
+            replacementWrites .replace) | do
+      IO.eprintln "missed GitHub release publication variant: reuses_stale_replacement_plan"
+      return 2
+    IO.println s!"reuses_stale_replacement_plan: {renamedId}"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

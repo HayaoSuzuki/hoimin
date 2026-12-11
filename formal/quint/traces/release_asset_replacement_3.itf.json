@@ -1,0 +1,811 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "VerifiedWithNewID",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Observed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Observed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Decided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Decided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Decided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "RenamedAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "InvalidRows",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

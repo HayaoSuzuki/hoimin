@@ -72,3 +72,11 @@
 {"expected":[],"id":"prerelease_before_publish","mode":"draft-write-guard","observations":["prerelease"],"plan":["PATCH"],"schema":1,"succeeded":false}
 {"expected":[],"id":"missing_prerelease_before_upload","mode":"draft-write-guard","observations":["missing_prerelease","expected"],"plan":["POST","PATCH"],"schema":1,"succeeded":false}
 {"expected":[],"id":"numeric_prerelease_before_delete","mode":"draft-write-guard","observations":["malformed_prerelease","expected","expected"],"plan":["DELETE","POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["DELETE","POST","PATCH"],"id":"unchanged_draft_replacement","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"unchanged","schema":1,"succeeded":true}
+{"expected":["POST","PATCH"],"id":"renamed_asset_is_retained","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"renamed","schema":1,"succeeded":true}
+{"expected":["PATCH"],"id":"verified_asset_is_retained","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"verified","schema":1,"succeeded":true}
+{"expected":["PATCH"],"id":"verified_replacement_is_retained","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"verified_new_id","schema":1,"succeeded":true}
+{"expected":["POST","PATCH"],"id":"missing_target_can_be_uploaded","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"missing","schema":1,"succeeded":true}
+{"expected":[],"id":"new_mismatching_id_is_not_deleted","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"different_id","schema":1,"succeeded":false}
+{"expected":[],"id":"duplicate_asset_id_halts_repair","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"duplicate_id","schema":1,"succeeded":false}
+{"expected":[],"id":"duplicate_asset_name_halts_repair","mode":"replacement-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"replacement":"duplicate_name","schema":1,"succeeded":false}

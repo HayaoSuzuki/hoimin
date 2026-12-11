@@ -1401,18 +1401,7 @@ def stage_publication_gh(directory: Path, fixture: str) -> dict[str, str]:
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize("case", publication_cases("draft-write-guard"))
 def test_release_draft_guard_matches_lean(tmp_path: Path, case: dict[str, Any]) -> None:
-    stage_publish_script_inputs(tmp_path)
-    environment = stage_publication_gh(
-        tmp_path, "github_release_draft_guard_fixture.py"
-    )
-    (tmp_path / "draft-guard-case.json").write_text(json.dumps(case))
-    log = tmp_path / "calls.jsonl"
-    log.write_text("")
-    _, script = publication_steps()
-    with patch.dict(os.environ, environment):
-        result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
-
-    calls = [json.loads(line) for line in log.read_text().splitlines()]
+    result, calls = run_draft_guard_replay(tmp_path, case)
     writes = [
         (index, call[2])
         for index, call in enumerate(calls)
@@ -1425,6 +1414,37 @@ def test_release_draft_guard_matches_lean(tmp_path: Path, case: dict[str, Any]) 
     assert calls.count(draft_read) == len(writes) + 1
     if not case["succeeded"]:
         assert calls[-1] == draft_read
+
+
+def run_draft_guard_replay(
+    tmp_path: Path, case: dict[str, Any]
+) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
+    stage_publish_script_inputs(tmp_path)
+    environment = stage_publication_gh(
+        tmp_path, "github_release_draft_guard_fixture.py"
+    )
+    (tmp_path / "draft-guard-case.json").write_text(json.dumps(case))
+    log = tmp_path / "calls.jsonl"
+    log.write_text("")
+    _, script = publication_steps()
+    with patch.dict(os.environ, environment):
+        result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
+
+    return result, [json.loads(line) for line in log.read_text().splitlines()]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("case", publication_cases("replacement-guard"))
+def test_rechecked_asset_replacement_matches_lean(
+    tmp_path: Path, case: dict[str, Any]
+) -> None:
+    result, calls = run_draft_guard_replay(tmp_path, case)
+
+    writes = [call[2] for call in calls if call[:2] == ["api", "--method"]]
+    assert writes == case["expected"]
+    assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
+    if not case["succeeded"]:
+        assert calls[-1] == ["api", "repos/owner/project/releases/42"]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")

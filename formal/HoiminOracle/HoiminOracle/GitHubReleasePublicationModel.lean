@@ -698,6 +698,43 @@ theorem deletion_is_bound_to_a_nonmatching_listed_asset (name : String) (rows : 
       | cons second rest => simp [replacement, valid, candidates] at plan
   · simp [replacement, valid] at plan
 
+inductive ReplacementDecision | keep | upload | replace | stop
+  deriving DecidableEq, Repr
+
+private def observedVerified (name : String) (rows : List Row) : Bool :=
+  validIds rows && match rows.filter (fun row => row.name == name) with
+    | [row] => row.verified
+    | _ => false
+
+/-- The plan supplies a candidate ID. The fresh observation must still bind
+    that ID to the required name and show a nonmatching asset before deletion. -/
+def refreshedReplacement (name : String) (plannedId : Nat) (rows : List Row) :
+    ReplacementDecision :=
+  match replacement name rows with
+  | some (some observedId) => if observedId = plannedId then .replace else .stop
+  | some none => .upload
+  | none => if observedVerified name rows then .keep else .stop
+
+theorem refreshed_deletion_requires_observed_name_and_id (name : String) (plannedId : Nat)
+    (rows : List Row) (decision : refreshedReplacement name plannedId rows = .replace) :
+    ∃ row ∈ rows, row.name = name ∧ row.assetId = some plannedId ∧ row.verified = false := by
+  cases observed : replacement name rows with
+  | none =>
+    by_cases verified : observedVerified name rows <;> simp [refreshedReplacement, observed, verified] at decision
+  | some candidate =>
+    cases candidate with
+    | none => simp [refreshedReplacement, observed] at decision
+    | some assetId =>
+      have same : assetId = plannedId := by
+        by_cases equal : assetId = plannedId <;> simp_all [refreshedReplacement]
+      exact deletion_is_bound_to_a_nonmatching_listed_asset name rows plannedId (by simpa [same] using observed)
+
+theorem refreshed_replacement_preserves_verified_asset (name : String) (plannedId : Nat)
+    (rows : List Row) (row : Row) (valid : validIds rows = true)
+    (matchingRows : rows.filter (fun row => row.name == name) = [row]) (verified : row.verified = true) :
+    refreshedReplacement name plannedId rows = .keep := by
+  simp [refreshedReplacement, replacement, observedVerified, valid, matchingRows, verified]
+
 end UploadIdentity
 
 namespace DraftWriteGuard

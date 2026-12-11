@@ -2895,6 +2895,18 @@ MODELS = (
         simulation_mutant_step="reusesDraftObservationStep",
         test_suite=("github_draft_write_guard_test.qnt", "GitHubDraftWriteGuardTest"),
     ),
+    Model(
+        "release_asset_replacement.qnt",
+        "ReleaseAssetReplacement",
+        "release_asset_replacement",
+        scenarios=("preservesRenamedAssetStep",),
+        scenario_steps=8,
+        simulation_mutant_step="reusesOldReplacementPlanStep",
+        test_suite=(
+            "release_asset_replacement_test.qnt",
+            "ReleaseAssetReplacementTest",
+        ),
+    ),
 )
 
 

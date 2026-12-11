@@ -368,13 +368,22 @@ unavailable listing blocks all uploads. A matching draft skips the uploads.
 [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
 [Draft check](../../tools/release_draft.py).
 
-For a selected name that already exists, the workflow deletes the asset ID
-from the draft's inventory before uploading a replacement. The upload URL
-contains the same release ID used to read the draft. The
+For a selected name that already exists, the workflow rereads the draft
+before deleting anything. It uses the planned asset ID only if the latest
+response still shows that ID under the required name with a mismatch. It
+keeps a now-verified asset and uploads without deletion if the name is absent.
+It stops on a different mismatching ID or malformed asset rows. The
+[replacement model](release_asset_replacement.qnt) exercises these decisions
+and shows how a rename after the last read can still race with the DELETE.
+Lean proves that a deletion requires a matching name and ID on a
+nonmatching observed row. Eight generated cases replay the replacement
+decisions through the actual workflow.
+[GitHub release asset API](https://docs.github.com/en/rest/releases/assets#update-a-release-asset).
+
+The upload URL contains the same release ID used to read the draft. The
 [upload identity model](release_upload_identity.qnt) checks that a reassigned
-tag cannot redirect those uploads to another release. Lean proves that each
-planned deletion refers to an observed nonmatching asset. A rejected
-replacement can leave a missing or `starter` asset, and a lost reply can
+tag cannot redirect those uploads to another release. A rejected replacement
+can leave a missing or `starter` asset, and a lost reply can
 leave a complete asset. Following any upload attempt, the job checks the entire
 draft listing. Each required name must appear once in the uploaded state with
 the expected SHA-256 digest. A failed upload can still lead to publication if
@@ -429,9 +438,11 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_upload_identity_t
   --main=ReleaseUploadIdentityTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/github_draft_write_guard_test.qnt \
   --main=GitHubDraftWriteGuardTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_asset_replacement_test.qnt \
+  --main=ReleaseAssetReplacementTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check or release_draft_guard'
+uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check or release_draft_guard or rechecked_asset_replacement'
 ```
 
 ### Release and PyPI file admission
