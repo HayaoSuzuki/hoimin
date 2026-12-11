@@ -161,9 +161,26 @@ def _assert_execution_evidence(execution: _ReportObject) -> None:
     )
 
 
-def _has_conclusive_outcome(outcome: object) -> bool:
+_MUTATION_STATUSES = (
+    "killed",
+    "survived",
+    "timeout",
+    "out_of_memory",
+    "process_limit",
+    "error",
+    "not_run",
+)
+_NON_EXIT_STATUSES = {
+    "Timeout": "timeout",
+    "OutOfMemory": "out_of_memory",
+    "ProcessLimit": "process_limit",
+    "Cancelled": "not_run",
+}
+
+
+def _mutation_status(outcome: object) -> str:
     if outcome == "not_run":
-        return False
+        return "not_run"
     assert isinstance(outcome, _ReportObject), (
         "smoke report outcome requires not_run or an executed or reused object"
     )
@@ -174,10 +191,13 @@ def _has_conclusive_outcome(outcome: object) -> bool:
 
     if "reused" in outcome:
         reuse = _require_report_fields(outcome["reused"], "reused outcome", "status")
-        assert reuse["status"] in ("killed", "survived"), (
+        status = reuse["status"]
+        invalid_status = (
             "smoke report reused outcome requires a killed or survived status"
         )
-        return True
+        assert isinstance(status, str), invalid_status
+        assert status in ("killed", "survived"), invalid_status
+        return status
 
     execution = _require_report_fields(
         outcome["executed"],
@@ -194,16 +214,45 @@ def _has_conclusive_outcome(outcome: object) -> bool:
     )
     termination = execution["termination"]
     if isinstance(termination, str):
-        assert termination in ("Timeout", "OutOfMemory", "ProcessLimit", "Cancelled"), (
+        assert termination in _NON_EXIT_STATUSES, (
             "smoke report termination requires a valid termination name"
         )
-        return False
+        status = _NON_EXIT_STATUSES[termination]
+    else:
+        exit_code = _require_report_fields(termination, "termination", "Exit")["Exit"]
+        invalid_exit = "smoke report termination requires a signed 32-bit Exit code"
+        assert type(exit_code) is int, invalid_exit
+        assert -(2**31) <= exit_code < 2**31, invalid_exit
+        status = "survived" if exit_code == 0 else "killed"
+    return "error" if output_state == "close_timed_out" else status
 
-    exit_code = _require_report_fields(termination, "termination", "Exit")["Exit"]
-    invalid_exit = "smoke report termination requires a signed 32-bit Exit code"
-    assert type(exit_code) is int, invalid_exit
-    assert -(2**31) <= exit_code < 2**31, invalid_exit
-    return output_state == "complete"
+
+def _assert_summary_counts(
+    summary: _ReportObject, status_counts: dict[str, int], decidable: int
+) -> None:
+    summary.require_unique("counts")
+    inconclusive = sum(status_counts.values()) - decidable
+    counts = _require_report_fields(
+        summary.get("counts"),
+        "summary counts",
+        *_MUTATION_STATUSES,
+        "inconclusive",
+        "score",
+    )
+    for status, expected in {**status_counts, "inconclusive": inconclusive}.items():
+        reported = counts[status]
+        assert type(reported) is int, (
+            f"smoke report summary counts require an integer {status}"
+        )
+        assert reported == expected, (
+            f"smoke report summary counts do not match mutant outcomes for {status}: "
+            f"expected {expected}, got {reported}"
+        )
+    score = counts["score"]
+    invalid_score = "smoke report summary score does not match mutant outcomes"
+    assert type(score) in (int, float), invalid_score
+    assert score == status_counts["killed"] / decidable, invalid_score
+    assert inconclusive == 0, "smoke report completed run contains inconclusive mutants"
 
 
 def _parse_report_integer(spelling: str) -> int | float:
@@ -251,11 +300,19 @@ def assert_mutation_result(output: str) -> None:
     assert exit_code == 0, f"mutation run returned an unsuccessful summary: {summary!r}"
     mutants = [event for event in events if event.get("kind") == "mutant_finished"]
     assert mutants, "mutation run produced no mutants"
-    conclusive = False
+    status_counts = dict.fromkeys(_MUTATION_STATUSES, 0)
     for mutant in mutants:
-        mutant.require_unique("outcome")
-        conclusive |= _has_conclusive_outcome(mutant["outcome"])
-    assert conclusive, f"mutation run had no killed or survived mutant: {mutants!r}"
+        mutant.require_unique("outcome", "status")
+        status = _mutation_status(mutant["outcome"])
+        reported = mutant.get("status")
+        assert reported == status, (
+            "smoke report mutant status does not match its outcome: "
+            f"expected {status!r}, got {reported!r}"
+        )
+        status_counts[status] += 1
+    decidable = status_counts["killed"] + status_counts["survived"]
+    assert decidable, f"mutation run had no killed or survived mutant: {mutants!r}"
+    _assert_summary_counts(summary, status_counts, decidable)
 
 
 def assert_saved_report(stream: BinaryIO, stdout: bytes) -> None:

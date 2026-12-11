@@ -33,11 +33,27 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -48,31 +64,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -107,11 +103,27 @@
         },
         "raw": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -122,31 +134,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -187,11 +179,27 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -202,31 +210,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -261,11 +249,27 @@
         },
         "raw": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -276,31 +280,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -334,20 +318,20 @@
               "value": {
                 "names": [
                   {
-                    "tag": "TerminationField",
+                    "tag": "ExitField",
                     "value": {
                       "#tup": []
                     }
                   },
                   {
-                    "tag": "TerminationField",
+                    "tag": "TimeoutField",
                     "value": {
                       "#tup": []
                     }
                   }
                 ],
                 "site": {
-                  "tag": "ExecutionFields",
+                  "tag": "TerminationFields",
                   "value": {
                     "#tup": []
                   }
@@ -401,11 +385,27 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -416,31 +416,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -475,11 +455,27 @@
         },
         "raw": [
           {
-            "tag": "MutantTermination",
+            "tag": "FieldNames",
             "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -490,31 +486,11 @@
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "MutantTermination",
             "value": {
-              "elapsed": {
-                "tag": "MissingElapsed",
-                "value": {
-                  "#tup": []
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": true
-                }
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
               }
             }
           },
@@ -548,20 +524,20 @@
               "value": {
                 "names": [
                   {
-                    "tag": "TerminationField",
+                    "tag": "ExitField",
                     "value": {
                       "#tup": []
                     }
                   },
                   {
-                    "tag": "TerminationField",
+                    "tag": "TimeoutField",
                     "value": {
                       "#tup": []
                     }
                   }
                 ],
                 "site": {
-                  "tag": "ExecutionFields",
+                  "tag": "TerminationFields",
                   "value": {
                     "#tup": []
                   }

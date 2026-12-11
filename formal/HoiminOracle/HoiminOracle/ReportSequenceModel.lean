@@ -20,7 +20,7 @@ inductive Status
   | processLimit
   | error
   | notRun
-  deriving Repr, DecidableEq, BEq
+  deriving Repr, DecidableEq, BEq, ReflBEq, LawfulBEq
 
 inductive Termination
   | exitZero
@@ -103,6 +103,39 @@ def classify : Termination → Status
   | .outOfMemory => .outOfMemory
   | .processLimit => .processLimit
   | .cancelled => .notRun
+
+def statusOfOutcome : Outcome → Status
+  | .executed _ .closeTimedOut => .error
+  | .executed termination .complete => classify termination
+  | .reused .killed => .killed
+  | .reused .survived => .survived
+  | .notRun => .notRun
+
+def reportedStatusMatches (outcome : Outcome) (reported : Option Status) : Bool :=
+  decide (reported = some (statusOfOutcome outcome))
+
+theorem accepted_status_is_the_derived_status (outcome : Outcome) (reported : Option Status) :
+    reportedStatusMatches outcome reported = true ↔ reported = some (statusOfOutcome outcome) := by
+  simp [reportedStatusMatches]
+
+theorem close_timeout_cannot_claim_a_conclusive_status (termination : Termination) :
+    reportedStatusMatches (.executed termination .closeTimedOut) (some .killed) = false ∧
+      reportedStatusMatches (.executed termination .closeTimedOut) (some .survived) = false := by
+  exact ⟨rfl, rfl⟩
+
+def Status.conclusive : Status → Bool
+  | .killed | .survived => true
+  | _ => false
+
+def inconclusiveCount (statuses : List Status) : Nat :=
+  (statuses.filter fun status => !status.conclusive).length
+
+theorem conclusive_and_inconclusive_partition (statuses : List Status) :
+    statuses.count .killed + statuses.count .survived + inconclusiveCount statuses = statuses.length := by
+  induction statuses with
+  | nil => rfl
+  | cons status rest ih =>
+    cases status <;> simp [inconclusiveCount, Status.conclusive] at * <;> omega
 
 def seenSequence? : List (MutantId × Nat) → MutantId → Option Nat
   | [], _ => none

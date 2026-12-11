@@ -47,8 +47,10 @@ def run_smoke_commands(
             b'{"kind":"run_started"}\n'
             b'{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
             b'"output_state":"complete","output":{"token":"spool","retained":0,"observed":0},'
-            b'"elapsed":{"secs":0,"nanos":1}}}}\n'
-            b'{"kind":"run_finished","complete":true,"exit_code":0}\n'
+            b'"elapsed":{"secs":0,"nanos":1}}},"status":"killed"}\n'
+            b'{"kind":"run_finished","complete":true,"exit_code":0,'
+            b'"counts":{"killed":1,"survived":0,"timeout":0,"out_of_memory":0,'
+            b'"process_limit":0,"error":0,"not_run":0,"inconclusive":0,"score":1.0}}\n'
         )
         report = Path(argv[argv.index("--report-out") + 1])
         report.write_bytes(zstd.compress(output))

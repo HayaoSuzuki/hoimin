@@ -124,7 +124,7 @@ inductive ReportObject
 def ReportObject.checkedFields : ReportObject → List String
   | .initialEvent => ["kind"]
   | .summary => ["kind", "complete", "exit_code"]
-  | .mutant => ["kind", "outcome"]
+  | .mutant => ["kind", "outcome", "status"]
   | .outcome => ["executed", "reused"]
   | .execution => ["termination", "output_state"]
   | .termination => ["Exit"]

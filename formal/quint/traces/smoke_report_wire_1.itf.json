@@ -48,42 +48,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -94,12 +58,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -129,42 +87,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -175,12 +97,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -216,42 +132,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -262,12 +142,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -297,42 +171,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -343,12 +181,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -367,7 +199,7 @@
               }
             },
             {
-              "tag": "ParagraphSeparator",
+              "tag": "LF",
               "value": {
                 "#tup": []
               }
@@ -375,9 +207,9 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "IntegerZero",
+                "tag": "UpperEdge",
                 "value": {
-                  "#tup": []
+                  "#bigint": "0"
                 }
               }
             },
@@ -413,42 +245,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -459,12 +255,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -494,42 +284,6 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FormFeed",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -540,12 +294,6 @@
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -564,7 +312,7 @@
               }
             },
             {
-              "tag": "ParagraphSeparator",
+              "tag": "LF",
               "value": {
                 "#tup": []
               }
@@ -572,9 +320,9 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "IntegerZero",
+                "tag": "UpperEdge",
                 "value": {
-                  "#tup": []
+                  "#bigint": "0"
                 }
               }
             },

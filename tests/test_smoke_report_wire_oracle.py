@@ -23,6 +23,8 @@ class Fixture(TypedDict):
     duplicate_checked_field: NotRequired[bool]
     invalid_variant: NotRequired[bool]
     invalid_evidence: NotRequired[bool]
+    invalid_status: NotRequired[bool]
+    invalid_summary: NotRequired[bool]
     jsonl_valid: bool
     expected: bool
 
@@ -111,6 +113,20 @@ def test_smoke_checks_the_exact_subprocess_report(
             match=(
                 r"smoke report (execution|output reference|elapsed time|reused outcome)"
                 r" requires|duplicate field in smoke report"
+            ),
+        ):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("invalid_status") is True:
+        with pytest.raises(
+            AssertionError, match="mutant status does not match its outcome"
+        ):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("invalid_summary") is True:
+        with pytest.raises(
+            AssertionError,
+            match=(
+                r"smoke report (summary (counts|score)|completed run)"
+                r"|duplicate field in smoke report"
             ),
         ):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)

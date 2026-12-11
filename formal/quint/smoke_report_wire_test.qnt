@@ -135,4 +135,20 @@ module SmokeReportWireTest {
   run ignoringExecutionEvidenceViolatesSafetyTest =
     init.then(acceptsUncheckedEvidenceStep).then(acceptsUncheckedEvidenceStep)
       .then(acceptsUncheckedEvidenceStep).expect(s.phase == Accepted and not(Safety))
+
+  run wrongMutantStatusRejectsReportTest =
+    init.then(wrongStatusStep).then(wrongStatusStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run wrongSummaryScoreRejectsReportTest =
+    init.then(wrongScoreStep).then(wrongScoreStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run exactFractionalScoreIsAcceptedTest =
+    init.then(fractionalResultStep).then(fractionalResultStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run ignoringResultConsistencyViolatesSafetyTest =
+    init.then(acceptsUncheckedResultStep).then(acceptsUncheckedResultStep)
+      .then(acceptsUncheckedResultStep).expect(s.phase == Accepted and not(Safety))
 }

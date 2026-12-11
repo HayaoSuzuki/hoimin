@@ -650,9 +650,7 @@ def test_exercise_cli_rejects_exposed_python_option_before_mutation(
             subprocess.CompletedProcess(
                 [],
                 0,
-                mutation_jsonl_output(
-                    [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-                ),
+                mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")]),
                 "",
             ),
         ],
@@ -668,21 +666,28 @@ def test_exercise_cli_rejects_exposed_python_option_before_mutation(
     assert not (project / "src").exists()
 
 
-def executed_smoke_outcome(termination: object, output_state: str) -> dict[str, object]:
+def executed_smoke_mutant(
+    termination: object, output_state: str, status: str = "killed"
+) -> dict[str, object]:
     return {
-        "executed": {
-            "termination": termination,
-            "output_state": output_state,
-            "output": {"token": "smoke-output", "retained": 0, "observed": 0},
-            "elapsed": {"secs": 0, "nanos": 1},
-        }
+        "outcome": {
+            "executed": {
+                "termination": termination,
+                "output_state": output_state,
+                "output": {"token": "smoke-output", "retained": 0, "observed": 0},
+                "elapsed": {"secs": 0, "nanos": 1},
+            }
+        },
+        "status": status,
     }
 
 
 @given(exit_code=st.integers(min_value=-(2**31), max_value=2**31 - 1))
 def test_mutation_result_accepts_complete_executed_exits(exit_code: int) -> None:
-    outcome = executed_smoke_outcome({"Exit": exit_code}, "complete")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+    status = "survived" if exit_code == 0 else "killed"
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant({"Exit": exit_code}, "complete", status)]
+    )
 
     actual = assert_mutation_result(output)
 
@@ -691,7 +696,9 @@ def test_mutation_result_accepts_complete_executed_exits(exit_code: int) -> None
 
 @pytest.mark.parametrize("status", ["killed", "survived"])
 def test_mutation_result_accepts_conclusive_reused_outcomes(status: str) -> None:
-    output = mutation_jsonl_output([{"outcome": {"reused": {"status": status}}}])
+    output = mutation_jsonl_output(
+        [{"outcome": {"reused": {"status": status}}, "status": status}]
+    )
 
     actual = assert_mutation_result(output)
 
@@ -707,8 +714,9 @@ def test_mutation_result_accepts_conclusive_reused_outcomes(status: str) -> None
     )
 )
 def test_mutation_result_rejects_close_timeout_outcomes(termination: object) -> None:
-    outcome = executed_smoke_outcome(termination, "close_timed_out")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant(termination, "close_timed_out", "error")]
+    )
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -717,11 +725,20 @@ def test_mutation_result_rejects_close_timeout_outcomes(termination: object) -> 
 
 
 @pytest.mark.parametrize(
-    "termination", ["Timeout", "OutOfMemory", "ProcessLimit", "Cancelled"]
+    ("termination", "status"),
+    [
+        ("Timeout", "timeout"),
+        ("OutOfMemory", "out_of_memory"),
+        ("ProcessLimit", "process_limit"),
+        ("Cancelled", "not_run"),
+    ],
 )
-def test_mutation_result_rejects_complete_non_exit_outcomes(termination: str) -> None:
-    outcome = executed_smoke_outcome(termination, "complete")
-    output = mutation_jsonl_output([{"outcome": outcome}])
+def test_mutation_result_rejects_complete_non_exit_outcomes(
+    termination: str, status: str
+) -> None:
+    output = mutation_jsonl_output(
+        [executed_smoke_mutant(termination, "complete", status)]
+    )
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -730,7 +747,7 @@ def test_mutation_result_rejects_complete_non_exit_outcomes(termination: str) ->
 
 
 def test_mutation_result_rejects_not_run() -> None:
-    output = mutation_jsonl_output([{"outcome": "not_run"}])
+    output = mutation_jsonl_output([{"outcome": "not_run", "status": "not_run"}])
 
     with pytest.raises(
         AssertionError, match="mutation run had no killed or survived mutant"
@@ -753,18 +770,39 @@ def test_mutation_result_rejects_an_empty_mutant_list() -> None:
 
 
 def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
+    statuses = (
+        "killed",
+        "survived",
+        "timeout",
+        "out_of_memory",
+        "process_limit",
+        "error",
+        "not_run",
+    )
+    counts = {
+        status: sum(mutant.get("status") == status for mutant in mutants)
+        for status in statuses
+    }
+    decidable = counts["killed"] + counts["survived"]
     events = [
         {"kind": "run_started"},
         *[{"kind": "mutant_finished", **mutant} for mutant in mutants],
-        {"kind": "run_finished", "complete": True, "exit_code": 0},
+        {
+            "kind": "run_finished",
+            "complete": True,
+            "exit_code": 0,
+            "counts": {
+                **counts,
+                "inconclusive": len(mutants) - decidable,
+                "score": counts["killed"] / decidable if decidable else None,
+            },
+        },
     ]
     return "\n".join(json.dumps(event) for event in events) + "\n"
 
 
 def test_mutation_result_accepts_default_jsonl_output() -> None:
-    output = mutation_jsonl_output(
-        [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-    )
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
     observed_result = assert_mutation_result(output)
 
     assert observed_result is None
@@ -805,9 +843,7 @@ def test_exercise_cli_uses_default_jsonl_output(
 ) -> None:
     executable = tmp_path / "hoimin"
     executable.touch()
-    output = mutation_jsonl_output(
-        [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
-    )
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
 
     mutation_commands: list[list[str]] = []
 
@@ -839,7 +875,7 @@ def test_mutation_result_rejects_invalid_jsonl_completion(boundary: str) -> None
     events = [
         json.loads(line)
         for line in mutation_jsonl_output(
-            [{"outcome": executed_smoke_outcome({"Exit": 1}, "complete")}]
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
         ).splitlines()
     ]
     events = damaged_completion(events, boundary)

@@ -10,19 +10,29 @@ module SmokeReportWire {
     | ExecutionFields | TerminationFields | ReuseFields | OpaqueFields
   type FieldName = KindField | CompleteField | ExitCodeField | OutcomeField | ExecutedField
     | ReusedField | TerminationField | OutputStateField | ExitField | StatusField | TimeoutField | UnknownField
-    | OutputField | ElapsedField
+    | OutputField | ElapsedField | CountsField
   // The offsets cover the immediate neighbors of the two unsigned limits.
   type Counter = SmallCount(int) | U64LimitOffset(int) | NanosLimitOffset(int) | NonIntegerCount
   type Spool = MissingSpool | MalformedSpool | SpoolFields({ tokenIsString: bool, retained: Counter, observed: Counter })
   type Elapsed = MissingElapsed | MalformedElapsed | ElapsedFields({ secs: Counter, nanos: Counter })
   type ExecutionEvidence = { output: Spool, elapsed: Elapsed }
+  type ResultStatus = KilledResult | SurvivedResult | TimeoutResult | OutOfMemoryResult
+    | ProcessLimitResult | ErrorResult | NotRunResult
+  type OutcomeEvidence = ExitZero | ExitNonzero | CloseTimeout | ProcessTimeout | ProcessOutOfMemory
+    | ProcessLimit | Cancelled | ReusedKilled | ReusedSurvived | NotRun
+  type ReportedStatus = NamedStatus(ResultStatus) | MissingStatus | NonStringStatus
+  type Score = ScoreRatio({ numerator: int, denominator: int }) | NonNumericScore
+  type Tally = { counts: ResultStatus -> int, inconclusive: int, score: Score }
+  type ReportedTally = TallyObject(Tally) | MissingTally
+  type ResultEvidence = { outcomes: List[OutcomeEvidence], reported: List[ReportedStatus], tally: ReportedTally }
   type ObjectNames = { site: ReportObject, names: List[FieldName] }
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
     | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames) | MutantEvidence(ExecutionEvidence)
+    | ReportResult(ResultEvidence)
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
-    lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool,
+    lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool, ignoresResult: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -34,7 +44,7 @@ module SmokeReportWire {
   var s: State
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
-    lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false,
+    lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false, ignoresResult: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -128,6 +138,50 @@ module SmokeReportWire {
     wireWithMembers(ReuseFields, [StatusField, UnknownField]),
   )
 
+  pure val resultStatuses = Set(KilledResult, SurvivedResult, TimeoutResult, OutOfMemoryResult,
+    ProcessLimitResult, ErrorResult, NotRunResult)
+  pure def scoreRatio(numerator: int, denominator: int): Score =
+    ScoreRatio({ numerator: numerator, denominator: denominator })
+  pure def resultTally(killed: int, survived: int, errorCount: int, inconclusive: int, score: Score): ReportedTally =
+    TallyObject({
+      counts: resultStatuses.mapBy(status => match status {
+        | KilledResult => killed
+        | SurvivedResult => survived
+        | ErrorResult => errorCount
+        | _ => 0
+      }),
+      inconclusive: inconclusive,
+      score: score,
+    })
+
+  pure def wireWithResult(outcomes: List[OutcomeEvidence], reported: List[ReportedStatus], tally: ReportedTally): Wire =
+    [mutant, LF, summary, LF, ReportResult({ outcomes: outcomes, reported: reported, tally: tally }), LF]
+
+  pure val killedTally = resultTally(1, 0, 0, 0, scoreRatio(1, 1))
+  pure val killedStatus = NamedStatus(KilledResult)
+  pure val survivedStatus = NamedStatus(SurvivedResult)
+  pure val killAndReuse = [ExitNonzero, ReusedSurvived, ExitZero]
+  pure val correctMixedStatus = [killedStatus, survivedStatus, survivedStatus]
+  pure val fractionalResultReport = wireWithResult(killAndReuse, correctMixedStatus,
+    resultTally(1, 2, 0, 0, scoreRatio(1, 3)))
+  pure val wrongStatusReport = wireWithResult([ExitNonzero], [survivedStatus], killedTally)
+  pure val wrongScoreReport = wireWithResult(killAndReuse, correctMixedStatus,
+    resultTally(1, 2, 0, 0, scoreRatio(1, 2)))
+  pure val validResultWires = Set(fractionalResultReport,
+    wireWithResult([ReusedKilled], [killedStatus], killedTally))
+  pure val invalidResultWires = Set(
+    wrongStatusReport, wrongScoreReport,
+    wireWithResult([ExitNonzero], [MissingStatus], killedTally),
+    wireWithResult([ExitNonzero], [NonStringStatus], killedTally),
+    wireWithResult([ExitNonzero], [killedStatus], MissingTally),
+    wireWithResult([ExitNonzero], [killedStatus], resultTally(2, 0, 0, 0, scoreRatio(1, 1))),
+    wireWithResult([ExitNonzero], [killedStatus], resultTally(1, 0, 0, 0, NonNumericScore)),
+    wireWithResult([ExitNonzero, CloseTimeout], [killedStatus, NamedStatus(ErrorResult)],
+      resultTally(1, 0, 1, 1, scoreRatio(1, 1))),
+    wireWithResult([ExitNonzero, CloseTimeout], [killedStatus, survivedStatus],
+      resultTally(1, 0, 1, 1, scoreRatio(1, 1))),
+  )
+
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
   pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
@@ -144,13 +198,13 @@ module SmokeReportWire {
     .union(standardConfigExamples.map(configValueWire))
     .union(Set(uniqueSummary, duplicateOpaque, executedOnly,
       wireWithMembers(OutcomeFields, [ReusedField]), wireWithMembers(TerminationFields, [ExitField])))
-    .union(validEvidenceWires)
+    .union(validEvidenceWires).union(validResultWires)
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
-    .union(duplicateFieldWires).union(malformedVariantWires).union(invalidEvidenceWires)
+    .union(duplicateFieldWires).union(malformedVariantWires).union(invalidEvidenceWires).union(invalidResultWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -170,8 +224,8 @@ module SmokeReportWire {
 
   pure def checkedFields(site: ReportObject): Set[FieldName] = match site {
     | InitialEvent => Set(KindField)
-    | SummaryFields => Set(KindField, CompleteField, ExitCodeField)
-    | MutantFields => Set(KindField, OutcomeField)
+    | SummaryFields => Set(KindField, CompleteField, ExitCodeField, CountsField)
+    | MutantFields => Set(KindField, OutcomeField, StatusField)
     | OutcomeFields => Set(ExecutedField, ReusedField)
     | ExecutionFields => Set(TerminationField, OutputStateField, OutputField, ElapsedField)
     | TerminationFields => Set(ExitField)
@@ -221,6 +275,39 @@ module SmokeReportWire {
     outputValid and elapsedValid
   }
 
+  pure def outcomeStatus(outcome: OutcomeEvidence): ResultStatus = match outcome {
+    | ExitZero => SurvivedResult
+    | ExitNonzero => KilledResult
+    | CloseTimeout => ErrorResult
+    | ProcessTimeout => TimeoutResult
+    | ProcessOutOfMemory => OutOfMemoryResult
+    | ProcessLimit => ProcessLimitResult
+    | Cancelled => NotRunResult
+    | ReusedKilled => KilledResult
+    | ReusedSurvived => SurvivedResult
+    | NotRun => NotRunResult
+  }
+
+  // Represent the score by a small exact ratio. Subprocess replay also checks the JSON number.
+  pure def validResult(result: ResultEvidence): bool = {
+    val derived = result.outcomes.foldl([], (prior, outcome) => prior.append(outcomeStatus(outcome)))
+    val counts = resultStatuses.mapBy(status => derived.foldl(0, (total, observed) =>
+      if (status == observed) total + 1 else total))
+    val killed = counts.get(KilledResult)
+    val decidable = killed + counts.get(SurvivedResult)
+    val inconclusive = derived.length() - decidable
+    val reported = derived.foldl([], (prior, status) => prior.append(NamedStatus(status)))
+    reported == result.reported and decidable > 0 and inconclusive == 0 and
+      match result.tally {
+        | TallyObject(tally) => tally.counts == counts and tally.inconclusive == inconclusive and
+            match tally.score {
+              | ScoreRatio(ratio) => ratio.denominator > 0 and ratio.numerator * decidable == killed * ratio.denominator
+              | _ => false
+            }
+        | _ => false
+      }
+  }
+
   pure def parsesProjectedRecord(row: Wire, policy: ParserPolicy): bool =
     if (row.length() != 1) false
     else match row.nth(0) {
@@ -231,6 +318,7 @@ module SmokeReportWire {
           and (policy.partialVariantMatch or validTaggedObject(objectNames))
           and (policy.ignoresExecutionEvidence or completeOutcomeFields(objectNames))
       | MutantEvidence(evidence) => policy.ignoresExecutionEvidence or validEvidence(evidence)
+      | ReportResult(result) => policy.ignoresResult or validResult(result)
       | _ => false
     }
 
@@ -357,6 +445,12 @@ module SmokeReportWire {
   action maximumEvidenceStep = equalReportStep(maximumEvidenceReport)
   action acceptsUncheckedEvidenceStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresExecutionEvidence: true }) else missingOutputStep
+
+  action wrongStatusStep = equalReportStep(wrongStatusReport)
+  action wrongScoreStep = equalReportStep(wrongScoreReport)
+  action fractionalResultStep = equalReportStep(fractionalResultReport)
+  action acceptsUncheckedResultStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresResult: true }) else wrongStatusStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

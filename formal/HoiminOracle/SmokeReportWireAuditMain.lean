@@ -1,16 +1,42 @@
 import HoiminOracle.SmokeReportWireModel
+import HoiminOracle.ReportSequenceModel
 import Lean.Data.Json
 
 open HoiminOracle.SmokeReportWire
 open Lean (Json toJson)
+open HoiminOracle.ReportSequence (Status Outcome statusOfOutcome reportedStatusMatches inconclusiveCount)
+
+private def member (key value : String) : String × String :=
+  ((Json.str key).compress, value)
+
+private def objectJson (members : List (String × String)) : String :=
+  "{" ++ String.intercalate "," (members.map fun (key, value) => key ++ ":" ++ value) ++ "}"
+
+private def statusName : Status → String
+  | .killed => "killed" | .survived => "survived" | .timeout => "timeout" | .outOfMemory => "out_of_memory"
+  | .processLimit => "process_limit" | .error => "error" | .notRun => "not_run"
+
+private def statuses : List Status :=
+  [.killed, .survived, .timeout, .outOfMemory, .processLimit, .error, .notRun]
+
+private def countFields (observed : List Status) (score : String) : List (String × String) :=
+  (statuses.map fun status => member (statusName status) (toString (observed.count status))) ++
+    [member "inconclusive" (toString (inconclusiveCount observed)), member "score" score]
+
+private def finishWithCounts (counts : String) : String :=
+  objectJson [member "kind" "\"run_finished\"", member "complete" "true", member "exit_code" "0",
+    member "counts" counts]
+
+private def finishForStatuses (observed : List Status) (score : String) : String :=
+  finishWithCounts (objectJson (countFields observed score))
 
 private def started := "{\"kind\":\"run_started\"}"
 private def ordinaryOutput := "{\"token\":\"spool\",\"retained\":1,\"observed\":2}"
 private def ordinaryElapsed := "{\"secs\":0,\"nanos\":1}"
-private def mutant := "{\"kind\":\"mutant_finished\",\"file\":\"ソース.py\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
+private def mutant := "{\"kind\":\"mutant_finished\",\"file\":\"ソース.py\",\"status\":\"killed\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
   ordinaryOutput ++ ",\"elapsed\":" ++ ordinaryElapsed ++ "}}}"
-private def finished := "{\"kind\":\"run_finished\",\"complete\":true,\"exit_code\":0}"
-private def incomplete := "{\"kind\":\"run_finished\",\"complete\":false,\"exit_code\":0}"
+private def finished := finishForStatuses [.killed] "1.0"
+private def incomplete := finished.replace "\"complete\":true" "\"complete\":false"
 
 private def runLines (newline : String) (last := finished) (terminated := true) : String :=
   String.intercalate newline [started, mutant, last] ++ if terminated then newline else ""
@@ -29,6 +55,8 @@ private structure Fixture where
   duplicateCheckedField : Bool := false
   invalidVariant : Bool := false
   invalidEvidence : Bool := false
+  invalidStatus : Bool := false
+  invalidSummary : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -81,7 +109,10 @@ private def exitFixtures : List Fixture :=
   values.flatMap fun (name, code) =>
     let literal := exitCodeJson code
     let summaryWire := runLines "\n" (finished.replace "\"exit_code\":0" ("\"exit_code\":" ++ literal))
-    let mutantWire := lf.replace "\"Exit\":1" ("\"Exit\":" ++ literal)
+    let survivorWire := runLines "\n" (finishForStatuses [.survived] "0.0")
+    let mutantWire := if code == .integer 0 then
+        (survivorWire.replace "\"Exit\":1" "\"Exit\":0").replace "\"status\":\"killed\"" "\"status\":\"survived\""
+      else lf.replace "\"Exit\":1" ("\"Exit\":" ++ literal)
     [{ id := s!"summary_exit_{name}", stdout := summaryWire, report := summaryWire, summaryExit := code },
      { id := s!"mutant_exit_{name}", stdout := mutantWire, report := mutantWire, mutantExit := code }]
 
@@ -115,17 +146,16 @@ private structure FieldFixture where
   members : List (String × String)
   wire : String → String
 
-private def member (key value : String) : String × String :=
-  ((Json.str key).compress, value)
+private def runWithMutant (row : String) (earlierMutant := false) (survived := false) : String :=
+  let counts := (if earlierMutant then [Status.killed] else []) ++
+    [if survived then .survived else .killed]
+  let score := if survived then (if earlierMutant then "0.5" else "0.0") else "1.0"
+  String.intercalate "\n" ([started] ++ (if earlierMutant then [mutant] else []) ++
+    [row, finishForStatuses counts score]) ++ "\n"
 
-private def objectJson (members : List (String × String)) : String :=
-  "{" ++ String.intercalate "," (members.map fun (key, value) => key ++ ":" ++ value) ++ "}"
-
-private def runWithMutant (row : String) (earlierMutant := false) : String :=
-  String.intercalate "\n" ([started] ++ (if earlierMutant then [mutant] else []) ++ [row, finished]) ++ "\n"
-
-private def mutantWithOutcome (outcome : String) : String :=
-  objectJson [member "kind" "\"mutant_finished\"", member "outcome" outcome]
+private def mutantWithOutcome (outcome : String) (status := Status.killed) : String :=
+  objectJson [member "kind" "\"mutant_finished\"", member "outcome" outcome,
+    member "status" (Json.str (statusName status)).compress]
 
 private def executed (fields : String) : String :=
   objectJson [member "executed" fields]
@@ -173,8 +203,11 @@ private def fieldFixtures : List FieldFixture :=
       fun evidence => runWithMutant (mutantWithOutcome (objectJson [member "reused" evidence]))⟩,
     ⟨"opaque_config", .opaque, [member "kind" "1", member "kind" "2", member "status" "0", member "status" "1"],
       fun fields => withStart (objectJson [startKind, member "normalized_config" fields])⟩,
-    ⟨"separate_mutants", .mutant, [mutantKind, member "outcome" (executed conclusiveExecution)],
-      fun row => runWithMutant row true⟩
+    ⟨"separate_mutants", .mutant,
+      [mutantKind, member "outcome" (executed conclusiveExecution), member "status" "\"killed\""],
+      fun row => runWithMutant row true⟩,
+    ⟨"duplicate_reported_status", .mutant, [mutantKind, member "outcome" (executed conclusiveExecution),
+      member "status" "\"survived\"", member "status" "\"killed\""], (runWithMutant ·)⟩
   ]
 
 private def FieldFixture.decodedMembers (input : FieldFixture) : Except String (List (String × String)) :=
@@ -203,7 +236,8 @@ private def variantFixtures : List FieldFixture :=
   let withTermination := fun result => withOutcome (executed (execution result))
   [
     ⟨"executed", .outcome, [asExecuted], withOutcome⟩,
-    ⟨"reused", .outcome, [asReused], withOutcome⟩,
+    ⟨"reused", .outcome, [asReused],
+      fun outcome => runWithMutant (mutantWithOutcome outcome .survived) (survived := true)⟩,
     ⟨"exit", .termination, [exit], withTermination⟩,
     ⟨"executed_then_reused", .outcome, [asExecuted, asReused], withOutcome⟩,
     ⟨"reused_then_executed", .outcome, [asReused, asExecuted], withOutcome⟩,
@@ -301,6 +335,87 @@ private def evidenceFixtures : List Fixture :=
      (unexpectedFields := [member "other" "null"]),
    { id := "evidence_extra_reuse_field", stdout := extraReuse, report := extraReuse, invalidEvidence := true }]
 
+private def outcomeJson : Outcome → String
+  | .notRun => "\"not_run\""
+  | .reused status =>
+    objectJson [member "reused" (objectJson [member "status"
+      (match status with | .killed => "\"killed\"" | .survived => "\"survived\"")])]
+  | .executed termination outputState =>
+    let terminationJson := match termination with
+      | .exitZero => "{\"Exit\":0}" | .exitNonzero => "{\"Exit\":1}"
+      | .timeout => "\"Timeout\"" | .outOfMemory => "\"OutOfMemory\""
+      | .processLimit => "\"ProcessLimit\"" | .cancelled => "\"Cancelled\""
+    let stateJson := match outputState with
+      | .complete => "\"complete\"" | .closeTimedOut => "\"close_timed_out\""
+    executed (objectJson ([member "termination" terminationJson, member "output_state" stateJson] ++ ordinaryEvidenceFields))
+
+private def statusFixture (name : String) (outcome : Outcome) (reported : Option Status)
+    (nonString := false) : Fixture :=
+  let status := statusOfOutcome outcome
+  let claimed := if nonString then [member "status" "{\"killed\":null}"]
+    else reported.toList.map fun value => member "status" (Json.str (statusName value)).compress
+  let row := objectJson ([member "kind" "\"mutant_finished\"", member "outcome" (outcomeJson outcome)] ++ claimed)
+  let observed := if status.conclusive then [status] else [.killed, status]
+  let score := if status == .survived then "0.0" else "1.0"
+  let rows := [started] ++ (if status.conclusive then [] else [mutant]) ++
+    [row, finishForStatuses observed score]
+  let wire := String.intercalate "\n" rows ++ "\n"
+  { id := s!"reported_status_{name}", stdout := wire, report := wire,
+    invalidStatus := nonString || !reportedStatusMatches outcome reported,
+    invalidSummary := !status.conclusive }
+
+private def statusFixtures : List Fixture :=
+  let exit := Outcome.executed .exitNonzero .complete
+  let nonconclusive := [
+    ("close_timeout", Outcome.executed .exitZero .closeTimedOut),
+    ("timeout", .executed .timeout .complete),
+    ("out_of_memory", .executed .outOfMemory .complete),
+    ("process_limit", .executed .processLimit .complete),
+    ("cancelled", .executed .cancelled .complete),
+    ("not_run", .notRun)]
+  [statusFixture "wrong_execution" exit (some .survived),
+   statusFixture "wrong_reuse" (.reused .survived) (some .killed),
+   statusFixture "missing" exit none,
+   statusFixture "object" exit none (nonString := true)] ++
+  (nonconclusive.flatMap fun (name, outcome) => [
+    statusFixture s!"{name}_claimed_killed" outcome (some .killed),
+    statusFixture s!"{name}_invalid_completion" outcome (some (statusOfOutcome outcome))])
+
+private def summaryFixtures : List Fixture :=
+  let counts := countFields [.killed] "1.0"
+  let killed := member "killed" "1"
+  let wrongCount := counts.map fun field =>
+    if field == killed then member "killed" "2" else field
+  let replaceScore := fun score => counts.map fun field =>
+    if field.1 == (member "score" "").1 then member "score" score else field
+  let badSummary := fun (name, last) =>
+    let wire := runLines "\n" last
+    { id := s!"summary_evidence_{name}", stdout := wire, report := wire, invalidSummary := true : Fixture }
+  let survived := mutantWithOutcome (outcomeJson (.reused .survived)) .survived
+  let fractionalRows := [started, mutant, survived, survived,
+    finishForStatuses [.killed, .survived, .survived] "0.3333333333333333"]
+  let fractionalWire := String.intercalate "\n" fractionalRows ++ "\n"
+  let zeroScore := String.intercalate "\n" [started, survived, finishForStatuses [.survived] "-0"] ++ "\n"
+  [
+    reportFixture "summary_fractional_score" fractionalWire fractionalWire,
+    reportFixture "summary_negative_zero_score" zeroScore zeroScore,
+    badSummary ("missing_counts", "{\"kind\":\"run_finished\",\"complete\":true,\"exit_code\":0}"),
+    badSummary ("missing_killed", finishWithCounts (objectJson (counts.filter (· != killed)))),
+    badSummary ("wrong_killed", finishWithCounts (objectJson wrongCount)),
+    badSummary ("wrong_inconclusive", finishWithCounts
+      (objectJson (counts.map fun field =>
+        if field.1 == (member "inconclusive" "").1 then member "inconclusive" "1" else field))),
+    badSummary ("boolean_killed", finishWithCounts
+      (objectJson (counts.map fun field => if field == killed then member "killed" "true" else field))),
+    badSummary ("fractional_count", finishWithCounts
+      (objectJson (counts.map fun field => if field == killed then member "killed" "1.0" else field))),
+    badSummary ("duplicate_count", finishWithCounts (objectJson (counts ++ [killed]))),
+    badSummary ("extra_count", finishWithCounts (objectJson (counts ++ [member "irrelevant" "0"]))),
+    badSummary ("wrong_score", finishWithCounts (objectJson (replaceScore "0.5"))),
+    badSummary ("boolean_score", finishWithCounts (objectJson (replaceScore "true"))),
+    badSummary ("null_score", finishWithCounts (objectJson (replaceScore "null")))
+  ]
+
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
   reportFixture "identical_crlf_is_accepted" crlf crlf,
@@ -350,7 +465,7 @@ private def legacyMutantExit : ExitCode → Bool
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
-    (allowInvalidVariant := false) (ignoreEvidence := false) : Bool :=
+    (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
@@ -358,7 +473,8 @@ private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := fal
     parsesRecords fixture.stdout unicodeLines unicodeBlank &&
     (allowDuplicates || !fixture.duplicateCheckedField) &&
     (allowInvalidVariant || !fixture.invalidVariant) &&
-    (ignoreEvidence || !fixture.invalidEvidence)
+    (ignoreEvidence || !fixture.invalidEvidence) &&
+    (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary))
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -370,10 +486,13 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture)),
   ] ++ (if fixture.duplicateCheckedField then [("duplicate_checked_field", toJson true)] else []) ++
     (if fixture.invalidVariant then [("invalid_variant", toJson true)] else []) ++
-    (if fixture.invalidEvidence then [("invalid_evidence", toJson true)] else []))
+    (if fixture.invalidEvidence then [("invalid_evidence", toJson true)] else []) ++
+    (if fixture.invalidStatus then [("invalid_status", toJson true)] else []) ++
+    (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []))
 
 private def corpus (fields : List Fixture) : String :=
-  String.join ((fixtures ++ fields ++ evidenceFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
+  String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures).map fun fixture =>
+    (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -394,6 +513,12 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in (statusFixtures ++ summaryFixtures).filter (fun fixture =>
+        fixture.invalidStatus || fixture.invalidSummary) do
+      unless observe fixture (ignoreResult := true) && !observe fixture do
+        IO.eprintln s!"ignoring the result projection did not accept an invalid fixture: {fixture.id}"
+        return 2
+      IO.println s!"unchecked_report_result: {fixture.id}"
     for fixture in evidenceFixtures.filter (·.invalidEvidence) do
       unless observe fixture (ignoreEvidence := true) && !observe fixture do
         IO.eprintln s!"ignoring execution evidence did not accept an invalid fixture: {fixture.id}"

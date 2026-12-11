@@ -494,7 +494,6 @@ jobs:
             HoiminOracle.SmokeArtifactModel
             SmokeArtifactAuditMain
             HoiminOracle.SmokeReportWireModel
-            SmokeReportWireAuditMain
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
             HoiminOracle.ReleaseDirectoryLeaseModel
@@ -598,6 +597,7 @@ jobs:
             HoiminOracle.ProcessOutputModel
             HoiminOracle.ProgressDecisionModel
             HoiminOracle.ReportSequenceModel
+            SmokeReportWireAuditMain
             HoiminOracle.ResourceCleanupModel
             HoiminOracle.ResultLifecycleModel
             HoiminOracle.SchemaMigrationModel
