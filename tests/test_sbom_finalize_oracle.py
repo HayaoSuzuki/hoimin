@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import sys
 from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack, contextmanager
@@ -8,13 +9,15 @@ from contextvars import ContextVar
 from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Condition
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT, capture_file, source_tree
+from test_release import command
+from test_release_checksum_oracle import release_files
 
-from tools import sbom
+from tools import release, release_staging, sbom
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = "linux-x86_64"
@@ -36,6 +39,13 @@ class Fixture(TypedDict):
     layout: Literal["shared", "private"]
     events: list[Event]
     expected: dict[str, object]
+
+
+class RecoveryFixture(TypedDict):
+    cut: Literal["during-write", "before-replace", "after-replace"]
+    write_count: NotRequired[int]
+    after_exit: dict[str, object]
+    after_retry: dict[str, object]
 
 
 class FinalizeIOError(OSError):
@@ -110,11 +120,11 @@ class Replay:
         write = Path.write_text
         validate = sbom.validate
         replace = Path.replace
-        unlink = Path.unlink
+        clear_staged_files = release_staging.clear_staged_files
 
         def write_candidate(path: Path, data: str, *, encoding: str) -> int:
             assert path != self.output
-            assert path.parent == self.output.parent
+            assert path.parent.parent == self.output.parent
             with self.operation("write") as action:
                 self.candidates[self.caller.get()] = path
                 match action:
@@ -150,13 +160,14 @@ class Replay:
                 self.moved[self.caller.get()] = document_at(published)
                 return published
 
-        def unlink_candidate(path: Path, *, missing_ok: bool = False) -> None:
-            assert path == self.candidates[self.caller.get()]
+        def unlink_candidate(directory: Path, filenames: tuple[str, ...]) -> None:
+            (filename,) = filenames
+            assert directory / filename == self.candidates[self.caller.get()]
             with self.operation("unlink") as action:
                 if action == "unlink_refused":
                     msg = "cleanup_failed"
                     raise FinalizeIOError(msg)
-                unlink(path, missing_ok=missing_ok)
+                clear_staged_files(directory, filenames)
 
         mocks.enter_context(
             patch.object(Path, "write_text", autospec=True, side_effect=write_candidate)
@@ -170,7 +181,12 @@ class Replay:
             patch.object(Path, "replace", autospec=True, side_effect=replace_candidate)
         )
         mocks.enter_context(
-            patch.object(Path, "unlink", autospec=True, side_effect=unlink_candidate)
+            patch.object(
+                release_staging,
+                "clear_staged_files",
+                autospec=True,
+                side_effect=unlink_candidate,
+            )
         )
 
     def classify(self, error: OSError | ValueError) -> str:
@@ -240,3 +256,148 @@ def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> Non
     }
     assert results == fixture["expected"]
     assert len(set(replay.candidates.values())) == len(started)
+
+
+def test_live_finalizer_holds_its_stage_across_processes(tmp_path: Path) -> None:
+    source_tree(tmp_path)
+    raw = capture_file(tmp_path, TARGET)
+    asset = tmp_path / "archive.tar.gz"
+    asset.write_bytes(b"archive")
+    write = Path.write_text
+
+    def check_lease(path: Path, data: str, *, encoding: str) -> int:
+        slot = path.parent.name.removeprefix(".release-")
+        assert slot.startswith("sbom-")
+        contender = command(
+            sys.executable,
+            "-c",
+            """\
+import sys
+from pathlib import Path
+from tools.release_staging import artifact_directory_lock
+
+directory, slot = sys.argv[1:]
+try:
+    with artifact_directory_lock(Path(directory), purpose="SBOM", slot=slot):
+        pass
+except BlockingIOError:
+    sys.exit(17)
+""",
+            str(tmp_path),
+            slot,
+            cwd=ROOT,
+        )
+        assert contender.returncode == 17, contender.stderr
+        return write(path, data, encoding=encoding)
+
+    with patch.object(Path, "write_text", autospec=True, side_effect=check_lease):
+        output = sbom.finalize(tmp_path, raw, asset, PLATFORM, KIND, VERSION, COMMIT)
+
+    assert output.is_file()
+
+
+def recovery_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/sbom-finalize-recovery.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+def observe_recovery(
+    output: Path, asset: Path, digests: dict[str, str]
+) -> dict[str, object]:
+    data = output.read_bytes()
+    report = "prior"
+    if data != ORIGINAL:
+        props = sbom.properties(json.loads(data)["metadata"]["properties"])
+        report = digests[props["hoimin:artifact:sha256"]]
+        sbom.validate(output, asset, PLATFORM, KIND, VERSION, COMMIT)
+    hidden = [entry for entry in output.parent.iterdir() if entry.name.startswith(".")]
+    stage: dict[str, object] = {"kind": "absent"}
+    if hidden:
+        (entry,) = hidden
+        marker = entry / sbom.SBOM_STAGE_MARKER
+        candidate = entry / output.name
+        assert marker.read_bytes() == b""
+        if not candidate.exists():
+            assert set(entry.iterdir()) == {marker}
+            stage = {"kind": "marked"}
+        else:
+            assert set(entry.iterdir()) == {marker, candidate}
+            draft = candidate.read_bytes()
+            if draft == b"{":
+                stage = {"kind": "partial", "count": len(draft)}
+            else:
+                sbom.validate(candidate, asset, PLATFORM, KIND, VERSION, COMMIT)
+                stage = {"kind": "complete"}
+    return {"report": report, "stage": stage}
+
+
+@pytest.mark.parametrize("fixture", recovery_cases())
+def test_sbom_process_exit_matches_lean(
+    tmp_path: Path, fixture: RecoveryFixture
+) -> None:
+    root = tmp_path / "checkout"
+    root.mkdir()
+    source_tree(root)
+    raw = capture_file(root, TARGET)
+    directory = tmp_path / "dist"
+    files = release_files(directory)
+    asset = directory / f"hoimin-v{VERSION}-{PLATFORM}.tar.gz"
+    output = directory / sbom.filename(VERSION, PLATFORM, KIND)
+    output.write_bytes(ORIGINAL)
+    digests = {sbom.digest(asset): "first"}
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import sbom
+
+root, raw, asset, platform, kind, version, commit, cut, count = sys.argv[1:]
+write = Path.write_text
+replace = Path.replace
+
+def write_or_exit(path, data, **kwargs):
+    if cut == "during-write":
+        write(path, data[:int(count)], **kwargs)
+        os._exit(74)
+    return write(path, data, **kwargs)
+
+def replace_or_exit(candidate, destination):
+    if cut == "after-replace":
+        replace(candidate, destination)
+    os._exit(74)
+
+with patch.object(Path, "write_text", autospec=True, side_effect=write_or_exit):
+    with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+        sbom.finalize(
+            Path(root), Path(raw), Path(asset), platform, kind, version, commit
+        )
+""",
+        str(root),
+        str(raw),
+        str(asset),
+        PLATFORM,
+        KIND,
+        VERSION,
+        COMMIT,
+        fixture["cut"],
+        str(fixture.get("write_count", 0)),
+        cwd=ROOT,
+    )
+    assert crashed.returncode == 74, crashed.stderr
+    assert observe_recovery(output, asset, digests) == fixture["after_exit"]
+
+    with asset.open("ab") as regenerated:
+        regenerated.write(b"new archive build")
+    digests[sbom.digest(asset)] = "retry"
+    assert sbom.finalize(root, raw, asset, PLATFORM, KIND, VERSION, COMMIT) == output
+    manifest = release.checksums(directory, VERSION, COMMIT)
+
+    assert observe_recovery(output, asset, digests) == fixture["after_retry"]
+    assert (directory / "SHA256SUMS").read_bytes() == manifest
+    assert set(directory.iterdir()) == {*files, directory / "SHA256SUMS"}

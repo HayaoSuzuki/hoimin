@@ -1825,6 +1825,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     recovery_corpora = {
         "generate_release_manifest_write": "corpus/release-manifest-recovery.jsonl",
         "generate_release_wheel_stage": "corpus/release-wheel-recovery.jsonl",
+        "generate_sbom_finalize": "corpus/sbom-finalize-recovery.jsonl",
     }
     expected_remaining.extend(
         ["lake", "exe", executable, "--", "--check-recovery", corpus]

@@ -10,7 +10,6 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from tempfile import mkstemp
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
@@ -20,8 +19,10 @@ from referencing import Registry, Resource
 
 if TYPE_CHECKING or bool(__package__):
     from .release_policy import RELEASE_PLATFORMS
+    from .release_staging import artifact_directory_lock, owned_stage
 else:
     from release_policy import RELEASE_PLATFORMS
+    from release_staging import artifact_directory_lock, owned_stage
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGETS = {platform.name: platform.rust_target for platform in RELEASE_PLATFORMS}
@@ -31,6 +32,7 @@ REPOSITORY = "https://github.com/HayaoSuzuki/hoimin"
 PARSER = "ruff_python_parser"
 RUFF_VERSION = "0.0.23"
 UPSTREAM = "a7ba68b4919e56b6af949a42b2da38fe4eec67a9"
+SBOM_STAGE_MARKER = ".hoimin-release-sbom"
 
 
 @dataclass(frozen=True)
@@ -302,15 +304,24 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
                 }
             )
     output = asset.parent / filename(version, platform, kind)
-    descriptor, name = mkstemp(prefix=".sbom-", suffix=".tmp", dir=output.parent)
-    temporary = Path(name)
-    try:
-        os.close(descriptor)
-        temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
-        validate(temporary, asset, platform, kind, version, commit)
-        temporary.replace(output)
-    finally:
-        temporary.unlink(missing_ok=True)
+    names = b"\0".join((os.fsencode(output.name), os.fsencode(asset.name)))
+    slot = f"sbom-{hashlib.sha256(names).hexdigest()}"
+    with (
+        artifact_directory_lock(
+            output.parent, purpose="SBOM", slot=slot, blocking=True
+        ),
+        owned_stage(
+            output.parent / f".release-{slot}",
+            SBOM_STAGE_MARKER,
+            (output.name,),
+            purpose="SBOM",
+        ) as stage,
+    ):
+        candidate = stage / output.name
+        candidate.touch(mode=0o600, exist_ok=False)
+        candidate.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        validate(candidate, asset, platform, kind, version, commit)
+        candidate.replace(output)
     return output
 
 

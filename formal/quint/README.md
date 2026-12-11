@@ -104,7 +104,7 @@ section gives the cases, assumptions and proofs behind its observation.
 | GitHub Release draft creation | A failed initial lookup could trigger draft creation, and losing the create response could fail the job after the draft was saved. Creation now requires a complete inventory with no match for the reserved tag. A fresh inventory read can recover a saved draft. | Replays reject a duplicate tag across pages, a malformed release ID, and an incomplete response even when the partial output contains valid JSON. [Draft creation replay](#github-release-draft-publication) |
 | Release artifact handoff | Fixed artifact names could conflict with retained uploads when a job ran again. The release workflow now names uploads by producing attempt and downloads the exact IDs emitted by its dependencies. | Lean and the pinned download action cover earlier outputs retained across partial reruns, missing IDs, and expired archives. [Artifact handoff replay](#release-artifact-handoff) |
 | PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
-| SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
+| SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now gives each distinct report and asset name pair its own stage. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
 | SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
 | GitHub Release asset handoff | A file changed after local verification could be uploaded and published. The job now compares the required assets on the draft with the verified digests before publication. | `internal-fixture`. The local replay changes an archive or the manifest after the actual verifier runs and returns uploaded digests through a GitHub CLI fixture. [GitHub Release publication](#github-release-draft-publication) |
 | Release version writes | Previously, writing through hard-linked `Cargo.toml` and `uv.lock` could restore the old Cargo version. The updater now installs independent drafts by pathname. | A replay starts with a valid TOML document shared by the two paths and verifies both outputs after update and retry. [Version writes](#release-version-writes) |
@@ -700,12 +700,13 @@ uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
 
 ### SBOM finalization
 
-`sbom.finalize` allocates a temporary file in the output directory for each
-call, validates that file, and moves it to the final SBOM pathname. Calls for
-the same version, platform, and kind can both succeed. The last successful
-replacement determines which document remains at the final pathname. In the
-former shared-path implementation, a controlled overlap let A validate A's
-document and move B's document. B then failed with `FileNotFoundError`.
+`sbom.finalize` reserves a marked stage on the output filesystem for each
+report and asset name pair. Calls with the same pair acquire a shared lock
+before reclaiming the stage. Calls with different pairs can validate and
+replace concurrently, even if they target the same report path. The last
+successful replacement determines which document remains there. In the former
+shared-path implementation, a controlled overlap let A validate A's document
+and move B's document. B then failed with `FileNotFoundError`.
 [SBOM finalization](../../tools/sbom.py).
 
 Quint tracks the document each caller validates and moves under both layouts.
@@ -722,10 +723,25 @@ refused replacement while the other caller holds a validated candidate and a
 cleanup failure after the other caller has already published. The corpus also
 retains the historical shared-path schedules. [Replay](../../tests/test_sbom_finalize_oracle.py).
 
+The [Quint recovery model](sbom_finalize_recovery.qnt) checks ownership across
+same-pair claims, independent stages, and recovery after an exit. Its negative
+control reclaims a live writer's stage. Lean proves that reclaiming a slot
+leaves the other slot untouched, a live or unowned slot refuses recovery, and
+a successful retry publishes freshly validated bytes and removes its stage.
+Three Lean-generated cases terminate a real finalizer during a partial write
+or on either side of replacement. They check the visible report and stage
+before retrying the same name pair and regenerating `SHA256SUMS`. A separate
+subprocess checks that the lease is unavailable while its owner is active.
+These cases assume a shared temporary lock directory and ordinary filesystem
+replacement.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \
   --main=SbomFinalizeTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_recovery_test.qnt \
+  --main=SbomFinalizeRecoveryTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_sbom_finalize -- --check corpus/sbom-finalize.jsonl)
+(cd formal/HoiminOracle && lake exe generate_sbom_finalize -- --check-recovery corpus/sbom-finalize-recovery.jsonl)
 (cd formal/HoiminOracle && lake exe generate_sbom_finalize -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_sbom_finalize_oracle.py
 ```

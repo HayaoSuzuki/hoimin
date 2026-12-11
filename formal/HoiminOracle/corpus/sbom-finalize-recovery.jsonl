@@ -1,0 +1,3 @@
+{"after_exit":{"report":"prior","stage":{"count":1,"kind":"partial"}},"after_retry":{"report":"retry","stage":{"kind":"absent"}},"cut":"during-write","id":"during-write","schema":1,"write_count":1}
+{"after_exit":{"report":"prior","stage":{"kind":"complete"}},"after_retry":{"report":"retry","stage":{"kind":"absent"}},"cut":"before-replace","id":"before-replace","schema":1}
+{"after_exit":{"report":"first","stage":{"kind":"marked"}},"after_retry":{"report":"retry","stage":{"kind":"absent"}},"cut":"after-replace","id":"after-replace","schema":1}

@@ -16,14 +16,18 @@ if TYPE_CHECKING:
 
 
 @contextmanager
-def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]:
+def artifact_directory_lock(
+    directory: Path, *, purpose: str, slot: str = "", blocking: bool = False
+) -> Generator[None]:
     # Keep the lease outside the public inventory and share it across aliases.
     identity = directory.stat()
-    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
+    name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}"
+    if slot:
+        name = f"{name}-{slot}"
     lock = FileLock(
-        Path(gettempdir()) / lease_name,
+        Path(gettempdir()) / f"{name}.lock",
         mode=0o600,
-        blocking=False,
+        blocking=blocking,
         preserve_lock_file=True,
     )
     try:

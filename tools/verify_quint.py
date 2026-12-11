@@ -2756,6 +2756,15 @@ MODELS = (
         simulation_mutant_step="skipsReclaimStep",
         test_suite=("release_wheel_recovery_test.qnt", "ReleaseWheelRecoveryTest"),
     ),
+    Model(
+        "sbom_finalize_recovery.qnt",
+        "SbomFinalizeRecovery",
+        "sbom_finalize_recovery",
+        scenarios=("reclaimExitedDraftStep",),
+        scenario_steps=12,
+        simulation_mutant_step="reclaimsLiveDraftStep",
+        test_suite=("sbom_finalize_recovery_test.qnt", "SbomFinalizeRecoveryTest"),
+    ),
 )
 
 
