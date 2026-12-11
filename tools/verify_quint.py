@@ -2292,7 +2292,12 @@ MODELS = (
         "smoke_report_readback.qnt",
         "SmokeReportReadback",
         "smoke_report_readback",
-        scenarios=("rejectedSnapshotStep", "usableSnapshotStep"),
+        scenarios=(
+            "rejectedSnapshotStep",
+            "usableSnapshotStep",
+            "rejectsFifoStep",
+            "regularReplacedByFifoStep",
+        ),
         scenario_steps=6,
         simulation_mutant_step="reopensProducerStep",
         test_suite=("smoke_report_readback_test.qnt", "SmokeReportReadbackTest"),

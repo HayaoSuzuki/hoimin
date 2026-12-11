@@ -10,6 +10,12 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -30,6 +36,12 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -51,8 +63,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -67,7 +85,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -82,8 +100,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -98,7 +122,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -114,8 +138,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -130,7 +160,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -139,14 +169,20 @@
           }
         },
         "phase": {
-          "tag": "ReadingBack",
+          "tag": "Rejected",
           "value": {
             "#tup": []
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -161,7 +197,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -177,8 +213,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -193,7 +235,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -208,8 +250,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -224,7 +272,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -240,8 +288,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -256,7 +310,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -271,8 +325,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -287,7 +347,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -303,8 +363,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -319,7 +385,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -334,8 +400,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -350,7 +422,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -366,8 +438,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -382,7 +460,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -397,8 +475,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -413,7 +497,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -429,8 +513,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -445,7 +535,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -460,8 +550,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -476,7 +572,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -492,8 +588,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -508,7 +610,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -523,8 +625,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -539,7 +647,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -555,8 +663,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -571,7 +685,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -586,8 +700,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -602,7 +722,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -618,8 +738,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -634,7 +760,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -649,8 +775,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -665,7 +797,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -681,8 +813,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -697,7 +835,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -712,8 +850,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -728,7 +872,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -744,8 +888,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -760,7 +910,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -775,8 +925,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -791,7 +947,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -807,8 +963,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -823,7 +985,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -838,8 +1000,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -854,7 +1022,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -870,8 +1038,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -886,7 +1060,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -901,8 +1075,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -917,7 +1097,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -933,8 +1113,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -949,7 +1135,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -964,8 +1150,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -980,7 +1172,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -996,8 +1188,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1012,7 +1210,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1027,8 +1225,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1043,7 +1247,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1059,8 +1263,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1075,7 +1285,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1090,8 +1300,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1106,7 +1322,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1122,8 +1338,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1138,7 +1360,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1153,8 +1375,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1169,7 +1397,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1185,8 +1413,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1201,7 +1435,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1216,8 +1450,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1232,7 +1472,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1248,8 +1488,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1264,7 +1510,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1279,8 +1525,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1295,7 +1547,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1311,8 +1563,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1327,7 +1585,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1342,8 +1600,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1358,7 +1622,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1374,8 +1638,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1390,7 +1660,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1405,8 +1675,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1421,7 +1697,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1437,8 +1713,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1453,7 +1735,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1468,8 +1750,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1484,7 +1772,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1500,8 +1788,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1516,7 +1810,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }
@@ -1531,8 +1825,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "MatchesStdout",
+            "tag": "InvalidFrame",
             "value": {
               "#tup": []
             }
@@ -1547,7 +1847,7 @@
                 }
               },
               {
-                "tag": "UnusableSnapshot",
+                "tag": "UsableSnapshot",
                 "value": {
                   "#tup": []
                 }

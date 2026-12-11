@@ -91,6 +91,7 @@ private structure Fixture where
   invalidLifecycle : Bool := false
   invalidProcessEvidence : Bool := false
   readback : Option ReadbackPlan := none
+  fileAdmission : Option ReportFilePlan := none
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -684,6 +685,23 @@ private def readbackFixtures : List Fixture :=
     one "replacement_cannot_damage_usable_report" usableSnapshot (some .commandFailed),
   ]
 
+private def fileAdmissionFixtures : List Fixture :=
+  let one (name : String) (opened : ReportFileEntry) (replacement : Option ReportFileEntry := none) : Fixture :=
+    { id := s!"report_file_{name}", stdout := lf, report := lf, fileAdmission := some ⟨opened, replacement⟩ }
+  [
+    one "regular" .regular,
+    one "symlink_to_regular" .symlinkToRegular,
+    one "fifo_without_writer" .fifo,
+    one "symlink_to_fifo_without_writer" .symlinkToFifo,
+    one "directory" .directory,
+    one "missing" .missing,
+    one "regular_with_wrong_bytes" .differentBytes,
+    one "regular_replaced_by_fifo" .regular (some .fifo),
+    one "regular_replaced_by_different_file" .regular (some .differentBytes),
+    one "fifo_replaced_by_regular" .fifo (some .regular),
+    one "wrong_bytes_replaced_by_regular" .differentBytes (some .regular),
+  ]
+
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
     (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false)
@@ -700,7 +718,28 @@ private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := fal
     (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary)) &&
     (ignoreLifecycle || !fixture.invalidLifecycle) &&
     (ignoreProcessEvidence || !fixture.invalidProcessEvidence) &&
-    (skipReadback || validReadback (observeReadback (fixture.readback.getD {}) reopenProducer))
+    (skipReadback || validReadback (observeReadback (fixture.readback.getD {}) reopenProducer)) &&
+    observeReportFile (fixture.fileAdmission.getD {}) == .matchingBytes
+
+private def fileEntryJson : ReportFileEntry → Json
+  | .regular => .str "regular"
+  | .differentBytes => .str "different_bytes"
+  | .symlinkToRegular => .str "symlink_to_regular"
+  | .fifo => .str "fifo"
+  | .symlinkToFifo => .str "symlink_to_fifo"
+  | .directory => .str "directory"
+  | .missing => .str "missing"
+
+private def fileObservationJson : ReportFileObservation → Json
+  | .matchingBytes => .str "matching_bytes"
+  | .differentBytes => .str "different_bytes"
+  | .nonRegular => .str "non_regular"
+  | .missing => .str "missing"
+  | .waitingForWriter => .str "waiting_for_writer"
+
+private def fileAdmissionJson (plan : ReportFilePlan) : Json :=
+  Json.mkObj ([("opened", fileEntryJson plan.opened), ("outcome", fileObservationJson (observeReportFile plan))] ++
+    (plan.replacement.toList.map fun entry => ("replacement", fileEntryJson entry)))
 
 private def readbackInputJson : ReadbackInput → Json
   | .snapshot => .str "snapshot"
@@ -736,11 +775,12 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []) ++
     (if fixture.invalidLifecycle then [("invalid_lifecycle", toJson true)] else []) ++
     (if fixture.invalidProcessEvidence then [("invalid_process_evidence", toJson true)] else []) ++
-    (fixture.readback.toList.map fun plan => ("native_readback", readbackPlanJson plan)))
+    (fixture.readback.toList.map fun plan => ("native_readback", readbackPlanJson plan)) ++
+    (fixture.fileAdmission.toList.map fun plan => ("file_admission", fileAdmissionJson plan)))
 
 private def corpus (fields : List Fixture) : String :=
   String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
-    lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures).map fun fixture =>
+    lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures ++ fileAdmissionFixtures).map fun fixture =>
       (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
@@ -762,6 +802,19 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in fileAdmissionFixtures do
+      let plan := fixture.fileAdmission.getD {}
+      let observed := observeReportFile plan
+      if plan.opened == .fifo || plan.opened == .symlinkToFifo then
+        unless observed == .nonRegular && observeReportFile plan true == .waitingForWriter do
+          IO.eprintln s!"blocking open did not wait for a FIFO writer: {fixture.id}"
+          return 2
+        IO.println s!"blocking_report_open: {fixture.id}"
+      if plan.replacement.isSome then
+        if observed == observeReportFile plan false true then
+          IO.eprintln s!"reopening the report path did not affect file admission: {fixture.id}"
+          return 2
+        IO.println s!"report_reopened_after_admission: {fixture.id}"
     for fixture in readbackFixtures.filter (fun fixture => !observe fixture) do
       unless observe fixture (skipReadback := true) do
         IO.eprintln s!"skipping native readback did not accept an invalid fixture: {fixture.id}"

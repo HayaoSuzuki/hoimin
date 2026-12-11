@@ -6,6 +6,7 @@ import os
 import platform
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -469,6 +470,18 @@ def assert_mutation_result(output: str) -> None:
     _assert_summary_counts(summary, status_counts, decidable)
 
 
+def _open_saved_report(path: str, flags: int) -> int:
+    descriptor = os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
+    try:
+        assert stat.S_ISREG(os.fstat(descriptor).st_mode), (
+            "saved report must be a regular file"
+        )
+    except BaseException:
+        os.close(descriptor)
+        raise
+    return descriptor
+
+
 def assert_saved_report(
     stream: BinaryIO, stdout: bytes, *, snapshot: BinaryIO | None = None
 ) -> None:
@@ -800,7 +813,11 @@ def exercise_cli(
     assert b"--python" not in completed.stdout
     with tempfile.TemporaryDirectory(prefix="hoimin-smoke-report-") as directory:
         snapshot = Path(directory).absolute() / report.name
-        with report.open("rb") as stream, snapshot.open("xb") as copy:
+        # The opener adds nonblocking mode and validates the descriptor used for reads.
+        with (
+            open(report, "rb", opener=_open_saved_report) as stream,
+            snapshot.open("xb") as copy,
+        ):
             assert_saved_report(stream, completed.stdout, snapshot=copy)
         assert_mutation_result(completed.stdout.decode("utf-8"))
         # Progress takes two input paths. Its normal reader opens and checks both.

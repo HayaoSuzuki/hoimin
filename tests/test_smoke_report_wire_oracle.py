@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from compression import zstd
 from pathlib import Path
-from typing import NotRequired, TypedDict
+from typing import NotRequired, TypedDict, cast
 
 import pytest
 import wheel_smoke
@@ -23,6 +24,12 @@ class ReadbackPlan(TypedDict):
     replacement: NotRequired[NativeReadback]
 
 
+class FileAdmissionPlan(TypedDict):
+    opened: str
+    outcome: str
+    replacement: NotRequired[str]
+
+
 class Fixture(TypedDict):
     schema: int
     mode: str
@@ -38,18 +45,23 @@ class Fixture(TypedDict):
     invalid_lifecycle: NotRequired[bool]
     invalid_process_evidence: NotRequired[bool]
     native_readback: NotRequired[ReadbackPlan]
+    file_admission: NotRequired[FileAdmissionPlan]
     jsonl_valid: bool
     expected: bool
 
 
-def cases(*, native_readback: bool = False) -> list[object]:
+def cases(section: str = "wire") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-report-wire.jsonl"
     with corpus.open(encoding="utf-8") as lines:
         rows = map(json.loads, lines)
         return [
             pytest.param(row, id=row["id"])
             for row in rows
-            if ("native_readback" in row) == native_readback
+            if next(
+                (key for key in ("native_readback", "file_admission") if key in row),
+                "wire",
+            )
+            == section
         ]
 
 
@@ -117,7 +129,12 @@ elif sys.argv[1] == "progress":
 else:
     assert sys.argv[1] == "run"
     path = Path(sys.argv[sys.argv.index("--report-out") + 1])
-    path.write_bytes((source / "saved.zst").read_bytes())
+    if (source / "file-admission").exists():
+        prepared = source / "prepared-report"
+        if prepared.exists():
+            prepared.replace(path)
+    else:
+        path.write_bytes((source / "saved.zst").read_bytes())
     sys.stdout.buffer.write((source / "stdout").read_bytes())
 """,
         encoding="utf-8",
@@ -219,7 +236,7 @@ def test_smoke_checks_the_exact_subprocess_report(
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
 
 
-@pytest.mark.parametrize("fixture", cases(native_readback=True))
+@pytest.mark.parametrize("fixture", cases("native_readback"))
 def test_smoke_requires_native_readback(
     fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -238,3 +255,101 @@ def test_smoke_requires_native_readback(
         error = r"smoke report readback|command failed \(2\)|duplicate field"
         with pytest.raises(AssertionError, match=error):
             exercise_with_report(tmp_path, monkeypatch, stdout, report, readback)
+
+
+def prepare_report_entry(path: Path, entry: str, report: bytes) -> None:
+    if entry.startswith("symlink_to_"):
+        target = path.with_name(f"{path.name}-target")
+        prepare_report_entry(target, entry.removeprefix("symlink_to_"), report)
+        path.symlink_to(target)
+    elif entry == "fifo":
+        assert hasattr(os, "mkfifo")
+        os.mkfifo(path)
+    elif entry == "directory":
+        path.mkdir()
+    elif entry == "different_bytes":
+        path.write_bytes(zstd.compress(b"different report"))
+    elif entry == "regular":
+        path.write_bytes(report)
+    else:
+        assert entry == "missing"
+
+
+def exercise_file_admission(directory: Path) -> None:
+    fixture = cast("Fixture", json.loads((directory / "case.json").read_bytes()))
+    report = zstd.compress(fixture["report"].encode("utf-8"))
+    plan = fixture["file_admission"]
+    (directory / "file-admission").touch()
+    prepare_report_entry(directory / "prepared-report", plan["opened"], report)
+    replacement = directory / "replacement-report"
+    with pytest.MonkeyPatch.context() as patch:
+        if "replacement" in plan:
+            prepare_report_entry(replacement, plan["replacement"], report)
+            producer = directory / "project" / "run.jsonl.zst"
+            open_fd = os.open
+
+            def substitute_after_open(
+                path: str | bytes | os.PathLike[str] | os.PathLike[bytes],
+                flags: int,
+                mode: int = 0o777,
+                *,
+                dir_fd: int | None = None,
+            ) -> int:
+                fd = open_fd(path, flags, mode, dir_fd=dir_fd)
+                if os.fspath(path) == str(producer):
+                    try:
+                        replacement.replace(producer)
+                    except BaseException:
+                        os.close(fd)
+                        raise
+                return fd
+
+            patch.setattr(os, "open", substitute_after_open)
+        try:
+            exercise_with_report(
+                directory, patch, fixture["stdout"].encode("utf-8"), report
+            )
+        finally:
+            assert not replacement.exists(), (
+                "fixture did not replace the opened report path"
+            )
+
+
+@pytest.mark.parametrize("fixture", cases("file_admission"))
+def test_smoke_checks_the_opened_report_file(fixture: Fixture, tmp_path: Path) -> None:
+    plan = fixture["file_admission"]
+    entries = (plan["opened"], plan.get("replacement", ""))
+    if any("fifo" in entry for entry in entries) and not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO fixtures require mkfifo")
+    if os.name == "nt" and (
+        "replacement" in plan or plan["opened"].startswith("symlink_to_")
+    ):
+        pytest.skip("this fixture uses POSIX link or rename behavior")
+
+    (tmp_path / "case.json").write_text(json.dumps(fixture), encoding="utf-8")
+    program = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+        "from test_smoke_report_wire_oracle import exercise_file_admission; "
+        "exercise_file_admission(Path(sys.argv[2]))"
+    )
+    # A disposable test process bounds a blocking regression at the OS open.
+    observed = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", program, str(ROOT / "tests"), str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=8,
+    )
+    if fixture["expected"]:
+        assert observed.returncode == 0, observed.stderr
+        return
+    assert observed.returncode == 1, observed.stderr
+    expected_error = {
+        "non_regular": "saved report must be a regular file",
+        "different_bytes": "saved report differs from stdout",
+        "missing": "FileNotFoundError",
+    }[plan["outcome"]]
+    if os.name == "nt" and plan["opened"] == "directory":
+        assert "PermissionError" in observed.stderr or expected_error in observed.stderr
+    else:
+        assert expected_error in observed.stderr

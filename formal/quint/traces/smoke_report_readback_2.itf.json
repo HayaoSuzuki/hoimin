@@ -10,6 +10,12 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -30,6 +36,12 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -51,8 +63,14 @@
       },
       "s": {
         "captured": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "DiffersFromStdout",
+            "tag": "MatchesStdout",
             "value": {
               "#tup": []
             }
@@ -67,7 +85,7 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
@@ -82,8 +100,14 @@
           }
         },
         "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
           "frame": {
-            "tag": "DiffersFromStdout",
+            "tag": "MatchesStdout",
             "value": {
               "#tup": []
             }
@@ -98,7 +122,7 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
@@ -114,37 +138,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Comparing",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -161,7 +160,44 @@
                 }
               },
               {
+                "tag": "RepeatedSource",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        },
+        "phase": {
+          "tag": "Comparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "Inputs",
+            "value": [
+              {
                 "tag": "UsableSnapshot",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "WrongSource",
                 "value": {
                   "#tup": []
                 }
@@ -177,37 +213,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -224,7 +235,44 @@
                 }
               },
               {
+                "tag": "RepeatedSource",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        },
+        "phase": {
+          "tag": "ReadingBack",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "Inputs",
+            "value": [
+              {
                 "tag": "UsableSnapshot",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "WrongSource",
                 "value": {
                   "#tup": []
                 }
@@ -240,37 +288,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -287,12 +310,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "ReadingBack",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidInputs",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -303,37 +352,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -350,12 +374,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "ReadingBack",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -366,37 +416,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -413,12 +438,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -429,37 +480,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -476,12 +502,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -492,37 +544,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -539,12 +566,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -555,37 +608,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -602,12 +630,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -618,37 +672,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -665,12 +694,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -681,37 +736,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -728,12 +758,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -744,37 +800,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -791,12 +822,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -807,37 +864,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -854,12 +886,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -870,37 +928,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -917,12 +950,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -933,37 +992,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -980,12 +1014,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -996,37 +1056,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1043,12 +1078,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1059,37 +1120,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1106,12 +1142,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1122,37 +1184,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1169,12 +1206,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1185,37 +1248,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1232,12 +1270,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1248,37 +1312,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1295,12 +1334,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1311,37 +1376,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1358,12 +1398,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1374,37 +1440,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1421,12 +1462,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1437,37 +1504,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1484,12 +1526,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }
@@ -1500,37 +1568,12 @@
       },
       "s": {
         "captured": {
-          "frame": {
-            "tag": "DiffersFromStdout",
+          "entry": {
+            "tag": "Regular",
             "value": {
               "#tup": []
             }
           },
-          "progress": {
-            "tag": "Inputs",
-            "value": [
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "UsableSnapshot",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        },
-        "phase": {
-          "tag": "Rejected",
-          "value": {
-            "#tup": []
-          }
-        },
-        "producer": {
           "frame": {
             "tag": "MatchesStdout",
             "value": {
@@ -1547,12 +1590,38 @@
                 }
               },
               {
-                "tag": "UsableSnapshot",
+                "tag": "RepeatedSource",
                 "value": {
                   "#tup": []
                 }
               }
             ]
+          }
+        },
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "producer": {
+          "entry": {
+            "tag": "Regular",
+            "value": {
+              "#tup": []
+            }
+          },
+          "frame": {
+            "tag": "MatchesStdout",
+            "value": {
+              "#tup": []
+            }
+          },
+          "progress": {
+            "tag": "InvalidJson",
+            "value": {
+              "#tup": []
+            }
           }
         }
       }

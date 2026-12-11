@@ -5,23 +5,30 @@ module SmokeReportReadback {
   type ProgressInput = UsableSnapshot | UnusableSnapshot | WrongSource
     | ContradictoryReason | TruthyUsable | MissingReason | RepeatedSource
   type ProgressResult = CommandFailed | InvalidJson | InvalidInputs | Inputs(List[ProgressInput])
-  type Archive = { frame: Frame, progress: ProgressResult }
-  type Phase = WaitingForReport | Comparing | ReadingBack | Accepted | Rejected
+  type Entry = Regular | SymlinkToRegular | Fifo | SymlinkToFifo | Directory | Missing
+  type Archive = { entry: Entry, frame: Frame, progress: ProgressResult }
+  type Phase = WaitingForReport | WaitingForWriter | Comparing | ReadingBack | Accepted | Rejected
   type State = { phase: Phase, captured: Archive, producer: Archive }
 
   var s: State
 
-  pure val usableReport: Archive = { frame: MatchesStdout, progress: Inputs([UsableSnapshot, UsableSnapshot]) }
-  pure val rejectedReport: Archive = { frame: MatchesStdout, progress: CommandFailed }
-  pure val unusableReport: Archive = { frame: MatchesStdout, progress: Inputs([UsableSnapshot, UnusableSnapshot]) }
+  pure val usableReport: Archive = {
+    entry: Regular, frame: MatchesStdout, progress: Inputs([UsableSnapshot, UsableSnapshot]),
+  }
+  pure val rejectedReport: Archive = { ...usableReport, progress: CommandFailed }
+  pure val unusableReport: Archive = { ...usableReport, progress: Inputs([UsableSnapshot, UnusableSnapshot]) }
   pure val wrongBytes: Archive = { ...usableReport, frame: DiffersFromStdout }
+  pure val fifoReport = { ...rejectedReport, entry: Fifo }
+  pure val linkedReport = { ...usableReport, entry: SymlinkToRegular }
   pure val inputErrors = Set(UnusableSnapshot, WrongSource, ContradictoryReason, TruthyUsable, MissingReason, RepeatedSource)
   pure val reports = Set(
     usableReport, rejectedReport, unusableReport, wrongBytes, { ...usableReport, frame: InvalidFrame },
     { ...usableReport, progress: InvalidJson }, { ...usableReport, progress: InvalidInputs },
     { ...usableReport, progress: Inputs([]) }, { ...usableReport, progress: Inputs([UsableSnapshot]) },
     { ...usableReport, progress: Inputs([UsableSnapshot, UsableSnapshot, UsableSnapshot]) },
-    { ...usableReport, progress: Inputs([UnusableSnapshot, UsableSnapshot]) },
+    { ...usableReport, progress: Inputs([UnusableSnapshot, UsableSnapshot]) }, linkedReport,
+    fifoReport, { ...rejectedReport, entry: SymlinkToFifo }, { ...rejectedReport, entry: Directory },
+    { ...rejectedReport, entry: Missing },
   ).union(inputErrors.map(error => { ...usableReport, progress: Inputs([UsableSnapshot, error]) }))
 
   pure def acceptsProgress(progress: ProgressResult): bool = match progress {
@@ -29,22 +36,35 @@ module SmokeReportReadback {
     | _ => false
   }
 
+  pure def isRegular(entry: Entry): bool = entry.in(Set(Regular, SymlinkToRegular))
+
   action init = s' = { phase: WaitingForReport, captured: rejectedReport, producer: rejectedReport }
 
-  action capture(report: Archive): bool = all {
+  // FIFO inputs have no writer. The nonblocking open can still return a
+  // descriptor, which the regular-file check then rejects.
+  action openReport(report: Archive, blocking: bool): bool = all {
     s.phase == WaitingForReport,
-    s' = { phase: Comparing, captured: report, producer: report },
+    val phase = if (report.entry == Missing) Rejected
+      else if (blocking and report.entry.in(Set(Fifo, SymlinkToFifo))) WaitingForWriter
+      else Comparing
+    s' = { phase: phase, captured: report, producer: report },
   }
+
+  action capture(report: Archive): bool = openReport(report, false)
 
   action replaceProducer(report: Archive): bool = all {
     s.phase.in(Set(Comparing, ReadingBack)),
     s' = { ...s, producer: report },
   }
 
-  action compareBytes = all {
+  action compareFrom(useProducer: bool): bool = all {
     s.phase == Comparing,
-    s' = { ...s, phase: if (s.captured.frame == MatchesStdout) ReadingBack else Rejected },
+    val archive = if (useProducer) s.producer else s.captured
+    val accepted = isRegular(archive.entry) and archive.frame == MatchesStdout
+    s' = { ...s, phase: if (accepted) ReadingBack else Rejected },
   }
+
+  action compareBytes = compareFrom(false)
 
   action readback(useProducer: bool): bool = all {
     s.phase == ReadingBack,
@@ -78,7 +98,28 @@ module SmokeReportReadback {
     if (s.phase == ReadingBack) s' = { ...s, phase: Accepted }
     else rejectedSnapshotStep
 
-  val Safety = s.phase.in(Set(Accepted, Rejected)) implies
-    ((s.phase == Accepted) ==
-      (s.captured.frame == MatchesStdout and s.captured.progress == Inputs([UsableSnapshot, UsableSnapshot])))
+  action fifoRejection(blocking: bool): bool = match s.phase {
+    | WaitingForReport => openReport(fifoReport, blocking)
+    | Comparing => compareBytes
+    | _ => done
+  }
+  action rejectsFifoStep = fifoRejection(false)
+  action blockingFifoOpenStep = fifoRejection(true)
+
+  action replacesOpenedReportWithFifo(useProducer: bool): bool = match s.phase {
+    | WaitingForReport => capture(usableReport)
+    | Comparing =>
+        if (s.producer == usableReport) replaceProducer(fifoReport)
+        else compareFrom(useProducer)
+    | ReadingBack => readback(false)
+    | _ => done
+  }
+  action regularReplacedByFifoStep = replacesOpenedReportWithFifo(false)
+  action reopensBeforeComparisonStep = replacesOpenedReportWithFifo(true)
+
+  val Safety =
+    s.phase != WaitingForWriter and
+      (s.phase.in(Set(Accepted, Rejected)) implies
+        ((s.phase == Accepted) == (s.captured.entry.in(Set(Regular, SymlinkToRegular))
+          and s.captured.frame == MatchesStdout and s.captured.progress == Inputs([UsableSnapshot, UsableSnapshot]))))
 }

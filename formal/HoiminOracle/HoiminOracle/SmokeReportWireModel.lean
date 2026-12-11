@@ -345,4 +345,41 @@ theorem reopening_can_accept_a_replacement_for_a_rejected_snapshot :
       validReadback (observeReadback plan) = false := by
   exact ⟨rfl, rfl⟩
 
+inductive ReportFileEntry
+  | regular | differentBytes | symlinkToRegular | fifo | symlinkToFifo | directory | missing
+  deriving DecidableEq
+
+inductive ReportFileObservation
+  | matchingBytes | differentBytes | nonRegular | missing | waitingForWriter
+  deriving DecidableEq
+
+structure ReportFilePlan where
+  opened : ReportFileEntry := .regular
+  replacement : Option ReportFileEntry := none
+
+-- The FIFO has no writer. A successful OS open yields the target kind,
+-- including when the original path was a symbolic link.
+def observeReportFile (plan : ReportFilePlan) (blocking := false) (reopen := false) :
+    ReportFileObservation :=
+  match if reopen then plan.replacement.getD plan.opened else plan.opened with
+  | .regular | .symlinkToRegular => .matchingBytes
+  | .differentBytes => .differentBytes
+  | .fifo | .symlinkToFifo => if blocking then .waitingForWriter else .nonRegular
+  | .directory => .nonRegular
+  | .missing => .missing
+
+theorem nonblocking_report_admission_never_waits_for_a_writer (plan : ReportFilePlan) :
+    observeReportFile plan ≠ .waitingForWriter := by
+  cases plan with
+  | mk opened replacement => cases opened <;> simp [observeReportFile]
+
+theorem checking_the_opened_report_ignores_path_replacement
+    (opened : ReportFileEntry) (before after : Option ReportFileEntry) :
+    observeReportFile ⟨opened, before⟩ = observeReportFile ⟨opened, after⟩ := rfl
+
+theorem reopening_can_accept_regular_replacement_for_opened_fifo :
+    let plan : ReportFilePlan := ⟨.fifo, some .regular⟩
+    observeReportFile plan = .nonRegular ∧ observeReportFile plan false true = .matchingBytes := by
+  exact ⟨rfl, rfl⟩
+
 end HoiminOracle.SmokeReportWire
