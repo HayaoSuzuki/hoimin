@@ -234,7 +234,40 @@ private def fixtureJson (fixture : Fixture) : Lean.Json :=
     ("expected", observationJson observation), ("retry_expected", retry),
     ("installation", observationJson (stagedPackage fixture.attempt))]
 
-private def corpus : String := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+private def fileOpenCases : List (String × ArchiveFileAccess) := [
+  ("source_fifo", { sourceFIFO := true }),
+  ("occupied_candidate", { occupiedDraft := true }),
+  ("readback_fifo", { draftFIFO := true }),
+  ("source_fifo_after_open", { sourceBecomesFIFO := true })
+]
+
+private def accessObservationJson (observed : ArchiveAccessResult) : Lean.Json :=
+  let result := match observed.outcome with
+    | .result outcome => outcomeName outcome
+    | .sourceNotRegular => "source_nonregular"
+    | .occupiedDraft => "occupied_candidate"
+    | .draftNotRegular => "draft_nonregular"
+    | .waitingForWriter => "waiting_for_writer"
+  let published := match observed.published with
+    | .archive .. => "archive"
+    | .previous => "previous"
+    | .absent => "absent"
+    | .directory => "directory"
+  Lean.Json.mkObj [("result", .str result), ("published", .str published),
+    ("peer_changed", Lean.toJson observed.peerChanged)]
+
+private def fileOpenRows : List Lean.Json :=
+  [Platform.linux, .windows].flatMap fun platform =>
+    fileOpenCases.map fun (event, files) =>
+      let attempt := { defaultAttempt platform with output := .previous }
+      let observed := guardedPackage attempt files
+      let retry := guardedPackage { attempt with output := observed.published } {}
+      Lean.Json.mkObj [("schema", Lean.toJson (1 : Nat)), ("platform", .str (platformName platform)),
+        ("id", .str s!"archive_open_{platformName platform}_{event}"), ("archive_open", .str event),
+        ("first", accessObservationJson observed), ("retry", accessObservationJson retry)]
+
+private def corpus : String :=
+  String.join ((fixtures.map fixtureJson ++ fileOpenRows).map fun row => Lean.Json.compress row ++ "\n")
 
 private def wrongGrowthBound (selected : Format) (attempt : Attempt) : Observation :=
   let actual := package attempt
@@ -331,6 +364,15 @@ def main (args : List String) : IO UInt32 := do
     else
       IO.eprintln "missed release package variant: accept_closed_candidate_without_fingerprints"
       return 2
+    let attempt := { defaultAttempt .linux with output := .previous }
+    for (event, files) in fileOpenCases do
+      let correct := guardedPackage attempt files
+      let mutant := guardedPackage attempt files
+        (nonblocking := false) (exclusiveDraft := false) (sameHandle := false)
+      if correct == mutant then
+        IO.eprintln s!"missed archive file open variant: {event}"
+        return 2
+      IO.println s!"unsafe_archive_open: {event}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_package --output PATH | --check PATH | --sensitivity"

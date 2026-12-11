@@ -2585,8 +2585,13 @@ MODELS = (
         "release_archive_installation.qnt",
         "ReleaseArchiveInstallation",
         "release_archive_installation",
-        scenarios=("sameSizeEditStep",),
-        scenario_steps=9,
+        scenarios=(
+            "sameSizeEditStep",
+            "sourceSubstitutionStep",
+            "linkedDraftStep",
+            "readbackFifoStep",
+        ),
+        scenario_steps=16,
         simulation_mutant_step="sizeOnlyVerificationStep",
         test_suite=(
             "release_archive_installation_test.qnt",

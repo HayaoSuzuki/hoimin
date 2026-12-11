@@ -876,7 +876,7 @@ empty file. An error on that read stops packaging with a readable ZIP entry
 containing the full payload. TAR stops reading at the size in the header.
 
 If the input grows after the archive library samples its size and before it
-opens the data stream, ZIP copies through EOF and TAR copies the sampled
+reads from the opened stream, ZIP copies through EOF and TAR copies the sampled
 size. Lean proves the two byte counts, including when the sampled size is
 zero. A TAR hard link still refers to the data already written under the
 earlier name, even if the file grows when the packager opens the later name.
@@ -885,8 +885,8 @@ The 71 generated cases exercise the archive writer used for the private candidat
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Read errors before EOF are injected at
 chunk boundaries. The premature-EOF and growth fixtures check the sampled size
-at the archive metadata call, then truncate or extend the real input at its
-read-open call. The archive libraries read from the resulting files with their
+at the archive metadata call, then truncate or extend the real input before
+the payload read. The archive libraries read from the resulting files with their
 ordinary streams. For a file sampled at 48,000 bytes and truncated to 32,771,
 ZIP stores all 32,771 bytes and continues. TAR reports a read failure and
 leaves 32,768 payload bytes in the incomplete archive.
@@ -911,7 +911,16 @@ prefix because those are the bytes in the baseline. Replacement checks
 assume an ordinary process-level filesystem rename.
 
 The archive writer uses a marked stage reserved for the output name, under
-the same artifact-directory lock as checksum assembly. If the process exits,
+the same artifact-directory lock as checksum assembly. It creates the
+candidate exclusively and opens archive payload sources and the candidate
+for verification as regular files. On POSIX a FIFO encountered at either
+open is refused without waiting. Regular member metadata and data come
+from the same descriptor. TAR stores symbolic-link metadata from the
+pathname. Eight generated cases exercise FIFO access, substitution after
+the source is open, a linked candidate name, and retry across both formats.
+The installation model assumes exclusive use of the stage between verification
+and replacement.
+If the process exits,
 rebuilding the same archive removes its abandoned draft before writing a new
 one. The process-exit replays stop before and after replacement, then rebuild
 the archive and regenerate the checksums against the complete inventory.

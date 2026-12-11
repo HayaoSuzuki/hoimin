@@ -405,6 +405,66 @@ def stagedPackage (attempt : Attempt) : Observation :=
   let candidate := package attempt
   installCandidate attempt.output candidate (matchesBaseline attempt candidate.output) true
 
+structure ArchiveFileAccess where
+  sourceFIFO : Bool := false
+  sourceBecomesFIFO : Bool := false
+  occupiedDraft : Bool := false
+  draftFIFO : Bool := false
+  deriving Repr
+
+inductive ArchiveAccessOutcome
+  | result (outcome : Outcome) | sourceNotRegular | occupiedDraft | draftNotRegular | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure ArchiveAccessResult where
+  outcome : ArchiveAccessOutcome
+  published : Output
+  peerChanged : Bool
+  deriving DecidableEq, Repr
+
+/-- An occupied draft names a peer's file. A change to the source pathname
+    after its descriptor is open affects only a reader that opens it again. -/
+def guardedPackage (attempt : Attempt) (files : ArchiveFileAccess)
+    (nonblocking := true) (exclusiveDraft := true) (sameHandle := true) : ArchiveAccessResult :=
+  if files.occupiedDraft && exclusiveDraft then ⟨.occupiedDraft, attempt.output, false⟩
+  else
+    let peerChanged := files.occupiedDraft
+    if files.sourceFIFO || (files.sourceBecomesFIFO && !sameHandle) then
+      ⟨if nonblocking then .sourceNotRegular else .waitingForWriter, attempt.output, peerChanged⟩
+    else
+      let candidate := package attempt
+      match candidate.outcome with
+      | .failed issue => ⟨.result (.failed issue), attempt.output, peerChanged⟩
+      | .packaged =>
+        if files.draftFIFO then
+          ⟨if nonblocking then .draftNotRegular else .waitingForWriter, attempt.output, peerChanged⟩
+        else
+          let installed := installCandidate attempt.output candidate
+            (matchesBaseline attempt candidate.output) true
+          ⟨.result installed.outcome, installed.output, peerChanged⟩
+
+theorem guarded_package_returns_and_keeps_peer (attempt : Attempt) (files : ArchiveFileAccess) :
+    let result := guardedPackage attempt files
+    result.outcome ≠ .waitingForWriter ∧ result.peerChanged = false := by
+  rcases files with ⟨source, replaced, occupied, readback⟩
+  cases body : (package attempt).outcome <;>
+    cases source <;> cases occupied <;> cases readback <;> simp_all [guardedPackage]
+
+theorem guarded_package_refusal_keeps_previous (attempt : Attempt) (files : ArchiveFileAccess)
+    (refused : (guardedPackage attempt files).outcome ≠ .result .packaged) :
+    (guardedPackage attempt files).published = attempt.output := by
+  rcases files with ⟨source, replaced, occupied, readback⟩
+  cases body : (package attempt).outcome <;>
+    cases source <;> cases occupied <;> cases readback <;>
+    simp_all [guardedPackage, installCandidate]
+  by_cases agrees : matchesBaseline attempt (package attempt).output <;> simp_all
+
+theorem replacement_after_source_open_preserves_installation (attempt : Attempt)
+    (files : ArchiveFileAccess) :
+    guardedPackage attempt { files with sourceBecomesFIFO := true } =
+      guardedPackage attempt files := by
+  simp [guardedPackage]
+
 theorem failed_preflight_preserves_output (attempt : Attempt) (issue : Issue)
     (failed : preflight attempt = .error issue) : (package attempt).output = attempt.output := by
   simp [package, failed]
