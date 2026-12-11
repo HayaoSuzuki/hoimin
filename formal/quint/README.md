@@ -394,6 +394,24 @@ formal/quint/node_modules/.bin/quint test formal/quint/smoke_artifact_snapshot_t
 uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
 ```
 
+### Smoke archive executable extraction
+
+The archive smoke checks the member names and types before copying the selected
+executable. It reads the member in chunks of at most 64 KiB into a private file.
+An empty member or a failed copy leaves no executable at the final path. After
+the copy reaches EOF and closes successfully, the smoke sets the mode and moves
+the file into a newly created destination. It streams the published file to
+compute the binary SHA-256 in the report.
+
+Lean proves that the copy reads within its chunk bound and publishes the exact,
+nonempty input bytes only after a successful copy. Fourteen generated cases
+exercise ZIP and tar.gz with the real extractor. Quint checks visibility before
+EOF, read and write errors, a destination collision, and a failed rename. The
+negative cases read the entire member at once or publish a partial executable.
+[Lean model](../HoiminOracle/HoiminOracle/SmokeArtifactModel.lean) ·
+[Quint model](smoke_archive_extract.qnt) ·
+[Replays](../../tests/test_smoke_artifact_oracle.py).
+
 ### Smoke report byte equality and exit codes
 
 The mutation command and native report readback capture stdout and stderr with

@@ -7,11 +7,13 @@ import json
 import os
 import platform
 import re
+import shutil
 import stat
 import sys
 import tarfile
 import tempfile
 import zipfile
+from contextlib import ExitStack
 from pathlib import Path
 
 from wheel_smoke import (
@@ -22,6 +24,8 @@ from wheel_smoke import (
     snapshot_artifact,
 )
 
+ARCHIVE_COPY_CHUNK_BYTES = 64 * 1024
+
 
 def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
     expected = {
@@ -31,32 +35,41 @@ def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
         "vendor/ruff_python_parser/LICENSE",
         "licenses/zstandard.txt",
     }
-    if archive.suffix == ".zip":
-        with zipfile.ZipFile(archive) as zipped:
-            members = zipped.infolist()
-            assert len(members) == len(expected)
-            assert {m.filename for m in members} == expected
-            assert all(
-                stat.S_IFMT(m.external_attr >> 16) in {0, stat.S_IFREG} for m in members
-            )
-            data = zipped.read(binary_name)
-    else:
-        with tarfile.open(archive, "r:gz") as tarred:
-            entries = tarred.getmembers()
-            assert len(entries) == len(expected)
-            assert {m.name for m in entries} == expected
-            assert all(m.isfile() for m in entries)
-            stream = tarred.extractfile(binary_name)
-            assert stream is not None
-            with stream:
-                data = stream.read()
-    assert data, "empty packaged executable"
-    # No archive path is extracted. Only the validated regular executable's bytes
-    # are copied to a fixed local name; notices are checked but not materialized.
-    root.mkdir()
     binary = root / binary_name
-    binary.write_bytes(data)
-    binary.chmod(0o755)
+    with tempfile.TemporaryDirectory(prefix="unpack-", dir=root.parent) as staging:
+        staged = Path(staging) / binary_name
+        with ExitStack() as stack:
+            if archive.suffix == ".zip":
+                zipped = stack.enter_context(zipfile.ZipFile(archive))
+                members = zipped.infolist()
+                assert len(members) == len(expected)
+                assert {m.filename for m in members} == expected
+                assert all(
+                    stat.S_IFMT(m.external_attr >> 16) in {0, stat.S_IFREG}
+                    for m in members
+                )
+                stream = stack.enter_context(zipped.open(binary_name))
+            else:
+                tarred = stack.enter_context(tarfile.open(archive, "r:gz"))
+                entries = tarred.getmembers()
+                assert len(entries) == len(expected)
+                assert {m.name for m in entries} == expected
+                assert all(m.isfile() for m in entries)
+                member = tarred.extractfile(binary_name)
+                assert member is not None
+                stream = stack.enter_context(member)
+            # Copy only the selected regular member to a fixed local name.
+            with staged.open("xb") as destination:
+                shutil.copyfileobj(stream, destination, length=ARCHIVE_COPY_CHUNK_BYTES)
+                assert destination.tell() > 0, "empty packaged executable"
+
+        staged.chmod(0o755)
+        root.mkdir()
+        try:
+            staged.replace(binary)
+        except OSError:
+            root.rmdir()
+            raise
     return binary
 
 
@@ -72,10 +85,12 @@ def main() -> int:
         binary = extract_binary(
             archive, root / "unpacked", "hoimin.exe" if os.name == "nt" else "hoimin"
         )
+        with binary.open("rb") as stream:
+            binary_digest = hashlib.file_digest(stream, "sha256").hexdigest()
         evidence = {
             "archive": archive.name,
             "sha256": digest,
-            "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
+            "binary_sha256": binary_digest,
             "version": version,
             "system": platform.platform(),
             "machine": platform.machine(),

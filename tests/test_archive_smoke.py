@@ -107,6 +107,22 @@ def test_extracts_exact_binary_without_using_archive_paths(
     assert list(result.parent.iterdir()) == [result]
 
 
+def test_corrupt_zip_member_never_leaves_an_executable(tmp_path: Path) -> None:
+    archive = tmp_path / "release.zip"
+    payload = b"a" * (128 * 1024) + b"checked when reaching the end"
+    with zipfile.ZipFile(archive, "w") as stream:
+        for name, data in {**ARCHIVE_MEMBERS, "hoimin": payload}.items():
+            stream.writestr(name, data)
+    wire = archive.read_bytes()
+    offset = wire.index(payload) + len(payload) - 1
+    archive.write_bytes(wire[:offset] + b"!" + wire[offset + 1 :])
+
+    with pytest.raises(zipfile.BadZipFile, match="Bad CRC"):
+        extract_binary(archive, tmp_path / "unpacked", "hoimin")
+
+    assert set(tmp_path.iterdir()) == {archive}
+
+
 @pytest.mark.parametrize(
     ("binary_names", "binary_type", "linkname"),
     [
@@ -243,9 +259,18 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
         archive_smoke.platform, "libc_ver", return_value=("glibc", "2.35")
     )
     extracted: list[tuple[Path, bytes, Path, Path, str]] = []
+    read_bytes = Path.read_bytes
+
+    def keep_binary_out_of_memory(path: Path) -> bytes:
+        assert path.parent.name != "unpacked"
+        return read_bytes(path)
+
+    mocker.patch.object(
+        Path, "read_bytes", autospec=True, side_effect=keep_binary_out_of_memory
+    )
 
     def exercise(binary: Path, python: Path, project: Path, version: str) -> None:
-        extracted.append((binary, binary.read_bytes(), python, project, version))
+        extracted.append((binary, read_bytes(binary), python, project, version))
         archive.write_bytes(b"replacement after extracting the original")
 
     mocker.patch.object(

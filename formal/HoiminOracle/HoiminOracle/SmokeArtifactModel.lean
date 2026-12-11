@@ -130,4 +130,77 @@ theorem smoke_entry_requires_enabled_assertions (entry observed : EntryPoint) (m
 theorem all_smoke_entries_can_start_when_assertions_are_enabled (entry : EntryPoint) :
     enterSmoke entry .enabled = some entry := rfl
 
+/-- Split a member into reads of at most `extra + 1` bytes. -/
+def archiveChunks (extra : Nat) (source : List α) : List (List α) :=
+  match source with
+  | [] => []
+  | byte :: rest => (byte :: rest.take extra) :: archiveChunks extra (rest.drop extra)
+termination_by source.length
+decreasing_by simp; omega
+
+theorem archive_chunks_preserve_order (extra : Nat) (source : List α) :
+    (archiveChunks extra source).flatten = source := by
+  induction source using archiveChunks.induct extra with
+  | case1 => simp [archiveChunks]
+  | case2 byte rest ih =>
+    rw [archiveChunks, List.flatten_cons, ih, List.cons_append, List.take_append_drop]
+
+theorem archive_chunks_respect_read_bound (extra : Nat) (source chunk : List α)
+    (read : chunk ∈ archiveChunks extra source) : 0 < chunk.length ∧ chunk.length ≤ extra + 1 := by
+  induction source using archiveChunks.induct extra with
+  | case1 => simp [archiveChunks] at read
+  | case2 byte rest ih =>
+    rw [archiveChunks, List.mem_cons] at read
+    rcases read with (rfl | read)
+    · simp [List.length_take, Nat.min_le_left]
+    · exact ih read
+
+inductive ArchiveCopyFault | none | read (afterChunks : Nat) | occupied | rename
+  deriving DecidableEq
+
+structure ArchiveCopy (α : Type) where
+  readSizes : List Nat
+  published : Option (List α)
+  deriving DecidableEq
+
+def copyArchive (extra : Nat) (source : List α) (fault : ArchiveCopyFault) : ArchiveCopy α :=
+  let chunks := archiveChunks extra source
+  match fault with
+  | .read after => ⟨(chunks.take after).map List.length, none⟩
+  | .occupied | .rename => ⟨chunks.map List.length ++ [0], none⟩
+  | .none => ⟨chunks.map List.length ++ [0],
+      if chunks.isEmpty then none else some chunks.flatten⟩
+
+theorem archive_copy_read_sizes_are_bounded (extra : Nat) (source : List α)
+    (fault : ArchiveCopyFault) (size : Nat) (read : size ∈ (copyArchive extra source fault).readSizes) :
+    size ≤ extra + 1 := by
+  have bounded (chunk : List α) (member : chunk ∈ archiveChunks extra source) :
+      chunk.length ≤ extra + 1 := (archive_chunks_respect_read_bound extra source chunk member).2
+  cases fault with
+  | read after =>
+    simp only [copyArchive, List.mem_map] at read
+    obtain ⟨chunk, inChunks, rfl⟩ := read
+    exact bounded chunk (List.mem_of_mem_take inChunks)
+  | none | occupied | rename =>
+    simp only [copyArchive, List.mem_append, List.mem_map, List.mem_singleton] at read
+    rcases read with (⟨chunk, inChunks, rfl⟩ | rfl)
+    · exact bounded chunk inChunks
+    · omega
+
+theorem archive_copy_publishes_only_complete_nonempty_source (extra : Nat) (source output : List α)
+    (fault : ArchiveCopyFault) :
+    (copyArchive extra source fault).published = some output ↔
+      fault = .none ∧ source ≠ [] ∧ output = source := by
+  cases fault with
+  | read _ | occupied | rename => simp [copyArchive]
+  | none =>
+    cases source with
+    | nil => simp [copyArchive, archiveChunks]
+    | cons byte rest =>
+      have nonempty : (archiveChunks extra (byte :: rest)).isEmpty = false := by simp [archiveChunks]
+      change (if (archiveChunks extra (byte :: rest)).isEmpty then none
+        else some (archiveChunks extra (byte :: rest)).flatten) = some output ↔ _
+      rw [nonempty, if_neg Bool.false_ne_true, archive_chunks_preserve_order]
+      simp [eq_comm]
+
 end HoiminOracle.SmokeArtifact

@@ -2332,6 +2332,15 @@ MODELS = (
         test_suite=("smoke_artifact_snapshot_test.qnt", "SmokeArtifactSnapshotTest"),
     ),
     Model(
+        "smoke_archive_extract.qnt",
+        "SmokeArchiveExtract",
+        "smoke_archive_extract",
+        scenarios=("successfulStep", "corruptMemberStep"),
+        scenario_steps=7,
+        simulation_mutant_step="readsAllAtOnceStep",
+        test_suite=("smoke_archive_extract_test.qnt", "SmokeArchiveExtractTest"),
+    ),
+    Model(
         "release_manifest_handoff.qnt",
         "ReleaseManifestHandoff",
         "release_manifest_handoff",

@@ -38,3 +38,17 @@
 {"admitted":false,"id":"startup_exercise_cli_environment_1","mode":"internal-fixture","schema":1,"startup":{"entry":"exercise_cli","optimization":1,"transport":"environment"}}
 {"admitted":false,"id":"startup_exercise_cli_flag_2","mode":"internal-fixture","schema":1,"startup":{"entry":"exercise_cli","optimization":2,"transport":"flag"}}
 {"admitted":false,"id":"startup_exercise_cli_environment_2","mode":"internal-fixture","schema":1,"startup":{"entry":"exercise_cli","optimization":2,"transport":"environment"}}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"archive","source":[]},"id":"archive_empty_member","mode":"internal-fixture","published":null,"read_sizes":[0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"archive","source":[42,17]},"id":"archive_exact_chunk","mode":"internal-fixture","published":[42,17],"read_sizes":[2,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"archive","source":[42,17,0,255,12]},"id":"archive_multiple_chunks_and_tail","mode":"internal-fixture","published":[42,17,0,255,12],"read_sizes":[2,2,1,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"read","kind":"archive","source":[42]},"id":"archive_read_error_before_copy","mode":"internal-fixture","published":null,"read_sizes":[],"schema":1}
+{"archive_copy":{"after_chunks":1,"failure":"read","kind":"archive","source":[42,17,0]},"id":"archive_read_error_after_partial_copy","mode":"internal-fixture","published":null,"read_sizes":[2],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"occupied","kind":"archive","source":[42]},"id":"archive_occupied_destination","mode":"internal-fixture","published":null,"read_sizes":[1,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"rename","kind":"archive","source":[42,17,0]},"id":"archive_rename_error_after_complete_copy","mode":"internal-fixture","published":null,"read_sizes":[2,1,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"linux_archive","source":[]},"id":"linux_archive_empty_member","mode":"internal-fixture","published":null,"read_sizes":[0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"linux_archive","source":[42,17]},"id":"linux_archive_exact_chunk","mode":"internal-fixture","published":[42,17],"read_sizes":[2,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"none","kind":"linux_archive","source":[42,17,0,255,12]},"id":"linux_archive_multiple_chunks_and_tail","mode":"internal-fixture","published":[42,17,0,255,12],"read_sizes":[2,2,1,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"read","kind":"linux_archive","source":[42]},"id":"linux_archive_read_error_before_copy","mode":"internal-fixture","published":null,"read_sizes":[],"schema":1}
+{"archive_copy":{"after_chunks":1,"failure":"read","kind":"linux_archive","source":[42,17,0]},"id":"linux_archive_read_error_after_partial_copy","mode":"internal-fixture","published":null,"read_sizes":[2],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"occupied","kind":"linux_archive","source":[42]},"id":"linux_archive_occupied_destination","mode":"internal-fixture","published":null,"read_sizes":[1,0],"schema":1}
+{"archive_copy":{"after_chunks":0,"failure":"rename","kind":"linux_archive","source":[42,17,0]},"id":"linux_archive_rename_error_after_complete_copy","mode":"internal-fixture","published":null,"read_sizes":[2,1,0],"schema":1}

@@ -124,8 +124,32 @@ private def startupFixtures : List Json :=
     modes.flatMap fun (mode, level) =>
       [startupFixture entry name mode level .flag, startupFixture entry name mode level .environment]
 
+private def archiveCopyFixtures : List Json :=
+  ([.archive, .linuxArchive] : List Kind).flatMap fun kind =>
+    let samples : List (String × List Nat × ArchiveCopyFault) := [
+      ("empty_member", [], .none),
+      ("exact_chunk", [42, 17], .none),
+      ("multiple_chunks_and_tail", [42, 17, 0, 255, 12], .none),
+      ("read_error_before_copy", [42], .read 0),
+      ("read_error_after_partial_copy", [42, 17, 0], .read 1),
+      ("occupied_destination", [42], .occupied),
+      ("rename_error_after_complete_copy", [42, 17, 0], .rename)
+    ]
+    samples.map fun (name, source, fault) =>
+      let (failure, after) := match fault with
+        | .none => ("none", 0) | .read count => ("read", count)
+        | .occupied => ("occupied", 0) | .rename => ("rename", 0)
+      let result := copyArchive 1 source fault
+      Json.mkObj [
+        ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+        ("id", .str s!"{kindName kind}_{name}"),
+        ("archive_copy", Json.mkObj [("kind", .str (kindName kind)), ("source", toJson source),
+          ("failure", .str failure), ("after_chunks", toJson after)]),
+        ("read_sizes", toJson result.readSizes), ("published", toJson result.published)]
+
 private def corpus : String :=
-  String.join (((fixtures ++ openedFixtures).map fixtureJson ++ startupFixtures).map fun row => row.compress ++ "\n")
+  let rows := (fixtures ++ openedFixtures).map fixtureJson ++ startupFixtures ++ archiveCopyFixtures
+  String.join (rows.map fun row => row.compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -136,6 +160,13 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke artifact corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let executable := [42, 17, 0, 255, 12]
+    let unboundedReads := [executable.length, 0]
+    let complete := copyArchive 1 executable .none
+    unless complete.readSizes.all (· ≤ 2) && unboundedReads.any (· > 2) do
+      IO.eprintln "full archive read did not break the chunk bound"
+      return 2
+    IO.println "unbounded_archive_read: multiple_chunks_and_tail"
     for (entry, name) in startupEntries do
       for (mode, level) in modes.filter (fun pair => pair.1 != .enabled) do
         unless (enterSmoke entry mode).isNone && (enterSmoke entry mode false).isSome do

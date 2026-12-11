@@ -5,6 +5,7 @@ import hashlib
 import io
 import json
 import os
+import stat
 import subprocess
 import sys
 import tarfile
@@ -64,13 +65,29 @@ class StartupFixture(TypedDict):
     admitted: bool
 
 
+class ArchiveCopyPlan(TypedDict):
+    kind: str
+    source: list[int]
+    failure: str
+    after_chunks: int
+
+
+class ArchiveCopyFixture(TypedDict):
+    archive_copy: ArchiveCopyPlan
+    read_sizes: list[int]
+    published: list[int] | None
+
+
 def cases(section: str = "pipeline") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-artifact.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
     return [
         pytest.param(row, id=row["id"])
         for row in rows
-        if next((key for key in ("files", "startup") if key in row), "pipeline")
+        if next(
+            (key for key in ("files", "startup", "archive_copy") if key in row),
+            "pipeline",
+        )
         == section
     ]
 
@@ -85,7 +102,8 @@ def package_bytes(kind: str, executable: bytes) -> bytes:
                 info.size = len(data)
                 archive.addfile(info, io.BytesIO(data))
     else:
-        with zipfile.ZipFile(output, "w") as archive:
+        compression = zipfile.ZIP_DEFLATED if kind == "archive" else zipfile.ZIP_STORED
+        with zipfile.ZipFile(output, "w", compression=compression) as archive:
             if kind == "archive":
                 for name, original in ARCHIVE_MEMBERS.items():
                     archive.writestr(name, executable if name == "hoimin" else original)
@@ -97,6 +115,76 @@ def package_bytes(kind: str, executable: bytes) -> bytes:
 
 def sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+@pytest.mark.parametrize("fixture", cases("archive_copy"))
+def test_archive_extraction_reads_and_publishes_the_modeled_bytes(
+    fixture: ArchiveCopyFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = fixture["archive_copy"]
+    unit = 32 * 1024  # Lean's two-unit read bound represents the 64 KiB Python read.
+    is_zip = plan["kind"] == "archive"
+    archive = tmp_path / ("release.zip" if is_zip else "release.tar.gz")
+    archive.write_bytes(
+        package_bytes(
+            plan["kind"], b"".join(bytes([byte]) * unit for byte in plan["source"])
+        )
+    )
+    root = tmp_path / "unpacked"
+    binary = root / "hoimin"
+    failure = plan["failure"]
+    injected_error = f"injected archive {failure} failure"
+    occupied = failure == "occupied"
+    if occupied:
+        root.mkdir()
+        binary.write_bytes(b"previous file")
+    reader = zipfile.ZipExtFile if is_zip else tarfile.ExFileObject
+    read = cast("Callable[[BinaryIO, int], bytes]", reader.read)
+    reads: list[int] = []
+
+    def read_chunk(stream: BinaryIO, size: int = -1) -> bytes:
+        assert 0 < size <= 2 * unit
+        assert binary.exists() == occupied
+        if failure == "read" and len(reads) == plan["after_chunks"]:
+            raise OSError(injected_error)
+        data = read(stream, size)
+        reads.append(len(data))
+        return data
+
+    def fail_rename(_staged: Path, target: Path) -> Path:
+        assert target == binary
+        assert not binary.exists()
+        raise OSError(injected_error)
+
+    monkeypatch.setattr(reader, "read", read_chunk)
+    if failure == "rename":
+        monkeypatch.setattr(Path, "replace", fail_rename)
+
+    published = fixture["published"]
+    if published is not None:
+        assert archive_smoke.extract_binary(archive, root, binary.name) == binary
+        assert binary.read_bytes() == b"".join(
+            bytes([byte]) * unit for byte in published
+        )
+        if os.name != "nt":
+            assert stat.S_IMODE(binary.stat().st_mode) == 0o755
+    elif occupied:
+        with pytest.raises(FileExistsError):
+            archive_smoke.extract_binary(archive, root, binary.name)
+        assert binary.read_bytes() == b"previous file"
+    else:
+        error, message = (
+            (AssertionError, "empty packaged executable")
+            if failure == "none"
+            else (OSError, injected_error)
+        )
+        with pytest.raises(error, match=message):
+            archive_smoke.extract_binary(archive, root, binary.name)
+        assert not root.exists()
+    assert reads == [size * unit for size in fixture["read_sizes"]]
+    assert set(tmp_path.iterdir()) == (
+        {archive, root} if binary.exists() else {archive}
+    )
 
 
 class SmokeReplay:
