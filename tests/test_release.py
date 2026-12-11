@@ -1183,6 +1183,7 @@ def publication(
         "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
         "    stream.write(json.dumps(args) + '\\n')\n"
         "state = os.environ['RELEASE_TEST_STATE']\n"
+        "already_published = state in ('published', 'published-retagged')\n"
         "identity = json.loads(os.environ['RELEASE_TEST_IDENTITY'])\n"
         "def store_upload(destination):\n"
         "    if identity and destination not in identity['live']: sys.exit(1)\n"
@@ -1191,7 +1192,7 @@ def publication(
         "    if destination == 42: pathlib.Path('uploaded').touch()\n"
         "if args[-1].endswith('/releases?per_page=100'):\n"
         "    row = {'id': 42, 'tag_name': 'v1.2.3'}\n"
-        "    if state != 'missing-status': row['draft'] = state != 'published'\n"
+        "    if state != 'missing-status': row['draft'] = not already_published\n"
         "    if state == 'inventory-unavailable':\n"
         "        print('[[]]')\n"
         "        sys.exit(1)\n"
@@ -1211,14 +1212,15 @@ def publication(
         "if args[:3] == ['api', '--method', 'PATCH']:\n"
         "    pathlib.Path('patched').touch()\n"
         "if args == ['api', 'repos/owner/project/releases/42']:\n"
-        "    draft = not pathlib.Path('patched').exists()\n"
-        "    tag = 'v1.2.4' if state == 'retagged-before-patch' else 'v1.2.3'\n"
+        "    draft = not already_published and not pathlib.Path('patched').exists()\n"
+        "    retagged = state in ('retagged-before-patch', 'published-retagged')\n"
+        "    tag = 'v1.2.4' if retagged else 'v1.2.3'\n"
         "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft}))\n"
         "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
         "    if state == 'ack-post-listing-fails' "
         "and pathlib.Path('patched').exists():\n"
         "        sys.exit(1)\n"
-        "    if state in ('published', 'retagged-before-patch') "
+        "    if already_published or state == 'retagged-before-patch' "
         "or pathlib.Path('uploaded').exists():\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[[]]')\n"
@@ -1257,7 +1259,22 @@ def test_published_release_preserves_assets(
     assert result.returncode == 0, result.stderr
     assert calls == [
         ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
+        ["api", "repos/owner/project/releases/42"],
         ["api", "--paginate", "--slurp", "repos/owner/project/releases/42/assets"],
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["published-retagged"], indirect=True)
+def test_retagged_published_release_fails_on_rerun(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+
+    assert result.returncode != 0
+    assert calls == [
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
+        ["api", "repos/owner/project/releases/42"],
     ]
 
 

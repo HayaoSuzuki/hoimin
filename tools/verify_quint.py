@@ -2253,6 +2253,7 @@ MODELS = (
             "publishLostReplyStep",
             "acknowledgedWithUnverifiedListingStep",
             "publishedMismatchStep",
+            "retaggedOnRetryStep",
             "changedAssetThenRetryStep",
             "unverifiedLocalFileStep",
             "repairsPartialDraftStep",

@@ -9,14 +9,15 @@ module GitHubReleasePublication {
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     localExtra: bool, uploadedExtra: bool, selected: Set[int], kept: Set[int], completed: Set[int], attempts: int,
-    initialReadAvailable: bool, matchedRelease: bool, publishedByJob: bool, verifiedPublication: bool }
+    initialReadAvailable: bool, matchedRelease: bool, publishedByJob: bool,
+    confirmedIdentity: bool, verifiedPublication: bool }
 
   var s: State
   pure val files = 1.to(3)
   pure val initial: State = { release: Missing, phase: Idle, assets: files.mapBy(_ => Absent),
     extraAsset: false, localExtra: false, uploadedExtra: false, selected: Set(),
     kept: Set(), completed: Set(), attempts: 0, initialReadAvailable: false,
-    matchedRelease: false, publishedByJob: false, verifiedPublication: false }
+    matchedRelease: false, publishedByJob: false, confirmedIdentity: false, verifiedPublication: false }
 
   action init = s' = initial
   action initDraft = s' = { ...initial, release: Draft, extraAsset: true,
@@ -36,12 +37,13 @@ module GitHubReleasePublication {
     s.phase.in(Set(Idle, Failed, Succeeded)) and s.attempts < 3,
     s' = { ...s, attempts: s.attempts + 1, localExtra: false,
       selected: Set(), kept: Set(), completed: Set(),
-      initialReadAvailable: available, matchedRelease: available and s.release != Missing, verifiedPublication: false,
+      initialReadAvailable: available, matchedRelease: available and s.release != Missing,
+      confirmedIdentity: false, verifiedPublication: false,
       phase: if (not(available)) (if (assumeMissing) Creating else Failed)
       else match s.release {
         | Missing => Creating
         | Draft => PlanningDraft
-        | Published => if (trustPublished) Succeeded else InspectingPublishedAssets
+        | Published => if (trustPublished) Succeeded else ConfirmingPublication
       } },
   }
 
@@ -118,7 +120,8 @@ module GitHubReleasePublication {
 
   action confirmPublication(identityMatches: bool): bool = all {
     s.phase == ConfirmingPublication,
-    s' = { ...s, phase: if (identityMatches and s.release == Published) InspectingPublishedAssets else Failed },
+    val confirmed = identityMatches and s.release == Published
+    s' = { ...s, confirmedIdentity: confirmed, phase: if (confirmed) InspectingPublishedAssets else Failed },
   }
 
   action checkPublishedAssets(listingMatches: bool): bool = all {
@@ -176,6 +179,17 @@ module GitHubReleasePublication {
   action publishedMismatchStep =
     if (s.release == Missing) loadPublished(Previous) else starterThenRetryStep
 
+  action retaggedOnRetryStep = match s.phase {
+    | Idle => if (s.release == Missing) loadPublished(Verified) else inspect
+    | ConfirmingPublication => confirmPublication(false)
+    | _ => s' = s
+  }
+
+  action skipsExistingIdentityCheck = all {
+    s.phase == ConfirmingPublication and s.release == Published and not(s.publishedByJob),
+    s' = { ...s, phase: InspectingPublishedAssets },
+  }
+
   action trustsPublishedStateStep =
     if (s.release == Missing) loadPublished(Previous) else inspectWith(true, true, false)
 
@@ -205,7 +219,7 @@ module GitHubReleasePublication {
     s.phase.in(Set(Uploading, PlanningDraft, InspectingAssets, Publishing)) implies
       s.release == Draft and s.matchedRelease,
     s.phase.in(Set(InspectingPublishedAssets, Succeeded)) implies
-      s.release == Published and s.matchedRelease,
+      s.release == Published and s.matchedRelease and s.confirmedIdentity,
     (s.phase == Succeeded or s.publishedByJob) implies complete,
     s.phase == Succeeded implies s.verifiedPublication,
     s.publishedByJob implies s.release == Published,

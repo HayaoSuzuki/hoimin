@@ -148,6 +148,13 @@ private def verifyPublished (assets : Assets count) (job : Job count) (calls : L
     decide (job.publishedListing = .current ∧ ∀ name, assets.required name = .verified),
     calls ++ [.inspectPublishedAssets]⟩
 
+private def confirmPublishedRelease (assets : Assets count) (job : Job count) (calls : List Command) :
+    Result count :=
+  let calls := calls ++ [.confirmPublication]
+  if job.publishStatusAvailable ∧ job.publishedStatus = .current then
+    verifyPublished assets job calls
+  else ⟨.published assets, false, calls⟩
+
 private def issuePublication (assets : Assets count) (job : Job count) (calls : List Command)
     (confirmPublished : Bool) (confirmAcknowledged := false) : Result count :=
   let calls := calls ++ [.publish]
@@ -155,10 +162,7 @@ private def issuePublication (assets : Assets count) (job : Job count) (calls : 
     ⟨.draft assets, false, if confirmPublished then calls ++ [.confirmPublication] else calls⟩
   else
     let shouldConfirm := if job.publish = .acknowledged then confirmAcknowledged else confirmPublished
-    if shouldConfirm then
-      let calls := calls ++ [.confirmPublication]
-      if job.publishStatusAvailable ∧ job.publishedStatus = .current then verifyPublished assets job calls
-      else ⟨.published assets, false, calls⟩
+    if shouldConfirm then confirmPublishedRelease assets job calls
     else ⟨.published assets, job.publish == .acknowledged, calls⟩
 
 private def continueDraft (assets : Assets count) (job : Job count) (calls : List Command)
@@ -214,10 +218,13 @@ private def repairDraft (assets : Assets count) (job : Job count) (calls : List 
       issuePublication updated job calls true confirmAcknowledged
     else ⟨.draft updated, false, calls⟩
 
-def reconciled (release : Release count) (job : Job count) (confirmAcknowledged := true) : Result count :=
+def reconciled (release : Release count) (job : Job count) (confirmAcknowledged := true)
+    (confirmExisting := true) : Result count :=
   if job.initialListing != .current then ⟨release, false, [.inspect]⟩
   else match release with
-  | .published assets => verifyPublished assets job [.inspect]
+  | .published assets =>
+    if confirmExisting then confirmPublishedRelease assets job [.inspect]
+    else verifyPublished assets job [.inspect]
   | .draft assets => repairDraft assets job [.inspect] confirmAcknowledged
   | .missing =>
     let calls := [.inspect, .createDraft, .inspectAfterCreate]
@@ -232,6 +239,25 @@ theorem unavailable_release_listing_blocks_creation (release : Release count) (j
     (invalid : job.initialListing ≠ .current) :
     reconciled release job = ⟨release, false, [.inspect]⟩ := by
   simp [reconciled, invalid]
+
+theorem reconciled_published_retry_requires_fresh_confirmation (assets : Assets count)
+    (job : Job count) :
+    (reconciled (.published assets) job).succeeded = true ↔
+      job.initialListing = .current ∧ job.publishStatusAvailable = true ∧
+      job.publishedStatus = .current ∧ job.publishedListing = .current ∧
+      ∀ name, assets.required name = .verified := by
+  by_cases initial : job.initialListing = .current <;>
+    cases available : job.publishStatusAvailable <;> cases identity : job.publishedStatus <;>
+    simp [reconciled, initial, confirmPublishedRelease, available, identity, verifyPublished]
+
+theorem reconciled_published_retry_only_reads_confirmed_assets (assets : Assets count)
+    (job : Job count) (identified : job.initialListing = .current) :
+    (reconciled (.published assets) job).release = .published assets ∧
+      (reconciled (.published assets) job).calls = [.inspect, .confirmPublication] ++
+        if job.publishStatusAvailable ∧ job.publishedStatus = .current then [.inspectPublishedAssets]
+        else [] := by
+  by_cases confirmed : job.publishStatusAvailable ∧ job.publishedStatus = .current <;>
+    simp [reconciled, identified, confirmPublishedRelease, confirmed, verifyPublished]
 
 theorem observed_draft_recovers_lost_create_reply (job : Job count)
     (initial : job.initialListing = .current) (confirmed : job.createdListing = .current)
@@ -272,13 +298,13 @@ theorem stored_upload_can_publish_after_lost_reply (assets : Assets count) (job 
     (identity : job.publishedStatus = .current) (listing : job.publishedListing = .current) :
     (reconciled (.draft assets) job).succeeded = true := by
   simp [reconciled, repairDraft, identified, listed, pending, observed, complete,
-    issuePublication, verifyPublished, published, available, identity, listing]
+    issuePublication, confirmPublishedRelease, verifyPublished, published, available, identity, listing]
 
 private theorem successful_issue_is_published (assets : Assets count) (job : Job count)
     (calls : List Command) (success : (issuePublication assets job calls true true).succeeded = true) :
     (issuePublication assets job calls true true).release = .published assets := by
   cases response : job.publish <;> cases visible : job.publishStatusAvailable <;>
-    cases identity : job.publishedStatus <;> simp_all [issuePublication, verifyPublished]
+    cases identity : job.publishedStatus <;> simp_all [issuePublication, confirmPublishedRelease, verifyPublished]
 
 theorem acknowledged_write_still_requires_published_observation (assets : Assets count)
     (job : Job count) (calls : List Command) (ack : job.publish = .acknowledged)
@@ -287,9 +313,9 @@ theorem acknowledged_write_still_requires_published_observation (assets : Assets
       job.publishedListing = .current := by
   by_cases observed : job.publishStatusAvailable ∧ job.publishedStatus = .current
   · have listed : job.publishedListing = .current ∧ ∀ name, assets.required name = .verified := by
-      simpa [issuePublication, verifyPublished, ack, observed] using success
+      simpa [issuePublication, confirmPublishedRelease, verifyPublished, ack, observed] using success
     exact ⟨observed.1, observed.2, listed.1⟩
-  · simp [issuePublication, ack, observed] at success
+  · simp [issuePublication, confirmPublishedRelease, ack, observed] at success
 
 private theorem successful_repair_draft_requires_all_verified_assets (assets : Assets count)
     (job : Job count) (calls : List Command) (success : (repairDraft assets job calls).succeeded = true) :
@@ -328,7 +354,8 @@ private theorem issue_publication_preserves_asset (assets : Assets count) (job :
     (issuePublication assets job calls true true).release.assetAt name = assets.required name := by
   cases response : job.publish <;> cases visible : job.publishStatusAvailable <;>
     cases identity : job.publishedStatus <;>
-      simp [issuePublication, response, visible, identity, verifyPublished, Release.assetAt]
+      simp [issuePublication, confirmPublishedRelease, response, visible, identity, verifyPublished,
+        Release.assetAt]
 
 theorem reconciled_preserves_verified_assets (release : Release count) (job : Job count) (name : Fin count)
     (verified : release.assetAt name = .verified) :
@@ -336,7 +363,9 @@ theorem reconciled_preserves_verified_assets (release : Release count) (job : Jo
   by_cases initial : job.initialListing = .current
   · cases release with
     | missing => simp [Release.assetAt] at verified
-    | published assets => simpa [reconciled, initial, verifyPublished] using verified
+    | published assets =>
+      simp only [(reconciled_published_retry_only_reads_confirmed_assets assets job initial).1]
+      exact verified
     | draft assets =>
       change assets.required name = .verified at verified
       have repaired := repair_keeps_verified_asset assets job name verified
@@ -364,7 +393,7 @@ theorem lost_publish_reply_can_be_confirmed (assets : Assets count) (job : Job c
         job.publishedListing = .current := by
   cases visible : job.publishStatusAvailable <;> cases identity : job.publishedStatus <;>
     simp [checked, run, continueDraft, uploaded, identified, draftListing, matching, issuePublication,
-      lost, visible, identity, verifyPublished]
+      lost, visible, identity, confirmPublishedRelease, verifyPublished]
 
 theorem rejected_publish_stays_failed (assets : Assets count) (job : Job count)
     (rejected : job.publish = .rejected) : (checked (.draft assets) job).succeeded = false := by
@@ -390,7 +419,7 @@ private theorem guarded_draft_only_publishes_verified_assets (before after : Ass
       · rename_i matching
         cases response : job.publish <;> cases confirmPublished <;>
           cases available : job.publishStatusAvailable <;> cases identity : job.publishedStatus <;>
-          simp [issuePublication, response, available, identity, verifyPublished] at published
+          simp [issuePublication, confirmPublishedRelease, response, available, identity, verifyPublished] at published
         all_goals
           subst after
           simpa using matching
@@ -420,7 +449,7 @@ private theorem checked_draft_success_is_published (assets : Assets count) (job 
     · split at success
       · contradiction
       · cases response : job.publish <;> cases available : job.publishStatusAvailable <;>
-          cases identity : job.publishedStatus <;> simp_all [issuePublication, verifyPublished]
+          cases identity : job.publishedStatus <;> simp_all [issuePublication, confirmPublishedRelease, verifyPublished]
     · contradiction
   · contradiction
 
@@ -451,11 +480,8 @@ theorem reconciled_success_requires_all_verified_assets (release : Release count
   by_cases initial : job.initialListing = .current
   · cases release with
     | published assets =>
-      have complete : ∀ name, assets.required name = .verified := by
-        have verified : job.publishedListing = .current ∧ ∀ name, assets.required name = .verified := by
-          simpa [reconciled, initial, verifyPublished] using success
-        exact verified.2
-      exact ⟨assets, by simp [reconciled, initial, verifyPublished], complete⟩
+      exact ⟨assets, (reconciled_published_retry_only_reads_confirmed_assets assets job initial).1,
+        ((reconciled_published_retry_requires_fresh_confirmation assets job).1 success).2.2.2.2⟩
     | draft assets =>
       simpa [reconciled, initial] using
         successful_repair_draft_requires_all_verified_assets assets job [.inspect]

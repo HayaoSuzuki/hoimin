@@ -844,6 +844,10 @@ jobs:
             gh api "$release_endpoint" > draft-release.json || return
             python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG"
           }
+          verify_publication() {
+            gh api "$release_endpoint" > published-release.json || return
+            python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"
+          }
           state=$(find_release)
           if [[ "$state" == missing ]]; then
             create_status=0
@@ -860,6 +864,7 @@ jobs:
           read -r release_id is_draft <<< "$state"
           release_endpoint="repos/$GH_REPO/releases/$release_id"
           if [[ "$is_draft" == false ]]; then
+            verify_publication
             verify_remote_assets "$release_endpoint"
             echo "Verified the published assets for $TAG."
             exit 0
@@ -892,8 +897,7 @@ jobs:
           verify_draft
           publish_status=0
           gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy > /dev/null || publish_status=$?
-          if ! gh api "$release_endpoint" > published-release.json ||
-             ! python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"; then
+          if ! verify_publication; then
             echo "Could not confirm publication of $TAG." >&2
             exit "$((publish_status == 0 ? 1 : publish_status))"
           fi

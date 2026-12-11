@@ -52,6 +52,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": false,
         "kept": {
@@ -127,6 +128,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -202,6 +204,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -277,6 +280,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -352,6 +356,7 @@
         "completed": {
           "#set": []
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -441,6 +446,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -533,6 +539,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -628,6 +635,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -723,6 +731,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -818,6 +827,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -913,6 +923,7 @@
             }
           ]
         },
+        "confirmedIdentity": false,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1008,6 +1019,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1103,6 +1115,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1198,6 +1211,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1293,6 +1307,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1388,6 +1403,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1483,6 +1499,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1578,6 +1595,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1673,6 +1691,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1768,6 +1787,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {
@@ -1863,6 +1883,7 @@
             }
           ]
         },
+        "confirmedIdentity": true,
         "extraAsset": false,
         "initialReadAvailable": true,
         "kept": {

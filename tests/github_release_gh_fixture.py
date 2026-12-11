@@ -254,7 +254,8 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
             return "create", job["create"] == "acknowledged"
         case ["api", "repos/owner/project/releases/42"]:
             if (
-                json.dumps("publish")
+                release["phase"] == "draft"
+                and json.dumps("publish")
                 not in Path("calls.jsonl").read_text().splitlines()
             ):
                 emit_published_status(release, "current")

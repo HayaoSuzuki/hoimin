@@ -148,7 +148,8 @@ or mismatching files to the selected release ID. When replacing an asset, it
 deletes the asset ID from that draft's inventory. After an upload attempt, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
-assets against the run's checksum manifest and leaves those assets untouched.
+assets against the run's checksum manifest after confirming the release's ID,
+tag, and published status in a direct read. It leaves those assets untouched.
 Before each asset deletion, upload, or publish request, the job reads the
 release by ID and checks that it still has the reserved tag and is a draft.
 A failed read or a mismatch stops the job. The read and the write are

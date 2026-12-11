@@ -61,6 +61,16 @@ private def fixtures : List Fixture := [
     [{ normal with publishedListing := .unavailable }, normal]⟩,
   ⟨"published_release_id_invalid_then_retry", publishedRelease,
     [{ normal with lookupId := false, initialListing := .malformed }, normal]⟩,
+  ⟨"published_release_retagged_after_inventory", publishedRelease,
+    [{ normal with publishedStatus := .wrongTag }]⟩,
+  ⟨"published_release_read_returns_other_id", publishedRelease,
+    [{ normal with publishedStatus := .wrongId }]⟩,
+  ⟨"published_release_read_returns_draft", publishedRelease,
+    [{ normal with publishedStatus := .staleDraft }]⟩,
+  ⟨"published_release_read_returns_malformed_status", publishedRelease,
+    [{ normal with publishedStatus := .malformed }]⟩,
+  ⟨"published_release_read_unavailable_then_retry", publishedRelease,
+    [{ normal with publishStatusAvailable := false }, normal]⟩,
   ⟨"already_published_with_missing_asset", .published
     ⟨fun name => if name.val = 1 then .missing else .verified, true⟩, [normal]⟩,
   ⟨"already_published_with_different_manifest", .published
@@ -294,6 +304,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: reuses_previous_draft_check"
       return 2
     IO.println s!"reuses_previous_draft_check: {staleId}"
+    let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+        job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
+          !(reconciled fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: trust_published_inventory_identity"
+      return 2
+    IO.println s!"trust_published_inventory_identity: {staleInventory.id}"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

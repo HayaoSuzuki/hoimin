@@ -58,7 +58,7 @@ module GitHubReleasePublicationTest {
   run lostResponseWithUnavailableConfirmationCanRetryTest = init.then(createForUpload).then(uploadAll)
     .then(check).then(publish(AppliedWithoutReply)).then(confirmPublication(false))
     .expect(s.release == Published and s.phase == Failed and Safety)
-    .then(inspect).then(checkPublishedAssets(true))
+    .then(inspect).then(confirmPublication(true)).then(checkPublishedAssets(true))
     .expect(s.phase == Succeeded and s.selected == Set() and Safety)
 
   run lostResponseWithBadListingFailsTest = init.then(createForUpload).then(uploadAll)
@@ -83,12 +83,21 @@ module GitHubReleasePublicationTest {
     .expect(s.release == Draft and s.phase == Failed and Safety)
 
   run preexistingPublicationWithDifferentAssetFailsTest = init.then(loadPublished(Previous))
-    .then(inspect).then(checkPublishedAssets(true))
+    .then(inspect).then(confirmPublication(true)).then(checkPublishedAssets(true))
     .expect(s.release == Published and s.assets.get(1) == Previous and s.phase == Failed and Safety)
 
   run trustingPublishedStateViolatesSafetyTest = init
     .then(trustsPublishedStateStep).then(trustsPublishedStateStep)
     .expect(s.phase == Succeeded and not(Safety))
+
+  run retaggedPublicationWithVerifiedAssetsFailsOnRetryTest = init.then(loadPublished(Verified))
+    .then(inspect).then(confirmPublication(false))
+    .expect(complete and s.phase == Failed and Safety)
+    .then(checkPublishedAssets(true).fail())
+
+  run matchingAssetsWithoutFreshIdentityViolateSafetyTest = init.then(loadPublished(Verified))
+    .then(inspect).then(skipsExistingIdentityCheck).then(checkPublishedAssets(true))
+    .expect(complete and s.phase == Succeeded and not(Safety))
 
   run unavailableAssetListingLeavesDraftTest = init.then(createForUpload).then(uploadAll)
     .then(checkDraftAssets(false, false))

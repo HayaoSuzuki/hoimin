@@ -844,15 +844,14 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     read_publication = 'gh api "$release_endpoint" > published-release.json'
     confirm_publish = 'published-release.json --verify-published "$release_id" "$TAG"'
     assert publish.index(list_assets) < publish.index(check_remote_assets)
-    assert publish.index(read_remote_assets) < publish.index(select_uploads)
-    assert publish.index(select_uploads) < publish.index(upload)
-    assert publish.index(verify_remote_assets, publish.index(upload)) < publish.index(
-        publish_draft
-    )
+    assert publish.index(read_publication) < publish.index(confirm_publish)
     assert (
-        publish.index(publish_draft)
-        < publish.index(read_publication)
-        < publish.index(confirm_publish)
+        publish.index(read_remote_assets)
+        < publish.index(select_uploads)
+        < publish.index(upload)
+        < publish.index(verify_remote_assets, publish.index(upload))
+        < publish.index(publish_draft)
+        < publish.index("if ! verify_publication; then")
         < publish.rindex(verify_remote_assets)
     )
     action = next(
