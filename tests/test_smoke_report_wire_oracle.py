@@ -345,7 +345,7 @@ def test_smoke_checks_the_opened_report_file(fixture: Fixture, tmp_path: Path) -
         return
     assert observed.returncode == 1, observed.stderr
     expected_error = {
-        "non_regular": "saved report must be a regular file",
+        "non_regular": "smoke input must be a regular file",
         "different_bytes": "saved report differs from stdout",
         "missing": "FileNotFoundError",
     }[plan["outcome"]]

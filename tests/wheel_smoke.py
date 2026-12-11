@@ -470,15 +470,17 @@ def assert_mutation_result(output: str) -> None:
     _assert_summary_counts(summary, status_counts, decidable)
 
 
-def _open_saved_report(path: str, flags: int) -> int:
+def _open_regular_smoke_input(path: str, flags: int) -> int:
     descriptor = os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
     try:
-        assert stat.S_ISREG(os.fstat(descriptor).st_mode), (
-            "saved report must be a regular file"
-        )
+        is_regular = stat.S_ISREG(os.fstat(descriptor).st_mode)
     except BaseException:
         os.close(descriptor)
         raise
+    if not is_regular:
+        os.close(descriptor)
+        msg = f"smoke input must be a regular file: {path}"
+        raise ValueError(msg)
     return descriptor
 
 
@@ -669,11 +671,18 @@ def snapshot_artifact(
     source: Path, private_directory: Path, *, manifest_sha256: str | None
 ) -> tuple[Path, str]:
     artifact = private_directory / source.name
-    shutil.copyfile(source, artifact)
+    with (
+        open(source, "rb", opener=_open_regular_smoke_input) as stream,
+        artifact.open("xb") as snapshot,
+    ):
+        shutil.copyfileobj(stream, snapshot)
     with artifact.open("rb") as stream:
         digest = hashlib.file_digest(stream, "sha256").hexdigest()
     if manifest_sha256 is not None:
-        manifest = (source.parent / "SHA256SUMS").read_bytes()
+        with open(
+            source.parent / "SHA256SUMS", "rb", opener=_open_regular_smoke_input
+        ) as stream:
+            manifest = stream.read()
         if hashlib.sha256(manifest).hexdigest() != manifest_sha256:
             msg = "SHA256SUMS differs from the validation job's manifest"
             raise ValueError(msg)
@@ -815,7 +824,7 @@ def exercise_cli(
         snapshot = Path(directory).absolute() / report.name
         # The opener adds nonblocking mode and validates the descriptor used for reads.
         with (
-            open(report, "rb", opener=_open_saved_report) as stream,
+            open(report, "rb", opener=_open_regular_smoke_input) as stream,
             snapshot.open("xb") as copy,
         ):
             assert_saved_report(stream, completed.stdout, snapshot=copy)

@@ -9,7 +9,19 @@
         "index": 0
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Unseen",
           "value": {
             "#tup": []
@@ -27,7 +39,21 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
           "tag": "Choosing",
           "value": {
@@ -53,7 +79,19 @@
         "index": 1
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Unseen",
           "value": {
             "#tup": []
@@ -71,7 +109,21 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
           "tag": "Ready",
           "value": {
@@ -100,8 +152,20 @@
         "index": 2
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -118,9 +182,23 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -147,7 +225,19 @@
         "index": 3
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -165,26 +255,23 @@
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
@@ -211,7 +298,19 @@
         "index": 4
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -229,42 +328,23 @@
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Authorizing",
           "value": {
             "#tup": []
           }
@@ -291,7 +371,19 @@
         "index": 5
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -309,56 +401,21 @@
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Exercising",
           "value": {
@@ -387,7 +444,19 @@
         "index": 6
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -405,6 +474,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -421,40 +497,15 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Exercising",
           "value": {
@@ -471,7 +522,7 @@
           }
         },
         "source": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -483,14 +534,26 @@
         "index": 7
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
-        "installed": {
+        "copied": {
           "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -501,6 +564,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -533,40 +603,15 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Exercising",
           "value": {
@@ -583,7 +628,7 @@
           }
         },
         "source": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -595,14 +640,26 @@
         "index": 8
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
-        "installed": {
+        "copied": {
           "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -613,6 +670,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -661,40 +725,15 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Execute",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Exercising",
           "value": {
@@ -711,7 +750,7 @@
           }
         },
         "source": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -723,14 +762,26 @@
         "index": 9
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
-        "installed": {
+        "copied": {
           "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -741,6 +792,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -789,58 +847,17 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Execute",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Report",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Exercising",
           "value": {
             "#tup": []
           }
@@ -867,7 +884,19 @@
         "index": 10
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -885,6 +914,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -949,42 +985,17 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Execute",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Report",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Exercising",
           "value": {
             "#tup": []
           }
@@ -1011,7 +1022,19 @@
         "index": 11
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -1029,6 +1052,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -1109,26 +1139,17 @@
                 }
               }
             ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Report",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Exercising",
           "value": {
             "#tup": []
           }
@@ -1155,7 +1176,19 @@
         "index": 12
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
@@ -1173,6 +1206,13 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -1271,6 +1311,13 @@
             ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Done",
           "value": {

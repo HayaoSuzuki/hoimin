@@ -491,9 +491,9 @@ jobs:
             HoiminOracle.ReleaseAdmissionModel
             HoiminOracle.ReleaseAttestationModel
             ReleaseAttestationAuditMain
+            HoiminOracle.SmokeReportWireModel
             HoiminOracle.SmokeArtifactModel
             SmokeArtifactAuditMain
-            HoiminOracle.SmokeReportWireModel
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
             HoiminOracle.ReleaseDirectoryLeaseModel

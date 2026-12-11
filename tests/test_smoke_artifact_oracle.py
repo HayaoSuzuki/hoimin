@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import builtins
 import hashlib
 import io
 import json
@@ -8,9 +9,10 @@ import subprocess
 import sys
 import tarfile
 import zipfile
+from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import TypedDict
+from typing import BinaryIO, NotRequired, TypedDict, cast
 
 import archive_smoke
 import pytest
@@ -30,6 +32,16 @@ WHEEL_METADATA = (
 )
 
 
+class FilePlan(TypedDict):
+    opened: str
+    replacement: NotRequired[str]
+
+
+class InputFiles(TypedDict):
+    artifact: FilePlan
+    manifest: FilePlan
+
+
 class Fixture(TypedDict):
     schema: int
     mode: str
@@ -38,12 +50,17 @@ class Fixture(TypedDict):
     source: str
     edits: dict[str, str | None]
     expected: list[list[str]] | None
+    files: NotRequired[InputFiles]
 
 
-def cases() -> list[object]:
+def cases(*, file_admission: bool = False) -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-artifact.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if ("files" in row) == file_admission
+    ]
 
 
 def package_bytes(kind: str, executable: bytes) -> bytes:
@@ -232,3 +249,128 @@ def test_smoke_consumes_and_reports_the_same_bytes(
         assert evidence["wheel"] == smoke.source.name
     if fixture["kind"] == "abi_wheel":
         assert smoke.abi_report.read_text() == "local ABI observation\n"
+
+
+def install_input(path: Path, entry: str, contents: bytes, other: bytes) -> None:
+    if entry == "regular":
+        path.write_bytes(contents)
+        return
+    path.unlink(missing_ok=True)
+    if entry.startswith("symlink_to_"):
+        target = path.with_name(f"{path.name}-target")
+        install_input(target, entry.removeprefix("symlink_to_"), contents, other)
+        path.symlink_to(target)
+    elif entry == "fifo":
+        assert hasattr(os, "mkfifo")
+        os.mkfifo(path)
+    elif entry == "directory":
+        path.mkdir()
+    elif entry == "different_bytes":
+        path.write_bytes(other)
+    else:
+        assert entry == "missing"
+
+
+def exercise_artifact_file_admission(directory: Path) -> None:
+    fixture = cast("Fixture", json.loads((directory / "case.json").read_bytes()))
+    source = directory / "release.zip"
+    manifest = directory / "SHA256SUMS"
+    snapshot = directory / "snapshot"
+    snapshot.mkdir()
+    original = b"original artifact"
+    other = b"replacement artifact"
+    approved = f"{sha256(original)}  {source.name}\n".encode()
+    different = f"{sha256(other)}  {source.name}\n".encode()
+    source.write_bytes(original)
+    manifest.write_bytes(approved)
+    standalone = fixture["receipt"] == "standalone"
+    if standalone:
+        install_input(
+            manifest, fixture["files"]["manifest"]["opened"], approved, different
+        )
+    planned = {
+        source: (fixture["files"]["artifact"], original, other),
+        manifest: (fixture["files"]["manifest"], approved, different),
+    }
+    open_file = cast("Callable[..., BinaryIO]", builtins.open)
+
+    def open_input(
+        path: str | bytes | os.PathLike[str] | int, *args: object, **kwargs: object
+    ) -> BinaryIO:
+        key = Path(os.fsdecode(path)) if not isinstance(path, int) else None
+        if key is None or key not in planned:
+            return open_file(path, *args, **kwargs)
+        assert not (standalone and key == manifest), (
+            "standalone smoke opened the manifest"
+        )
+        plan, contents, alternate = planned.pop(key)
+        install_input(key, plan["opened"], contents, alternate)
+        stream = open_file(path, *args, **kwargs)
+        if "replacement" in plan:
+            try:
+                # The stream is already open when the path changes.
+                incoming = key.with_name(f"{key.name}-replacement")
+                install_input(incoming, plan["replacement"], contents, alternate)
+                incoming.replace(key)
+            except BaseException:
+                stream.close()
+                raise
+        return stream
+
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setattr(builtins, "open", open_input)
+        monkeypatch.setattr(io, "open", open_input)
+        artifact, digest = wheel_smoke.snapshot_artifact(
+            source, snapshot, manifest_sha256=None if standalone else sha256(approved)
+        )
+    assert source not in planned
+    assert standalone == (manifest in planned)
+    assert artifact.read_bytes() == original
+    assert digest == sha256(original)
+
+
+@pytest.mark.parametrize("fixture", cases(file_admission=True))
+def test_smoke_admits_opened_artifact_and_manifest(
+    fixture: Fixture, tmp_path: Path
+) -> None:
+    plans = (fixture["files"]["artifact"], fixture["files"]["manifest"])
+    entries = [
+        entry
+        for plan in plans
+        for entry in (plan["opened"], plan.get("replacement", ""))
+    ]
+    if any("fifo" in entry for entry in entries) and not hasattr(os, "mkfifo"):
+        pytest.skip("FIFO fixtures require mkfifo")
+    if os.name == "nt" and (
+        any("replacement" in plan for plan in plans)
+        or any(entry.startswith("symlink_to_") for entry in entries)
+    ):
+        pytest.skip("this fixture uses POSIX link or rename behavior")
+    (tmp_path / "case.json").write_text(json.dumps(fixture), encoding="utf-8")
+    program = (
+        "import sys; from pathlib import Path; sys.path.insert(0, sys.argv[1]); "
+        "from test_smoke_artifact_oracle import exercise_artifact_file_admission; "
+        "exercise_artifact_file_admission(Path(sys.argv[2]))"
+    )
+    # Bound the test process even if it waits at the OS open.
+    observed = subprocess.run(  # noqa: S603
+        [sys.executable, "-c", program, str(ROOT / "tests"), str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=8,
+    )
+    if fixture["expected"] is not None:
+        assert observed.returncode == 0, observed.stderr
+        return
+    assert observed.returncode == 1, observed.stderr
+    if any("fifo" in entry for entry in entries) or "directory" in entries:
+        expected = "smoke input must be a regular file"
+        if os.name != "nt" or "directory" not in entries:
+            assert expected in observed.stderr
+        else:
+            assert expected in observed.stderr or "PermissionError" in observed.stderr
+    elif "missing" in entries:
+        assert "FileNotFoundError" in observed.stderr
+    else:
+        assert "differs from the" in observed.stderr

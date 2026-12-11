@@ -9,7 +9,19 @@
         "index": 0
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Unseen",
           "value": {
             "#tup": []
@@ -27,7 +39,21 @@
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
           "tag": "Choosing",
           "value": {
@@ -53,7 +79,19 @@
         "index": 1
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Unseen",
           "value": {
             "#tup": []
@@ -66,12 +104,26 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
           "tag": "Ready",
           "value": {
@@ -79,9 +131,12 @@
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -97,8 +152,20 @@
         "index": 2
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -110,22 +177,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -141,8 +225,20 @@
         "index": 3
       },
       "s": {
+        "artifactKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -154,26 +250,43 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
@@ -185,8 +298,20 @@
         "index": 4
       },
       "s": {
+        "artifactKind": {
+          "tag": "LinkedRegular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -198,26 +323,43 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
@@ -229,8 +371,20 @@
         "index": 5
       },
       "s": {
+        "artifactKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -242,22 +396,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -273,8 +444,20 @@
         "index": 6
       },
       "s": {
+        "artifactKind": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -286,22 +469,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -317,8 +517,20 @@
         "index": 7
       },
       "s": {
+        "artifactKind": {
+          "tag": "Directory",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -330,39 +542,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -378,8 +590,20 @@
         "index": 8
       },
       "s": {
+        "artifactKind": {
+          "tag": "LinkedRegular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -391,55 +615,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -455,8 +663,20 @@
         "index": 9
       },
       "s": {
+        "artifactKind": {
+          "tag": "LinkedRegular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -468,75 +688,43 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
-          "tag": "Unseen",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -548,8 +736,20 @@
         "index": 10
       },
       "s": {
+        "artifactKind": {
+          "tag": "LinkedRegular",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -561,75 +761,43 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
@@ -641,8 +809,20 @@
         "index": 11
       },
       "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
-          "tag": "Original",
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
@@ -654,71 +834,39 @@
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -734,100 +882,64 @@
         "index": 12
       },
       "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "installed": {
-          "tag": "Original",
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": false,
         "phase": {
-          "tag": "Exercising",
+          "tag": "OpeningManifest",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
           "value": {
-            "#tup": []
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -843,90 +955,124 @@
         "index": 13
       },
       "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "installed": {
-          "tag": "Original",
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
         },
         "kind": {
-          "tag": "AbiWheel",
+          "tag": "Wheel",
           "value": {
             "#tup": []
           }
         },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
           }
-        ],
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Authorizing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
           "tag": "Exercising",
           "value": {
@@ -934,9 +1080,85 @@
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
           "value": {
             "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
           }
         },
         "source": {
@@ -949,261 +1171,119 @@
     },
     {
       "#meta": {
-        "index": 14
-      },
-      "s": {
-        "captured": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "installed": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "kind": {
-          "tag": "AbiWheel",
-          "value": {
-            "#tup": []
-          }
-        },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        ],
-        "phase": {
-          "tag": "Exercising",
-          "value": {
-            "#tup": []
-          }
-        },
-        "receipt": {
-          "tag": "Standalone",
-          "value": {
-            "#tup": []
-          }
-        },
-        "source": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 15
-      },
-      "s": {
-        "captured": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "installed": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        },
-        "kind": {
-          "tag": "AbiWheel",
-          "value": {
-            "#tup": []
-          }
-        },
-        "observed": [
-          {
-            "#tup": [
-              {
-                "tag": "Metadata",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Execute",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          }
-        ],
-        "phase": {
-          "tag": "Exercising",
-          "value": {
-            "#tup": []
-          }
-        },
-        "receipt": {
-          "tag": "Standalone",
-          "value": {
-            "#tup": []
-          }
-        },
-        "source": {
-          "tag": "Original",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
         "index": 16
       },
       "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
         "captured": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
-        "installed": {
+        "copied": {
           "tag": "Original",
           "value": {
             "#tup": []
           }
         },
-        "kind": {
-          "tag": "AbiWheel",
+        "installed": {
+          "tag": "Unseen",
           "value": {
             "#tup": []
           }
         },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
         "observed": [
           {
             "#tup": [
@@ -1220,75 +1300,85 @@
                 }
               }
             ]
-          },
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
           {
             "#tup": [
               {
-                "tag": "Abi",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Uvx",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Pip",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Execute",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Original",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          },
-          {
-            "#tup": [
-              {
-                "tag": "Report",
+                "tag": "Metadata",
                 "value": {
                   "#tup": []
                 }
@@ -1302,20 +1392,570 @@
             ]
           }
         ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
         "phase": {
-          "tag": "Done",
+          "tag": "Exercising",
           "value": {
             "#tup": []
           }
         },
         "receipt": {
-          "tag": "Standalone",
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
           "value": {
             "#tup": []
           }
         },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
         "source": {
           "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "artifactKind": {
+          "tag": "Fifo",
+          "value": {
+            "#tup": []
+          }
+        },
+        "captured": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "copied": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Wheel",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestKind": {
+          "tag": "Regular",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestMatches": true,
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Metadata",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "openedArtifact": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "openedManifestMatches": true,
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Original",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }

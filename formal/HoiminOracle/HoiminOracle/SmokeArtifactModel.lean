@@ -1,4 +1,8 @@
+import HoiminOracle.SmokeReportWireModel
+
 namespace HoiminOracle.SmokeArtifact
+
+open HoiminOracle.SmokeReportWire (ReportFilePlan observeReportFile)
 
 inductive Digest | original | replacement
   deriving DecidableEq, Repr
@@ -62,5 +66,52 @@ theorem successful_smoke_verification_and_reporting_use_the_approved_bytes
     (trace : Trace) (success : evaluate kind (.validated expected) source edits = some trace) :
     source = some expected ∧ trace = preservedTrace kind expected := by
   by_cases equal : source = some expected <;> simp_all [evaluate, authorize]
+
+structure InputFiles where
+  artifact : ReportFilePlan := {}
+  manifest : ReportFilePlan := {}
+
+def capturedArtifact (files : InputFiles) (source : Option Digest) (reopen := false) : Option Digest :=
+  match observeReportFile files.artifact false reopen with
+  | .matchingBytes => source
+  | .differentBytes => some .replacement
+  | _ => none
+
+def capturedReceipt (files : InputFiles) (receipt : Receipt) (reopen := false) : Receipt :=
+  match receipt with
+  | .standalone => .standalone
+  | _ => match observeReportFile files.manifest false reopen with
+    | .matchingBytes => receipt
+    | _ => .invalidManifest
+
+def evaluateOpened (kind : Kind) (receipt : Receipt) (source : Option Digest) (edits : List Edit)
+    (files : InputFiles) (preserve := true) (reopen := false) : Option Trace :=
+  evaluate kind (capturedReceipt files receipt reopen) (capturedArtifact files source reopen) edits preserve
+
+def blockingWaitsForWriter (files : InputFiles) (receipt : Receipt) (source : Option Digest) : Bool :=
+  observeReportFile files.artifact true == .waitingForWriter ||
+    ((capturedArtifact files source).isSome && receipt != .standalone &&
+      observeReportFile files.manifest true == .waitingForWriter)
+
+theorem standalone_smoke_is_independent_of_the_manifest_path
+    (kind : Kind) (source : Option Digest) (edits : List Edit) (artifact before after : ReportFilePlan) :
+    evaluateOpened kind .standalone source edits ⟨artifact, before⟩ =
+      evaluateOpened kind .standalone source edits ⟨artifact, after⟩ := rfl
+
+theorem release_smoke_rejects_a_nonregular_opened_manifest
+    (kind : Kind) (expected : Digest) (source : Option Digest) (edits : List Edit) (files : InputFiles)
+    (nonRegular : observeReportFile files.manifest = .nonRegular) :
+    evaluateOpened kind (.validated expected) source edits files = none := by
+  simp [evaluateOpened, capturedReceipt, nonRegular, evaluate, authorize]
+
+theorem release_smoke_requires_a_matching_artifact_and_manifest
+    (kind : Kind) (expected : Digest) (source : Option Digest) (edits : List Edit)
+    (files : InputFiles) (trace : Trace)
+    (accepted : evaluateOpened kind (.validated expected) source edits files = some trace) :
+    observeReportFile files.manifest = .matchingBytes ∧ capturedArtifact files source = some expected := by
+  cases manifest : observeReportFile files.manifest <;>
+    simp [evaluateOpened, capturedReceipt, manifest, evaluate, authorize] at accepted ⊢
+  obtain ⟨_, ⟨matching, _⟩, _⟩ := accepted
+  exact matching
 
 end HoiminOracle.SmokeArtifact

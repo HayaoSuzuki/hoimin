@@ -1143,7 +1143,15 @@ def test_distribution_smoke_installs_and_exercises_platform_environment(
         tmp_path, mocker, write_report=False
     )
     mocker.patch.object(
-        wheel_smoke, "os", SimpleNamespace(name=os_name, environ=os.environ)
+        wheel_smoke,
+        "os",
+        SimpleNamespace(
+            name=os_name,
+            environ=os.environ,
+            open=os.open,
+            fstat=os.fstat,
+            O_NONBLOCK=getattr(os, "O_NONBLOCK", 0),
+        ),
     )
     mocker.patch.object(
         wheel_smoke,

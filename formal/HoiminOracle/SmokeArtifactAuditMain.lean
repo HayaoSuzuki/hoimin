@@ -2,6 +2,7 @@ import HoiminOracle.SmokeArtifactModel
 import Lean.Data.Json
 
 open HoiminOracle.SmokeArtifact
+open HoiminOracle.SmokeReportWire (ReportFileEntry ReportFilePlan)
 open Lean (Json toJson)
 
 private structure Fixture where
@@ -10,6 +11,7 @@ private structure Fixture where
   source : Option Digest := some .original
   receipt : Receipt := .validated .original
   edits : List Edit := []
+  files : Option InputFiles := none
 
 private def fixtures : List Fixture := [
   { id := "zip_executes_and_reports_the_approved_snapshot", kind := .archive },
@@ -33,6 +35,33 @@ private def fixtures : List Fixture := [
     source := some .replacement }
 ]
 
+private def openedFixtures : List Fixture := [
+  { id := "artifact_fifo_after_path_check", kind := .wheel,
+    files := some { artifact := { opened := .fifo } } },
+  { id := "manifest_fifo_blocks_release_wheel", kind := .wheel,
+    files := some { manifest := { opened := .fifo } } },
+  { id := "manifest_fifo_blocks_release_archive", kind := .archive,
+    files := some { manifest := { opened := .fifo } } },
+  { id := "standalone_does_not_open_manifest_fifo", kind := .wheel, receipt := .standalone,
+    files := some { manifest := { opened := .fifo } } },
+  { id := "archive_and_manifest_can_be_symlinks_to_regular_files", kind := .archive,
+    files := some { artifact := { opened := .symlinkToRegular }, manifest := { opened := .symlinkToRegular } } },
+  { id := "manifest_symlink_to_fifo_is_refused", kind := .archive,
+    files := some { manifest := { opened := .symlinkToFifo } } },
+  { id := "archive_directory_is_refused", kind := .archive,
+    files := some { artifact := { opened := .directory } } },
+  { id := "missing_manifest_is_refused", kind := .wheel,
+    files := some { manifest := { opened := .missing } } },
+  { id := "opened_wheel_is_used_after_path_replaced_with_fifo", kind := .wheel,
+    files := some { artifact := { opened := .regular, replacement := some .fifo } } },
+  { id := "opened_manifest_is_used_after_path_replaced_with_fifo", kind := .wheel,
+    files := some { manifest := { opened := .regular, replacement := some .fifo } } },
+  { id := "opened_manifest_has_unapproved_bytes_after_path_repaired", kind := .archive,
+    files := some { manifest := { opened := .differentBytes, replacement := some .regular } } },
+  { id := "artifact_replaced_at_open_still_needs_approved_digest", kind := .archive,
+    files := some { artifact := { opened := .differentBytes, replacement := some .regular } } },
+]
+
 private def kindName : Kind → String
   | .archive => "archive" | .linuxArchive => "linux_archive" | .wheel => "wheel" | .abiWheel => "abi_wheel"
 
@@ -53,18 +82,28 @@ private def editsJson (edits : List Edit) : Json :=
 private def observedJson (trace : Trace) : Json :=
   .arr (trace.map (fun (use, digest) => .arr #[.str (useName use), toJson (digest.map digestName)])).toArray
 
-private def observe (fixture : Fixture) (preserve := true) : Option Trace :=
-  evaluate fixture.kind fixture.receipt fixture.source fixture.edits preserve
+private def observe (fixture : Fixture) (preserve := true) (reopen := false) : Option Trace :=
+  evaluateOpened fixture.kind fixture.receipt fixture.source fixture.edits (fixture.files.getD {}) preserve reopen
+
+private def entryName : ReportFileEntry → String
+  | .regular => "regular" | .differentBytes => "different_bytes" | .symlinkToRegular => "symlink_to_regular"
+  | .fifo => "fifo" | .symlinkToFifo => "symlink_to_fifo" | .directory => "directory" | .missing => "missing"
+
+private def planJson (plan : ReportFilePlan) : Json :=
+  Json.mkObj ([("opened", .str (entryName plan.opened))] ++
+    (plan.replacement.toList.map fun entry => ("replacement", .str (entryName entry))))
 
 private def fixtureJson (fixture : Fixture) : Json :=
-  Json.mkObj [
+  Json.mkObj ([
     ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("kind", .str (kindName fixture.kind)), ("receipt", .str (receiptName fixture.receipt)),
     ("source", toJson (fixture.source.map digestName)), ("edits", editsJson fixture.edits),
-    ("expected", (observe fixture).map observedJson |>.getD .null)]
+    ("expected", (observe fixture).map observedJson |>.getD .null)] ++
+    (fixture.files.toList.map fun files =>
+      ("files", Json.mkObj [("artifact", planJson files.artifact), ("manifest", planJson files.manifest)])))
 
 private def corpus : String :=
-  String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+  String.join ((fixtures ++ openedFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -75,6 +114,18 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke artifact corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for label in ["artifact_fifo_after_path_check", "manifest_fifo_blocks_release_wheel"] do
+      let some fixture := openedFixtures.find? (·.id == label) | return 2
+      unless (observe fixture).isNone && blockingWaitsForWriter (fixture.files.getD {}) fixture.receipt fixture.source do
+        IO.eprintln s!"blocking artifact input did not wait: {label}"
+        return 2
+      IO.println s!"blocking_artifact_input: {label}"
+    for fixture in openedFixtures.filter (fun fixture =>
+        fixture.files.any (fun files => files.artifact.replacement.isSome || files.manifest.replacement.isSome)) do
+      if observe fixture == observe fixture true true then
+        IO.eprintln s!"reopening the artifact input did not affect acceptance: {fixture.id}"
+        return 2
+      IO.println s!"reopened_artifact_input: {fixture.id}"
     for (label, relevant) in [
         ("rehashes_archive_path_for_the_report", fun f : Fixture => f.kind == .archive),
         ("reopens_wheel_path_for_each_installer", fun f : Fixture => f.kind == .wheel),
