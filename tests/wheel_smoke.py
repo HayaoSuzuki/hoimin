@@ -128,10 +128,11 @@ def _parse_report_integer(spelling: str) -> int | float:
 
 def assert_mutation_result(output: str) -> None:
     # Split only physical record endings so Unicode separators inside JSON stay intact.
+    # Only spaces and tabs can fill an otherwise blank record.
     events = [
         json.loads(line, parse_int=_parse_report_integer)
         for line in re.split(r"[\r\n]", output)
-        if line.strip()
+        if line.strip(" \t")
     ]
     assert events, "mutation run produced no events"
     assert events[0].get("kind") == "run_started", (

@@ -59,6 +59,22 @@ theorem physical_ending_separates_records (row rest : List Char) (ending : Char)
   simpa [records, List.splitOnP_eq_splitOnPTR] using
     List.splitOnP_append_cons_of_forall_mem noEnding ending isEnding rest
 
+-- CR and LF have already been consumed by records.
+def blankRecord (row : List Char) : Bool :=
+  row.all fun c => c == ' ' || c == '\t'
+
+theorem blank_record_iff_spaces_and_tabs (row : List Char) :
+    blankRecord row = true ↔ ∀ c ∈ row, c = ' ' ∨ c = '\t' := by
+  simp [blankRecord, List.all_eq_true, Bool.or_eq_true]
+
+theorem nonblank_record_survives_filtering (row rest : List Char) (ending : Char)
+    (noEnding : ∀ c ∈ row, recordDelimiter c = false)
+    (isEnding : recordDelimiter ending = true) (nonblank : blankRecord row = false) :
+    (records (row ++ ending :: rest)).filter (fun part => !blankRecord part) =
+      row :: (records rest).filter (fun part => !blankRecord part) := by
+  rw [physical_ending_separates_records row rest ending noEnding isEnding]
+  simp [nonblank]
+
 -- Keep JSON number spellings that have the same numeric value distinct.
 inductive ExitCode
   | integer (value : Int)

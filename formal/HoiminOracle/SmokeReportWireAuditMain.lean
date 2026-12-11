@@ -36,15 +36,26 @@ private def separators : List (String × Char) :=
   [("nel", Char.ofNat 0x85), ("line_separator", Char.ofNat 0x2028),
    ("paragraph_separator", Char.ofNat 0x2029)]
 
+private def endings : List (String × String) := [("lf", "\n"), ("crlf", "\r\n"), ("cr", "\r")]
+
 private def recordFixtures : List Fixture := separators.flatMap fun (name, separator) =>
   let text := String.singleton separator
   let mutantWithSeparator := mutant.replace "ソース.py" ("ソース" ++ text ++ "名.py")
   let misplaced := runLines text
   { id := s!"{name}_between_json_objects", stdout := misplaced, report := misplaced } ::
-    ([("lf", "\n"), ("crlf", "\r\n"), ("cr", "\r")] : List (String × String)).map
-      fun (ending, newline) =>
-        let wire := String.intercalate newline [started, mutantWithSeparator, finished] ++ newline
-        { id := s!"{name}_inside_json_string_{ending}", stdout := wire, report := wire }
+    endings.map fun (ending, newline) =>
+      let wire := String.intercalate newline [started, mutantWithSeparator, finished] ++ newline
+      { id := s!"{name}_inside_json_string_{ending}", stdout := wire, report := wire }
+
+private def blankFixtures : List Fixture :=
+  let otherBlanks : List (String × Char) := separators ++ [
+    ("no_break_space", Char.ofNat 0xa0), ("file_separator", Char.ofNat 0x1c),
+    ("vertical_tab", Char.ofNat 0xb), ("form_feed", Char.ofNat 0xc)]
+  let blanks := ("ascii", " \t ") ::
+    (otherBlanks.map fun (name, character) => (name, " " ++ String.singleton character ++ "\t"))
+  blanks.flatMap fun (name, row) => endings.map fun (ending, newline) =>
+    let wire := String.intercalate newline [row, started, row, " \t" ++ mutant, finished, row] ++ newline
+    reportFixture s!"blank_record_{name}_{ending}" wire wire
 
 private def exitCodeJson : ExitCode → String
   | .integer value => toString value
@@ -83,7 +94,7 @@ private def fixtures : List Fixture := [
   reportFixture "plain_report_is_rejected" lf lf .plain,
   reportFixture "matching_bytes_still_require_completed_run" (runLines "\r\n" incomplete)
       (runLines "\r\n" incomplete) .complete false
-] ++ recordFixtures ++ exitFixtures
+] ++ recordFixtures ++ blankFixtures ++ exitFixtures
 
 private def frame (fixture : Fixture) : Frame :=
   match fixture.encoding with
@@ -95,9 +106,16 @@ private def frame (fixture : Fixture) : Frame :=
 private def encodingName : Encoding → String
   | .complete => "complete" | .truncated => "truncated" | .trailing => "trailing" | .plain => "plain"
 
-private def parsesRecords (stdout : String) (unicodeLines := false) : Bool :=
+-- Python 3.14 str.strip treats these codepoints as whitespace.
+private def legacyBlankRecord (row : List Char) : Bool :=
+  row.all fun c =>
+    ([9, 10, 11, 12, 13, 28, 29, 30, 31, 32, 0x85, 0xa0, 0x1680, 0x2028,
+      0x2029, 0x202f, 0x205f, 0x3000] ++ (List.range 11).map (0x2000 + ·)).contains c.toNat
+
+private def parsesRecords (stdout : String) (unicodeLines := false) (unicodeBlank := false) : Bool :=
+  let blank := if unicodeBlank then legacyBlankRecord else blankRecord
   (records stdout.toList unicodeLines).all fun row =>
-    row.isEmpty || (Lean.Json.parse (String.ofList row)).isOk
+    blank row || (Lean.Json.parse (String.ofList row)).isOk
 
 private def legacySummaryExit (code : ExitCode) : Bool :=
   successfulExitCode code ||
@@ -108,12 +126,12 @@ private def legacyMutantExit : ExitCode → Bool
   | _ => false
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
-    (uncheckedExits := false) : Bool :=
+    (uncheckedExits := false) (unicodeBlank := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
   accepts fixture.stdout.toUTF8.data.toList (frame fixture) completed textPipe &&
-    parsesRecords fixture.stdout unicodeLines
+    parsesRecords fixture.stdout unicodeLines unicodeBlank
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj [
@@ -148,6 +166,10 @@ def main (args : List String) : IO UInt32 := do
     let some brokenString := fixtures.find? (fun fixture => !observe fixture false true && observe fixture) | do
       IO.eprintln "Unicode line splitting did not break a JSON string"
       return 2
+    let some skippedRecord := blankFixtures.find? (fun fixture =>
+        observe fixture (unicodeBlank := true) && !observe fixture) | do
+      IO.eprintln "Unicode blank filtering did not skip an invalid record"
+      return 2
     let oldAccepts := fun fixture => observe fixture false false true && !observe fixture
     let some coercedSummary := exitFixtures.find? (fun fixture => oldAccepts fixture &&
         !successfulExitCode fixture.summaryExit) | do
@@ -161,6 +183,7 @@ def main (args : List String) : IO UInt32 := do
     IO.println s!"normalization_rejects_identical_bytes: {falseRejection.id}"
     IO.println s!"unicode_splitting_accepts_misplaced_separator: {wrongBoundary.id}"
     IO.println s!"unicode_splitting_rejects_valid_string: {brokenString.id}"
+    IO.println s!"unicode_blank_filtering_skips_invalid_record: {skippedRecord.id}"
     IO.println s!"python_coercion_accepts_invalid_summary: {coercedSummary.id}"
     IO.println s!"unchecked_exit_accepts_invalid_mutant: {oversizedMutant.id}"
     return 0

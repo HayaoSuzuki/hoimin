@@ -35,7 +35,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -50,7 +50,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -74,7 +74,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -89,7 +89,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -119,7 +119,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -134,7 +134,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -158,7 +158,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -173,7 +173,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -187,57 +187,10 @@
           }
         ],
         "saved": {
-          "tag": "Complete",
-          "value": [
-            {
-              "tag": "MutantTermination",
-              "value": {
-                "tag": "NonzeroInteger",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringOpen",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "RunSummary",
-              "value": {
-                "tag": "IntegerZero",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          ]
+          "tag": "Truncated",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -250,7 +203,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -265,7 +218,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -289,7 +242,7 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "NullValue",
               "value": {
                 "#tup": []
               }
@@ -304,7 +257,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "ExponentZero",
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -318,57 +271,10 @@
           }
         ],
         "saved": {
-          "tag": "Complete",
-          "value": [
-            {
-              "tag": "MutantTermination",
-              "value": {
-                "tag": "NonzeroInteger",
-                "value": {
-                  "#tup": []
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringOpen",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "RunSummary",
-              "value": {
-                "tag": "IntegerZero",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          ]
+          "tag": "Truncated",
+          "value": {
+            "#tup": []
+          }
         }
       }
     }

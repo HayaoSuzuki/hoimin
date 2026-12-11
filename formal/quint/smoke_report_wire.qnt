@@ -5,7 +5,8 @@ module SmokeReportWire {
   type ExitCode = IntegerZero | NonzeroInteger | LowerEdge(int) | UpperEdge(int)
     | NegativeZero | DecimalZero | ExponentZero | FalseValue | NullValue
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
-    | Nel | LineSeparator | ParagraphSeparator
+    | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
+    | VerticalTab | FormFeed
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
   type Phase = WaitingForStdout | WaitingForReport | Comparing | Accepted | Rejected
@@ -19,11 +20,17 @@ module SmokeReportWire {
   pure val crlf = [mutant, CR, LF, summary, CR, LF]
   pure val lf = [mutant, LF, summary, LF]
   pure val cr = [mutant, CR, summary, CR]
+  pure val endings = Set([CR], [LF], [CR, LF])
   pure val unicodeSeparators = Set(Nel, LineSeparator, ParagraphSeparator)
+  pure val additionalLineBreaks = unicodeSeparators.union(Set(FileSeparator, VerticalTab, FormFeed))
+  pure val additionalBlankCharacters = additionalLineBreaks.union(Set(NoBreakSpace))
+  pure val blankCharacters = Set(Space, Tab)
   pure def wrappedString(separator: Token): Wire = [StringOpen, separator, StringClose]
   pure def unicodeInString(separator: Token, ending: Wire): Wire =
     [mutant].concat(ending).concat(wrappedString(separator)).concat(ending).append(summary)
   pure def unicodeBetweenObjects(separator: Token): Wire = [mutant, separator, summary, LF]
+  pure def wireWithBlankRow(row: Wire, ending: Wire): Wire =
+    [mutant].concat(ending).concat(row).concat(ending).append(summary).concat(ending)
 
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
@@ -35,14 +42,17 @@ module SmokeReportWire {
   pure val acceptedWires = Set(crlf, lf, cr, [mutant, CR, LF, summary, LF, CR],
     [mutant, LF, summary], [summary, LF, mutant, LF]).union(
     unicodeSeparators.fold(Set(), (wires, separator) =>
-      wires.union(Set([CR], [LF], [CR, LF]).map(ending => unicodeInString(separator, ending)))))
+      wires.union(endings.map(ending => unicodeInString(separator, ending)))))
     .union(i32Examples.map(mutantExitWire))
+    .union(endings.map(ending => wireWithBlankRow([Space, Tab], ending)))
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
+    .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
+      wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
-      if (token == CR or token == LF or (unicodeLines and token.in(unicodeSeparators))) {
+      if (token == CR or token == LF or (unicodeLines and token.in(additionalLineBreaks))) {
         val rows = if (prior.row == []) prior.rows else prior.rows.append(prior.row)
         { rows: rows, row: [] }
       } else { ...prior, row: prior.row.append(token) })
@@ -52,8 +62,13 @@ module SmokeReportWire {
   pure val jsonRecords = exitCodes.map(code => [RunSummary(code)])
     .union(exitCodes.map(code => [MutantTermination(code)]))
     .union(unicodeSeparators.map(wrappedString))
-  pure def parsesRecords(wire: Wire, unicodeLines: bool): bool =
-    records(wire, unicodeLines).foldl(true, (valid, row) => valid and row.in(jsonRecords))
+  pure def isBlankRecord(row: Wire, unicodeBlank: bool): bool =
+    row.foldl(true, (blank, token) => blank and
+      (token.in(blankCharacters) or (unicodeBlank and token.in(additionalBlankCharacters))))
+
+  pure def parsesRecords(wire: Wire, unicodeLines: bool, unicodeBlank: bool): bool =
+    records(wire, unicodeLines).foldl(true, (valid, row) =>
+      valid and (row.in(jsonRecords) or isBlankRecord(row, unicodeBlank)))
 
   pure def summaryExitSucceeds(code: ExitCode, uncheckedExits: bool): bool =
     code == IntegerZero or (uncheckedExits and code.in(Set(NegativeZero, DecimalZero, ExponentZero, FalseValue)))
@@ -100,15 +115,15 @@ module SmokeReportWire {
     s' = { ...s, phase: Comparing, saved: saved, completedRun: completedRun },
   }
 
-  action verifyWithPolicy(unicodeLines: bool, uncheckedExits: bool): bool = all {
+  action verifyWithPolicy(unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool): bool = all {
     s.phase == Comparing,
     val accepted = s.completedRun and s.saved == Complete(s.captured)
-      and parsesRecords(s.captured, unicodeLines) and checksExitCodes(s.captured, uncheckedExits)
+      and parsesRecords(s.captured, unicodeLines, unicodeBlank) and checksExitCodes(s.captured, uncheckedExits)
     s' = { ...s, phase: if (accepted) Accepted else Rejected },
   }
 
-  action verifyWithLinePolicy(unicodeLines: bool): bool = verifyWithPolicy(unicodeLines, false)
-  action verify = verifyWithPolicy(false, false)
+  action verifyWithLinePolicy(unicodeLines: bool): bool = verifyWithPolicy(unicodeLines, false, false)
+  action verify = verifyWithPolicy(false, false, false)
 
   action step = any {
     {
@@ -145,6 +160,13 @@ module SmokeReportWire {
   action separatorBetweenObjectsStep = equalReportStep(unicodeBetweenObjects(LineSeparator))
   action booleanSummaryExitStep = equalReportStep(summaryExitWire(FalseValue))
   action mutantExitAboveI32Step = equalReportStep(mutantExitWire(UpperEdge(1)))
+
+  pure val asciiBlankReport = wireWithBlankRow([Space, Tab], [CR, LF])
+  pure val unicodeBlankReport = wireWithBlankRow([Space, NoBreakSpace, Tab], [LF])
+  action asciiBlankReportStep = equalReportStep(asciiBlankReport)
+  action unicodeBlankReportStep = equalReportStep(unicodeBlankReport)
+  action skipsInvalidBlankRecordStep =
+    if (s.phase == Comparing) verifyWithPolicy(false, false, true) else unicodeBlankReportStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

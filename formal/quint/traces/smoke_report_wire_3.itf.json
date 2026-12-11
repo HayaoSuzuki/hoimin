@@ -50,9 +50,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -89,9 +89,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -134,9 +134,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -173,9 +173,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -199,6 +199,42 @@
               }
             },
             {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "NoBreakSpace",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "LF",
               "value": {
                 "#tup": []
@@ -207,10 +243,16 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "FalseValue",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -247,9 +289,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -286,9 +328,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "NullValue",
+              "tag": "LowerEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -312,6 +354,42 @@
               }
             },
             {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "NoBreakSpace",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "LF",
               "value": {
                 "#tup": []
@@ -320,10 +398,16 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "FalseValue",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
               }
             },
             {

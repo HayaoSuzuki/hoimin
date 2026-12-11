@@ -187,10 +187,39 @@
           }
         ],
         "saved": {
-          "tag": "Invalid",
-          "value": {
-            "#tup": []
-          }
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
         }
       }
     },
@@ -271,10 +300,39 @@
           }
         ],
         "saved": {
-          "tag": "Invalid",
-          "value": {
-            "#tup": []
-          }
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "RunSummary",
+              "value": {
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MutantTermination",
+              "value": {
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
         }
       }
     }

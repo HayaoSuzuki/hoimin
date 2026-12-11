@@ -56,9 +56,25 @@ module SmokeReportWireTest {
 
   run coercionAcceptsFalseSummaryTest =
     init.then(booleanSummaryExitStep).then(booleanSummaryExitStep)
-      .then(verifyWithPolicy(false, true)).expect(s.phase == Accepted and not(Safety))
+      .then(verifyWithPolicy(false, true, false)).expect(s.phase == Accepted and not(Safety))
 
   run uncheckedMutantExitAcceptsAboveI32Test =
     init.then(mutantExitAboveI32Step).then(mutantExitAboveI32Step)
-      .then(verifyWithPolicy(false, true)).expect(s.phase == Accepted and not(Safety))
+      .then(verifyWithPolicy(false, true, false)).expect(s.phase == Accepted and not(Safety))
+
+  run asciiBlankRecordIsAllowedTest =
+    init.then(asciiBlankReportStep).then(asciiBlankReportStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run equalityStillIncludesBlankRecordBytesTest =
+    init.then(capture(asciiBlankReport, false)).then(decode(Complete(crlf), true))
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run nonJsonBlankRecordIsRejectedTest =
+    init.then(unicodeBlankReportStep).then(unicodeBlankReportStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run generalWhitespaceFilteringSkipsInvalidRecordTest =
+    init.then(skipsInvalidBlankRecordStep).then(skipsInvalidBlankRecordStep)
+      .then(skipsInvalidBlankRecordStep).expect(s.phase == Accepted and not(Safety))
 }

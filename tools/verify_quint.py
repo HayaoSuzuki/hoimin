@@ -2279,6 +2279,8 @@ MODELS = (
             "separatorBetweenObjectsStep",
             "booleanSummaryExitStep",
             "mutantExitAboveI32Step",
+            "asciiBlankReportStep",
+            "unicodeBlankReportStep",
         ),
         scenario_steps=6,
         simulation_mutant_step="normalizesStdoutStep",
