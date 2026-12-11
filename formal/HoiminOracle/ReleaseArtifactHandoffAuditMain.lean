@@ -96,10 +96,35 @@ private def replay (fixed useCurrentAttempt : Bool) (state : State) : List Event
       | some results => .arr (results.map downloadJson).toArray
     observation :: replay fixed useCurrentAttempt state rest
 
-private def corpus : String := String.join <| fixtures.map fun (id, events) =>
+private def selectionCorpus : String := String.join <| fixtures.map fun (id, events) =>
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
     ("events", .arr (events.map eventJson).toArray),
     ("expected", .arr (replay false false {} events).toArray)]).compress ++ "\n"
+
+private def receiptCases : List (String × Option ValidatedArchive.Archive × Option ValidatedArchive.Archive) := [
+  ("validated_archive", some .validated, some .validated),
+  ("missing_validation_digest", none, some .validated),
+  ("unavailable_validated_zip", some .validated, none),
+  ("different_zip_with_matching_embedded_manifest", some .validated, some .otherWithManifest),
+  ("different_zip_with_stale_embedded_manifest", some .validated, some .staleManifest)
+]
+
+private def archiveName : ValidatedArchive.Archive → String
+  | .validated => "validated" | .otherWithManifest => "consistent" | .staleManifest => "stale"
+
+private def observationName : ValidatedArchive.Observation → String
+  | .missingArchive => "missing_archive" | .digestError => "digest_error"
+  | .checksumError => "checksum_error" | .accepted => "accepted"
+
+private def receiptCorpus : String := String.join <| receiptCases.map fun (id, receipt, downloaded) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "validated-archive-digest"), ("id", .str id),
+    ("receipt", toJson (receipt.map archiveName)), ("downloaded", toJson (downloaded.map archiveName)),
+    ("expected", .str (observationName (ValidatedArchive.check receipt downloaded))),
+    ("checksums_only", .str (observationName (ValidatedArchive.check receipt downloaded false)))
+  ]).compress ++ "\n"
+
+private def corpus : String := selectionCorpus ++ receiptCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -123,6 +148,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: select_by_consumer_attempt"
       return 2
     IO.println s!"select_by_consumer_attempt: {id}"
+    let some (id, _, _) := receiptCases.find? (fun (_, receipt, downloaded) =>
+        downloaded = some .otherWithManifest &&
+          ValidatedArchive.check receipt downloaded = .digestError &&
+          ValidatedArchive.check receipt downloaded false = .accepted) | do
+      IO.eprintln "missed release artifact handoff variant: trusts_embedded_manifest_alone"
+      return 2
+    IO.println s!"trusts_embedded_manifest_alone: {id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

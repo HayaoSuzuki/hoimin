@@ -180,10 +180,11 @@ initial hosted verification, enablement and partial-publication recovery.
 
 New merged-PR releases attest all thirteen validated files: three standalone
 archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and
-publication jobs download the same immutable `verified-release-<attempt>`
-artifact by the ID emitted by validation. Both revalidate the asset inventory,
-SBOM metadata and digests, and exact checksum bytes without rewriting the
-downloaded files.
+publication jobs download the `verified-release-<attempt>` artifact using the
+validation job's artifact ID. The smoke, attestation, and publication jobs
+compare the ZIP with the SHA-256 emitted by validation before extracting it.
+They revalidate the asset inventory, SBOM metadata and digests, and exact
+checksum bytes without rewriting the extracted files.
 GitHub stores the signed provenance separately; no new Release attachment is
 added, and attestation does not change the distribution format or version floor.
 Older releases made before this workflow change do not acquire provenance.

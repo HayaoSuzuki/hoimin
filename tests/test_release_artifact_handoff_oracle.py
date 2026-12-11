@@ -4,14 +4,19 @@ import hashlib
 import json
 import os
 import re
+import sys
+import zipfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 import pytest
 import yaml
+from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
-from test_release import command
+from test_release import command, release_assets
+
+from tools.release import checksums
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release.yml"
@@ -38,7 +43,9 @@ def downloads(job: dict[str, Any]) -> list[dict[str, Any]]:
 
 def producers(job: dict[str, Any], *, raw: bool = False) -> list[str]:
     settings = (
-        {"path": "pypi-archive", "skip-decompress": True} if raw else {"path": "dist"}
+        {"path": "release-archive", "skip-decompress": True}
+        if raw
+        else {"path": "dist"}
     )
     result: list[str] = []
     for inputs in downloads(job):
@@ -64,8 +71,30 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
             job["outputs"]["artifact-id"] == "${{ steps.upload.outputs.artifact-id }}"
         )
     assert producers(release_jobs["validate"]) == list(BUILDERS)
+    assert release_jobs["validate"]["outputs"]["artifact-digest"] == (
+        "${{ steps.upload.outputs.artifact-digest }}"
+    )
     for name in CONSUMERS:
-        assert producers(release_jobs[name]) == ["validate"]
+        job = release_jobs[name]
+        assert producers(job, raw=True) == ["validate"]
+        steps = job["steps"]
+        download = next(
+            i for i, step in enumerate(steps) if step.get("uses") == DOWNLOAD
+        )
+        verify = steps[download + 1]
+        assert verify["env"] == {
+            "ARTIFACT_PYTHON": "python",
+            "ARTIFACT_DIGEST": "${{ needs.validate.outputs.artifact-digest }}",
+        }
+        assert verify["name"] == "Verify and unpack validated artifact"
+        assert verify["run"] == release_jobs["pypi-publish"]["steps"][1]["run"]
+        assert "if" not in verify
+        assert not verify.get("continue-on-error", False)
+        assert download + 1 < next(
+            i
+            for i, step in enumerate(steps)
+            if step.get("name") == "Verify unchanged release assets"
+        )
     for name in (*BUILDERS, "validate", "archive-smoke", "linux-abi", "attest"):
         for step in release_jobs[name]["steps"]:
             if step.get("uses") == UPLOAD:
@@ -74,10 +103,10 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
                 assert settings.get("overwrite", False) is False
 
 
-def cases() -> list[object]:
+def cases(mode: str = "internal-fixture") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-artifact-handoff.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [pytest.param(row, id=row["id"]) for row in rows if row["mode"] == mode]
 
 
 type Download = tuple[str, int | None]
@@ -115,7 +144,7 @@ def replay(
         else:
             assert event["event"] == "download"
             job = jobs[event["job"]]
-            needed = producers(job)
+            needed = producers(job, raw=event["job"] != "validate")
             assert set(needed) <= set(job["needs"])
             if not all(receipts[producer][0] for producer in needed):
                 observations.append(None)
@@ -310,3 +339,90 @@ def test_pinned_pypi_artifact_receipts_match_lean(
     by_name = {"name": case["name"], "path": "dist"}
     observed = pinned_selection(action_source, by_name, after, tmp_path)
     assert observe_pinned_selection(observed) == case["by_name_after"]
+
+
+class ReceiptCase(TypedDict):
+    receipt: str | None
+    downloaded: str | None
+    expected: str
+    checksums_only: str
+
+
+def release_zip(source: Path, output: Path) -> None:
+    with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as bundle:
+        for file in sorted(source.iterdir()):
+            bundle.write(file, file.name)
+
+
+@pytest.mark.parametrize("case", cases("validated-archive-digest"))
+def test_release_archive_digest_and_checksums_match_lean(
+    case: ReceiptCase,
+    release_jobs: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    version, commit = "1.2.3", "a" * 40
+    paths = {}
+    for variant in ("validated", "consistent"):
+        source = tmp_path / variant
+        source.mkdir()
+        assets = release_assets(source)
+        if variant == "consistent":
+            assets[0].write_bytes(b"different standalone archive")
+        attach_sboms(assets)
+        checksums(source, version, commit, verify=False)
+        paths[variant] = tmp_path / f"{variant}.zip"
+        release_zip(source, paths[variant])
+
+    consistent = tmp_path / "consistent"
+    (consistent / "SHA256SUMS").write_bytes(
+        (tmp_path / "validated" / "SHA256SUMS").read_bytes()
+    )
+    paths["stale"] = tmp_path / "stale.zip"
+    release_zip(consistent, paths["stale"])
+
+    downloaded = case["downloaded"]
+    if downloaded is not None:
+        target = tmp_path / "checksums-only"
+        with zipfile.ZipFile(paths[downloaded]) as archive:
+            archive.extractall(target)
+        if case["checksums_only"] == "accepted":
+            checksums(target, version, commit, verify=True)
+        else:
+            with pytest.raises(ValueError, match="SHA256SUMS does not match"):
+                checksums(target, version, commit, verify=True)
+    else:
+        assert case["checksums_only"] == "missing_archive"
+
+    receipt = case["receipt"]
+    monkeypatch.setenv("ARTIFACT_PYTHON", sys.executable)
+    monkeypatch.setenv(
+        "ARTIFACT_DIGEST",
+        hashlib.sha256(paths[receipt].read_bytes()).hexdigest()
+        if receipt is not None
+        else "",
+    )
+    for consumer in CONSUMERS:
+        job_dir = tmp_path / consumer
+        (job_dir / "release-archive").mkdir(parents=True)
+        if downloaded is not None:
+            (job_dir / "release-archive" / "artifact").write_bytes(
+                paths[downloaded].read_bytes()
+            )
+        step = next(
+            step
+            for step in release_jobs[consumer]["steps"]
+            if step.get("name") == "Verify and unpack validated artifact"
+        )
+        result = command("bash", "-e", "-c", step["run"], cwd=job_dir)
+        if case["expected"] == "accepted":
+            assert result.returncode == 0, result.stderr
+            checksums(job_dir / "dist", version, commit, verify=True)
+        else:
+            assert result.returncode != 0
+            assert not (job_dir / "dist").exists()
+            diagnostic = {
+                "digest_error": "digest differs from the upload receipt",
+                "missing_archive": "Expected exactly one regular release artifact",
+            }[case["expected"]]
+            assert diagnostic in result.stderr

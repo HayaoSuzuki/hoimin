@@ -617,7 +617,7 @@ def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None
         "artifact-ids": (
             "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
         ),
-        "path": "pypi-archive",
+        "path": "release-archive",
         "skip-decompress": True,
     }
     assert upload["with"].get("skip-existing", False) is False

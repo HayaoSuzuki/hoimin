@@ -2838,6 +2838,18 @@ MODELS = (
         simulation_mutant_step="trustsCatalogDigestAloneStep",
         test_suite=("pypi_archive_receipt_test.qnt", "PyPIArchiveReceiptTest"),
     ),
+    Model(
+        "validated_release_archive.qnt",
+        "ValidatedReleaseArchive",
+        "validated_release_archive",
+        scenarios=("refusesAfterAttestationStep",),
+        scenario_steps=8,
+        simulation_mutant_step="trustsEmbeddedManifestStep",
+        test_suite=(
+            "validated_release_archive_test.qnt",
+            "ValidatedReleaseArchiveTest",
+        ),
+    ),
 )
 
 

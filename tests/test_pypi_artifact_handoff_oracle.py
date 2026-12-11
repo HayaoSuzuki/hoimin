@@ -156,7 +156,7 @@ def test_release_pypi_jobs_require_the_producer_id_and_digest() -> None:
                     "${{ needs.pypi-prepare.outputs.artifact-id "
                     "|| 'missing-artifact-id' }}"
                 ),
-                "path": "pypi-archive",
+                "path": "release-archive",
                 "skip-decompress": True,
             }
             steps = jobs[job]["steps"]
@@ -445,7 +445,7 @@ def producer_archives(tmp_path: Path) -> dict[str, bytes]:
 def test_workflow_archive_verifier_matches_lean(
     case: ProducerDigestFixture, tmp_path: Path, producer_archives: dict[str, bytes]
 ) -> None:
-    directory = tmp_path / "pypi-archive"
+    directory = tmp_path / "release-archive"
     directory.mkdir()
     for index, variant in enumerate(case["downloaded"]):
         output = directory / f"archive-{index}"
@@ -479,7 +479,7 @@ def test_pinned_raw_download_is_checked_against_producer(
     producer_archives: dict[str, bytes],
 ) -> None:
     upstream = pinned_download_source()
-    directory = tmp_path / "pypi-archive"
+    directory = tmp_path / "release-archive"
     result = command(
         "node",
         str(ROOT / "tests/fixtures/pypi-artifact-download-replay.mjs"),
@@ -506,5 +506,7 @@ def test_pinned_raw_download_is_checked_against_producer(
         assert (tmp_path / "dist" / NAMES[0]).read_bytes() == b"prepared"
     else:
         assert result.returncode != 0
-        assert "PyPI artifact digest differs from the upload receipt" in result.stderr
+        assert (
+            "Release artifact digest differs from the upload receipt" in result.stderr
+        )
         assert not (tmp_path / "dist").exists()

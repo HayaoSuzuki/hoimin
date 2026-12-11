@@ -201,7 +201,7 @@ class WorkflowReplay:
             "artifact-ids": (
                 "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
             ),
-            "path": "pypi-archive",
+            "path": "release-archive",
             "skip-decompress": True,
         }
         step = steps[-1]

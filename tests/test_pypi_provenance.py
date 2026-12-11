@@ -463,7 +463,8 @@ def test_pypi_upload_uses_protected_oidc_environment(index: str) -> None:
         for step in inspection_steps
         if step.get("name") == "Verify and unpack prepared artifact"
     )
-    assert verify["run"].startswith("python3 -I - <<'PYVERIFY'\n")
+    invocation = verify["run"].splitlines()[0]
+    assert invocation.endswith(" -I - <<'PYVERIFY'")
 
 
 def test_real_github_aggregate_signature_is_valid_but_not_pypi_compatible() -> None:

@@ -1,0 +1,686 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": false,
+        "receipt": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Pending",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Rejected",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Rejected",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Rejected",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "observed": {
+          "#map": [
+            [
+              {
+                "tag": "ArchiveSmoke",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Attest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxAbi",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Accepted",
+                "value": {
+                  "tag": "Validated",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Publish",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Rejected",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "prepared": true,
+        "receipt": true
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

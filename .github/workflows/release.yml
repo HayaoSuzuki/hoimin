@@ -470,6 +470,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -538,9 +539,42 @@ jobs:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
+        with: &validated-archive-download
           artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archive
+          skip-decompress: true
+      - name: Verify and unpack validated artifact
+        env: &validated-archive-receipt
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.validate.outputs.artifact-digest }}
+        run: &verify-release-archive |
+          "${ARTIFACT_PYTHON:-python3}" -I - <<'PYVERIFY'
+          import hashlib
+          import os
+          from pathlib import Path
+          from tempfile import TemporaryFile
+          from zipfile import ZipFile
+
+          # The download action's catalogue digest is optional.
+          entries = list(Path("release-archive").iterdir())
+          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
+              raise SystemExit("Expected exactly one regular release artifact archive")
+
+          digest = hashlib.sha256()
+          with entries[0].open("rb") as archive, TemporaryFile() as payload:
+              # Extract the same bytes we hashed without keeping the ZIP in memory.
+              while chunk := archive.read(1024 * 1024):
+                  digest.update(chunk)
+                  payload.write(chunk)
+              if digest.hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
+                  raise SystemExit("Release artifact digest differs from the upload receipt")
+
+              payload.seek(0)
+              with ZipFile(payload) as bundle:
+                  destination = Path("dist")
+                  destination.mkdir()
+                  bundle.extractall(destination)
+          PYVERIFY
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         shell: bash
@@ -576,9 +610,10 @@ jobs:
           python-version: '3.14'
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         env:
@@ -642,9 +677,10 @@ jobs:
         with:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
@@ -738,9 +774,10 @@ jobs:
         with:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *validated-archive-download
+      - name: Verify and unpack validated artifact
+        env: *validated-archive-receipt
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
@@ -908,33 +945,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with: &pypi-archive-download
           artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: pypi-archive
+          path: release-archive
           skip-decompress: true
       - name: Verify and unpack prepared artifact
         env: &pypi-archive-receipt
           ARTIFACT_DIGEST: ${{ needs.pypi-prepare.outputs.artifact-digest }}
-        run: &verify-pypi-archive |
-          python3 -I - <<'PYVERIFY'
-          import hashlib
-          import io
-          import os
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          # The download action's catalogue digest is optional.
-          entries = list(Path("pypi-archive").iterdir())
-          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
-              raise SystemExit("Expected exactly one regular PyPI artifact archive")
-
-          payload = entries[0].read_bytes()
-          if hashlib.sha256(payload).hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
-              raise SystemExit("PyPI artifact digest differs from the upload receipt")
-
-          with ZipFile(io.BytesIO(payload)) as bundle:
-              destination = Path("dist")
-              destination.mkdir()
-              bundle.extractall(destination)
-          PYVERIFY
+        run: *verify-release-archive
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -963,7 +979,7 @@ jobs:
       - name: Verify and unpack prepared artifact
         if: needs.testpypi-inspect.outputs.published == 'false'
         env: *pypi-archive-receipt
-        run: *verify-pypi-archive
+        run: *verify-release-archive
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
         # The index may already have committed the files when the action fails.
@@ -994,7 +1010,7 @@ jobs:
         with: *pypi-archive-download
       - name: Verify and unpack prepared artifact
         env: *pypi-archive-receipt
-        run: *verify-pypi-archive
+        run: *verify-release-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: testpypi
@@ -1023,7 +1039,7 @@ jobs:
         with: *pypi-archive-download
       - name: Verify and unpack prepared artifact
         env: *pypi-archive-receipt
-        run: *verify-pypi-archive
+        run: *verify-release-archive
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -1052,7 +1068,7 @@ jobs:
       - name: Verify and unpack prepared artifact
         if: needs.pypi-inspect.outputs.published == 'false'
         env: *pypi-archive-receipt
-        run: *verify-pypi-archive
+        run: *verify-release-archive
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
         # Reconcile an uncertain upload through the dependent verification job.
@@ -1082,7 +1098,7 @@ jobs:
         with: *pypi-archive-download
       - name: Verify and unpack prepared artifact
         env: *pypi-archive-receipt
-        run: *verify-pypi-archive
+        run: *verify-release-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: pypi

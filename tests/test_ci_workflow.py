@@ -33,7 +33,8 @@ VERIFIED_RELEASE_DOWNLOAD = {
     "artifact-ids": (
         "${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}"
     ),
-    "path": "dist",
+    "path": "release-archive",
+    "skip-decompress": True,
 }
 RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
 LEAN_ORACLE = ROOT / "formal" / "HoiminOracle"

@@ -295,9 +295,20 @@ builders and detects a variant that accepts a partial batch.
 [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean) ·
 [Workflow replay](../../tests/test_release_artifact_handoff_oracle.py).
 
+The smoke, attestation, and publication jobs verify the SHA-256 output of the
+validation job before extracting its ZIP. They also verify the asset inventory
+and embedded checksum manifest after extraction. The
+[validated archive model](validated_release_archive.qnt) checks the job
+dependencies and rejects a different archive even if its embedded manifest
+is consistent. Lean proves that any two accepted reads match the validation
+receipt. Five generated cases run the shared verifier and compare its decision
+with the result of checking the embedded manifest alone.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_artifact_handoff_test.qnt \
   --main=ReleaseArtifactHandoffTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/validated_release_archive_test.qnt \
+  --main=ValidatedReleaseArchiveTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py

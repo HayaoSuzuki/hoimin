@@ -154,4 +154,43 @@ theorem expire_prevents_read_of_pinned_id (state : State) (producer : Producer) 
     download (expire state id) producer = .notFound id := by
   simp [download, expire, receipt, List.any_filter]
 
+namespace ValidatedArchive
+
+-- Byte identities model ZIPs and their embedded checksum manifests separately.
+inductive Archive | validated | otherWithManifest | staleManifest
+  deriving DecidableEq, Repr
+
+inductive Observation | missingArchive | digestError | checksumError | accepted
+  deriving DecidableEq, Repr
+
+def check (receipt downloaded : Option Archive) (requireReceipt : Bool := true) : Observation :=
+  match downloaded with
+  | none => .missingArchive
+  | some archive =>
+    if requireReceipt ∧ receipt ≠ some archive then .digestError
+    else if archive = .staleManifest then .checksumError
+    else .accepted
+
+theorem acceptance_binds_download_to_validation (receipt downloaded : Option Archive)
+    (accepted : check receipt downloaded = .accepted) :
+    receipt = downloaded ∧ downloaded.isSome = true := by
+  cases downloaded with
+  | none => simp [check] at accepted
+  | some archive =>
+    by_cases digestMatch : receipt = some archive
+    · simp [digestMatch]
+    · simp [check, digestMatch] at accepted
+
+theorem accepted_reads_match (receipt first second : Option Archive)
+    (before : check receipt first = .accepted) (after : check receipt second = .accepted) :
+    first = second :=
+  (acceptance_binds_download_to_validation receipt first before).1.symm.trans
+    (acceptance_binds_download_to_validation receipt second after).1
+
+theorem matching_embedded_manifest_does_not_bind_archive_to_validation :
+    check (some .validated) (some .otherWithManifest) false = .accepted ∧
+      check (some .validated) (some .otherWithManifest) = .digestError := by decide
+
+end ValidatedArchive
+
 end HoiminOracle.ReleaseArtifactHandoff
