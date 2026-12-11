@@ -364,8 +364,67 @@ private def deletionRecoveryCorpus : String := String.join <| deletionRecoveryCa
     ("expected", Lean.toJson writes), ("succeeded", Lean.toJson (writes.contains "PATCH"))
   ]).compress ++ "\n"
 
+private def sourceAssets : List PyPISource.Asset := [
+  ⟨"SHA256SUMS", 101, some 1, true⟩,
+  ⟨"hoimin-1.2.3-py3-none-macosx_11_0_arm64.whl", 102, some 2, true⟩,
+  ⟨"hoimin-1.2.3-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", 103, some 3, true⟩,
+  ⟨"hoimin-1.2.3-py3-none-win_amd64.whl", 104, some 4, true⟩
+]
+
+private def sourceSnapshot (scenario : String) : Option PyPISource.Snapshot :=
+  let current := { id := 42, tag := "v1.2.3", assets := sourceAssets : PyPISource.Snapshot }
+  match scenario with
+  | "unavailable" => none
+  | "prerelease" => some { current with prerelease := true }
+  | "draft" => some { current with draft := true }
+  | "wrong_release" => some { current with id := 99 }
+  | "retagged" => some { current with tag := "v1.2.4" }
+  | "different_asset" => some { current with assets := sourceAssets.modify 0 (fun row => { row with id := 1101 }) }
+  | "missing_asset" => some { current with assets := sourceAssets.dropLast }
+  | "duplicate_id" => some { current with assets := sourceAssets.modify 3 (fun row => { row with id := 101 }) }
+  | "different_digest" => some { current with assets := sourceAssets.modify 0 (fun row => { row with digest := some 99 }) }
+  | "no_digests" => some { current with assets := sourceAssets.map (fun row => { row with digest := none }) }
+  | _ => some current
+
+private def pypiSourceCases : List (String × String × String × String) := [
+  ("same_snapshot_authorizes_pypi_source", "current", "current", "current"),
+  ("legacy_null_digests_keep_the_same_pinned_assets", "no_digests", "no_digests", "current"),
+  ("newly_reported_digests_match_the_downloads", "no_digests", "current", "current"),
+  ("prerelease_during_download_blocks_staging", "current", "prerelease", "current"),
+  ("draft_during_download_blocks_staging", "current", "draft", "current"),
+  ("tag_changed_during_download_blocks_staging", "current", "retagged", "current"),
+  ("other_release_id_blocks_staging", "current", "wrong_release", "current"),
+  ("asset_replaced_during_download_blocks_staging", "current", "different_asset", "current"),
+  ("asset_digest_changed_during_download_blocks_staging", "current", "different_digest", "current"),
+  ("asset_disappeared_during_download_blocks_staging", "current", "missing_asset", "current"),
+  ("final_read_failure_blocks_staging", "current", "unavailable", "current"),
+  ("corrupt_download_blocks_staging", "current", "current", "corrupt"),
+  ("prerelease_lookup_blocks_downloads", "prerelease", "current", "current"),
+  ("duplicate_asset_id_blocks_downloads", "duplicate_id", "current", "current")
+]
+
+private def pypiSourceCorpus : String := String.join <| pypiSourceCases.map fun (id, initial, final, transfer) =>
+  let start := (sourceSnapshot initial).getD { id := 0, tag := "", assets := [] }
+  let needed := sourceAssets.map PyPISource.Asset.name
+  let eligible := PyPISource.published "v1.2.3" start && PyPISource.scopedAssets needed start.assets &&
+    needed.all (fun name => (PyPISource.namedAsset name start.assets).isSome)
+  let received : List PyPISource.Download := sourceAssets.map fun asset =>
+    ⟨asset.name, asset.id, if transfer == "corrupt" && asset.id == 101 then 99 else
+      asset.digest.getD 0⟩
+  let finalRead := eligible && received.all (fun file =>
+    (PyPISource.namedAsset file.name start.assets).any (fun asset =>
+      PyPISource.agreesWithDigest asset.digest file.digest))
+  let downloadedIds := if !eligible then [] else if finalRead then received.map PyPISource.Download.id else [101]
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "pypi-source"), ("id", .str id),
+    ("initial", .str initial), ("final", .str final), ("transfer", .str transfer),
+    ("downloads", Lean.toJson downloadedIds), ("read_final", Lean.toJson finalRead),
+    ("succeeded", Lean.toJson (finalRead && PyPISource.authorized "v1.2.3" needed start (sourceSnapshot final) received))
+  ]).compress ++ "\n"
+
 private def corpus : String :=
-  publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus ++ deletionRecoveryCorpus
+  publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus ++ deletionRecoveryCorpus ++
+    pypiSourceCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -427,6 +486,16 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: assumes_failed_delete_had_no_effect"
       return 2
     IO.println s!"assumes_failed_delete_had_no_effect: {recovered.id}"
+    let needed := sourceAssets.map PyPISource.Asset.name
+    let start := sourceSnapshot "current"
+    let some stable := start | return 2
+    let downloaded : List PyPISource.Download := sourceAssets.map fun row =>
+      ⟨row.name, row.id, row.digest.getD 0⟩
+    if !(PyPISource.authorized "v1.2.3" needed stable start downloaded) ||
+        PyPISource.authorized "v1.2.3" needed stable (sourceSnapshot "prerelease") downloaded then
+      IO.eprintln "missed PyPI source variant: trusts_initial_release_status"
+      return 2
+    IO.println "trusts_initial_release_status: prerelease_during_download_blocks_staging"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

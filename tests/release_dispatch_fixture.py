@@ -62,20 +62,14 @@ def cli(tool: str, args: list[str]) -> int:
             "python",
             "-m",
             "tools.pypi_provenance",
-            "stage",
+            "stage-release",
             "--tag",
             "v1.2.3",
             "--commit",
             os.environ["EXPECTED_TAG_COMMIT"],
-            "--directory",
-            "release-assets",
-            "--release-json",
-            "release.json",
             "--output",
             "dist",
         ]
-        assert Path("release-assets").is_dir()
-        assert json.loads(Path("release.json").read_text())["tagName"] == "v1.2.3"
         dist = Path("dist")
         dist.mkdir()
         cleanup = os.environ.get("STAGE_FIXTURE_CLEANUP")
@@ -102,24 +96,6 @@ def cli(tool: str, args: list[str]) -> int:
             "pypi_production=true",
         ]:
             return submit()
-        case ["release", "view", "v1.2.3", "--json", "tagName,isDraft,isPrerelease"]:
-            sys.stdout.write(
-                json.dumps(
-                    {"tagName": "v1.2.3", "isDraft": False, "isPrerelease": False}
-                )
-            )
-        case [
-            "release",
-            "download",
-            "v1.2.3",
-            "--pattern",
-            "*.whl",
-            "--pattern",
-            "SHA256SUMS",
-            "--dir",
-            "release-assets",
-        ]:
-            Path("release-assets").mkdir()
         case _:
             msg = f"unsupported fixture command: {args}"
             raise ValueError(msg)

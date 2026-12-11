@@ -2907,6 +2907,15 @@ MODELS = (
             "ReleaseAssetReplacementTest",
         ),
     ),
+    Model(
+        "pypi_release_source.qnt",
+        "PyPIReleaseSource",
+        "pypi_release_source",
+        scenarios=("refusesChangedReleaseStep",),
+        scenario_steps=8,
+        simulation_mutant_step="trustsInitialReleaseStep",
+        test_suite=("pypi_release_source_test.qnt", "PyPIReleaseSourceTest"),
+    ),
 )
 
 

@@ -1,0 +1,123 @@
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import subprocess
+import sys
+from pathlib import Path
+from typing import TypedDict
+from unittest.mock import patch
+
+import pytest
+import yaml
+from test_pypi_release import PLATFORMS, write_checksums, write_wheel
+from test_release import command
+from test_release_dispatch_oracle import init_history
+
+ROOT = Path(__file__).resolve().parents[1]
+RELEASES = "repos/HayaoSuzuki/hoimin/releases"
+
+
+class Scenario(TypedDict):
+    initial: str
+    final: str
+    transfer: str
+    downloads: list[int]
+    read_final: bool
+    succeeded: bool
+
+
+def cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    result: list[object] = [
+        pytest.param(row, id=row["id"]) for row in rows if row["mode"] == "pypi-source"
+    ]
+    assert result
+    return result
+
+
+def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[str]:
+    assets = tmp_path / "fixture-assets"
+    assets.mkdir()
+    for platform in PLATFORMS:
+        write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
+    write_checksums(assets)
+    (tmp_path / "release-case.json").write_text(json.dumps(case))
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    for executable in ("gh", "uv"):
+        launcher = shlex.join(
+            [
+                sys.executable,
+                str(ROOT / "tests/pypi_release_source_fixture.py"),
+                executable,
+            ]
+        )
+        program = fake_bin / executable
+        program.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
+        program.chmod(0o755)
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
+    script = next(
+        step["run"]
+        for step in jobs["pypi-prepare"]["steps"]
+        if step.get("id") == "prepare"
+    )
+    environment = {
+        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+        "PYTHONPATH": os.pathsep.join(
+            [str(ROOT), str(ROOT / "tests"), os.environ.get("PYTHONPATH", "")]
+        ),
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_CONFIG_GLOBAL": os.devnull,
+        "GH_REPO": "HayaoSuzuki/hoimin",
+        "MANUAL_TAG": "v1.2.3",
+        "GITHUB_OUTPUT": str(tmp_path / "job-outputs"),
+        "GITHUB_RUN_ID": "123",
+        "GITHUB_RUN_ATTEMPT": "1",
+    }
+    with patch.dict(os.environ, environment):
+        init_history(tmp_path)
+        return command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="PyPI preparation uses Ubuntu Bash")
+@pytest.mark.parametrize("scenario", cases())
+def test_pypi_source_and_downloads_match_lean(
+    tmp_path: Path, scenario: Scenario
+) -> None:
+    result = run_prepare(tmp_path, scenario)
+
+    log = tmp_path / "github-calls.jsonl"
+    calls = [json.loads(line) for line in log.read_text().splitlines()]
+    expected = [["api", "--method", "GET", f"{RELEASES}/tags/v1.2.3"]]
+    expected.extend(
+        [
+            "api",
+            "--method",
+            "GET",
+            "-H",
+            "Accept: application/octet-stream",
+            f"{RELEASES}/assets/{asset_id}",
+        ]
+        for asset_id in scenario["downloads"]
+    )
+    if scenario["read_final"]:
+        expected.append(["api", "--method", "GET", f"{RELEASES}/42"])
+    assert calls == expected
+    assert (result.returncode == 0) == scenario["succeeded"], result.stderr
+    dist = tmp_path / "dist"
+    outputs = tmp_path / "job-outputs"
+    if scenario["succeeded"]:
+        assert outputs.read_text().startswith("tag=v1.2.3\n")
+        wheels = list((tmp_path / "fixture-assets").glob("*.whl"))
+        assert len(list(dist.glob("*.attestation"))) == len(wheels)
+        assert {wheel.name: wheel.read_bytes() for wheel in dist.glob("*.whl")} == {
+            wheel.name: wheel.read_bytes() for wheel in wheels
+        }
+    else:
+        assert not dist.exists()
+        assert not outputs.exists()
+        if scenario["final"] == "prerelease" and scenario["read_final"]:
+            assert "expected a matching published" in result.stderr

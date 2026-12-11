@@ -1362,6 +1362,18 @@ bundle conversion with signature services substituted locally.
 
 ### Staging verified wheels for PyPI
 
+The [release source model](pypi_release_source.qnt) pins the release found
+by tag and downloads its required assets by ID. Staging requires a fresh
+response for that same release with the expected tag, full-release status,
+and unchanged asset IDs. Lean proves agreement between the downloaded bytes'
+asset IDs and both snapshots, and checks their digest against every value
+GitHub reports. The manifest and signature checks still apply when a
+GitHub digest is absent. The local workflow replay exercises fourteen
+scenarios with GitHub and signature services doubled. It tests a release
+becoming a prerelease during download and checks the exact requested asset
+IDs. The final read and staging remain separate operations.
+[GitHub release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
+
 `BuildAttestationStaging` follows verification of the three wheel and
 attestation pairs, copying files, cleaning the private directory, writing job
 outputs, and uploading the artifact. The command checks every copied wheel

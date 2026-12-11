@@ -22,7 +22,8 @@ from pypi_attestations import Attestation, Distribution, GitHubPublisher
 from sigstore.models import Bundle
 
 from tools.ci_selection import object_mapping
-from tools.pypi_release import new_staging_output, prepare_wheels
+from tools.pypi_release import new_staging_output, prepare_wheels, sha256
+from tools.pypi_release_source import download_release_source
 from tools.pypi_staging import reclaim_staging_output
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
@@ -37,11 +38,6 @@ PROPAGATION_SECONDS = 600
 PROPAGATION_INTERVAL = 10
 PROPAGATION_MAX_INTERVAL = 60
 LOGGER = logging.getLogger(__name__)
-
-
-def sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def statement_of(value: object) -> dict[str, object]:
@@ -419,16 +415,29 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
                 raise ValueError(msg) from error
 
 
+def stage_release(tag: str, commit: str, output: Path) -> None:
+    with tempfile.TemporaryDirectory(prefix="hoimin-pypi-download-") as temporary:
+        assets, metadata = download_release_source(REPOSITORY, tag, Path(temporary))
+        stage(tag, commit, assets, metadata, output)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=["stage", "inspect", "verify"])
+    parser.add_argument("mode", choices=["stage", "stage-release", "inspect", "verify"])
     parser.add_argument("--tag", required=True)
     parser.add_argument("--commit", required=True)
-    parser.add_argument("--directory", type=Path, required=True)
+    parser.add_argument("--directory", type=Path)
     parser.add_argument("--release-json", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--index", choices=INDEXES)
     args = parser.parse_args()
+    if args.mode == "stage-release":
+        if args.output is None:
+            parser.error("stage-release requires --output")
+        stage_release(args.tag, args.commit, args.output)
+        return
+    if args.directory is None:
+        parser.error(f"{args.mode} requires --directory")
     if args.mode == "stage":
         if args.output is None or args.release_json is None:
             parser.error("stage requires --output and --release-json")

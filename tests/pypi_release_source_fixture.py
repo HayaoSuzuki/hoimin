@@ -1,0 +1,148 @@
+"""Local GitHub CLI and signature services for the PyPI preparation step."""
+
+from __future__ import annotations
+
+import base64
+import json
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from test_pypi_provenance import recorded_bundle
+
+from tools import pypi_provenance
+from tools.ci_selection import object_mapping
+from tools.pypi_release import sha256
+
+RELEASES = "repos/HayaoSuzuki/hoimin/releases"
+FIRST_ASSET_ID = 101
+
+
+def signature_service(arguments: list[str], *, cwd: Path | None = None) -> None:
+    if arguments[:2] == ["attestation", "download"]:
+        assert cwd is not None
+        wheel = Path(arguments[2])
+        bundle = recorded_bundle()
+        envelope = object_mapping(bundle["dsseEnvelope"])
+        statement = object_mapping(
+            json.loads(base64.b64decode(str(envelope["payload"])))
+        )
+        statement["subject"] = [
+            {"name": wheel.name, "digest": {"sha256": sha256(wheel)}}
+        ]
+        envelope["payload"] = base64.b64encode(json.dumps(statement).encode()).decode()
+        bundle["dsseEnvelope"] = envelope
+        (cwd / "original.jsonl").write_text(json.dumps(bundle) + "\n")
+    else:
+        assert arguments[:2] == ["attestation", "verify"], arguments
+
+
+def stage(arguments: list[str]) -> None:
+    assert arguments[:6] == [
+        "run",
+        "--frozen",
+        "--no-sync",
+        "python",
+        "-m",
+        "tools.pypi_provenance",
+    ]
+    with (
+        patch.object(sys, "argv", [sys.argv[0], *arguments[6:]]),
+        patch.object(pypi_provenance, "run_gh", side_effect=signature_service),
+        patch.object(pypi_provenance.Attestation, "verify"),
+    ):
+        pypi_provenance.main()
+
+
+def snapshot(scenario: str) -> dict[str, object]:
+    rows: list[dict[str, object]] = [
+        {
+            "id": index,
+            "name": path.name,
+            "state": "uploaded",
+            "digest": f"sha256:{sha256(path)}",
+        }
+        for index, path in enumerate(
+            sorted(Path("fixture-assets").iterdir()), FIRST_ASSET_ID
+        )
+    ]
+    record: dict[str, object] = {
+        "id": 42,
+        "tag_name": "v1.2.3",
+        "draft": False,
+        "prerelease": False,
+        "assets": rows,
+    }
+    status = {
+        "prerelease": {"prerelease": True},
+        "draft": {"draft": True},
+        "wrong_release": {"id": 99},
+        "retagged": {"tag_name": "v1.2.4"},
+    }
+    if scenario in status:
+        record.update(status[scenario])
+        return record
+    match scenario:
+        case "different_asset":
+            rows[0]["id"] = 1101
+        case "missing_asset":
+            rows.pop()
+        case "duplicate_id":
+            rows[-1]["id"] = rows[0]["id"]
+        case "different_digest":
+            rows[0]["digest"] = "sha256:" + "0" * 64
+        case "no_digests":
+            for row in rows:
+                row["digest"] = None
+        case "current":
+            pass
+        case _:
+            msg = f"Unexpected release scenario: {scenario}"
+            raise ValueError(msg)
+    return record
+
+
+def github(arguments: list[str]) -> None:
+    with Path("github-calls.jsonl").open("a") as output:
+        output.write(json.dumps(arguments) + "\n")
+    fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
+    initial, final = str(fixture["initial"]), str(fixture["final"])
+    match arguments:
+        case ["api", "--method", "GET", endpoint] if (
+            endpoint == f"{RELEASES}/tags/v1.2.3"
+        ):
+            sys.stdout.write(json.dumps(snapshot(initial)))
+        case ["api", "--method", "GET", endpoint] if endpoint == f"{RELEASES}/42":
+            if final == "unavailable":
+                sys.exit(1)
+            sys.stdout.write(json.dumps(snapshot(final)))
+        case [
+            "api",
+            "--method",
+            "GET",
+            "-H",
+            "Accept: application/octet-stream",
+            endpoint,
+        ]:
+            assert endpoint.startswith(f"{RELEASES}/assets/"), arguments
+            asset_id = int(endpoint.removeprefix(f"{RELEASES}/assets/"))
+            paths = sorted(Path("fixture-assets").iterdir())
+            offset = asset_id - FIRST_ASSET_ID
+            assert offset in range(len(paths))
+            path = paths[offset]
+            original = path.read_bytes()
+            if fixture["transfer"] == "corrupt" and asset_id == FIRST_ASSET_ID:
+                original += b"unexpected bytes"
+            sys.stdout.buffer.write(original)
+        case _:
+            msg = f"Unexpected GitHub request: {arguments}"
+            raise ValueError(msg)
+
+
+if __name__ == "__main__":
+    executable, *parameters = sys.argv[1:]
+    if executable == "gh":
+        github(parameters)
+    else:
+        assert executable == "uv"
+        stage(parameters)

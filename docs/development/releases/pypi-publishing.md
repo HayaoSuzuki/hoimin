@@ -23,9 +23,15 @@ The previous `publish-pypi.yml` manual entry point is retired.
    `actions: write` job dispatches a publication-only run of `release.yml` on
    `main`. It executes no checked-out code. The direct dispatch runs the index
    uploads under the registered Trusted Publisher and its environments.
-3. The publication run downloads the public release wheels and checksums,
-   verifies metadata/licenses and original build signatures, and converts the
-   original bundles to PEP 740 without changing their signed statement bytes.
+3. The publication run resolves the tag once and downloads the wheels and
+   `SHA256SUMS` by GitHub asset ID. Before staging, it rereads the same release
+   by ID and requires the expected tag, published full-release status, and the
+   same required asset IDs. It checks any digests GitHub supplies, then checks
+   the manifest, wheel metadata, licenses and original build signatures.
+   It converts the original bundles to PEP 740 without changing their signed
+   statement bytes. The manifest and signature checks also cover older assets
+   without a GitHub-reported digest.
+   [GitHub release asset downloads](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
 4. The protected `testpypi` job publishes the three wheels with SLSA and publish
    attestations. A separate read-only job downloads all three wheels and both
    attestations, verifies signatures and identities, pins the build source and

@@ -1,0 +1,1560 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "Prerelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "99"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "99"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "99"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "99"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "99"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "101"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

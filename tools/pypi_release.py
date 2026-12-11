@@ -21,9 +21,6 @@ from tools.release_staging import install_new_directory as _install_new_director
 from tools.release_staging import require_unused_output as _require_unused_output
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORM_PATTERNS = tuple(
-    re.escape(platform.published_wheel_tag) for platform in RELEASE_PLATFORMS
-)
 LICENSE_FILES = (
     "LICENSE",
     "vendor/ruff_python_parser/LICENSE",
@@ -31,9 +28,19 @@ LICENSE_FILES = (
 )
 
 
-def _wheel_digest(wheel: Path) -> str:
-    with wheel.open("rb") as stream:
+def sha256(path: Path) -> str:
+    with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
+
+
+def release_wheel_names(tag: str) -> set[str]:
+    if re.fullmatch("v" + SEMVER, tag) is None:
+        msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
+        raise ValueError(msg)
+    return {
+        f"hoimin-{tag[1:]}-py3-none-{platform.published_wheel_tag}.whl"
+        for platform in RELEASE_PLATFORMS
+    }
 
 
 def validate_wheel(wheel: Path, version: str) -> None:
@@ -101,9 +108,7 @@ def new_staging_output(output: Path) -> Generator[Path]:
 
 
 def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> None:
-    if re.fullmatch("v" + SEMVER, tag) is None:
-        msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
-        raise ValueError(msg)
+    expected_wheels = release_wheel_names(tag)
     state = json.loads(release_json.read_text())
     if (
         state.get("tagName") != tag
@@ -114,17 +119,7 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         raise ValueError(msg)
     version = tag[1:]
     wheels = sorted(assets.glob("*.whl"))
-    if len(wheels) != len(PLATFORM_PATTERNS) or not all(
-        sum(
-            re.fullmatch(
-                rf"hoimin-{re.escape(version)}-py3-none-{platform}\.whl", p.name
-            )
-            is not None
-            for p in wheels
-        )
-        == 1
-        for platform in PLATFORM_PATTERNS
-    ):
+    if {wheel.name for wheel in wheels} != expected_wheels:
         msg = "expected exactly one Windows, manylinux and macOS wheel for the tag"
         raise ValueError(msg)
     checksums: dict[str, str] = {}
@@ -140,7 +135,7 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
         raise ValueError(msg)
     for wheel in wheels:
-        if checksums[wheel.name] != _wheel_digest(wheel):
+        if checksums[wheel.name] != sha256(wheel):
             msg = f"checksum mismatch: {wheel.name}"
             raise ValueError(msg)
         validate_wheel(wheel, version)
@@ -158,7 +153,7 @@ def _verify_copied_wheels(
 ) -> None:
     for name in names:
         copied = output / name
-        if _wheel_digest(copied) != approved[name]:
+        if sha256(copied) != approved[name]:
             msg = f"staged wheel checksum mismatch: {name}"
             raise ValueError(msg)
         validate_wheel(copied, version)

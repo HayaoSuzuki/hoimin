@@ -826,4 +826,97 @@ theorem refuses_upload_after_delete_if_draft_changed :
 
 end DraftWriteGuard
 
+namespace PyPISource
+
+structure Asset where
+  name : String
+  id : Nat
+  digest : Option Nat
+  uploaded : Bool := true
+  deriving DecidableEq, Repr
+
+structure Snapshot where
+  id : Nat
+  tag : String
+  draft : Bool := false
+  prerelease : Bool := false
+  assets : List Asset
+  deriving DecidableEq, Repr
+
+structure Download where
+  name : String
+  id : Nat
+  digest : Nat
+  deriving DecidableEq, Repr
+
+def published (tag : String) (current : Snapshot) : Bool :=
+  decide (0 < current.id) && current.tag == tag && !current.draft && !current.prerelease
+
+def scopedAssets (needed : List String) (rows : List Asset) : Bool :=
+  let ids := rows.map Asset.id
+  ids.all (fun id => decide (0 < id)) && ids.eraseDups.length == rows.length &&
+    rows.all (fun row => !(row.name == "SHA256SUMS" || row.name.endsWith ".whl") ||
+      needed.contains row.name)
+
+def namedAsset (name : String) (rows : List Asset) : Option Asset :=
+  match rows.filter (fun row => row.name == name) with
+  | [row] => if row.uploaded then some row else none
+  | _ => none
+
+def agreesWithDigest (expected : Option Nat) (actual : Nat) : Bool :=
+  expected.isNone || expected == some actual
+
+def assetEvidence (name : String) (initial final : List Asset) (files : List Download) : Bool :=
+  match namedAsset name initial, namedAsset name final, files.filter (fun file => file.name == name) with
+  | some before, some after, [file] =>
+    before.id == after.id && file.id == before.id &&
+      agreesWithDigest before.digest file.digest && agreesWithDigest after.digest file.digest
+  | _, _, _ => false
+
+def authorized (tag : String) (needed : List String) (initial : Snapshot)
+    (final : Option Snapshot) (files : List Download) : Bool :=
+  match final with
+  | none => false
+  | some current =>
+    published tag initial && published tag current && initial.id == current.id &&
+      scopedAssets needed initial.assets && scopedAssets needed current.assets &&
+      files.length == needed.length && needed.all (fun name => assetEvidence name initial.assets current.assets files)
+
+theorem authorized_source_has_same_published_release (tag : String) (needed : List String)
+    (initial final : Snapshot) (files : List Download)
+    (allowed : authorized tag needed initial (some final) files = true) :
+    published tag initial = true ∧ published tag final = true ∧ initial.id = final.id := by
+  simp [authorized, and_assoc] at allowed
+  exact ⟨allowed.1, allowed.2.1, allowed.2.2.1⟩
+
+theorem authorized_download_agrees_with_both_snapshots (tag : String) (needed : List String)
+    (initial final : Snapshot) (files : List Download) (name : String) (required : name ∈ needed)
+    (allowed : authorized tag needed initial (some final) files = true) :
+    ∃ before after file, namedAsset name initial.assets = some before ∧
+      namedAsset name final.assets = some after ∧ file ∈ files ∧ file.name = name ∧
+      before.id = after.id ∧ file.id = before.id ∧
+      agreesWithDigest before.digest file.digest = true ∧
+      agreesWithDigest after.digest file.digest = true := by
+  have evidence : assetEvidence name initial.assets final.assets files = true := by
+    simp [authorized, and_assoc, List.all_eq_true] at allowed
+    exact allowed.2.2.2.2.2.2 name required
+  cases before : namedAsset name initial.assets with
+  | none => simp [assetEvidence, before] at evidence
+  | some old =>
+    cases after : namedAsset name final.assets with
+    | none => simp [assetEvidence, before, after] at evidence
+    | some current =>
+      cases selected : files.filter (fun file => file.name == name) with
+      | nil => simp [assetEvidence, before, after, selected] at evidence
+      | cons file rest =>
+        cases rest with
+        | nil =>
+          have member : file ∈ files.filter (fun file => file.name == name) := by simp [selected]
+          have found := List.mem_filter.mp member
+          simp [assetEvidence, before, after, selected, and_assoc] at evidence
+          exact ⟨old, current, file, rfl, rfl, found.1, by simpa using found.2, evidence⟩
+        | cons extra tail => simp [assetEvidence, before, after, selected] at evidence
+
+end PyPISource
+
 end HoiminOracle.GitHubReleasePublication
