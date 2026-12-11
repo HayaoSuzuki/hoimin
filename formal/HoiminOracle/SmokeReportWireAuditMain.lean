@@ -34,9 +34,11 @@ private def finishForStatuses (observed : List Status) (score : String) : String
 private def started := "{\"kind\":\"run_started\"}"
 private def ordinaryOutput := "{\"token\":\"spool\",\"retained\":1,\"observed\":2}"
 private def ordinaryElapsed := "{\"secs\":0,\"nanos\":1}"
+private def ordinaryResourceMode := member "resource_mode" "\"best_effort\""
+private def ordinaryResourceControl := member "resource_control" "{\"mode\":\"best_effort\",\"mechanism\":\"fixture\"}"
 private def baseline := objectJson [
   member "kind" "\"baseline_finished\"", member "termination" "{\"Exit\":0}",
-  member "elapsed_ms" "1", member "resource_mode" "\"best_effort\"", member "output" ordinaryOutput]
+  member "elapsed_ms" "1", ordinaryResourceMode, member "output" ordinaryOutput]
 private def mutant := "{\"kind\":\"mutant_finished\",\"status\":\"killed\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
   ordinaryOutput ++ ",\"elapsed\":" ++ ordinaryElapsed ++ "}}}"
 private def finished := finishForStatuses [.killed] "1.0"
@@ -50,18 +52,19 @@ private def envelope (sequence : Nat) (row : String) (extraFields : List (String
   "{" ++ String.intercalate "," (fields.map fun (key, value) => key ++ ":" ++ value) ++
     "," ++ (row.drop 1).toString
 
-private def mutationRows (index : Nat) (row : String) : List String :=
+private def mutationRows (index : Nat) (row : String) (mode : List (String × String)) : List String :=
   let candidate := s!"fixture-{index}"
   let id := (Json.str candidate).compress
   let sequence := toString (index + 1)
   let started := objectJson [member "kind" "\"mutant_started\"", member "mutant_id" id,
     member "mutant_sequence" sequence]
   let identity := objectJson [member "id" id, member "sequence" sequence, member "path" "\"ソース.py\""]
-  [envelope (index * 2 + 3) started, envelope (index * 2 + 4) row [member "candidate" identity]]
+  [envelope (index * 2 + 3) started, envelope (index * 2 + 4) row (member "candidate" identity :: mode)]
 
-private def runRows (mutants := [mutant]) (last := finished) (header := started) : List String :=
-  [envelope 1 header, envelope 2 baseline] ++
-    (mutants.zipIdx.flatMap fun (row, index) => mutationRows index row) ++
+private def runRows (mutants := [mutant]) (last := finished) (header := started) (baselineRow := baseline)
+    (control := [ordinaryResourceControl]) (mutantMode := [ordinaryResourceMode]) : List String :=
+  [envelope 1 header control, envelope 2 baselineRow] ++
+    (mutants.zipIdx.flatMap fun (row, index) => mutationRows index row mutantMode) ++
     [envelope (mutants.length * 2 + 3) last]
 
 private def runLines (newline : String) (last := finished) (terminated := true)
@@ -86,6 +89,7 @@ private structure Fixture where
   invalidStatus : Bool := false
   invalidSummary : Bool := false
   invalidLifecycle : Bool := false
+  invalidProcessEvidence : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -365,6 +369,75 @@ private def evidenceFixtures : List Fixture :=
      (unexpectedFields := [member "other" "null"]),
    { id := "evidence_extra_reuse_field", stdout := extraReuse, report := extraReuse, invalidEvidence := true }]
 
+private def standardBaseline : BaselineEvidence :=
+  { termination := some (.tagged "Exit" (.integer 0)), elapsedMillis := some (integer 1),
+    resourceMode := some (.text "best_effort"), output := standardSpool }
+
+private def baselineTerminationJson : BaselineTermination → String
+  | .name tag => (Json.str tag).compress
+  | .nullObject tag => objectJson [member tag "null"]
+  | .tagged tag code => objectJson [member tag (exitCodeJson code)]
+
+private def optionalEvidenceField (name : String) (value : Option EvidenceValue) : List (String × String) :=
+  value.toList.map fun item => member name (evidenceValueJson item)
+
+private def processEvidenceFixture (name : String) (rows : List String) (accepted : Bool) : Fixture :=
+  let wire := String.intercalate "\n" rows ++ "\n"
+  { id := s!"process_evidence_{name}", stdout := wire, report := wire, invalidProcessEvidence := !accepted }
+
+private def baselineFixture (name : String) (evidence : BaselineEvidence)
+    (extraFields : List (String × String) := []) : Fixture :=
+  let termination := evidence.termination.toList.map fun value => member "termination" (baselineTerminationJson value)
+  let row := objectJson ([member "kind" "\"baseline_finished\""] ++ termination ++
+    optionalEvidenceField "elapsed_ms" evidence.elapsedMillis ++
+    optionalEvidenceField "resource_mode" evidence.resourceMode ++ evidenceField "output" evidence.output ++ extraFields)
+  processEvidenceFixture s!"baseline_{name}" (runRows (baselineRow := row))
+    (validBaselineEvidence evidence && extraFields.isEmpty)
+
+private def baselineEvidenceFixtures : List Fixture :=
+  let terminations : List (String × Option BaselineTermination) := [
+    ("missing_termination", none), ("bare_exit", some (.name "Exit")), ("timeout_alias", some (.nullObject "Timeout")),
+    ("timeout", some (.name "Timeout")), ("nonzero_exit", some (.tagged "Exit" (.integer 1))),
+    ("negative_zero_exit", some (.tagged "Exit" .negativeZero)),
+    ("false_exit", some (.tagged "Exit" .falseValue)), ("float_exit", some (.tagged "Exit" .decimalZero)),
+    ("exit_above_i32", some (.tagged "Exit" (.integer (2 ^ 31))))]
+  let elapsed : List (String × Option EvidenceValue) := [
+    ("elapsed_missing", none), ("elapsed_boolean", some (.number (.nonInteger "true"))),
+    ("elapsed_fractional", some (.number (.nonInteger "1.0"))), ("elapsed_negative_zero", some (.number .negativeZero)),
+    ("elapsed_negative", some (integer (-1))), ("elapsed_above_u64", some (integer (2 ^ 64))),
+    ("elapsed_max", some (integer (2 ^ 64 - 1))), ("elapsed_zero", some (integer 0))]
+  let modes : List (String × Option EvidenceValue) := [
+    ("mode_missing", none), ("mode_unknown", some (.text "soft")), ("mode_hard", some (.text "hard")),
+    ("mode_object_alias", some (.number (.nonInteger "{\"best_effort\":null}")))]
+  (outputCases.map fun (name, output) => baselineFixture name { standardBaseline with output }) ++
+  (terminations.map fun (name, termination) => baselineFixture name { standardBaseline with termination }) ++
+  (elapsed.map fun (name, elapsedMillis) => baselineFixture name { standardBaseline with elapsedMillis }) ++
+  (modes.map fun (name, resourceMode) => baselineFixture name { standardBaseline with resourceMode }) ++
+  [baselineFixture "unknown_field" standardBaseline [member "other" "null"],
+    baselineFixture "duplicate_termination" standardBaseline [member "termination" "{\"Exit\":0}"]]
+
+private def resourceEvidenceFixtures : List Fixture :=
+  let mode := ("mode", EvidenceValue.text "hard")
+  let mechanism := ("mechanism", EvidenceValue.text "fixture")
+  let controls : List (String × EvidenceObject) := [
+    ("hard", .object [mode, mechanism]),
+    ("missing", .missing), ("positional", .nonObject "[\"hard\",\"fixture\"]"), ("null", .nonObject "null"),
+    ("missing_mode", .object [mechanism]), ("extra_field", .object [mode, mechanism, ("other", integer 0)]),
+    ("duplicate_mode", .object [mode, mechanism, mode]),
+    ("object_mode", .object [("mode", .number (.nonInteger "{\"hard\":null}")), mechanism]),
+    ("boolean_mechanism", .object [mode, ("mechanism", .number (.nonInteger "true"))])]
+  let modes : List (String × Option EvidenceValue) := [
+    ("hard", some (.text "hard")), ("missing", none), ("unknown", some (.text "Hard")),
+    ("object_alias", some (.number (.nonInteger "{\"hard\":null}")))]
+  (controls.map fun (name, control) =>
+    processEvidenceFixture s!"header_resource_control_{name}" (runRows (control := evidenceField "resource_control" control))
+      (validResourceControl control)) ++
+  (modes.map fun (name, mode) =>
+    processEvidenceFixture s!"mutant_resource_mode_{name}"
+      (runRows (mutantMode := optionalEvidenceField "resource_mode" mode)) (mode.any validResourceMode))
+
+private def processEvidenceFixtures : List Fixture := baselineEvidenceFixtures ++ resourceEvidenceFixtures
+
 private def outcomeJson : Outcome → String
   | .notRun => "\"not_run\""
   | .reused status =>
@@ -475,7 +548,11 @@ private def lifecycleRowJson (row : LifecycleRow) (last : String) : String :=
       objectJson [member "kind" "\"mutant_finished\"", member "candidate" candidate,
         member "outcome" (outcomeJson outcome), member "status" (Json.str (statusName (statusOfOutcome outcome))).compress]
   let runId := match event.runId with | .first => "fixture-run" | .second => "other-run"
-  envelope event.sequence body (runId := runId) (schema := toString row.schema)
+  let extraFields := match event.kind with
+    | .runStarted => [ordinaryResourceControl]
+    | .mutantFinished .. => [ordinaryResourceMode]
+    | _ => []
+  envelope event.sequence body extraFields (runId := runId) (schema := toString row.schema)
     (invalidSequenceToken := row.invalidSequenceToken)
 
 private def lifecycleCases : List (String × List LifecycleRow) :=
@@ -544,7 +621,7 @@ private def fixtures : List Fixture := [
   reportFixture "lf_stdout_does_not_match_crlf_report" lf crlf,
   reportFixture "identical_cr_is_accepted" cr cr,
   reportFixture "cr_stdout_does_not_match_lf_report" cr lf,
-  (let wire := envelope 1 started ++ "\r\n" ++ String.intercalate "\r" runRows.tail ++ "\n"
+  (let wire := envelope 1 started [ordinaryResourceControl] ++ "\r\n" ++ String.intercalate "\r" runRows.tail ++ "\n"
    reportFixture "equal_mixed_newlines_are_accepted" wire wire),
   reportFixture "missing_final_newline_is_a_byte_mismatch" lf (runLines "\n" finished false),
   reportFixture "truncated_frame_is_rejected" crlf crlf .truncated,
@@ -587,7 +664,7 @@ private def legacyMutantExit : ExitCode → Bool
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
     (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false)
-    (ignoreLifecycle := false) : Bool :=
+    (ignoreLifecycle := false) (ignoreProcessEvidence := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
@@ -597,7 +674,8 @@ private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := fal
     (allowInvalidVariant || !fixture.invalidVariant) &&
     (ignoreEvidence || !fixture.invalidEvidence) &&
     (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary)) &&
-    (ignoreLifecycle || !fixture.invalidLifecycle)
+    (ignoreLifecycle || !fixture.invalidLifecycle) &&
+    (ignoreProcessEvidence || !fixture.invalidProcessEvidence)
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -612,11 +690,12 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (if fixture.invalidEvidence then [("invalid_evidence", toJson true)] else []) ++
     (if fixture.invalidStatus then [("invalid_status", toJson true)] else []) ++
     (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []) ++
-    (if fixture.invalidLifecycle then [("invalid_lifecycle", toJson true)] else []))
+    (if fixture.invalidLifecycle then [("invalid_lifecycle", toJson true)] else []) ++
+    (if fixture.invalidProcessEvidence then [("invalid_process_evidence", toJson true)] else []))
 
 private def corpus (fields : List Fixture) : String :=
   String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
-    lifecycleFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
+    lifecycleFixtures ++ processEvidenceFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -637,6 +716,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in processEvidenceFixtures.filter (·.invalidProcessEvidence) do
+      unless observe fixture (ignoreProcessEvidence := true) && !observe fixture do
+        IO.eprintln s!"ignoring process evidence did not accept an invalid fixture: {fixture.id}"
+        return 2
+      IO.println s!"unchecked_process_evidence: {fixture.id}"
     for fixture in lifecycleFixtures.filter (·.invalidLifecycle) do
       unless observe fixture (ignoreLifecycle := true) && !observe fixture do
         IO.eprintln s!"ignoring lifecycle checks did not accept an invalid fixture: {fixture.id}"

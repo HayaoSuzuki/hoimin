@@ -33,37 +33,6 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -81,7 +50,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -103,37 +72,6 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -151,7 +89,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -179,37 +117,6 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -227,7 +134,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -249,37 +156,6 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -297,7 +173,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -318,26 +194,20 @@
               "value": {
                 "names": [
                   {
-                    "tag": "KindField",
+                    "tag": "StatusField",
                     "value": {
                       "#tup": []
                     }
                   },
                   {
-                    "tag": "CompleteField",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ExitCodeField",
+                    "tag": "StatusField",
                     "value": {
                       "#tup": []
                     }
                   }
                 ],
                 "site": {
-                  "tag": "SummaryFields",
+                  "tag": "ReuseFields",
                   "value": {
                     "#tup": []
                   }
@@ -391,37 +261,6 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -439,7 +278,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -461,37 +300,6 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "StatusField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "UnknownField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "ReuseFields",
-                "value": {
-                  "#tup": []
-                }
-              }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -509,7 +317,7 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
@@ -530,26 +338,20 @@
               "value": {
                 "names": [
                   {
-                    "tag": "KindField",
+                    "tag": "StatusField",
                     "value": {
                       "#tup": []
                     }
                   },
                   {
-                    "tag": "CompleteField",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ExitCodeField",
+                    "tag": "StatusField",
                     "value": {
                       "#tup": []
                     }
                   }
                 ],
                 "site": {
-                  "tag": "SummaryFields",
+                  "tag": "ReuseFields",
                   "value": {
                     "#tup": []
                   }

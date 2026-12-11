@@ -33,9 +33,46 @@
       "s": {
         "captured": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -72,9 +109,46 @@
         },
         "raw": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -117,9 +191,46 @@
       "s": {
         "captured": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -156,9 +267,46 @@
         },
         "raw": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -199,6 +347,42 @@
               }
             },
             {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "LF",
               "value": {
                 "#tup": []
@@ -212,172 +396,6 @@
                   "#tup": []
                 }
               }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "ReportResult",
-              "value": {
-                "outcomes": [
-                  {
-                    "tag": "ExitNonzero",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ReusedSurvived",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ExitZero",
-                    "value": {
-                      "#tup": []
-                    }
-                  }
-                ],
-                "reported": [
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "KilledResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  },
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "SurvivedResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  },
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "SurvivedResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  }
-                ],
-                "tally": {
-                  "tag": "TallyObject",
-                  "value": {
-                    "counts": {
-                      "#map": [
-                        [
-                          {
-                            "tag": "ErrorResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "KilledResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "1"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "NotRunResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "OutOfMemoryResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "ProcessLimitResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "SurvivedResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "2"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "TimeoutResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ]
-                      ]
-                    },
-                    "inconclusive": {
-                      "#bigint": "0"
-                    },
-                    "score": {
-                      "tag": "ScoreRatio",
-                      "value": {
-                        "denominator": {
-                          "#bigint": "2"
-                        },
-                        "numerator": {
-                          "#bigint": "1"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
             }
           ]
         }
@@ -390,9 +408,46 @@
       "s": {
         "captured": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -429,9 +484,46 @@
         },
         "raw": [
           {
+            "tag": "FieldNames",
+            "value": {
+              "names": [
+                {
+                  "tag": "TerminationField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "OutputStateField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ElapsedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "ExecutionFields",
+                "value": {
+                  "#tup": []
+                }
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
-              "tag": "FalseValue",
+              "tag": "NonzeroInteger",
               "value": {
                 "#tup": []
               }
@@ -472,6 +564,42 @@
               }
             },
             {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
               "tag": "LF",
               "value": {
                 "#tup": []
@@ -484,172 +612,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "ReportResult",
-              "value": {
-                "outcomes": [
-                  {
-                    "tag": "ExitNonzero",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ReusedSurvived",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "ExitZero",
-                    "value": {
-                      "#tup": []
-                    }
-                  }
-                ],
-                "reported": [
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "KilledResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  },
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "SurvivedResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  },
-                  {
-                    "tag": "NamedStatus",
-                    "value": {
-                      "tag": "SurvivedResult",
-                      "value": {
-                        "#tup": []
-                      }
-                    }
-                  }
-                ],
-                "tally": {
-                  "tag": "TallyObject",
-                  "value": {
-                    "counts": {
-                      "#map": [
-                        [
-                          {
-                            "tag": "ErrorResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "KilledResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "1"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "NotRunResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "OutOfMemoryResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "ProcessLimitResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "SurvivedResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "2"
-                          }
-                        ],
-                        [
-                          {
-                            "tag": "TimeoutResult",
-                            "value": {
-                              "#tup": []
-                            }
-                          },
-                          {
-                            "#bigint": "0"
-                          }
-                        ]
-                      ]
-                    },
-                    "inconclusive": {
-                      "#bigint": "0"
-                    },
-                    "score": {
-                      "tag": "ScoreRatio",
-                      "value": {
-                        "denominator": {
-                          "#bigint": "2"
-                        },
-                        "numerator": {
-                          "#bigint": "1"
-                        }
-                      }
-                    }
-                  }
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
               }
             }
           ]

@@ -138,9 +138,9 @@ def _unsigned_integer_below(value: object, limit: int) -> bool:
     return type(value) is int and 0 <= value < limit
 
 
-def _assert_execution_evidence(execution: _ReportObject) -> None:
+def _assert_output_reference(value: object) -> None:
     output = _require_report_fields(
-        execution["output"], "output reference", "token", "retained", "observed"
+        value, "output reference", "token", "retained", "observed"
     )
     assert isinstance(output["token"], str), (
         "smoke report output reference requires a string token"
@@ -150,6 +150,9 @@ def _assert_execution_evidence(execution: _ReportObject) -> None:
             f"smoke report output reference requires a u64 {field} count"
         )
 
+
+def _assert_execution_evidence(execution: _ReportObject) -> None:
+    _assert_output_reference(execution["output"])
     elapsed = _require_report_fields(
         execution["elapsed"], "elapsed time", "secs", "nanos"
     )
@@ -176,6 +179,58 @@ _NON_EXIT_STATUSES = {
     "ProcessLimit": "process_limit",
     "Cancelled": "not_run",
 }
+
+
+def _process_termination(value: object) -> str | int:
+    if isinstance(value, str):
+        assert value in _NON_EXIT_STATUSES, (
+            "smoke report termination requires a valid termination name"
+        )
+        return value
+    exit_code = _require_report_fields(value, "termination", "Exit")["Exit"]
+    invalid_exit = "smoke report termination requires a signed 32-bit Exit code"
+    assert type(exit_code) is int, invalid_exit
+    assert -(2**31) <= exit_code < 2**31, invalid_exit
+    return exit_code
+
+
+def _assert_resource_mode(value: object) -> None:
+    assert value in ("hard", "best_effort"), (
+        "smoke report requires a valid resource mode"
+    )
+
+
+def _assert_resource_control(event: _ReportObject) -> None:
+    event.require_unique("resource_control")
+    control = _require_report_fields(
+        event.get("resource_control"), "resource control", "mode", "mechanism"
+    )
+    _assert_resource_mode(control["mode"])
+    assert isinstance(control["mechanism"], str), (
+        "smoke report resource control requires a string mechanism"
+    )
+
+
+def _assert_baseline(event: _ReportObject) -> None:
+    event.require_unique("termination", "elapsed_ms", "resource_mode", "output")
+    assert event.keys() == {
+        "kind",
+        "schema_version",
+        "sequence",
+        "run_id",
+        "termination",
+        "elapsed_ms",
+        "resource_mode",
+        "output",
+    }, "smoke report baseline requires exactly its published fields"
+    assert _process_termination(event["termination"]) == 0, (
+        "smoke report baseline did not exit successfully"
+    )
+    assert _unsigned_integer_below(event["elapsed_ms"], 2**64), (
+        "smoke report baseline elapsed milliseconds must be a u64"
+    )
+    _assert_resource_mode(event["resource_mode"])
+    _assert_output_reference(event["output"])
 
 
 def _mutation_status(outcome: object) -> str:
@@ -212,18 +267,11 @@ def _mutation_status(outcome: object) -> str:
     assert output_state in ("complete", "close_timed_out"), (
         "smoke report execution requires a valid output_state"
     )
-    termination = execution["termination"]
+    termination = _process_termination(execution["termination"])
     if isinstance(termination, str):
-        assert termination in _NON_EXIT_STATUSES, (
-            "smoke report termination requires a valid termination name"
-        )
         status = _NON_EXIT_STATUSES[termination]
     else:
-        exit_code = _require_report_fields(termination, "termination", "Exit")["Exit"]
-        invalid_exit = "smoke report termination requires a signed 32-bit Exit code"
-        assert type(exit_code) is int, invalid_exit
-        assert -(2**31) <= exit_code < 2**31, invalid_exit
-        status = "survived" if exit_code == 0 else "killed"
+        status = "survived" if termination == 0 else "killed"
     return "error" if output_state == "close_timed_out" else status
 
 
@@ -327,11 +375,13 @@ def _assert_report_lifecycle(events: list[_ReportObject]) -> None:
         )
         if kind == "run_started":
             assert index == 0, "smoke report lifecycle contains repeated run_started"
+            _assert_resource_control(event)
         elif kind == "baseline_finished":
             assert not baseline_seen, (
                 "smoke report lifecycle contains a second baseline"
             )
             baseline_seen = True
+            _assert_baseline(event)
         elif kind == "mutant_started":
             assert baseline_seen, (
                 "smoke report lifecycle requires a baseline before mutants"
@@ -405,7 +455,8 @@ def assert_mutation_result(output: str) -> None:
     assert mutants, "mutation run produced no mutants"
     status_counts = dict.fromkeys(_MUTATION_STATUSES, 0)
     for mutant in mutants:
-        mutant.require_unique("outcome", "status")
+        mutant.require_unique("outcome", "status", "resource_mode")
+        _assert_resource_mode(mutant.get("resource_mode"))
         status = _mutation_status(mutant["outcome"])
         reported = mutant.get("status")
         assert reported == status, (

@@ -1,4 +1,5 @@
 import Init.Data.List.SplitOn.Lemmas
+import HoiminOracle.ReportPayloadShapeModel
 
 namespace HoiminOracle.SmokeReportWire
 
@@ -250,6 +251,49 @@ def validElapsedEvidence (elapsed : EvidenceObject) : Bool :=
 
 def validExecutionEvidence (output elapsed : EvidenceObject) : Bool :=
   validOutputEvidence output && validElapsedEvidence elapsed
+
+def validResourceMode : EvidenceValue → Bool
+  | .text name => name == "hard" || name == "best_effort"
+  | _ => false
+
+def validResourceControl (control : EvidenceObject) : Bool :=
+  (evidenceMembers control ["mode", "mechanism"]).any fun fields =>
+    fields.all fun (name, value) =>
+      if name == "mode" then validResourceMode value
+      else match value with
+        | .text _ => true
+        | _ => false
+
+abbrev BaselineTermination := ReportPayloadShape.VariantEncoding String ExitCode
+
+def successfulBaselineTermination : BaselineTermination → Bool
+  | .tagged tag code => tag == "Exit" && successfulExitCode code
+  | _ => false
+
+structure BaselineEvidence where
+  termination : Option BaselineTermination
+  elapsedMillis : Option EvidenceValue
+  resourceMode : Option EvidenceValue
+  output : EvidenceObject
+
+def validBaselineEvidence (baseline : BaselineEvidence) : Bool :=
+  baseline.termination.any successfulBaselineTermination &&
+    baseline.elapsedMillis.any (unsignedMember (2 ^ 64)) &&
+    baseline.resourceMode.any validResourceMode && validOutputEvidence baseline.output
+
+theorem resource_mode_requires_a_known_name (value : EvidenceValue) :
+    validResourceMode value = true ↔ value = .text "hard" ∨ value = .text "best_effort" := by
+  cases value <;> simp [validResourceMode]
+
+theorem successful_baseline_termination_is_exit_zero (termination : BaselineTermination) :
+    successfulBaselineTermination termination = true ↔ termination = .tagged "Exit" (.integer 0) := by
+  cases termination <;> simp [successfulBaselineTermination, successful_exit_is_integer_zero]
+
+theorem accepted_baseline_requires_successful_exit (baseline : BaselineEvidence)
+    (accepted : validBaselineEvidence baseline = true) :
+    baseline.termination = some (.tagged "Exit" (.integer 0)) := by
+  cases termination : baseline.termination <;>
+    simp_all [validBaselineEvidence, successful_baseline_termination_is_exit_zero]
 
 theorem executed_evidence_requires_both_objects (output elapsed : EvidenceObject)
     (accepted : validExecutionEvidence output elapsed = true) :

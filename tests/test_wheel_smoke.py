@@ -785,8 +785,17 @@ def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
     }
     decidable = counts["killed"] + counts["survived"]
     events: list[dict[str, object]] = [
-        {"kind": "run_started"},
-        {"kind": "baseline_finished"},
+        {
+            "kind": "run_started",
+            "resource_control": {"mode": "best_effort", "mechanism": "fixture"},
+        },
+        {
+            "kind": "baseline_finished",
+            "termination": {"Exit": 0},
+            "elapsed_ms": 1,
+            "resource_mode": "best_effort",
+            "output": {"token": "spool", "retained": 1, "observed": 2},
+        },
     ]
     for sequence, mutant in enumerate(mutants, start=1):
         mutant_id = f"fixture-{sequence}"
@@ -800,6 +809,7 @@ def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
                 {
                     "kind": "mutant_finished",
                     "candidate": {"id": mutant_id, "sequence": sequence},
+                    "resource_mode": "best_effort",
                     **mutant,
                 },
             ]
@@ -857,6 +867,32 @@ def test_mutation_result_accepts_default_jsonl_output() -> None:
     observed_result = assert_mutation_result(output)
 
     assert observed_result is None
+
+
+@pytest.mark.parametrize(
+    ("record", "field", "value", "error"),
+    [
+        (
+            0,
+            "resource_control",
+            {"mode": {"best_effort": None}, "mechanism": "fixture"},
+            "resource mode",
+        ),
+        (1, "output", ["spool", 1, 2], "output reference"),
+        (1, "elapsed_ms", True, "baseline elapsed"),
+        (1, "resource_mode", {"best_effort": None}, "resource mode"),
+        (3, "resource_mode", {"best_effort": None}, "resource mode"),
+    ],
+)
+def test_mutation_result_rejects_malformed_baseline_or_resource_evidence(
+    record: int, field: str, value: object, error: str
+) -> None:
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    events = [json.loads(line) for line in output.splitlines()]
+    events[record][field] = value
+
+    with pytest.raises(AssertionError, match=error):
+        assert_mutation_result("\n".join(json.dumps(event) for event in events))
 
 
 def test_mutation_result_rejects_duplicate_candidate_object() -> None:

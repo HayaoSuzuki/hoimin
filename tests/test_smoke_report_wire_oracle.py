@@ -26,6 +26,7 @@ class Fixture(TypedDict):
     invalid_status: NotRequired[bool]
     invalid_summary: NotRequired[bool]
     invalid_lifecycle: NotRequired[bool]
+    invalid_process_evidence: NotRequired[bool]
     jsonl_valid: bool
     expected: bool
 
@@ -133,6 +134,15 @@ def test_smoke_checks_the_exact_subprocess_report(
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     elif fixture.get("invalid_lifecycle") is True:
         with pytest.raises(AssertionError, match="smoke report lifecycle"):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("invalid_process_evidence") is True:
+        with pytest.raises(
+            AssertionError,
+            match=(
+                r"smoke report (baseline|termination|output reference|resource control"
+                r"|requires a valid resource mode)|duplicate field in smoke report"
+            ),
+        ):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
         error = {

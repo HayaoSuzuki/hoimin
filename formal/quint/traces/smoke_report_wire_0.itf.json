@@ -33,23 +33,15 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -97,23 +89,15 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -167,23 +151,15 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -231,23 +207,15 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -299,7 +267,25 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -307,14 +293,14 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "LowerEdge",
+                "tag": "IntegerZero",
                 "value": {
-                  "#bigint": "1"
+                  "#tup": []
                 }
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -330,23 +316,15 @@
       "s": {
         "captured": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -394,23 +372,15 @@
         },
         "raw": [
           {
-            "tag": "FieldNames",
-            "value": {
-              "names": [
-                {
-                  "tag": "ExitField",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              ],
-              "site": {
-                "tag": "TerminationFields",
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "BareInfinity",
                 "value": {
                   "#tup": []
                 }
               }
-            }
+            ]
           },
           {
             "tag": "LF",
@@ -462,7 +432,25 @@
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Space",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Tab",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
               "value": {
                 "#tup": []
               }
@@ -470,14 +458,14 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "LowerEdge",
+                "tag": "IntegerZero",
                 "value": {
-                  "#bigint": "1"
+                  "#tup": []
                 }
               }
             },
             {
-              "tag": "LF",
+              "tag": "CR",
               "value": {
                 "#tup": []
               }

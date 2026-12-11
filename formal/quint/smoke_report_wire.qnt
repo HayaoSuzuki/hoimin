@@ -16,6 +16,14 @@ module SmokeReportWire {
   type Spool = MissingSpool | MalformedSpool | SpoolFields({ tokenIsString: bool, retained: Counter, observed: Counter })
   type Elapsed = MissingElapsed | MalformedElapsed | ElapsedFields({ secs: Counter, nanos: Counter })
   type ExecutionEvidence = { output: Spool, elapsed: Elapsed }
+  type ResourceMode = HardMode | BestEffortMode | UnknownMode | NonStringMode | MissingMode
+  type ResourceControl = ControlFields({ mode: ResourceMode, mechanismIsString: bool }) | MalformedControl
+  type BaselineTermination = ExitPayload(ExitCode) | UnsuccessfulName | MalformedTermination
+  type BaselineEvidence = {
+    termination: BaselineTermination, elapsedMillis: Counter, output: Spool,
+    mode: ResourceMode, extraField: bool,
+  }
+  type ProcessEvidence = { control: ResourceControl, baseline: BaselineEvidence, mutantModes: List[ResourceMode] }
   type ResultStatus = KilledResult | SurvivedResult | TimeoutResult | OutOfMemoryResult
     | ProcessLimitResult | ErrorResult | NotRunResult
   type OutcomeEvidence = ExitZero | ExitNonzero | CloseTimeout | ProcessTimeout | ProcessOutOfMemory
@@ -41,11 +49,11 @@ module SmokeReportWire {
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
     | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames) | MutantEvidence(ExecutionEvidence)
-    | ReportResult(ResultEvidence) | ReportLifecycle(List[Envelope])
+    | ReportResult(ResultEvidence) | ReportLifecycle(List[Envelope]) | ReportProcessEvidence(ProcessEvidence)
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
     lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool,
-    ignoresResult: bool, ignoresLifecycle: bool,
+    ignoresResult: bool, ignoresLifecycle: bool, ignoresProcessEvidence: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -58,7 +66,7 @@ module SmokeReportWire {
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
     lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false,
-    ignoresResult: false, ignoresLifecycle: false,
+    ignoresResult: false, ignoresLifecycle: false, ignoresProcessEvidence: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -150,6 +158,48 @@ module SmokeReportWire {
     wireWithMembers(ExecutionFields, [TerminationField, OutputStateField, ElapsedField]),
     wireWithMembers(ExecutionFields, [TerminationField, OutputStateField, OutputField, ElapsedField, UnknownField]),
     wireWithMembers(ReuseFields, [StatusField, UnknownField]),
+  )
+
+  pure def wireWithProcessEvidence(evidence: ProcessEvidence): Wire =
+    [mutant, LF, ReportProcessEvidence(evidence), LF, summary, LF]
+  pure val ordinaryBaseline: BaselineEvidence = {
+    termination: ExitPayload(IntegerZero), elapsedMillis: SmallCount(1), output: ordinarySpool,
+    mode: BestEffortMode, extraField: false,
+  }
+  pure val ordinaryProcessEvidence: ProcessEvidence = {
+    baseline: ordinaryBaseline, control: ControlFields({ mode: BestEffortMode, mechanismIsString: true }),
+    mutantModes: [BestEffortMode],
+  }
+  pure def wireWithBaseline(baseline: BaselineEvidence): Wire =
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence, baseline: baseline })
+  pure val missingBaselineOutputReport = wireWithBaseline({ ...ordinaryBaseline, output: MissingSpool })
+  pure val validProcessWires = Set(
+    wireWithProcessEvidence(ordinaryProcessEvidence),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence, mutantModes: [BestEffortMode, HardMode] }),
+    wireWithBaseline({ ...ordinaryBaseline, mode: HardMode, elapsedMillis: U64LimitOffset(-1),
+      output: spool(U64LimitOffset(-1), U64LimitOffset(-1)) }),
+  )
+  pure val invalidProcessWires = Set(
+    missingBaselineOutputReport,
+    wireWithBaseline({ ...ordinaryBaseline, output: MalformedSpool }),
+    wireWithBaseline({ ...ordinaryBaseline, termination: ExitPayload(NonzeroInteger) }),
+    wireWithBaseline({ ...ordinaryBaseline, termination: ExitPayload(DecimalZero) }),
+    wireWithBaseline({ ...ordinaryBaseline, termination: UnsuccessfulName }),
+    wireWithBaseline({ ...ordinaryBaseline, termination: MalformedTermination }),
+    wireWithBaseline({ ...ordinaryBaseline, elapsedMillis: NonIntegerCount }),
+    wireWithBaseline({ ...ordinaryBaseline, elapsedMillis: U64LimitOffset(0) }),
+    wireWithBaseline({ ...ordinaryBaseline, elapsedMillis: SmallCount(-1) }),
+    wireWithBaseline({ ...ordinaryBaseline, mode: NonStringMode }),
+    wireWithBaseline({ ...ordinaryBaseline, mode: UnknownMode }),
+    wireWithBaseline({ ...ordinaryBaseline, mode: MissingMode }),
+    wireWithBaseline({ ...ordinaryBaseline, extraField: true }),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence, control: MalformedControl }),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence,
+      control: ControlFields({ mode: NonStringMode, mechanismIsString: true }) }),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence,
+      control: ControlFields({ mode: HardMode, mechanismIsString: false }) }),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence, mutantModes: [BestEffortMode, NonStringMode] }),
+    wireWithProcessEvidence({ ...ordinaryProcessEvidence, mutantModes: [MissingMode] }),
   )
 
   pure val resultStatuses = Set(KilledResult, SurvivedResult, TimeoutResult, OutOfMemoryResult,
@@ -268,14 +318,14 @@ module SmokeReportWire {
     .union(standardConfigExamples.map(configValueWire))
     .union(Set(uniqueSummary, duplicateOpaque, executedOnly,
       wireWithMembers(OutcomeFields, [ReusedField]), wireWithMembers(TerminationFields, [ExitField])))
-    .union(validEvidenceWires).union(validResultWires).union(validLifecycleWires)
+    .union(validEvidenceWires).union(validResultWires).union(validLifecycleWires).union(validProcessWires)
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
     .union(duplicateFieldWires).union(malformedVariantWires).union(invalidEvidenceWires).union(invalidResultWires)
-    .union(invalidLifecycleWires)
+    .union(invalidLifecycleWires).union(invalidProcessWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -333,17 +383,32 @@ module SmokeReportWire {
     | NonIntegerCount => false
   }
 
+  pure def validOutputReference(spoolRef: Spool): bool = match spoolRef {
+    | SpoolFields(output) => output.tokenIsString and
+        validCounter(output.retained, false) and validCounter(output.observed, false)
+    | _ => false
+  }
+
   pure def validEvidence(evidence: ExecutionEvidence): bool = {
-    val outputValid = match evidence.output {
-      | SpoolFields(output) => output.tokenIsString and
-          validCounter(output.retained, false) and validCounter(output.observed, false)
-      | _ => false
-    }
     val elapsedValid = match evidence.elapsed {
       | ElapsedFields(elapsed) => validCounter(elapsed.secs, false) and validCounter(elapsed.nanos, true)
       | _ => false
     }
-    outputValid and elapsedValid
+    validOutputReference(evidence.output) and elapsedValid
+  }
+
+  pure def validResourceMode(mode: ResourceMode): bool = mode.in(Set(HardMode, BestEffortMode))
+
+  pure def validProcessEvidence(evidence: ProcessEvidence): bool = {
+    val headerValid = match evidence.control {
+      | ControlFields(control) => validResourceMode(control.mode) and control.mechanismIsString
+      | MalformedControl => false
+    }
+    val baseline = evidence.baseline
+    headerValid and not(baseline.extraField) and baseline.termination == ExitPayload(IntegerZero)
+      and validCounter(baseline.elapsedMillis, false) and validOutputReference(baseline.output)
+      and validResourceMode(baseline.mode)
+      and evidence.mutantModes.foldl(true, (valid, mode) => valid and validResourceMode(mode))
   }
 
   pure def outcomeStatus(outcome: OutcomeEvidence): ResultStatus = match outcome {
@@ -439,6 +504,7 @@ module SmokeReportWire {
       | MutantEvidence(evidence) => policy.ignoresExecutionEvidence or validEvidence(evidence)
       | ReportResult(result) => policy.ignoresResult or validResult(result)
       | ReportLifecycle(events) => policy.ignoresLifecycle or validLifecycle(events)
+      | ReportProcessEvidence(evidence) => policy.ignoresProcessEvidence or validProcessEvidence(evidence)
       | _ => false
     }
 
@@ -575,6 +641,10 @@ module SmokeReportWire {
   action acceptsUncheckedLifecycleStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresLifecycle: true })
     else equalReportStep(missingStartReport)
+
+  action acceptsUncheckedProcessEvidenceStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresProcessEvidence: true })
+    else equalReportStep(missingBaselineOutputReport)
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

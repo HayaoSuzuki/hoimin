@@ -42,53 +42,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -103,7 +81,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -127,53 +105,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -188,7 +144,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -218,53 +174,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -279,7 +213,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -303,53 +237,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -364,7 +276,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -373,37 +285,6 @@
         "saved": {
           "tag": "Complete",
           "value": [
-            {
-              "tag": "FieldNames",
-              "value": {
-                "names": [
-                  {
-                    "tag": "ExitField",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "TimeoutField",
-                    "value": {
-                      "#tup": []
-                    }
-                  }
-                ],
-                "site": {
-                  "tag": "TerminationFields",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
             {
               "tag": "MutantTermination",
               "value": {
@@ -425,6 +306,133 @@
                 "tag": "IntegerZero",
                 "value": {
                   "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "ReportResult",
+              "value": {
+                "outcomes": [
+                  {
+                    "tag": "ExitNonzero",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "reported": [
+                  {
+                    "tag": "NonStringStatus",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "tally": {
+                  "tag": "TallyObject",
+                  "value": {
+                    "counts": {
+                      "#map": [
+                        [
+                          {
+                            "tag": "ErrorResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "KilledResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "1"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "NotRunResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "OutOfMemoryResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "ProcessLimitResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "SurvivedResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "TimeoutResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    "inconclusive": {
+                      "#bigint": "0"
+                    },
+                    "score": {
+                      "tag": "ScoreRatio",
+                      "value": {
+                        "denominator": {
+                          "#bigint": "1"
+                        },
+                        "numerator": {
+                          "#bigint": "1"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             },
@@ -454,53 +462,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -515,7 +501,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -539,53 +525,31 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "MutantEvidence",
+            "tag": "Space",
             "value": {
-              "elapsed": {
-                "tag": "ElapsedFields",
-                "value": {
-                  "nanos": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "secs": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "0"
-                    }
-                  }
-                }
-              },
-              "output": {
-                "tag": "SpoolFields",
-                "value": {
-                  "observed": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "2"
-                    }
-                  },
-                  "retained": {
-                    "tag": "SmallCount",
-                    "value": {
-                      "#bigint": "1"
-                    }
-                  },
-                  "tokenIsString": false
-                }
-              }
+              "#tup": []
             }
           },
           {
-            "tag": "LF",
+            "tag": "VerticalTab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -600,7 +564,7 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -609,37 +573,6 @@
         "saved": {
           "tag": "Complete",
           "value": [
-            {
-              "tag": "FieldNames",
-              "value": {
-                "names": [
-                  {
-                    "tag": "ExitField",
-                    "value": {
-                      "#tup": []
-                    }
-                  },
-                  {
-                    "tag": "TimeoutField",
-                    "value": {
-                      "#tup": []
-                    }
-                  }
-                ],
-                "site": {
-                  "tag": "TerminationFields",
-                  "value": {
-                    "#tup": []
-                  }
-                }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
             {
               "tag": "MutantTermination",
               "value": {
@@ -661,6 +594,133 @@
                 "tag": "IntegerZero",
                 "value": {
                   "#tup": []
+                }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "ReportResult",
+              "value": {
+                "outcomes": [
+                  {
+                    "tag": "ExitNonzero",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "reported": [
+                  {
+                    "tag": "NonStringStatus",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "tally": {
+                  "tag": "TallyObject",
+                  "value": {
+                    "counts": {
+                      "#map": [
+                        [
+                          {
+                            "tag": "ErrorResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "KilledResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "1"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "NotRunResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "OutOfMemoryResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "ProcessLimitResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "SurvivedResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "TimeoutResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    "inconclusive": {
+                      "#bigint": "0"
+                    },
+                    "score": {
+                      "tag": "ScoreRatio",
+                      "value": {
+                        "denominator": {
+                          "#bigint": "1"
+                        },
+                        "numerator": {
+                          "#bigint": "1"
+                        }
+                      }
+                    }
+                  }
                 }
               }
             },

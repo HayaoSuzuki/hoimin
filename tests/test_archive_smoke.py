@@ -44,12 +44,15 @@ def run_smoke_commands(
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
         assert kwargs["text"] is False
         output = (
-            b'{"kind":"run_started","run_id":"fixture","schema_version":10,"sequence":1}\n'
-            b'{"kind":"baseline_finished","run_id":"fixture","schema_version":10,"sequence":2}\n'
+            b'{"kind":"run_started","run_id":"fixture","schema_version":10,"sequence":1,'
+            b'"resource_control":{"mode":"best_effort","mechanism":"fixture"}}\n'
+            b'{"kind":"baseline_finished","run_id":"fixture","schema_version":10,"sequence":2,'
+            b'"termination":{"Exit":0},"elapsed_ms":1,"resource_mode":"best_effort",'
+            b'"output":{"token":"spool","retained":0,"observed":0}}\n'
             b'{"kind":"mutant_started","run_id":"fixture","schema_version":10,"sequence":3,'
             b'"mutant_id":"fixture-mutant","mutant_sequence":1}\n'
             b'{"kind":"mutant_finished","run_id":"fixture","schema_version":10,"sequence":4,'
-            b'"candidate":{"id":"fixture-mutant","sequence":1},'
+            b'"candidate":{"id":"fixture-mutant","sequence":1},"resource_mode":"best_effort",'
             b'"outcome":{"executed":{"termination":{"Exit":1},'
             b'"output_state":"complete","output":{"token":"spool","retained":0,"observed":0},'
             b'"elapsed":{"secs":0,"nanos":1}}},"status":"killed"}\n'

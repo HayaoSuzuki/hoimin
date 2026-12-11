@@ -163,4 +163,18 @@ module SmokeReportWireTest {
   run ignoringEventLifecycleViolatesSafetyTest =
     init.then(acceptsUncheckedLifecycleStep).then(acceptsUncheckedLifecycleStep)
       .then(acceptsUncheckedLifecycleStep).expect(s.phase == Accepted and not(Safety))
+
+  run differentKnownResourceModesAreAcceptedTest = {
+    val wire = wireWithProcessEvidence({ ...ordinaryProcessEvidence, mutantModes: [BestEffortMode, HardMode] })
+    init.then(equalReportStep(wire)).then(equalReportStep(wire))
+      .then(verify).expect(s.phase == Accepted and Safety)
+  }
+
+  run missingBaselineOutputIsRejectedTest =
+    init.then(equalReportStep(missingBaselineOutputReport)).then(equalReportStep(missingBaselineOutputReport))
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run ignoringProcessEvidenceViolatesSafetyTest =
+    init.then(acceptsUncheckedProcessEvidenceStep).then(acceptsUncheckedProcessEvidenceStep)
+      .then(acceptsUncheckedProcessEvidenceStep).expect(s.phase == Accepted and not(Safety))
 }
