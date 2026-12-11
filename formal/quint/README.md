@@ -59,7 +59,9 @@ ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-cont
 ```
 
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
-each command to 20 seconds and 2048 MiB RSS. Java heap is 1 GiB; TLC uses one worker.
+commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` TLC
+search has a 45-second limit to complete the three-dispatch model on CI. Java
+heap is 1 GiB and TLC uses one worker.
 The models run sequentially. Timeout, memory exhaustion, syntax errors and missing
 Java never count as successful negative-control detection. If the guard
 cannot inspect the command's process tree, it reports the failure on stderr

@@ -26,6 +26,7 @@ QUINT = FORMAL / "node_modules/.bin/quint"
 # Match the verified TLA toolchain pinned in .github/workflows/ci.yml.
 APALACHE_VERSION = "0.62.4"
 APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
+DEFAULT_TIMEOUT_SECONDS = 20
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Model:
     scenario_steps: int = 12
     # TLC may omit input-history fields that do not affect transitions or Safety.
     verification_step: str = "step"
+    verification_timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
     simulation_only: bool = False
     simulation_mutant_step: str | None = None
     test_suite: tuple[str, str] | None = None
@@ -2577,6 +2579,8 @@ MODELS = (
         ),
         scenario_steps=18,
         verification_step="verifyStep",
+        # The three-dispatch search reached the default limit on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="trustsUploadWithoutVerificationStep",
         test_suite=("pypi_publication_test.qnt", "PyPIPublicationTest"),
     ),
@@ -2786,7 +2790,13 @@ def install_apalache() -> None:
                 raise
 
 
-def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]:
+def guarded(
+    arguments: list[str],
+    directory: Path,
+    name: str,
+    *,
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+) -> tuple[int, str]:
     env = {
         **os.environ,
         "NO_COLOR": "1",
@@ -2798,7 +2808,7 @@ def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]
             sys.executable,
             str(GUARD),
             "--timeout-seconds",
-            "20",
+            str(timeout_seconds),
             "--rss-limit-mib",
             "2048",
             "--sample-ms",
@@ -2814,7 +2824,7 @@ def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]
         capture_output=True,
         text=True,
         check=False,
-        timeout=25,
+        timeout=timeout_seconds + 5,
     )
     output = result.stdout + result.stderr
     (directory / f"{name}.log").write_text(output, encoding="utf-8")
@@ -2903,6 +2913,7 @@ def verify_model(
                 ],
                 build,
                 module,
+                timeout_seconds=specification.verification_timeout_seconds,
             )
             validate_result(code, output, counterexample=module != specification.main)
     simulate_model(specification, build, update=update)

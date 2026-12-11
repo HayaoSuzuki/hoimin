@@ -68,7 +68,7 @@ def test_negative_control_accepts_actual_violation() -> None:
     ("mutant", "index", "main"),
     [(None, 1, "DiskLifecycle"), ("DiskBadDelivery", 2, "DiskBadDelivery")],
 )
-def test_tlc_uses_projected_step_for_positive_and_negative_models(
+def test_tlc_uses_model_step_and_timeout(
     tmp_path: Path,
     mocker: MockerFixture,
     mutant: str | None,
@@ -76,7 +76,10 @@ def test_tlc_uses_projected_step_for_positive_and_negative_models(
     main: str,
 ) -> None:
     # Arrange.
-    def tool(arguments: list[str], _directory: Path, _name: str) -> tuple[int, str]:
+    def tool(
+        arguments: list[str], _directory: Path, _name: str, *, timeout_seconds: int = 20
+    ) -> tuple[int, str]:
+        assert timeout_seconds == (45 if arguments[0] == "verify" else 20)
         if "--main=DiskBadDelivery" in arguments:
             return 1, "[violation] found a counterexample"
         return 0, "[ok]"
@@ -89,7 +92,12 @@ def test_tlc_uses_projected_step_for_positive_and_negative_models(
         mocker.create_autospec(verify_quint.simulate_model, return_value=None),
     )
     model = verify_quint.Model(
-        "disk.qnt", "DiskLifecycle", "disk", mutant, verification_step="verifyStep"
+        "disk.qnt",
+        "DiskLifecycle",
+        "disk",
+        mutant,
+        verification_step="verifyStep",
+        verification_timeout_seconds=45,
     )
     # Act.
     verify_quint.verify_model(model, tmp_path, update=False, simulate_only=False)
@@ -142,8 +150,11 @@ def model_tools(tmp_path: Path, mocker: MockerFixture) -> tuple[Path, dict[str, 
     )
     controls = {"negative_exit": 1, "forbid_tlc": 0}
 
-    def tool(arguments: list[str], directory: Path, name: str) -> tuple[int, str]:
+    def tool(
+        arguments: list[str], directory: Path, name: str, *, timeout_seconds: int = 20
+    ) -> tuple[int, str]:
         del directory, name
+        assert timeout_seconds == 20
         if arguments[0] == "verify":
             if controls["forbid_tlc"]:
                 pytest.fail("simulate-only launched TLC")
