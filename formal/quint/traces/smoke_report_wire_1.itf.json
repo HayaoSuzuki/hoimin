@@ -33,37 +33,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -78,37 +72,31 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -129,37 +117,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -174,37 +156,31 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -214,15 +190,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -250,15 +223,18 @@
               }
             },
             {
-              "tag": "CR",
+              "tag": "LF",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LF",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           ]
@@ -272,37 +248,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -317,37 +287,31 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "ExponentZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LineSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -357,15 +321,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -393,15 +354,18 @@
               }
             },
             {
-              "tag": "CR",
+              "tag": "LF",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LF",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           ]

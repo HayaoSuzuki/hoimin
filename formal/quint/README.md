@@ -382,22 +382,26 @@ formal/quint/node_modules/.bin/quint test formal/quint/smoke_artifact_snapshot_t
 uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
 ```
 
-### Smoke report byte equality
+### Smoke report byte equality and exit codes
 
 The mutation command in both smoke tests captures stdout as bytes. Its
 saved report must decode from one complete Zstandard frame to exactly those
 bytes. After the comparison, the smoke test decodes UTF-8 and splits JSONL
 records at CR and LF. Unicode separators inside JSON strings, such as
-filenames containing U+2028, stay in the record.
+filenames containing U+2028, stay in the record. A successful summary
+requires the JSON integer `0`. An executed mutant contributes a conclusive
+result only if its output is complete and its exit code is a signed 32-bit
+integer. The JSON token `-0` is treated as floating-point, as in the Rust
+reader.
 [Smoke implementation](../../tests/wheel_smoke.py).
 
 Lean proves that, given a complete run and a decoded frame, acceptance
-requires exact byte equality. Quint checks both acceptance and rejection
-for representative JSON records and line endings. The text-mode pipe
-variant accepts a CRLF/LF byte mismatch and rejects an identical CRLF report.
-The Unicode line-splitting variant rejects a separator inside a JSON string
-and accepts one between JSON objects. Twenty-four Lean-generated cases run
-an actual subprocess that emits JSONL and saves Zstandard data.
+requires exact byte equality. Lean also proves the accepted exit-code forms
+and the integer bounds. Quint checks representative records, line endings,
+and values near the integer bounds. Its variants reproduce the CRLF byte
+mismatch, Unicode record splitting, and acceptance of numeric values with
+the wrong JSON type or range. Forty-six Lean-generated cases run an actual
+subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).

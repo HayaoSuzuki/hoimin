@@ -33,9 +33,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -45,7 +48,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -60,9 +72,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -72,7 +87,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -93,9 +117,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -105,7 +132,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -120,9 +156,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -132,7 +171,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -142,9 +190,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -154,21 +205,12 @@
               }
             },
             {
-              "tag": "StringOpen",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "ParagraphSeparator",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
+                "tag": "FalseValue",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -188,9 +230,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -200,7 +245,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -215,9 +269,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -227,7 +284,16 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
+            "value": {
+              "tag": "NullValue",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -237,9 +303,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -249,21 +318,12 @@
               }
             },
             {
-              "tag": "StringOpen",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "ParagraphSeparator",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
+                "tag": "FalseValue",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {

@@ -19,6 +19,7 @@ class Fixture(TypedDict):
     stdout: str
     report: str
     encoding: str
+    exit_failure: str | None
     jsonl_valid: bool
     expected: bool
 
@@ -94,7 +95,10 @@ def test_smoke_checks_the_exact_subprocess_report(
         with pytest.raises(json.JSONDecodeError):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
-        with pytest.raises(
-            AssertionError, match=r"saved report|mutation run did not complete"
-        ):
+        error = {
+            "summary": r"unsuccessful summary|exit_code must be an integer",
+            "mutant": "had no killed or survived mutant",
+            None: r"saved report|mutation run did not complete",
+        }[fixture["exit_failure"]]
+        with pytest.raises(AssertionError, match=error):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)

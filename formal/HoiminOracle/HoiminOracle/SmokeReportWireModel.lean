@@ -59,4 +59,31 @@ theorem physical_ending_separates_records (row rest : List Char) (ending : Char)
   simpa [records, List.splitOnP_eq_splitOnPTR] using
     List.splitOnP_append_cons_of_forall_mem noEnding ending isEnding rest
 
+-- Keep JSON number spellings that have the same numeric value distinct.
+inductive ExitCode
+  | integer (value : Int)
+  | negativeZero
+  | decimalZero
+  | exponentZero
+  | falseValue
+  | nullValue
+  deriving DecidableEq
+
+def successfulExitCode : ExitCode → Bool
+  | .integer value => value == 0
+  | _ => false
+
+def conclusiveExitCode : ExitCode → Bool
+  | .integer value => decide (-(2 ^ 31) ≤ value ∧ value < 2 ^ 31)
+  | _ => false
+
+theorem successful_exit_is_integer_zero (code : ExitCode) :
+    successfulExitCode code = true ↔ code = .integer 0 := by
+  cases code <;> simp [successfulExitCode]
+
+theorem conclusive_exit_fits_i32 (code : ExitCode) :
+    conclusiveExitCode code = true ↔
+      ∃ value : Int, code = .integer value ∧ -(2 ^ 31) ≤ value ∧ value < 2 ^ 31 := by
+  cases code <;> simp [conclusiveExitCode]
+
 end HoiminOracle.SmokeReportWire

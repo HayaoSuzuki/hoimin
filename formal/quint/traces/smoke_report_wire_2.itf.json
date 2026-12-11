@@ -33,25 +33,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -66,25 +72,31 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -105,25 +117,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -138,70 +156,41 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           }
         ],
         "saved": {
-          "tag": "Complete",
-          "value": [
-            {
-              "tag": "PayloadA",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringOpen",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
         }
       }
     },
@@ -212,25 +201,31 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -245,70 +240,41 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "LowerEdge",
+              "value": {
+                "#bigint": "1"
+              }
+            }
+          },
+          {
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "CR",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
-            "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           }
         ],
         "saved": {
-          "tag": "Complete",
-          "value": [
-            {
-              "tag": "PayloadA",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringOpen",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Nel",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
         }
       }
     }

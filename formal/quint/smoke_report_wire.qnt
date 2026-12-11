@@ -1,7 +1,10 @@
 // Symbols stand for distinct byte sequences. The decoded-frame outcome comes
 // from the separate decoder. The JSON grammar covers representative records.
 module SmokeReportWire {
-  type Token = PayloadA | PayloadB | CR | LF | StringOpen | StringClose
+  // Offsets model values adjacent to i32::MIN and i32::MAX.
+  type ExitCode = IntegerZero | NonzeroInteger | LowerEdge(int) | UpperEdge(int)
+    | NegativeZero | DecimalZero | ExponentZero | FalseValue | NullValue
+  type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -11,19 +14,31 @@ module SmokeReportWire {
   }
 
   var s: State
-  pure val crlf = [PayloadA, CR, LF, PayloadB, CR, LF]
-  pure val lf = [PayloadA, LF, PayloadB, LF]
-  pure val cr = [PayloadA, CR, PayloadB, CR]
+  pure val summary = RunSummary(IntegerZero)
+  pure val mutant = MutantTermination(NonzeroInteger)
+  pure val crlf = [mutant, CR, LF, summary, CR, LF]
+  pure val lf = [mutant, LF, summary, LF]
+  pure val cr = [mutant, CR, summary, CR]
   pure val unicodeSeparators = Set(Nel, LineSeparator, ParagraphSeparator)
   pure def wrappedString(separator: Token): Wire = [StringOpen, separator, StringClose]
   pure def unicodeInString(separator: Token, ending: Wire): Wire =
-    [PayloadA].concat(ending).concat(wrappedString(separator)).concat(ending)
-  pure def unicodeBetweenObjects(separator: Token): Wire = [PayloadA, separator, PayloadB, LF]
-  pure val wellFormedWires = Set(crlf, lf, cr, [PayloadA, CR, LF, PayloadB, LF, CR],
-    [PayloadA, LF, PayloadB], [PayloadB, LF, PayloadA, LF]).union(
+    [mutant].concat(ending).concat(wrappedString(separator)).concat(ending).append(summary)
+  pure def unicodeBetweenObjects(separator: Token): Wire = [mutant, separator, summary, LF]
+
+  pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
+    UpperEdge(-1), UpperEdge(0))
+  pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
+    ExponentZero, FalseValue, NullValue)
+  pure val exitCodes = i32Examples.union(otherExitCodes)
+  pure def summaryExitWire(code: ExitCode): Wire = [mutant, LF, RunSummary(code), LF]
+  pure def mutantExitWire(code: ExitCode): Wire = [MutantTermination(code), LF, summary, LF]
+  pure val acceptedWires = Set(crlf, lf, cr, [mutant, CR, LF, summary, LF, CR],
+    [mutant, LF, summary], [summary, LF, mutant, LF]).union(
     unicodeSeparators.fold(Set(), (wires, separator) =>
       wires.union(Set([CR], [LF], [CR, LF]).map(ending => unicodeInString(separator, ending)))))
-  pure val possibleWires = wellFormedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
+    .union(i32Examples.map(mutantExitWire))
+  pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
+    .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -34,9 +49,32 @@ module SmokeReportWire {
     if (result.row == []) result.rows else result.rows.append(result.row)
   }
 
-  pure val jsonRecords = Set([PayloadA], [PayloadB]).union(unicodeSeparators.map(wrappedString))
+  pure val jsonRecords = exitCodes.map(code => [RunSummary(code)])
+    .union(exitCodes.map(code => [MutantTermination(code)]))
+    .union(unicodeSeparators.map(wrappedString))
   pure def parsesRecords(wire: Wire, unicodeLines: bool): bool =
     records(wire, unicodeLines).foldl(true, (valid, row) => valid and row.in(jsonRecords))
+
+  pure def summaryExitSucceeds(code: ExitCode, uncheckedExits: bool): bool =
+    code == IntegerZero or (uncheckedExits and code.in(Set(NegativeZero, DecimalZero, ExponentZero, FalseValue)))
+
+  pure def mutantExitConclusive(code: ExitCode, uncheckedExits: bool): bool = match code {
+    | IntegerZero => true
+    | NonzeroInteger => true
+    | LowerEdge(offset) => uncheckedExits or offset >= 0
+    | UpperEdge(offset) => uncheckedExits or offset <= 0
+    | NegativeZero => uncheckedExits
+    | _ => false
+  }
+
+  pure def checksExitCodes(wire: Wire, uncheckedExits: bool): bool = {
+    val result = wire.foldl({ successful: false, conclusive: false }, (prior, token) => match token {
+      | RunSummary(code) => { ...prior, successful: summaryExitSucceeds(code, uncheckedExits) }
+      | MutantTermination(code) => { ...prior, conclusive: prior.conclusive or mutantExitConclusive(code, uncheckedExits) }
+      | _ => prior
+    })
+    result.successful and result.conclusive
+  }
 
   pure def normalized(bytes: Wire): Wire = {
     val result = bytes.foldl({ wire: [], pendingCR: false }, (prior, byte) => {
@@ -62,14 +100,15 @@ module SmokeReportWire {
     s' = { ...s, phase: Comparing, saved: saved, completedRun: completedRun },
   }
 
-  action verifyWithLinePolicy(unicodeLines: bool): bool = all {
+  action verifyWithPolicy(unicodeLines: bool, uncheckedExits: bool): bool = all {
     s.phase == Comparing,
     val accepted = s.completedRun and s.saved == Complete(s.captured)
-      and parsesRecords(s.captured, unicodeLines)
+      and parsesRecords(s.captured, unicodeLines) and checksExitCodes(s.captured, uncheckedExits)
     s' = { ...s, phase: if (accepted) Accepted else Rejected },
   }
 
-  action verify = verifyWithLinePolicy(false)
+  action verifyWithLinePolicy(unicodeLines: bool): bool = verifyWithPolicy(unicodeLines, false)
+  action verify = verifyWithPolicy(false, false)
 
   action step = any {
     {
@@ -104,8 +143,10 @@ module SmokeReportWire {
 
   action separatorInsideStringStep = equalReportStep(unicodeInString(LineSeparator, [LF]))
   action separatorBetweenObjectsStep = equalReportStep(unicodeBetweenObjects(LineSeparator))
+  action booleanSummaryExitStep = equalReportStep(summaryExitWire(FalseValue))
+  action mutantExitAboveI32Step = equalReportStep(mutantExitWire(UpperEdge(1)))
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==
-      (s.completedRun and s.saved == Complete(s.raw) and s.raw.in(wellFormedWires)))
+      (s.completedRun and s.saved == Complete(s.raw) and s.raw.in(acceptedWires)))
 }

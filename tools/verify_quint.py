@@ -2276,6 +2276,8 @@ MODELS = (
             "mismatchingNewlinesStep",
             "separatorInsideStringStep",
             "separatorBetweenObjectsStep",
+            "booleanSummaryExitStep",
+            "mutantExitAboveI32Step",
         ),
         scenario_steps=6,
         simulation_mutant_step="normalizesStdoutStep",

@@ -33,9 +33,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -45,9 +48,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -66,9 +72,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -78,9 +87,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -105,9 +117,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -117,9 +132,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -138,9 +156,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -150,9 +171,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -166,9 +190,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -178,9 +205,12 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -200,9 +230,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -212,9 +245,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -233,9 +269,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -245,9 +284,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -261,9 +303,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -273,9 +318,12 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -295,9 +343,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -307,9 +358,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -328,9 +382,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -340,9 +397,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -356,9 +416,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -368,9 +431,12 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -390,9 +456,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -402,9 +471,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -423,9 +495,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -435,9 +510,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -451,9 +529,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -463,9 +544,12 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -485,9 +569,12 @@
       "s": {
         "captured": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -497,9 +584,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -518,9 +608,12 @@
         },
         "raw": [
           {
-            "tag": "PayloadA",
+            "tag": "MutantTermination",
             "value": {
-              "#tup": []
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -530,9 +623,12 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "RunSummary",
             "value": {
-              "#tup": []
+              "tag": "IntegerZero",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -546,9 +642,12 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "PayloadA",
+              "tag": "MutantTermination",
               "value": {
-                "#tup": []
+                "tag": "NonzeroInteger",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {
@@ -558,9 +657,12 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "RunSummary",
               "value": {
-                "#tup": []
+                "tag": "IntegerZero",
+                "value": {
+                  "#tup": []
+                }
               }
             },
             {

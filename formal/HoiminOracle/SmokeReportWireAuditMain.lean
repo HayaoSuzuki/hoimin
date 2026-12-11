@@ -21,6 +21,12 @@ private structure Fixture where
   report : String
   encoding : Encoding := .complete
   completedRun : Bool := true
+  summaryExit : ExitCode := .integer 0
+  mutantExit : ExitCode := .integer 1
+
+private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
+    (completedRun := true) : Fixture :=
+  { id, stdout, report, encoding, completedRun }
 
 private def lf := runLines "\n"
 private def crlf := runLines "\r\n"
@@ -40,22 +46,44 @@ private def recordFixtures : List Fixture := separators.flatMap fun (name, separ
         let wire := String.intercalate newline [started, mutantWithSeparator, finished] ++ newline
         { id := s!"{name}_inside_json_string_{ending}", stdout := wire, report := wire }
 
+private def exitCodeJson : ExitCode → String
+  | .integer value => toString value
+  | .negativeZero => "-0"
+  | .decimalZero => "0.0"
+  | .exponentZero => "0e0"
+  | .falseValue => "false"
+  | .nullValue => "null"
+
+private def exitFixtures : List Fixture :=
+  let values : List (String × ExitCode) := [
+    ("zero", .integer 0), ("one", .integer 1),
+    ("i32_min", .integer (-(2 ^ 31))), ("i32_max", .integer (2 ^ 31 - 1)),
+    ("below_i32", .integer (-(2 ^ 31) - 1)), ("above_i32", .integer (2 ^ 31)),
+    ("negative_zero", .negativeZero), ("decimal_zero", .decimalZero),
+    ("exponent_zero", .exponentZero), ("false", .falseValue), ("null", .nullValue)]
+  values.flatMap fun (name, code) =>
+    let literal := exitCodeJson code
+    let summaryWire := runLines "\n" (finished.replace "\"exit_code\":0" ("\"exit_code\":" ++ literal))
+    let mutantWire := lf.replace "\"Exit\":1" ("\"Exit\":" ++ literal)
+    [{ id := s!"summary_exit_{name}", stdout := summaryWire, report := summaryWire, summaryExit := code },
+     { id := s!"mutant_exit_{name}", stdout := mutantWire, report := mutantWire, mutantExit := code }]
+
 private def fixtures : List Fixture := [
-  ⟨"identical_lf_is_accepted", lf, lf, .complete, true⟩,
-  ⟨"identical_crlf_is_accepted", crlf, crlf, .complete, true⟩,
-  ⟨"crlf_stdout_does_not_match_lf_report", crlf, lf, .complete, true⟩,
-  ⟨"lf_stdout_does_not_match_crlf_report", lf, crlf, .complete, true⟩,
-  ⟨"identical_cr_is_accepted", cr, cr, .complete, true⟩,
-  ⟨"cr_stdout_does_not_match_lf_report", cr, lf, .complete, true⟩,
-  ⟨"equal_mixed_newlines_are_accepted", started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n",
-      started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n", .complete, true⟩,
-  ⟨"missing_final_newline_is_a_byte_mismatch", lf, runLines "\n" finished false, .complete, true⟩,
-  ⟨"truncated_frame_is_rejected", crlf, crlf, .truncated, true⟩,
-  ⟨"trailing_frame_is_rejected", lf, lf, .trailing, true⟩,
-  ⟨"plain_report_is_rejected", lf, lf, .plain, true⟩,
-  ⟨"matching_bytes_still_require_completed_run", runLines "\r\n" incomplete,
-      runLines "\r\n" incomplete, .complete, false⟩
-] ++ recordFixtures
+  reportFixture "identical_lf_is_accepted" lf lf,
+  reportFixture "identical_crlf_is_accepted" crlf crlf,
+  reportFixture "crlf_stdout_does_not_match_lf_report" crlf lf,
+  reportFixture "lf_stdout_does_not_match_crlf_report" lf crlf,
+  reportFixture "identical_cr_is_accepted" cr cr,
+  reportFixture "cr_stdout_does_not_match_lf_report" cr lf,
+  reportFixture "equal_mixed_newlines_are_accepted" (started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n")
+      (started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n"),
+  reportFixture "missing_final_newline_is_a_byte_mismatch" lf (runLines "\n" finished false),
+  reportFixture "truncated_frame_is_rejected" crlf crlf .truncated,
+  reportFixture "trailing_frame_is_rejected" lf lf .trailing,
+  reportFixture "plain_report_is_rejected" lf lf .plain,
+  reportFixture "matching_bytes_still_require_completed_run" (runLines "\r\n" incomplete)
+      (runLines "\r\n" incomplete) .complete false
+] ++ recordFixtures ++ exitFixtures
 
 private def frame (fixture : Fixture) : Frame :=
   match fixture.encoding with
@@ -71,8 +99,20 @@ private def parsesRecords (stdout : String) (unicodeLines := false) : Bool :=
   (records stdout.toList unicodeLines).all fun row =>
     row.isEmpty || (Lean.Json.parse (String.ofList row)).isOk
 
-private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false) : Bool :=
-  accepts fixture.stdout.toUTF8.data.toList (frame fixture) fixture.completedRun textPipe &&
+private def legacySummaryExit (code : ExitCode) : Bool :=
+  successfulExitCode code ||
+    [ExitCode.negativeZero, .decimalZero, .exponentZero, .falseValue].contains code
+
+private def legacyMutantExit : ExitCode → Bool
+  | .integer _ | .negativeZero => true
+  | _ => false
+
+private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
+    (uncheckedExits := false) : Bool :=
+  let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
+  let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
+  let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
+  accepts fixture.stdout.toUTF8.data.toList (frame fixture) completed textPipe &&
     parsesRecords fixture.stdout unicodeLines
 
 private def fixtureJson (fixture : Fixture) : Json :=
@@ -80,6 +120,8 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("stdout", .str fixture.stdout), ("report", .str fixture.report),
     ("encoding", .str (encodingName fixture.encoding)),
+    ("exit_failure", if !successfulExitCode fixture.summaryExit then .str "summary"
+      else if !conclusiveExitCode fixture.mutantExit then .str "mutant" else .null),
     ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture))]
 
 private def corpus : String :=
@@ -106,10 +148,21 @@ def main (args : List String) : IO UInt32 := do
     let some brokenString := fixtures.find? (fun fixture => !observe fixture false true && observe fixture) | do
       IO.eprintln "Unicode line splitting did not break a JSON string"
       return 2
+    let oldAccepts := fun fixture => observe fixture false false true && !observe fixture
+    let some coercedSummary := exitFixtures.find? (fun fixture => oldAccepts fixture &&
+        !successfulExitCode fixture.summaryExit) | do
+      IO.eprintln "unchecked exit codes did not accept a coerced summary value"
+      return 2
+    let some oversizedMutant := exitFixtures.find? (fun fixture => oldAccepts fixture &&
+        !conclusiveExitCode fixture.mutantExit) | do
+      IO.eprintln "unchecked exit codes did not accept an invalid mutant termination"
+      return 2
     IO.println s!"normalization_accepts_different_bytes: {falseAcceptance.id}"
     IO.println s!"normalization_rejects_identical_bytes: {falseRejection.id}"
     IO.println s!"unicode_splitting_accepts_misplaced_separator: {wrongBoundary.id}"
     IO.println s!"unicode_splitting_rejects_valid_string: {brokenString.id}"
+    IO.println s!"python_coercion_accepts_invalid_summary: {coercedSummary.id}"
+    IO.println s!"unchecked_exit_accepts_invalid_mutant: {oversizedMutant.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_smoke_report_wire --output PATH | --check PATH | --sensitivity"

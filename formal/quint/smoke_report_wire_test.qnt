@@ -45,4 +45,20 @@ module SmokeReportWireTest {
     init.then(capture(wire, false)).then(decode(Complete(wire), true))
       .then(verifyWithLinePolicy(true)).expect(s.phase == Accepted and not(Safety))
   }
+
+  run falseIsNotSuccessfulSummaryTest =
+    init.then(booleanSummaryExitStep).then(booleanSummaryExitStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run mutantExitAboveI32Test =
+    init.then(mutantExitAboveI32Step).then(mutantExitAboveI32Step)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run coercionAcceptsFalseSummaryTest =
+    init.then(booleanSummaryExitStep).then(booleanSummaryExitStep)
+      .then(verifyWithPolicy(false, true)).expect(s.phase == Accepted and not(Safety))
+
+  run uncheckedMutantExitAcceptsAboveI32Test =
+    init.then(mutantExitAboveI32Step).then(mutantExitAboveI32Step)
+      .then(verifyWithPolicy(false, true)).expect(s.phase == Accepted and not(Safety))
 }

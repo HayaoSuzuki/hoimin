@@ -114,16 +114,25 @@ def _has_conclusive_outcome(outcome: object) -> bool:
         case {
             "executed": {"termination": {"Exit": int(code)}, "output_state": "complete"}
         }:
-            return type(code) is int
+            return type(code) is int and -(2**31) <= code < 2**31
         case {"reused": {"status": "killed" | "survived"}}:
             return True
         case _:
             return False
 
 
+def _parse_report_integer(spelling: str) -> int | float:
+    # serde_json decodes the token -0 as a floating-point value.
+    return -0.0 if spelling == "-0" else int(spelling)
+
+
 def assert_mutation_result(output: str) -> None:
     # Split only physical record endings so Unicode separators inside JSON stay intact.
-    events = [json.loads(line) for line in re.split(r"[\r\n]", output) if line.strip()]
+    events = [
+        json.loads(line, parse_int=_parse_report_integer)
+        for line in re.split(r"[\r\n]", output)
+        if line.strip()
+    ]
     assert events, "mutation run produced no events"
     assert events[0].get("kind") == "run_started", (
         "mutation run requires an initial run_started event"
@@ -135,9 +144,11 @@ def assert_mutation_result(output: str) -> None:
     assert summary.get("complete") is True, (
         f"mutation run did not complete successfully: {summary!r}"
     )
-    assert summary.get("exit_code") == 0, (
-        f"mutation run returned an unsuccessful summary: {summary!r}"
+    exit_code = summary.get("exit_code")
+    assert type(exit_code) is int, (
+        f"mutation run exit_code must be an integer: {exit_code!r}"
     )
+    assert exit_code == 0, f"mutation run returned an unsuccessful summary: {summary!r}"
     mutants = [event for event in events if event.get("kind") == "mutant_finished"]
     assert mutants, "mutation run produced no mutants"
     assert any(_has_conclusive_outcome(mutant["outcome"]) for mutant in mutants), (
