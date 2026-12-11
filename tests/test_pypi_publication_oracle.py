@@ -60,11 +60,11 @@ def cases() -> list[object]:
 def upload_eligible(
     inspect: str, upload_steps: list[dict[str, object]], published: str
 ) -> bool:
-    assert len(upload_steps) == 2
-    download, upload = upload_steps
+    download, verify, upload = upload_steps
     assert str(download["uses"]).startswith("actions/download-artifact@")
     assert str(upload["uses"]).startswith("pypa/gh-action-pypi-publish@")
     assert not download.get("continue-on-error", False)
+    assert not verify.get("continue-on-error", False)
     assert all(
         step["if"] == f"needs.{inspect}.outputs.published == 'false'"
         for step in upload_steps
@@ -201,7 +201,8 @@ class WorkflowReplay:
             "artifact-ids": (
                 "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
             ),
-            "path": "dist",
+            "path": "pypi-archive",
+            "skip-decompress": True,
         }
         step = steps[-1]
         assert "if" not in step

@@ -238,4 +238,51 @@ theorem same_name_replacement_is_not_a_matching_receipt :
 
 end Identity
 
+namespace ArchiveReceipt
+
+-- Symbolic SHA-256 identities of the byte streams used in the replay.
+inductive Bytes | prepared | different | invalidZip
+  deriving DecidableEq, Repr
+
+inductive Entry | file (content : Bytes) | symlink
+  deriving DecidableEq, Repr
+
+def admit (receipt : Option Bytes) (downloaded : List Entry) : Option Bytes :=
+  match downloaded with
+  | [.file content] =>
+    if receipt = some content ∧ content ≠ .invalidZip then some content else none
+  | _ => none
+
+theorem admitted_archive_matches_receipt (receipt : Option Bytes) (downloaded : List Entry)
+    (content : Bytes) (accepted : admit receipt downloaded = some content) :
+    receipt = some content ∧ downloaded = [.file content] ∧ content ≠ .invalidZip := by
+  cases downloaded with
+  | nil => simp [admit] at accepted
+  | cons entry entries =>
+    cases entries with
+    | cons first rest => cases entry <;> simp [admit] at accepted
+    | nil =>
+      cases entry with
+      | symlink => simp [admit] at accepted
+      | file value =>
+        by_cases valid : receipt = some value ∧ value ≠ .invalidZip
+        · simp [admit, valid] at accepted
+          subst content
+          exact ⟨valid.1, rfl, valid.2⟩
+        · simp [admit, valid] at accepted
+
+theorem inspection_and_publication_reveal_same_bytes (receipt : Option Bytes)
+    (before after : List Entry) (first second : Bytes)
+    (inspection : admit receipt before = some first)
+    (publication : admit receipt after = some second) : first = second :=
+  Option.some.inj (
+    (admitted_archive_matches_receipt receipt before first inspection).1.symm.trans
+      (admitted_archive_matches_receipt receipt after second publication).1)
+
+theorem missing_catalogue_digest_does_not_override_producer_receipt :
+    (receive .missing .complete).status = .downloaded ∧
+      admit (some .prepared) [.file .different] = none := by decide
+
+end ArchiveReceipt
+
 end HoiminOracle.PyPIArtifactHandoff

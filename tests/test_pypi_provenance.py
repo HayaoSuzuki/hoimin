@@ -446,12 +446,24 @@ def test_pypi_upload_uses_protected_oidc_environment(index: str) -> None:
     root = Path(__file__).resolve().parents[1]
     workflow = yaml.safe_load((root / ".github/workflows/release.yml").read_text())
 
-    upload = workflow["jobs"][index + "-publish"]
+    jobs = workflow["jobs"]
+    upload = jobs[index + "-publish"]
 
     assert "uses" not in upload
     assert upload["permissions"] == {"id-token": "write"}
     assert upload["environment"]["name"] == index
-    assert all("run" not in step for step in upload["steps"])
+    download, verify, publish = upload["steps"]
+    assert download["uses"].startswith("actions/download-artifact@")
+    assert publish["uses"].startswith("pypa/gh-action-pypi-publish@")
+    assert "run" not in download
+    assert "run" not in publish
+    inspection_steps = jobs[index + "-inspect"]["steps"]
+    assert verify["run"] == next(
+        step["run"]
+        for step in inspection_steps
+        if step.get("name") == "Verify and unpack prepared artifact"
+    )
+    assert verify["run"].startswith("python3 -I - <<'PYVERIFY'\n")
 
 
 def test_real_github_aggregate_signature_is_valid_but_not_pypi_compatible() -> None:

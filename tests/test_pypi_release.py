@@ -541,7 +541,7 @@ def test_pypi_workflow_keeps_oidc_in_protected_upload_job() -> None:
 
     publish = workflow["jobs"]["pypi-publish"]
 
-    upload = publish["steps"][1]
+    download, verify, upload = publish["steps"]
 
     assert workflow["permissions"] == {"contents": "read"}
     assert "github.ref == 'refs/heads/main'" in prepare_job["if"]
@@ -550,8 +550,8 @@ def test_pypi_workflow_keeps_oidc_in_protected_upload_job() -> None:
     assert publish["needs"] == ["pypi-prepare", "pypi-inspect"]
     assert publish["environment"]["name"] == "pypi"
     assert publish["permissions"] == {"id-token": "write"}
-    assert len(publish["steps"]) == 2
-    assert publish["steps"][0]["uses"].startswith("actions/download-artifact@")
+    assert download["uses"].startswith("actions/download-artifact@")
+    assert "uses" not in verify
     assert upload["uses"].startswith("pypa/gh-action-pypi-publish@")
     assert upload["with"]["packages-dir"] == "dist/"
     assert "password" not in upload["with"]
@@ -612,17 +612,19 @@ def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None
         step["if"] == f"needs.{inspect_name}.outputs.published == 'false'"
         for step in publish["steps"]
     )
-    download, upload = publish["steps"]
+    download, verify, upload = publish["steps"]
     assert download["with"] == {
         "artifact-ids": (
             "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
         ),
-        "path": "dist",
+        "path": "pypi-archive",
+        "skip-decompress": True,
     }
     assert upload["with"].get("skip-existing", False) is False
     assert upload["with"].get("skip_existing", False) is False
     assert "continue-on-error" not in publish
     assert "continue-on-error" not in download
+    assert "continue-on-error" not in verify
     assert upload["continue-on-error"] is True
     verify = jobs[index]
     assert verify["needs"] == ["pypi-prepare", inspect_name, publish_name]

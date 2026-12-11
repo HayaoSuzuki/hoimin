@@ -2829,6 +2829,15 @@ MODELS = (
         simulation_mutant_step="downloadsByNameStep",
         test_suite=("pypi_artifact_identity_test.qnt", "PyPIArtifactIdentityTest"),
     ),
+    Model(
+        "pypi_archive_receipt.qnt",
+        "PyPIArchiveReceipt",
+        "pypi_archive_receipt",
+        scenarios=("rejectsDifferentArchiveStep",),
+        scenario_steps=8,
+        simulation_mutant_step="trustsCatalogDigestAloneStep",
+        test_suite=("pypi_archive_receipt_test.qnt", "PyPIArchiveReceiptTest"),
+    ),
 )
 
 

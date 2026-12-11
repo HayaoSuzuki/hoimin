@@ -104,7 +104,37 @@ private def identityCorpus : String := String.join (identityCases.map fun (id, r
     ("by_name_after", selectionJson (Identity.downloadByName Identity.archiveName after))
   ]).compress ++ "\n")
 
-private def corpus : String := deliveryCorpus ++ identityCorpus
+private structure ArchiveFixture where
+  id : String
+  receipt : Option ArchiveReceipt.Bytes := some .prepared
+  downloaded : List ArchiveReceipt.Entry := [.file .prepared]
+
+private def archiveFixtures : List ArchiveFixture := [
+  { id := "matches_producer" },
+  { id := "different_archive", downloaded := [.file .different] },
+  { id := "producer_digest_missing", receipt := none },
+  { id := "no_raw_archive", downloaded := [] },
+  { id := "multiple_raw_archives", downloaded := [.file .prepared, .file .different] },
+  { id := "symlink_to_archive", downloaded := [.symlink] },
+  { id := "digest_matches_invalid_zip", receipt := some .invalidZip, downloaded := [.file .invalidZip] }
+]
+
+private def bytesName : ArchiveReceipt.Bytes → String
+  | .prepared => "prepared" | .different => "different" | .invalidZip => "invalid_zip"
+
+private def rawEntryName : ArchiveReceipt.Entry → String
+  | .file content => bytesName content
+  | .symlink => "symlink"
+
+private def archiveCorpus : String := String.join (archiveFixtures.map fun fixture =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "producer-digest"), ("id", .str fixture.id),
+    ("receipt", toJson (fixture.receipt.map bytesName)),
+    ("downloaded", toJson (fixture.downloaded.map rawEntryName)),
+    ("expected", toJson ((ArchiveReceipt.admit fixture.receipt fixture.downloaded).map bytesName))
+  ]).compress ++ "\n")
+
+private def corpus : String := deliveryCorpus ++ identityCorpus ++ archiveCorpus
 
 private def variants : List (String × (Fixture → Json)) := [
   ("continue_on_digest_mismatch", fun fixture =>
@@ -166,6 +196,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed artifact selection variant: accepts_same_name_replacement"
       return 2
     IO.println s!"accepts_same_name_replacement: {label}"
+    let some archive := archiveFixtures.find? (fun fixture =>
+        fixture.downloaded = [.file .different] &&
+          ArchiveReceipt.admit fixture.receipt fixture.downloaded = none) | do
+      IO.eprintln "missed archive receipt variant: trusts_catalogue_alone"
+      return 2
+    IO.println s!"trusts_catalogue_alone: {archive.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_artifact_handoff --output PATH | --check PATH | --sensitivity"

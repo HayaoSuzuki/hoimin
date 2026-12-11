@@ -21,3 +21,10 @@
 {"after":[{"id":42,"name":"pypi-wheels-run-attempt-commit"}],"before":[{"id":41,"name":"pypi-wheels-run-attempt-commit"}],"by_name_after":{"requested":[42],"status":"downloaded"},"id":"same_name_recreated_after_inspection","inspection":{"requested":[41],"status":"downloaded"},"mode":"artifact-receipt","name":"pypi-wheels-run-attempt-commit","publication":{"requested":[],"status":"not_found"},"receipt":41,"schema":1}
 {"after":[],"before":[{"id":41,"name":"pypi-wheels-run-attempt-commit"}],"by_name_after":{"requested":[],"status":"not_found"},"id":"removed_after_inspection","inspection":{"requested":[41],"status":"downloaded"},"mode":"artifact-receipt","name":"pypi-wheels-run-attempt-commit","publication":{"requested":[],"status":"not_found"},"receipt":41,"schema":1}
 {"after":[{"id":42,"name":"pypi-wheels-run-attempt-commit"}],"before":[{"id":43,"name":"other-attempt"}],"by_name_after":{"requested":[42],"status":"downloaded"},"id":"receipt_missing_with_other_bundle_present","inspection":{"requested":[],"status":"missing_output"},"mode":"artifact-receipt","name":"pypi-wheels-run-attempt-commit","publication":{"requested":[],"status":"missing_output"},"receipt":null,"schema":1}
+{"downloaded":["prepared"],"expected":"prepared","id":"matches_producer","mode":"producer-digest","receipt":"prepared","schema":1}
+{"downloaded":["different"],"expected":null,"id":"different_archive","mode":"producer-digest","receipt":"prepared","schema":1}
+{"downloaded":["prepared"],"expected":null,"id":"producer_digest_missing","mode":"producer-digest","receipt":null,"schema":1}
+{"downloaded":[],"expected":null,"id":"no_raw_archive","mode":"producer-digest","receipt":"prepared","schema":1}
+{"downloaded":["prepared","different"],"expected":null,"id":"multiple_raw_archives","mode":"producer-digest","receipt":"prepared","schema":1}
+{"downloaded":["symlink"],"expected":null,"id":"symlink_to_archive","mode":"producer-digest","receipt":"prepared","schema":1}
+{"downloaded":["invalid_zip"],"expected":null,"id":"digest_matches_invalid_zip","mode":"producer-digest","receipt":"invalid_zip","schema":1}

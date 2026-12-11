@@ -827,6 +827,7 @@ jobs:
       tag: ${{ steps.prepare.outputs.tag }}
       commit: ${{ steps.prepare.outputs.commit }}
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
       production: ${{ inputs.pypi_production }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -905,9 +906,35 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
+        with: &pypi-archive-download
           artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: pypi-archive
+          skip-decompress: true
+      - name: Verify and unpack prepared artifact
+        env: &pypi-archive-receipt
+          ARTIFACT_DIGEST: ${{ needs.pypi-prepare.outputs.artifact-digest }}
+        run: &verify-pypi-archive |
+          python3 -I - <<'PYVERIFY'
+          import hashlib
+          import io
+          import os
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          # The download action's catalogue digest is optional.
+          entries = list(Path("pypi-archive").iterdir())
+          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
+              raise SystemExit("Expected exactly one regular PyPI artifact archive")
+
+          payload = entries[0].read_bytes()
+          if hashlib.sha256(payload).hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
+              raise SystemExit("PyPI artifact digest differs from the upload receipt")
+
+          with ZipFile(io.BytesIO(payload)) as bundle:
+              destination = Path("dist")
+              destination.mkdir()
+              bundle.extractall(destination)
+          PYVERIFY
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -932,9 +959,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.testpypi-inspect.outputs.published == 'false'
-        with:
-          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        if: needs.testpypi-inspect.outputs.published == 'false'
+        env: *pypi-archive-receipt
+        run: *verify-pypi-archive
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
         # The index may already have committed the files when the action fails.
@@ -962,9 +991,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-pypi-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: testpypi
@@ -990,9 +1020,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-pypi-archive
       - name: Inspect index and verify upload inputs
         id: inspect
         env:
@@ -1017,9 +1048,11 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.pypi-inspect.outputs.published == 'false'
-        with:
-          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        if: needs.pypi-inspect.outputs.published == 'false'
+        env: *pypi-archive-receipt
+        run: *verify-pypi-archive
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
         # Reconcile an uncertain upload through the dependent verification job.
@@ -1046,9 +1079,10 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
-        with:
-          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+        with: *pypi-archive-download
+      - name: Verify and unpack prepared artifact
+        env: *pypi-archive-receipt
+        run: *verify-pypi-archive
       - name: Verify all published bytes and both attestations
         env:
           INDEX: pypi

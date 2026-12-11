@@ -36,12 +36,14 @@ def downloads(job: dict[str, Any]) -> list[dict[str, Any]]:
     return [step["with"] for step in job["steps"] if step.get("uses") == DOWNLOAD]
 
 
-def producers(job: dict[str, Any]) -> list[str]:
+def producers(job: dict[str, Any], *, raw: bool = False) -> list[str]:
+    settings = (
+        {"path": "pypi-archive", "skip-decompress": True} if raw else {"path": "dist"}
+    )
     result: list[str] = []
     for inputs in downloads(job):
-        assert set(inputs) == {"artifact-ids", "path"}
-        assert inputs["path"] == "dist"
         expression = inputs["artifact-ids"]
+        assert inputs == {"artifact-ids": expression, **settings}
         assert isinstance(expression, str)
         match = INPUT.fullmatch(expression)
         assert match is not None
@@ -170,7 +172,11 @@ def pinned_selection(
     plan.write_text(
         json.dumps(
             {
-                "inputs": inputs,
+                # The runner exposes Boolean action inputs as lowercase strings.
+                "inputs": {
+                    key: str(value).lower() if isinstance(value, bool) else value
+                    for key, value in inputs.items()
+                },
                 "artifacts": [
                     {"id": artifact_id, "name": name}
                     for artifact_id, name in store.items()
@@ -252,7 +258,7 @@ def pypi_reads(
             (index + "-publish", "after", "publication"),
             (index, "after", "publication"),
         ):
-            assert producers(release_jobs[job]) == ["pypi-prepare"]
+            assert producers(release_jobs[job], raw=True) == ["pypi-prepare"]
             (inputs,) = downloads(release_jobs[job])
             value = case["receipt"]
             resolved = {

@@ -1367,11 +1367,11 @@ HOIMIN_ARTIFACT_PRODUCER_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync py
 
 ### Downloading the PyPI publication artifact
 
-The release jobs download the ZIP identified by the preparation job's
-upload receipt, with the pinned action's default digest policy. A digest
-mismatch fails the step after extraction, so files can remain in `dist` even
-though inspection is blocked. The download can succeed with fewer than three
-wheels or with a missing local build attestation.
+The release jobs download the raw ZIP identified by the preparation job's
+upload receipt. The pinned action checks the catalogue digest when available.
+The next step checks the SHA-256 output by the uploader before extracting those
+same bytes into `dist`. The download can succeed with fewer than three wheels
+or with a missing local build attestation.
 [Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
 
 The [artifact identity model](pypi_artifact_identity.qnt) checks separate
@@ -1382,6 +1382,14 @@ selects it after the old bundle has passed inspection. Lean proves that two
 successful reads of a producer receipt select the same ID. Five generated
 cases replay the selectors for inspection, upload, and verification on both
 indexes, with an optional check against the pinned action.
+
+The [archive receipt model](pypi_archive_receipt.qnt) checks that both
+inspection and publication extract the archive recorded by the preparation
+job. Its negative control trusts the catalogue alone and can accept different
+bytes after inspection. Lean proves that two archives accepted against the
+same producer receipt have the same symbolic byte identity. Generated cases
+execute the workflow's verifier. The pinned-action replay also checks raw
+downloads with a matching or missing catalogue digest.
 
 On a metadata 404, inspection requires the three expected wheels and their
 three original build attestations as regular files. It checks each
