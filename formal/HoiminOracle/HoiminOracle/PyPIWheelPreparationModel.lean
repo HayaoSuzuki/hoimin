@@ -29,8 +29,55 @@ def empty : Files := fun _ => .absent
 
 abbrev Bundle := List (String × List UInt8)
 
-inductive PublicationCut | duringCopy | beforePublish | afterPublish
+inductive PublicationCut | beforeMarker | duringCopy | beforePublish | afterPublish | duringDiscard
   deriving DecidableEq, Repr
+
+inductive DraftStage | absent | empty | markerOnly | payload | foreign
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  leased : Bool
+  draft : DraftStage
+  output : Option Bundle
+  deriving DecidableEq, Repr
+
+def stageAtExit : PublicationCut → DraftStage
+  | .beforeMarker => .empty
+  | .afterPublish => .markerOnly
+  | _ => .payload
+
+def acquireStage (state : RecoveryState) : Option RecoveryState :=
+  if state.leased then none else some { state with leased := true }
+
+/-- Keep the marker until all payload files are gone, then remove the empty
+    reserved directory. Each intermediate stage can be inspected after exit. -/
+def discardStep : DraftStage → Option DraftStage
+  | .payload => some .markerOnly
+  | .markerOnly => some .empty
+  | .empty | .absent => some .absent
+  | .foreign => none
+
+def reclaimStage (state : RecoveryState) : Option RecoveryState :=
+  if !state.leased || state.draft == .foreign then none
+  else some { state with draft := .absent }
+
+theorem live_lease_prevents_recovery_claim (state : RecoveryState)
+    (live : state.leased = true) : acquireStage state = none := by
+  simp [acquireStage, live]
+
+theorem unowned_stage_refuses_reclamation (state : RecoveryState)
+    (foreign : state.draft = .foreign) : reclaimStage state = none := by
+  simp [reclaimStage, foreign]
+
+theorem interrupted_discard_remains_reclaimable (stage next : DraftStage)
+    (step : discardStep stage = some next) : next ≠ .foreign := by
+  cases stage <;> simp [discardStep] at step
+  all_goals subst next; decide
+
+theorem retry_reclaims_stage_at_every_exit (cut : PublicationCut) (output : Option Bundle) :
+    (acquireStage ⟨false, stageAtExit cut, output⟩).bind reclaimStage =
+      some ⟨true, .absent, output⟩ := by
+  cases cut <;> simp [acquireStage, reclaimStage, stageAtExit]
 
 /-- Only a checked complete bundle can occupy a vacant public path. A
     preexisting directory, including an empty one, is represented by `some`. -/

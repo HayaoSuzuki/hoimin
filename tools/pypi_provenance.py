@@ -23,6 +23,7 @@ from sigstore.models import Bundle
 
 from tools.ci_selection import object_mapping
 from tools.pypi_release import new_staging_output, prepare_wheels
+from tools.pypi_staging import reclaim_staging_output
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -139,6 +140,7 @@ def stage(
 ) -> None:
     # Nothing is staged in the destination until all three signatures verify.
     if os.path.lexists(output):
+        reclaim_staging_output(output)
         msg = "Output already exists"
         raise ValueError(msg)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-stage-") as temporary:

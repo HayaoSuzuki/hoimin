@@ -36,7 +36,7 @@ from sigstore.models import Bundle
 from sigstore.verify import policy
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 
-from tools import pypi_provenance, pypi_release
+from tools import pypi_provenance, pypi_release, pypi_staging
 from tools.ci_selection import object_mapping
 from tools.pypi_provenance import fetch_json as fetch_json_spec
 
@@ -1103,9 +1103,8 @@ def install_staging_copy_faults(
 def install_staging_discard_fault(output: Path, mocker: MockerFixture) -> None:
     def route_discard(path: str | Path, **_options: object) -> object:
         # The download workspace and its inner wheel preparation still clean up.
-        if Path(path).parent == output.parent and Path(path).name.startswith(
-            ".pypi-stage-"
-        ):
+        draft = Path(path)
+        if draft.parent.parent == output.parent and draft.name == "draft":
             msg = "fixture output cleanup denied"
             raise PermissionError(msg)
         return DEFAULT
@@ -1493,10 +1492,21 @@ def test_inventory_requires_file_list() -> None:
 
 
 def test_stage_refuses_existing_output(tmp_path: Path) -> None:
+    output = tmp_path / "dist"
+    output.mkdir()
+    sentinel = output / "published.whl"
+    sentinel.write_bytes(b"published wheel")
+    stage = pypi_staging.stage_path(output)
+    stage.mkdir()
+    (stage / pypi_staging.MARKER).touch()
+
     with pytest.raises(ValueError, match="Output already exists"):
         pypi_provenance.stage(
-            "v1.2.3", "a" * 40, tmp_path, tmp_path / "release", tmp_path
+            "v1.2.3", "a" * 40, tmp_path, tmp_path / "release", output
         )
+
+    assert not stage.exists()
+    assert sentinel.read_bytes() == b"published wheel"
 
 
 def test_index_requires_stable_tag_and_complete_staging(

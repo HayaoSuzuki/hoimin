@@ -1,0 +1,386 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "NoWriter",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false,
+        "stage": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Preparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false,
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": false,
+        "stage": {
+          "tag": "Draft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "A",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Cleaning",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "NoWriter",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Empty",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "Holds",
+          "value": {
+            "tag": "B",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "phase": {
+          "tag": "Reclaiming",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "NoWriter",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "NoWriter",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "foreign": false,
+        "owner": {
+          "tag": "NoWriter",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": true,
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

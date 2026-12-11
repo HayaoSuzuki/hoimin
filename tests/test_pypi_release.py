@@ -14,7 +14,7 @@ from typing import TypedDict
 import pytest
 import yaml
 
-from tools import pypi_release
+from tools import pypi_release, pypi_staging
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = (
@@ -121,6 +121,8 @@ class PublicationCase(TypedDict):
     published_after_exit: bool
     published_after_retry: bool
     retry_allowed: bool
+    stage_after_exit: str
+    stage_reclaimed: bool
 
 
 def publication_cases() -> list[object]:
@@ -133,6 +135,7 @@ def publication_cases() -> list[object]:
 def test_wheel_preparation_process_exit_matches_lean(
     release_assets: Path, case: PublicationCase
 ) -> None:
+    inputs = set(release_assets.parent.iterdir())
     crashed = subprocess.run(  # noqa: S603 -- Run the local preparation code.
         [
             sys.executable,
@@ -145,12 +148,19 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
-from tools import pypi_release
+from tools import pypi_release, pypi_staging
 
 assets = Path(sys.argv[1])
 cut = sys.argv[2]
 copy = shutil.copyfile
 install = pypi_release._install_new_directory
+touch = Path.touch
+discard = shutil.rmtree
+
+def mark_or_exit(path, *args, **kwargs):
+    if cut == "before-marker" and path.name == pypi_staging.MARKER:
+        os._exit(74)
+    return touch(path, *args, **kwargs)
 
 def copy_or_exit(source, destination):
     if cut == "during-copy":
@@ -159,13 +169,24 @@ def copy_or_exit(source, destination):
     return copy(source, destination)
 
 def install_or_exit(source, output):
+    if cut == "during-discard":
+        message = "controlled failure before publication"
+        raise OSError(message)
     if cut == "after-publish":
         install(source, output)
     os._exit(74)
 
+def discard_or_exit(path, *args, **kwargs):
+    if cut == "during-discard" and Path(path).name == pypi_staging.DRAFT:
+        next(Path(path).glob("*.whl")).unlink()
+        os._exit(74)
+    return discard(path, *args, **kwargs)
+
 with (
+    patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
     patch.object(shutil, "copyfile", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
+    patch.object(shutil, "rmtree", side_effect=discard_or_exit),
 ):
     pypi_release.prepare_wheels(
         "v1.2.3", assets.parent / "release.json", assets, assets.parent / "dist"
@@ -184,6 +205,18 @@ with (
     output = release_assets.parent / "dist"
 
     assert output.is_dir() == case["published_after_exit"]
+    stage = pypi_staging.stage_path(output)
+    assert stage.is_dir()
+    entries = {entry.name for entry in stage.iterdir()}
+    if case["stage_after_exit"] == "empty":
+        assert not entries
+    else:
+        assert (stage / pypi_staging.MARKER).read_bytes() == b""
+        if case["stage_after_exit"] == "marker":
+            assert entries == {pypi_staging.MARKER}
+        else:
+            assert entries == {pypi_staging.MARKER, pypi_staging.DRAFT}
+            assert list((stage / pypi_staging.DRAFT).glob("*.whl"))
     expected = {path.name: path.read_bytes() for path in release_assets.glob("*.whl")}
     if output.is_dir():
         assert {path.name: path.read_bytes() for path in output.iterdir()} == expected
@@ -193,7 +226,9 @@ with (
     if not case["retry_allowed"]:
         assert "FileExistsError" in retried.stderr
     assert output.is_dir() == case["published_after_retry"]
+    assert (not stage.exists()) == case["stage_reclaimed"]
     assert {path.name: path.read_bytes() for path in output.iterdir()} == expected
+    assert set(release_assets.parent.iterdir()) == inputs | {output}
 
 
 def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -> None:
@@ -209,6 +244,69 @@ def test_publish_preserves_empty_directory_created_during_copy(tmp_path: Path) -
     assert output.stat().st_ino == original
     assert not list(output.iterdir())
     assert set(tmp_path.iterdir()) == {output}
+
+
+@pytest.mark.parametrize("marked", [False, True], ids=["unmarked", "unknown-entry"])
+def test_staging_preserves_unrecognized_directory_contents(
+    tmp_path: Path, *, marked: bool
+) -> None:
+    output = tmp_path / "release"
+    stage = pypi_staging.stage_path(output)
+    stage.mkdir()
+    if marked:
+        (stage / pypi_staging.MARKER).touch()
+        draft = stage / pypi_staging.DRAFT
+        draft.mkdir()
+    else:
+        draft = stage
+    unrelated = draft / "notes.txt"
+    unrelated.write_bytes(b"preserve this")
+
+    with (
+        pytest.raises(ValueError, match="unexpected"),
+        pypi_release.new_staging_output(output),
+    ):
+        pytest.fail("an unrecognized staging directory was used")
+
+    assert unrelated.read_bytes() == b"preserve this"
+    assert not output.exists()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="uses a POSIX flock probe")
+def test_active_stage_holds_the_parent_lock(release_assets: Path) -> None:
+    output = release_assets.parent / "dist"
+    with pypi_release.new_staging_output(output) as draft:
+        contender = subprocess.run(  # noqa: S603 -- Probe the same local parent directory.
+            [
+                sys.executable,
+                "-S",
+                "-c",
+                """\
+import fcntl
+import os
+import sys
+
+parent = os.open(sys.argv[1], os.O_RDONLY)
+try:
+    try:
+        fcntl.flock(parent, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        sys.exit(74)
+finally:
+    os.close(parent)
+""",
+                str(output.parent),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=10,
+        )
+        assert contender.returncode == 74, contender.stderr
+        (draft / "wheel.whl").write_bytes(b"verified bundle")
+
+    assert (output / "wheel.whl").read_bytes() == b"verified bundle"
 
 
 def test_staging_creates_missing_intermediate_output_directories(

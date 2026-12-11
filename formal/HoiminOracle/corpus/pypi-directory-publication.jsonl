@@ -1,3 +1,5 @@
-{"cut":"during-copy","id":"during-copy","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1}
-{"cut":"before-publish","id":"before-publish","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1}
-{"cut":"after-publish","id":"after-publish","published_after_exit":true,"published_after_retry":true,"retry_allowed":false,"schema":1}
+{"cut":"before-marker","id":"before-marker","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"empty","stage_reclaimed":true}
+{"cut":"during-copy","id":"during-copy","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"payload","stage_reclaimed":true}
+{"cut":"before-publish","id":"before-publish","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"payload","stage_reclaimed":true}
+{"cut":"after-publish","id":"after-publish","published_after_exit":true,"published_after_retry":true,"retry_allowed":false,"schema":1,"stage_after_exit":"marker","stage_reclaimed":true}
+{"cut":"during-discard","id":"during-discard","published_after_exit":false,"published_after_retry":true,"retry_allowed":true,"schema":1,"stage_after_exit":"payload","stage_reclaimed":true}

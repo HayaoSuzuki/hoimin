@@ -2777,6 +2777,15 @@ MODELS = (
             "PyPIDirectoryPublicationTest",
         ),
     ),
+    Model(
+        "pypi_stage_reclamation.qnt",
+        "PyPIStageReclamation",
+        "pypi_stage_reclamation",
+        scenarios=("reclaimAfterPublicationStep",),
+        scenario_steps=12,
+        simulation_mutant_step="reclaimsWithoutLeaseStep",
+        test_suite=("pypi_stage_reclamation_test.qnt", "PyPIStageReclamationTest"),
+    ),
 )
 
 

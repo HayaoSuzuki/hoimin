@@ -127,15 +127,27 @@ private def fixtureJson (fixture : Fixture) : Json :=
 private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 private def publicationCuts : List (String × PublicationCut) :=
-  [("during-copy", .duringCopy), ("before-publish", .beforePublish), ("after-publish", .afterPublish)]
+  [("before-marker", .beforeMarker), ("during-copy", .duringCopy), ("before-publish", .beforePublish),
+    ("after-publish", .afterPublish), ("during-discard", .duringDiscard)]
+
+private def draftStageName : DraftStage → String
+  | .absent => "absent"
+  | .empty => "empty"
+  | .markerOnly => "marker"
+  | .payload => "payload"
+  | .foreign => "foreign"
 
 private def publicationCorpus := String.join (publicationCuts.map fun (name, cut) =>
   let bundle : Bundle := [("first.whl", [0]), ("second.whl", [1]), ("third.whl", [2])]
   let copied := if cut = .duringCopy then bundle.take 1 else bundle
   let visible := afterProcessExit cut bundle copied none
+  let draft := stageAtExit cut
+  let reclaimed := (acquireStage ⟨false, draft, visible⟩).bind reclaimStage
   let retry := publishDirectory bundle bundle visible
   (Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str name), ("cut", .str name),
     ("published_after_exit", toJson visible.isSome), ("retry_allowed", toJson visible.isNone),
+    ("stage_after_exit", .str (draftStageName draft)),
+    ("stage_reclaimed", toJson (reclaimed.any (·.draft == .absent))),
     ("published_after_retry", toJson retry.isSome)]).compress ++ "\n")
 
 private def variants : List (String × (Fixture → Observation)) := [

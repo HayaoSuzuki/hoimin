@@ -17,8 +17,8 @@ from collections.abc import Generator
 from contextlib import contextmanager
 from email.parser import Parser
 from pathlib import Path
-from tempfile import TemporaryDirectory
 
+from tools import pypi_staging
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -134,13 +134,20 @@ def _install_new_directory(source: Path, output: Path) -> None:
 
 @contextmanager
 def new_staging_output(output: Path) -> Generator[Path]:
-    _require_unused_output(output)
     output.parent.mkdir(parents=True, exist_ok=True)
-    with TemporaryDirectory(prefix=".pypi-stage-", dir=output.parent) as temporary:
-        draft = Path(temporary) / "draft"
-        draft.mkdir()
-        yield draft
-        _install_new_directory(draft, output)
+    stage = pypi_staging.stage_path(output)
+    with pypi_staging.staging_parent_lock(output.parent):
+        pypi_staging.discard_stage(stage)
+        _require_unused_output(output)
+        stage.mkdir(mode=0o700)
+        try:
+            (stage / pypi_staging.MARKER).touch(exist_ok=False)
+            draft = stage / pypi_staging.DRAFT
+            draft.mkdir()
+            yield draft
+            _install_new_directory(draft, output)
+        finally:
+            pypi_staging.discard_stage(stage)
 
 
 def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> None:

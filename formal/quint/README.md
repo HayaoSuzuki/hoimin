@@ -1175,10 +1175,26 @@ interrupted private copy leaves the public path available and that one writer
 wins when two validated directories compete for the same path. The negative
 control overwrites an empty directory created by another writer. Lean proves
 that publication preserves any existing destination and that process exit
-after publication preserves the complete bundle. Three generated cases
-terminate a real preparation process during transfer or on either side of
-the rename. A process exit before the rename can leave a private sibling
-directory, which is outside the output used by a retry.
+after publication preserves the complete bundle.
+
+The [reclamation model](pypi_stage_reclamation.qnt) follows a stage reserved
+for one output name. Linux and macOS lock the destination parent directory.
+Windows uses a named mutex for the identity of that directory. A writer holds
+the lease while reclaiming, copying, and publishing. The lease coordinates
+processes on the same host with a stable destination parent. Under it, a retry
+reclaims an empty reserved directory or a marked directory containing only
+regular, single-link wheel and attestation drafts. Reclamation removes the
+draft before its marker. A successful retry leaves the reserved path absent,
+including when the publication itself already succeeded and a retry reports
+the existing destination.
+
+Quint detects a mutant that reclaims a live writer's draft. Lean proves that
+an interrupted cleanup leaves a reclaimable stage and that claiming and
+reclaiming a stopped stage preserves the published directory. Five
+Lean-generated cases terminate an actual preparation process before the
+marker, during transfer, on either side of publication, and during discard.
+The replay checks the reserved path and the public directory after each retry.
+[Stage ownership](../../tools/pypi_staging.py).
 
 The release workflow calls `pypi_provenance.stage`, which prepares the wheel
 copies in a private directory before requesting attestations. The replays
@@ -1194,6 +1210,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_te
   --main=PypiWheelPreparationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_directory_publication_test.qnt \
   --main=PyPIDirectoryPublicationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_stage_reclamation_test.qnt \
+  --main=PyPIStageReclamationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check corpus/pypi-wheel-preparation.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --check-publication corpus/pypi-directory-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_wheel_preparation -- --sensitivity)
