@@ -29,6 +29,7 @@ def test_formal_changes_require_quint_verification(path: str) -> None:
     selected = ci_selection.selected_jobs(flags, cgroup=False)
     # Assert.
     assert selected.get("quint") is True
+    assert selected.get("quint-replay") is True
     assert selected.get("creusot") is False
 
 
@@ -207,7 +208,7 @@ def test_aggregate_accepts_only_intentional_skips() -> None:
 
 @pytest.mark.parametrize("result", ["failure", "cancelled", "skipped", "neutral", ""])
 @pytest.mark.parametrize(
-    "job", ["changes", "quality", "workflow-lint", "rust", "creusot"]
+    "job", ["changes", "quality", "workflow-lint", "rust", "creusot", "quint-replay"]
 )
 def test_required_job_never_becomes_success(result: str, job: str) -> None:
     needs = needs_for(dict.fromkeys(ci_selection.CATEGORIES, True))

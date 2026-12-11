@@ -358,8 +358,6 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-      - if: matrix.shard == 1
-        run: rustup toolchain install
       - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
       - name: Cache pinned TLA toolchain
         id: tla-cache
@@ -383,28 +381,6 @@ jobs:
         env:
           QUINT_SHARD_INDEX: ${{ matrix.shard }}
         run: python -u tools/verify_quint.py --shard "$QUINT_SHARD_INDEX" 3
-      - name: Check live Quint Connect correspondence and generated seeds
-        if: matrix.shard == 1
-        run: python tools/verify_quint_connect.py
-      - name: Replay SQLite lifecycle and resume selection histories
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-cli --test quint_session
-      - name: Replay model traces and check generated histories
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --test quint_budget --test budget_model --test quint_itf --test quint_report --test report_model --test quint_disk --test quint_disk_observation --test disk_model --test quint_stop --test stop_model --test quint_workers --test workers_model
-      - name: Check internal completion-ledger correspondence
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --lib machine::quint_completion
-      - name: Replay public candidate-loading protocols
-        if: matrix.shard == 1
-        run: cargo test --locked -p hoimin-core --test machine quint_
-      - name: Check cleanup admission and actual OS ownership
-        if: matrix.shard == 1
-        run: |
-          cargo test --locked -p hoimin-cli --lib shell::finalization::quint
-          cargo test --locked -p hoimin-cli --lib session::ownership::quint
-          cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint
-          cargo test --locked -p hoimin-cli --lib shell::tests::quint_startup_janitor
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
@@ -413,6 +389,41 @@ jobs:
             formal/quint/_build/*.log
             formal/quint/_build/*.stats.json
           retention-days: 7
+
+  quint-replay:
+    name: Quint Connect and Rust replays
+    needs: changes
+    if: needs.changes.outputs.formal == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.14'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+      - run: rustup toolchain install
+      - run: npm ci --prefix formal/quint --ignore-scripts --no-audit --no-fund
+      - name: Check live Quint Connect correspondence and generated seeds
+        run: python tools/verify_quint_connect.py
+      - name: Replay SQLite lifecycle and resume selection histories
+        run: cargo test --locked -p hoimin-cli --test quint_session
+      - name: Replay model traces and check generated histories
+        run: cargo test --locked -p hoimin-core --test quint_budget --test budget_model --test quint_itf --test quint_report --test report_model --test quint_disk --test quint_disk_observation --test disk_model --test quint_stop --test stop_model --test quint_workers --test workers_model
+      - name: Check internal completion-ledger correspondence
+        run: cargo test --locked -p hoimin-core --lib machine::quint_completion
+      - name: Replay public candidate-loading protocols
+        run: cargo test --locked -p hoimin-core --test machine quint_
+      - name: Check cleanup admission and actual OS ownership
+        run: |
+          cargo test --locked -p hoimin-cli --lib shell::finalization::quint
+          cargo test --locked -p hoimin-cli --lib session::ownership::quint
+          cargo test --locked -p hoimin-cli --lib workspace::owned::janitor::quint
+          cargo test --locked -p hoimin-cli --lib shell::tests::quint_startup_janitor
 
   lean-audit:
     needs: [changes, quality]
@@ -1518,7 +1529,7 @@ jobs:
   result:
     name: CI result
     if: always()
-    needs: [changes, quality, workflow-lint, fuzz, rust, creusot, lean-audit, quint, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort, linux-cgroup-v2-hard]
+    needs: [changes, quality, workflow-lint, fuzz, rust, creusot, lean-audit, quint, quint-replay, boundary-contracts, rust-shuffle, contracts, core-dependency-purity, wheel-smoke, linux-best-effort, linux-cgroup-v2-hard]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

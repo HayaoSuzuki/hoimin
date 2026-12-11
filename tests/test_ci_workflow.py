@@ -43,7 +43,7 @@ LEAN_LAKEFILE = LEAN_ORACLE / "lakefile.toml"
 LEAN_TOOLCHAIN = LEAN_ORACLE / "lean-toolchain"
 STABLE_CANARY_WORKFLOW = ROOT / ".github" / "workflows" / "rust-stable-canary.yml"
 REPOSITORY_RUST_JOBS = {
-    "quint",
+    "quint-replay",
     "boundary-contracts",
     "quality",
     "rust",
@@ -1671,6 +1671,7 @@ def test_rust_jobs_install_only_their_classified_toolchain() -> None:
         "changes",
         "creusot",
         "workflow-lint",
+        "quint",
         "result",
     }
     assert "RUSTUP_TOOLCHAIN" not in workflow
