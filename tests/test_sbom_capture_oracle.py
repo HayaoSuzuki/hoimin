@@ -15,6 +15,7 @@ import pytest
 from test_release import command
 
 from tools import capture_sbom
+from tools.cargo_lock_recovery import LOCK_SNAPSHOT, LOCK_STAGE, RESTORE_DRAFT
 from tools.release_version import VERSION_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -53,6 +54,8 @@ def exit_after_prefix(path, data, *, encoding):
 replace = Path.replace
 
 def exit_at_replace(source, target):
+    if not source.parent.name.startswith(".release-sbom-capture-"):
+        return replace(source, target)
     if cut == "after-replace":
         replace(source, target)
     os._exit(83)
@@ -305,7 +308,7 @@ class Attempt(TypedDict):
     lock: str
     generated: list[str]
     inspect_ok: bool
-    restore_failed_with: str | None
+    restore_ok: bool
     destination: str
     write: str
 
@@ -467,6 +470,9 @@ class CaptureFixture:
         return length
 
     def install_capture(self, path: Path, output: Path) -> Path:
+        if path.parent == self.root / LOCK_STAGE:
+            os.replace(path, output)  # noqa: PTH105 -- Path.replace itself is patched.
+            return output
         assert path.name == capture_sbom.CAPTURE_DRAFT
         assert output == self.output
         write = self.attempt["write"]
@@ -489,9 +495,8 @@ class CaptureFixture:
             return read_bytes(path)
 
         def restore(path: Path, data: bytes) -> int:
-            if path == self.lock and self.attempt["restore_failed_with"] is not None:
+            if path.name == RESTORE_DRAFT and not self.attempt["restore_ok"]:
                 assert data == ORIGINAL
-                assert self.attempt["restore_failed_with"] == "prefix"
                 write_bytes(path, data[:PREFIX_LENGTH])
                 msg = "restoreFailed"
                 raise CaptureError(msg)
@@ -560,4 +565,6 @@ def test_capture_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
         assert attempt.output.read_bytes() == PREVIOUS_OUTPUT
     if result == "aliasRejected":
         assert not attempt.calls
+    if result in {"inspectFailed", "restoreFailed"}:
+        assert (attempt.root / LOCK_STAGE / LOCK_SNAPSHOT).read_bytes() == ORIGINAL
     assert not list(attempt.output.parent.glob(".release-sbom-capture-*"))

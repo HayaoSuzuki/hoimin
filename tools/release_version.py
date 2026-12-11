@@ -12,9 +12,11 @@ from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import InlineTable, Table
 
 if TYPE_CHECKING or bool(__package__):
+    from .cargo_lock_recovery import recover_cargo_lock
     from .directory_lock import directory_lock
     from .release_staging import owned_stage
 else:
+    from cargo_lock_recovery import recover_cargo_lock
     from directory_lock import directory_lock
     from release_staging import owned_stage
 
@@ -121,4 +123,5 @@ def update_version_files(root: Path, version: str) -> None:
         except BlockingIOError as error:
             msg = f"release version update already running in {root}"
             raise BlockingIOError(msg) from error
+        recover_cargo_lock(root)
         install_version_files(root, version)

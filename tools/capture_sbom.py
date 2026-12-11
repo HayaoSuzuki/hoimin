@@ -13,9 +13,11 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
+    from .cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock, save_cargo_lock
     from .directory_lock import directory_lock, stage_lock
     from .release_staging import owned_stage
 else:
+    from cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock, save_cargo_lock
     from directory_lock import directory_lock, stage_lock
     from release_staging import owned_stage
 
@@ -102,11 +104,17 @@ def _capture(root: Path, target: str, output: Path) -> None:
         )
     ]
     output = output.resolve()
-    managed = [lock, *generated]
+    managed = [lock, root / LOCK_STAGE, *generated]
     _check_destination(output, managed)
+    recover_cargo_lock(root)
+    lock_info = lock.lstat()
+    if not stat.S_ISREG(lock_info.st_mode) or lock_info.st_nlink != 1:
+        msg = f"expected an unshared regular Cargo.lock at {lock}"
+        raise ValueError(msg)
     before = lock.read_bytes()
     for path in generated:
         path.unlink(missing_ok=True)
+    save_cargo_lock(root, before, stat.S_IMODE(lock_info.st_mode))
     try:
         version = run(root, "cargo", "cyclonedx", "--version")
         if version != f"cargo-cyclonedx-cyclonedx {GENERATOR_VERSION}":
@@ -146,9 +154,7 @@ def _capture(root: Path, target: str, output: Path) -> None:
         }
         _check_destination(output, managed)
     finally:
-        changed = not lock.exists() or lock.read_bytes() != before
-        if changed:
-            lock.write_bytes(before)
+        changed = recover_cargo_lock(root)
         for path in generated:
             path.unlink(missing_ok=True)
     if changed:

@@ -125,6 +125,7 @@ extend-exclude = [
 
 [tool.ruff.per-file-target-version]
 # SBOM capture also runs with the build container's stdlib Python.
+"tools/cargo_lock_recovery.py" = "py39"
 "tools/capture_sbom.py" = "py39"
 "tools/directory_lock.py" = "py39"
 "tools/release_staging.py" = "py39"

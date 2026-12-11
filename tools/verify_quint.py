@@ -2802,6 +2802,15 @@ MODELS = (
         simulation_mutant_step="removeLiveSidecarStep",
         test_suite=("sbom_checkout_lease_test.qnt", "SbomCheckoutLeaseTest"),
     ),
+    Model(
+        "sbom_lock_recovery.qnt",
+        "SbomLockRecovery",
+        "sbom_lock_recovery",
+        scenarios=("recoverMissingLockStep",),
+        scenario_steps=10,
+        simulation_mutant_step="directRestoreStep",
+        test_suite=("sbom_lock_recovery_test.qnt", "SbomLockRecoveryTest"),
+    ),
 )
 
 

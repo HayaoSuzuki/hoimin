@@ -57,7 +57,7 @@ module SbomCapture {
   action restoreLock(ok: bool): bool = all {
     s.phase == RestoringLock,
     s' = if (ok) { ...s, phase: CleaningSidecars, lock: Original }
-      else { ...s, phase: Done, result: RestoreFailed, lock: LockPrefix },
+      else { ...s, phase: Done, result: RestoreFailed },
   }
 
   action cleanSidecars(blocked: bool): bool = all {
@@ -160,6 +160,7 @@ module SbomCapture {
     (s.phase != Starting and s.destination != Separate) implies
       (s.result == AliasRejected and s.lock == Original and s.sidecars == members and s.output == Previous),
     (s.result == Interrupted or s.phase == ReadyToReplace) implies s.output == Previous,
+    (s.result == RestoreFailed) implies s.lock.in(Set(Changed, Missing)),
     s.sidecars.subseteq(members),
     s.phase == Done iff s.result != Pending,
     (s.phase == CheckingResult) implies (s.lock == Original and s.sidecars == Set()),

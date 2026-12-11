@@ -56,7 +56,7 @@ structure Attempt where
   lock : Lock := .original
   generated : List Sidecar
   inspectOK : Bool := true
-  restoreFailedWith : Option Lock := none
+  restoreOK : Bool := true
   destination : Destination := .separate
   write : Write := .written
 
@@ -85,8 +85,8 @@ def uncheckedFinish (files : List Sidecar) (destination : Destination) : Observa
 
 def afterBody (attempt : Attempt) : Observation :=
   if !attempt.inspectOK then ⟨.inspectFailed, attempt.lock, attempt.generated, .previous⟩
-  else if attempt.lock != .original && attempt.restoreFailedWith.isSome then
-    ⟨.restoreFailed, attempt.restoreFailedWith.getD attempt.lock, attempt.generated, .previous⟩
+  else if attempt.lock != .original && !attempt.restoreOK then
+    ⟨.restoreFailed, attempt.lock, attempt.generated, .previous⟩
   else
     let cleaned := clean attempt.generated
     if !cleaned.ok then ⟨.cleanupFailed, .original, cleaned.files, .previous⟩
@@ -105,7 +105,7 @@ theorem cargo_failure_survives_successful_cleanup (attempt : Attempt)
     (separate : attempt.destination = .separate)
     (started : (clean attempt.stale).ok = true)
     (inspected : attempt.inspectOK = true)
-    (restored : attempt.restoreFailedWith = none)
+    (restored : attempt.restoreOK = true)
     (cleaned : (clean attempt.generated).ok = true)
     (failed : attempt.body ≠ .complete) :
     capture attempt = ⟨.bodyFailed attempt.body, .original,
@@ -208,6 +208,70 @@ theorem refuse_foreign_stage (before : Published) :
     retry ⟨before, .foreign⟩ = none := by rfl
 
 end Recovery
+
+namespace LockRecovery
+
+inductive Live | original | changed | missing | stamped
+  deriving DecidableEq, Repr
+
+inductive Snapshot | absent | prefix | committed
+  deriving DecidableEq, Repr
+
+inductive Draft | absent | prefix | complete
+  deriving DecidableEq, Repr
+
+inductive Cut
+  | duringSnapshot | duringCargoChange | duringCargoDelete
+  | duringRestore | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+structure State where
+  live : Live := .original
+  snapshot : Snapshot := .absent
+  draft : Draft := .absent
+  deriving DecidableEq, Repr
+
+def applyRestore (state : State) : Option State :=
+  if state.snapshot = .committed ∧ state.draft = .complete then
+    some { state with live := .original, draft := .absent }
+  else none
+
+def interrupted : Cut → State
+  | .duringSnapshot => { snapshot := .prefix }
+  | .duringCargoChange => { live := .changed, snapshot := .committed }
+  | .duringCargoDelete => { live := .missing, snapshot := .committed }
+  | .duringRestore => { live := .changed, snapshot := .committed, draft := .prefix }
+  | .beforeReplace => { live := .changed, snapshot := .committed, draft := .complete }
+  | .afterReplace =>
+    (applyRestore { live := .changed, snapshot := .committed, draft := .complete }).getD {}
+
+def recover (state : State) : Option State :=
+  if state.live = .original then some {}
+  else do
+    let restored ← applyRestore { state with draft := .complete }
+    return { restored with snapshot := .absent }
+
+def stampAfterRecovery (state : State) : Option State :=
+  (recover state).map fun recovered => { recovered with live := .stamped }
+
+theorem partial_restore_cannot_replace (state : State) :
+    applyRestore { state with draft := .prefix } = none := by
+  simp [applyRestore]
+
+theorem changed_or_missing_has_committed_snapshot (cut : Cut)
+    (changed : (interrupted cut).live = .changed ∨ (interrupted cut).live = .missing) :
+    (interrupted cut).snapshot = .committed := by
+  cases cut <;> simp_all [interrupted, applyRestore]
+
+theorem recovery_retires_every_interrupted_snapshot (cut : Cut) :
+    recover (interrupted cut) = some {} := by
+  cases cut <;> rfl
+
+theorem stamp_cannot_leave_snapshot_for_later_recovery (cut : Cut) :
+    stampAfterRecovery (interrupted cut) = some { live := .stamped } := by
+  simp [stampAfterRecovery, recovery_retires_every_interrupted_snapshot]
+
+end LockRecovery
 
 namespace Checkout
 

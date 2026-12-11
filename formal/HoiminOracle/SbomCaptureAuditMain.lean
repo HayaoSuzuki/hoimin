@@ -5,6 +5,7 @@ open HoiminOracle.SbomCapture
 
 deriving instance Lean.ToJson for Lock, Sidecar, Body, Write, Output
 deriving instance Lean.ToJson for Recovery.Published, Recovery.Draft
+deriving instance Lean.ToJson for LockRecovery.Live, LockRecovery.Snapshot, LockRecovery.Draft
 
 private def regular : Attempt := {
   stale := List.replicate 4 .file
@@ -22,7 +23,7 @@ private def directFixtures : List (String × Attempt) := [
   ("rustc_error_removes_generated_documents", { regular with body := .rustcFailure }),
   ("stale_directory_stops_preclean", { regular with stale := [.file, .blocked, .file, .file] }),
   ("lock_inspection_failure_stops_cleanup", { regular with lock := .changed, inspectOK := false, body := .cargoFailure }),
-  ("partial_restoration_stops_cleanup", { regular with lock := .changed, restoreFailedWith := some .prefix, body := .cargoFailure }),
+  ("partial_restoration_draft_preserves_live_bytes", { regular with lock := .changed, restoreOK := false, body := .cargoFailure }),
   ("cleanup_failure_masks_cargo_error", { regular with
     lock := .changed, body := .cargoFailure, generated := [.file, .blocked, .file, .file] }),
   ("cleanup_failure_precedes_changed_lock", { regular with
@@ -77,7 +78,7 @@ private def destinationName : Destination → String
 private def attemptJson (a : Attempt) : Lean.Json := Lean.Json.mkObj [
   ("stale", Lean.toJson a.stale), ("body", Lean.toJson a.body),
   ("lock", Lean.toJson a.lock), ("generated", Lean.toJson a.generated),
-  ("inspect_ok", Lean.toJson a.inspectOK), ("restore_failed_with", Lean.toJson a.restoreFailedWith),
+  ("inspect_ok", Lean.toJson a.inspectOK), ("restore_ok", Lean.toJson a.restoreOK),
   ("destination", .str (destinationName a.destination)), ("write", Lean.toJson a.write)]
 
 private def observationJson (result : Observation) : Lean.Json := Lean.Json.mkObj [
@@ -123,7 +124,31 @@ private def recoveryCorpus : String := String.join (
         ("after_retry", Lean.toJson ((Recovery.retry afterExit).map recoveryJson))
       ]).compress ++ "\n")
 
-private def corpus : String := captureCorpus ++ checkoutCorpus ++ recoveryCorpus
+private def lockRecoveryJson (state : LockRecovery.State) : Lean.Json := Lean.Json.mkObj [
+  ("live", Lean.toJson state.live), ("snapshot", Lean.toJson state.snapshot), ("draft", Lean.toJson state.draft)]
+
+private def lockRecoveryCases : List (String × LockRecovery.Cut × Bool) := [
+  ("during-snapshot", .duringSnapshot, false),
+  ("during-cargo-change", .duringCargoChange, false),
+  ("during-cargo-delete", .duringCargoDelete, false),
+  ("during-restore", .duringRestore, false),
+  ("before-lock-replace", .beforeReplace, false),
+  ("after-lock-replace", .afterReplace, false),
+  ("during-cargo-delete", .duringCargoDelete, true)
+]
+
+private def lockRecoveryCorpus : String := String.join (lockRecoveryCases.map fun (name, cut, stamp) =>
+  let afterExit := LockRecovery.interrupted cut
+  let afterRetry := if stamp then LockRecovery.stampAfterRecovery afterExit else LockRecovery.recover afterExit
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "lock-recovery"),
+    ("id", .str (if stamp then "stamp-after-" ++ name else name)),
+    ("cut", .str name), ("stamp", Lean.toJson stamp),
+    ("after_exit", lockRecoveryJson afterExit),
+    ("after_retry", Lean.toJson (afterRetry.map lockRecoveryJson))
+  ]).compress ++ "\n")
+
+private def corpus : String := captureCorpus ++ checkoutCorpus ++ recoveryCorpus ++ lockRecoveryCorpus
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("accept_restored_lock", fun a =>

@@ -689,6 +689,18 @@ terminate the real capture subprocess with both absent and previous outputs.
 The models assume a running host and ordinary filesystem replacement.
 [Capture implementation](../../tools/capture_sbom.py).
 
+Before invoking Cargo, capture commits a checked snapshot of `Cargo.lock`
+to a marked directory in the checkout. Capture and version stamping both
+recover under the checkout lease. Recovery writes the original bytes to a
+private draft, replaces `Cargo.lock` only after checking the draft, and
+retires the snapshot after restoration. The [lock recovery model](sbom_lock_recovery.qnt)
+checks that Cargo starts with a committed snapshot and a partial restoration
+never reaches the checkout. Lean proves the modeled exit cuts can recover
+and retire their snapshots. Seven subprocess replays include an interrupted
+snapshot, changed and deleted lockfiles, both sides of restoration, and a
+version update after an exit. The model assumes a running host and that the
+interrupted attempt has no surviving Cargo writer.
+
 The [checkout lease model](sbom_checkout_lease.qnt) checks coordination
 between captures and release version updates. A capture holds the checkout's
 directory lock from the first `Cargo.lock` read through cleanup and output.
@@ -703,6 +715,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_capture_test.qnt \
   --main=SbomCaptureTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_checkout_lease_test.qnt \
   --main=SbomCheckoutLeaseTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_lock_recovery_test.qnt \
+  --main=SbomLockRecoveryTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --check corpus/sbom-capture.jsonl)
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
