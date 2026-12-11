@@ -386,15 +386,17 @@ uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
 
 The mutation command in both smoke tests captures stdout as bytes. Its
 saved report must decode from one complete Zstandard frame to exactly those
-bytes. The smoke test decodes UTF-8 for the JSONL outcome checks after the
-byte comparison succeeds. This keeps line endings intact during the
-comparison. [Smoke implementation](../../tests/wheel_smoke.py).
+bytes. After the comparison, the smoke test decodes UTF-8 and splits JSONL
+records at CR and LF. Unicode separators inside JSON strings, such as
+filenames containing U+2028, stay in the record.
+[Smoke implementation](../../tests/wheel_smoke.py).
 
 Lean proves that, given a complete run and a decoded frame, acceptance
 requires exact byte equality. Quint checks both acceptance and rejection
-for representative payload bytes and line endings. The variant that uses a
-text-mode pipe accepts a mismatch between CRLF stdout and an LF report,
-and rejects an identical CRLF report. Twelve Lean-generated cases run
+for representative JSON records and line endings. The text-mode pipe
+variant accepts a CRLF/LF byte mismatch and rejects an identical CRLF report.
+The Unicode line-splitting variant rejects a separator inside a JSON string
+and accepts one between JSON objects. Twenty-four Lean-generated cases run
 an actual subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·

@@ -163,10 +163,45 @@
           }
         ],
         "saved": {
-          "tag": "Trailing",
-          "value": {
-            "#tup": []
-          }
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
         }
       }
     },
@@ -235,10 +270,45 @@
           }
         ],
         "saved": {
-          "tag": "Trailing",
-          "value": {
-            "#tup": []
-          }
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
         }
       }
     }

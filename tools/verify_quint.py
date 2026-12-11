@@ -2271,7 +2271,12 @@ MODELS = (
         "smoke_report_wire.qnt",
         "SmokeReportWire",
         "smoke_report_wire",
-        scenarios=("identicalNewlinesStep", "mismatchingNewlinesStep"),
+        scenarios=(
+            "identicalNewlinesStep",
+            "mismatchingNewlinesStep",
+            "separatorInsideStringStep",
+            "separatorBetweenObjectsStep",
+        ),
         scenario_steps=6,
         simulation_mutant_step="normalizesStdoutStep",
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),

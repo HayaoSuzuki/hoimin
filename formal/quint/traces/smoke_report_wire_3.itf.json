@@ -39,12 +39,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -52,18 +46,6 @@
           },
           {
             "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -84,12 +66,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -97,18 +73,6 @@
           },
           {
             "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -135,12 +99,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -151,21 +109,9 @@
             "value": {
               "#tup": []
             }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
           }
         ],
-        "completedRun": true,
+        "completedRun": false,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -180,12 +126,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -193,18 +133,6 @@
           },
           {
             "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -226,7 +154,19 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "ParagraphSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }
@@ -254,12 +194,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -270,21 +204,9 @@
             "value": {
               "#tup": []
             }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
           }
         ],
-        "completedRun": true,
+        "completedRun": false,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -299,12 +221,6 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -312,18 +228,6 @@
           },
           {
             "tag": "PayloadB",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
             "value": {
               "#tup": []
             }
@@ -345,7 +249,19 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "ParagraphSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }

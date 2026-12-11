@@ -45,25 +45,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -90,25 +90,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -141,25 +141,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -186,25 +186,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -226,7 +226,19 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }
@@ -260,25 +272,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -305,25 +317,25 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "StringOpen",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
           },
           {
             "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -345,7 +357,19 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }

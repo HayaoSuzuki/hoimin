@@ -19,13 +19,15 @@ class Fixture(TypedDict):
     stdout: str
     report: str
     encoding: str
+    jsonl_valid: bool
     expected: bool
 
 
 def cases() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-report-wire.jsonl"
-    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    with corpus.open(encoding="utf-8") as lines:
+        rows = map(json.loads, lines)
+        return [pytest.param(row, id=row["id"]) for row in rows]
 
 
 def exercise_with_report(
@@ -72,7 +74,7 @@ else:
 
 
 @pytest.mark.parametrize("fixture", cases())
-def test_smoke_compares_the_exact_subprocess_stdout(
+def test_smoke_checks_the_exact_subprocess_report(
     fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     assert fixture["schema"] == 1
@@ -88,6 +90,9 @@ def test_smoke_compares_the_exact_subprocess_stdout(
     }[fixture["encoding"]]
     if fixture["expected"]:
         exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif not fixture["jsonl_valid"]:
+        with pytest.raises(json.JSONDecodeError):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
         with pytest.raises(
             AssertionError, match=r"saved report|mutation run did not complete"

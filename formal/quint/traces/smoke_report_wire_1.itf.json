@@ -45,7 +45,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -78,7 +90,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -117,7 +141,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -129,7 +165,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -150,7 +186,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -178,13 +226,37 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }
             },
             {
               "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
               "value": {
                 "#tup": []
               }
@@ -212,7 +284,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -224,7 +308,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -245,7 +329,19 @@
             }
           },
           {
-            "tag": "PayloadB",
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LineSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
             "value": {
               "#tup": []
             }
@@ -273,13 +369,37 @@
               }
             },
             {
-              "tag": "PayloadB",
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "Nel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
               "value": {
                 "#tup": []
               }
             },
             {
               "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
               "value": {
                 "#tup": []
               }

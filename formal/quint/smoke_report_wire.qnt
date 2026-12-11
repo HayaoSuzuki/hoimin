@@ -1,8 +1,9 @@
-// Payload symbols stand in for ordinary bytes. CR and LF represent the exact
-// line ending bytes. The decoded-frame outcome comes from the separate decoder.
+// Symbols stand for distinct byte sequences. The decoded-frame outcome comes
+// from the separate decoder. The JSON grammar covers representative records.
 module SmokeReportWire {
-  type Byte = PayloadA | PayloadB | CR | LF
-  type Wire = List[Byte]
+  type Token = PayloadA | PayloadB | CR | LF | StringOpen | StringClose
+    | Nel | LineSeparator | ParagraphSeparator
+  type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
   type Phase = WaitingForStdout | WaitingForReport | Comparing | Accepted | Rejected
   type State = {
@@ -13,8 +14,29 @@ module SmokeReportWire {
   pure val crlf = [PayloadA, CR, LF, PayloadB, CR, LF]
   pure val lf = [PayloadA, LF, PayloadB, LF]
   pure val cr = [PayloadA, CR, PayloadB, CR]
-  pure val possibleWires = Set(crlf, lf, cr, [PayloadA, CR, LF, PayloadB, LF, CR],
-    [PayloadA, LF, PayloadB], [PayloadB, LF, PayloadA, LF])
+  pure val unicodeSeparators = Set(Nel, LineSeparator, ParagraphSeparator)
+  pure def wrappedString(separator: Token): Wire = [StringOpen, separator, StringClose]
+  pure def unicodeInString(separator: Token, ending: Wire): Wire =
+    [PayloadA].concat(ending).concat(wrappedString(separator)).concat(ending)
+  pure def unicodeBetweenObjects(separator: Token): Wire = [PayloadA, separator, PayloadB, LF]
+  pure val wellFormedWires = Set(crlf, lf, cr, [PayloadA, CR, LF, PayloadB, LF, CR],
+    [PayloadA, LF, PayloadB], [PayloadB, LF, PayloadA, LF]).union(
+    unicodeSeparators.fold(Set(), (wires, separator) =>
+      wires.union(Set([CR], [LF], [CR, LF]).map(ending => unicodeInString(separator, ending)))))
+  pure val possibleWires = wellFormedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
+
+  pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
+    val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
+      if (token == CR or token == LF or (unicodeLines and token.in(unicodeSeparators))) {
+        val rows = if (prior.row == []) prior.rows else prior.rows.append(prior.row)
+        { rows: rows, row: [] }
+      } else { ...prior, row: prior.row.append(token) })
+    if (result.row == []) result.rows else result.rows.append(result.row)
+  }
+
+  pure val jsonRecords = Set([PayloadA], [PayloadB]).union(unicodeSeparators.map(wrappedString))
+  pure def parsesRecords(wire: Wire, unicodeLines: bool): bool =
+    records(wire, unicodeLines).foldl(true, (valid, row) => valid and row.in(jsonRecords))
 
   pure def normalized(bytes: Wire): Wire = {
     val result = bytes.foldl({ wire: [], pendingCR: false }, (prior, byte) => {
@@ -40,11 +62,14 @@ module SmokeReportWire {
     s' = { ...s, phase: Comparing, saved: saved, completedRun: completedRun },
   }
 
-  action verify = all {
+  action verifyWithLinePolicy(unicodeLines: bool): bool = all {
     s.phase == Comparing,
     val accepted = s.completedRun and s.saved == Complete(s.captured)
+      and parsesRecords(s.captured, unicodeLines)
     s' = { ...s, phase: if (accepted) Accepted else Rejected },
   }
+
+  action verify = verifyWithLinePolicy(false)
 
   action step = any {
     {
@@ -70,6 +95,17 @@ module SmokeReportWire {
   action mismatchingNewlinesStep = crlfComparisonWithPolicy(false, lf)
   action normalizesStdoutStep = crlfComparisonWithPolicy(true, lf)
 
+  action equalReportStep(wire: Wire): bool = match s.phase {
+    | WaitingForStdout => capture(wire, false)
+    | WaitingForReport => decode(Complete(wire), true)
+    | Comparing => verify
+    | _ => s' = s
+  }
+
+  action separatorInsideStringStep = equalReportStep(unicodeInString(LineSeparator, [LF]))
+  action separatorBetweenObjectsStep = equalReportStep(unicodeBetweenObjects(LineSeparator))
+
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
-    ((s.phase == Accepted) == (s.completedRun and s.saved == Complete(s.raw)))
+    ((s.phase == Accepted) ==
+      (s.completedRun and s.saved == Complete(s.raw) and s.raw.in(wellFormedWires)))
 }

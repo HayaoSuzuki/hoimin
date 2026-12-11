@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import shutil
 import subprocess
 import sys
@@ -121,7 +122,8 @@ def _has_conclusive_outcome(outcome: object) -> bool:
 
 
 def assert_mutation_result(output: str) -> None:
-    events = [json.loads(line) for line in output.splitlines() if line.strip()]
+    # Split only physical record endings so Unicode separators inside JSON stay intact.
+    events = [json.loads(line) for line in re.split(r"[\r\n]", output) if line.strip()]
     assert events, "mutation run produced no events"
     assert events[0].get("kind") == "run_started", (
         "mutation run requires an initial run_started event"

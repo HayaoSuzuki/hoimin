@@ -1,3 +1,5 @@
+import Init.Data.List.SplitOn.Lemmas
+
 namespace HoiminOracle.SmokeReportWire
 
 abbrev Wire := List UInt8
@@ -35,5 +37,26 @@ theorem text_pipes_can_accept_different_wire_bytes :
 theorem text_pipes_can_refuse_identical_wire_bytes :
     accepts [13, 10] (.complete [13, 10]) true true = false ∧
       accepts [13, 10] (.complete [13, 10]) true = true := by decide
+
+def recordDelimiter (character : Char) : Bool :=
+  character == '\r' || character == '\n'
+
+-- The characters recognized by Python's str.splitlines.
+def unicodeLineDelimiter (character : Char) : Bool :=
+  ([10, 13, 11, 12, 28, 29, 30, 0x85, 0x2028, 0x2029] : List Nat).contains character.toNat
+
+def records (characters : List Char) (unicodeLines := false) : List (List Char) :=
+  List.splitOnPTR (if unicodeLines then unicodeLineDelimiter else recordDelimiter) characters
+
+theorem record_without_physical_ending_is_intact (row : List Char)
+    (noEnding : ∀ c ∈ row, recordDelimiter c = false) : records row = [row] := by
+  simpa [records, List.splitOnP_eq_splitOnPTR] using List.splitOnP_eq_singleton noEnding
+
+theorem physical_ending_separates_records (row rest : List Char) (ending : Char)
+    (noEnding : ∀ c ∈ row, recordDelimiter c = false)
+    (isEnding : recordDelimiter ending = true) :
+    records (row ++ ending :: rest) = row :: records rest := by
+  simpa [records, List.splitOnP_eq_splitOnPTR] using
+    List.splitOnP_append_cons_of_forall_mem noEnding ending isEnding rest
 
 end HoiminOracle.SmokeReportWire

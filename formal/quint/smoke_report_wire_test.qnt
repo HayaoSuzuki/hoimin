@@ -21,4 +21,28 @@ module SmokeReportWireTest {
 
   run trailingFrameIsNotASuccessfulDecodeTest = init.then(capture(lf, false)).then(decode(Trailing, true))
     .then(verify).expect(s.phase == Rejected and Safety)
+
+  run unicodeInStringTest = {
+    val wire = unicodeInString(LineSeparator, [CR, LF])
+    init.then(capture(wire, false)).then(decode(Complete(wire), true))
+      .then(verify).expect(s.phase == Accepted and Safety)
+  }
+
+  run unicodeBetweenObjectsTest = {
+    val wire = unicodeBetweenObjects(Nel)
+    init.then(capture(wire, false)).then(decode(Complete(wire), true))
+      .then(verify).expect(s.phase == Rejected and Safety)
+  }
+
+  run unicodeLineSplittingRejectsValidStringTest = {
+    val wire = unicodeInString(ParagraphSeparator, [LF])
+    init.then(capture(wire, false)).then(decode(Complete(wire), true))
+      .then(verifyWithLinePolicy(true)).expect(s.phase == Rejected and not(Safety))
+  }
+
+  run unicodeLineSplittingAcceptsInvalidBoundaryTest = {
+    val wire = unicodeBetweenObjects(LineSeparator)
+    init.then(capture(wire, false)).then(decode(Complete(wire), true))
+      .then(verifyWithLinePolicy(true)).expect(s.phase == Accepted and not(Safety))
+  }
 }
