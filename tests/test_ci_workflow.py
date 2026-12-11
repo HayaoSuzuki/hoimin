@@ -578,6 +578,14 @@ def assert_github_release(workflow: str) -> None:
                     "type": "string",
                     "default": "",
                 },
+                "pypi_manifest_sha256": {
+                    "description": (
+                        "Expected SHA-256 of the published SHA256SUMS "
+                        "(optional for manual recovery)"
+                    ),
+                    "type": "string",
+                    "default": "",
+                },
                 "pypi_production": {
                     "description": "Publish to PyPI after TestPyPI verification",
                     "type": "boolean",
@@ -782,12 +790,14 @@ def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
     send = named_step(dispatch, "Dispatch publication on main")
     assert mapping(send["env"])["COMMIT"] == "${{ needs.prepare.outputs.commit }}"
     assert (
-        string(send["run"])
-        .rstrip()
-        .endswith(
-            'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
-            '-f pypi_commit="$COMMIT" -f pypi_production=true'
-        )
+        mapping(send["env"])["MANIFEST_SHA256"]
+        == "${{ needs.publish.outputs.manifest-sha256 }}"
+    )
+    dispatch_command = " ".join(string(send["run"]).replace("\\\n", " ").split())
+    assert dispatch_command.endswith(
+        'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
+        '-f pypi_commit="$COMMIT" '
+        '-f pypi_manifest_sha256="$MANIFEST_SHA256" -f pypi_production=true'
     )
 
 
@@ -841,7 +851,12 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
             assert string(check["run"]).endswith(
                 f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
             )
-    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    publish_step = named_step(jobs["publish"], "Publish complete release")
+    assert publish_step["id"] == "publish"
+    assert jobs["publish"]["outputs"] == {
+        "manifest-sha256": "${{ steps.publish.outputs.manifest-sha256 }}"
+    }
+    publish = string(publish_step["run"])
     select_uploads = (
         "python tools/release_draft.py verified-release.SHA256SUMS"
         " --plan-upload release-assets.json"
@@ -871,7 +886,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         < publish.rindex("verify_draft --verified-manifest verified-release.SHA256SUMS")
         < publish.index(publish_draft)
         < publish.index("if ! verify_publication; then")
-        < publish.rindex(verify_remote_assets)
+        < publish.rindex("confirm_published_assets")
     )
     action = next(
         step for step in job_steps(attest) if step.get("uses") == "actions/attest"

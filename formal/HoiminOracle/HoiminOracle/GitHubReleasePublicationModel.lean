@@ -910,14 +910,16 @@ def authorized (tag : String) (needed : List String) (initial : Snapshot)
       files.length == needed.length && needed.all (fun name => assetEvidence name initial.assets current.assets files)
 
 def stagingAllowed (sourceVerified : Bool) (checkedOutCommit : Nat)
-    (remoteTagCommit : Option Nat) : Bool :=
-  TagCommit.allows sourceVerified checkedOutCommit remoteTagCommit
+    (remoteTagCommit expectedManifest : Option Nat) (usedManifest : Nat) : Bool :=
+  TagCommit.allows sourceVerified checkedOutCommit remoteTagCommit &&
+    agreesWithDigest expectedManifest usedManifest
 
-theorem staging_requires_verified_source_and_current_tag (sourceVerified : Bool)
-    (checkedOutCommit : Nat) (remoteTagCommit : Option Nat)
-    (allowed : stagingAllowed sourceVerified checkedOutCommit remoteTagCommit = true) :
-    sourceVerified = true ∧ remoteTagCommit = some checkedOutCommit := by
-  exact TagCommit.allows_requires_verified_commit _ _ _ allowed
+theorem staging_requires_verified_source_tag_and_manifest (sourceVerified : Bool)
+    (checkedOutCommit : Nat) (remoteTagCommit expectedManifest : Option Nat) (usedManifest : Nat)
+    (allowed : stagingAllowed sourceVerified checkedOutCommit remoteTagCommit expectedManifest usedManifest = true) :
+    sourceVerified = true ∧ remoteTagCommit = some checkedOutCommit ∧
+      (expectedManifest = none ∨ expectedManifest = some usedManifest) := by
+  simpa [stagingAllowed, TagCommit.allows, agreesWithDigest, and_assoc] using allowed
 
 theorem authorized_source_has_same_published_release (tag : String) (needed : List String)
     (initial final : Snapshot) (files : List Download)

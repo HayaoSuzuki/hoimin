@@ -14,7 +14,7 @@ from unittest.mock import patch
 import pytest
 import yaml
 from pytest_mock import MockerFixture
-from release_dispatch_fixture import Server, accept, read_server
+from release_dispatch_fixture import MANIFEST_DIGESTS, Server, accept, read_server
 from test_release import command
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,6 +38,7 @@ class PreparationRun(NamedTuple):
     id: int
     checkout: int
     expected_commit: int | None
+    expected_manifest_sha256: str = ""
 
 
 TraceRow = TypedDict(
@@ -139,6 +140,8 @@ def install_local_commands(tmp_path: Path, mocker: MockerFixture) -> None:
             "TAG": "v1.2.3",
             "MANUAL_TAG": "v1.2.3",
             "EXPECTED_COMMIT": "",
+            "EXPECTED_MANIFEST_SHA256": "",
+            "MANIFEST_SHA256": MANIFEST_DIGESTS[1],
         },
     )
 
@@ -206,6 +209,7 @@ def prepare_child(
         EXPECTED_COMMIT=revisions[child.expected_commit]
         if child.expected_commit is not None
         else "",
+        EXPECTED_MANIFEST_SHA256=child.expected_manifest_sha256,
     ):
         result = command("bash", "-e", "-x", "-c", script, cwd=repo)
     return preparation_result(repo, output, result, child.id, revisions)
@@ -313,6 +317,10 @@ def test_release_dispatch_and_captured_checkout_match_lean(
     producer = jobs["dispatch-pypi"]["steps"][0]
     assert producer["env"]["TAG"] == "${{ needs.prepare.outputs.tag }}"
     assert producer["env"]["COMMIT"] == "${{ needs.prepare.outputs.commit }}"
+    assert (
+        producer["env"]["MANIFEST_SHA256"]
+        == "${{ needs.publish.outputs.manifest-sha256 }}"
+    )
     preparation = jobs["pypi-prepare"]
     checkout = next(
         step
@@ -326,6 +334,10 @@ def test_release_dispatch_and_captured_checkout_match_lean(
     )
     assert consumer["env"]["MANUAL_TAG"] == "${{ inputs.pypi_tag }}"
     assert consumer["env"]["EXPECTED_COMMIT"] == "${{ inputs.pypi_commit }}"
+    assert (
+        consumer["env"]["EXPECTED_MANIFEST_SHA256"]
+        == "${{ inputs.pypi_manifest_sha256 }}"
+    )
     assert preparation["outputs"]["production"] == "${{ inputs.pypi_production }}"
     path = parent / "server.json"
     server: Server = {"main": 1, "attempts": 0, "waiting": [], "runs": []}
@@ -370,7 +382,10 @@ def test_release_dispatch_and_captured_checkout_match_lean(
                     parent,
                     revisions,
                     PreparationRun(
-                        child["id"], child["checkout"], child["release_commit"]
+                        child["id"],
+                        child["checkout"],
+                        child["release_commit"],
+                        MANIFEST_DIGESTS[child["manifest_sha256"]],
                     ),
                     action=event,
                     script=consumer["run"],
@@ -401,6 +416,22 @@ def test_automatic_dispatch_requires_a_full_build_commit(
     jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
     dispatch = jobs["dispatch-pypi"]["steps"][0]["run"]
     with patch.dict(os.environ, COMMIT=commit):
+        result = command("bash", "-e", "-c", dispatch, cwd=tmp_path)
+    assert result.returncode != 0
+    assert not (tmp_path / "dispatch-args.json").exists()
+
+
+@pytest.mark.skipif(
+    os.name != "posix", reason="The workflow executes on Ubuntu with Bash"
+)
+@pytest.mark.parametrize("manifest_sha256", ["", "1" * 63])
+def test_automatic_dispatch_requires_published_manifest_sha256(
+    tmp_path: Path, mocker: MockerFixture, manifest_sha256: str
+) -> None:
+    install_local_commands(tmp_path, mocker)
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
+    dispatch = jobs["dispatch-pypi"]["steps"][0]["run"]
+    with patch.dict(os.environ, COMMIT="a" * 40, MANIFEST_SHA256=manifest_sha256):
         result = command("bash", "-e", "-c", dispatch, cwd=tmp_path)
     assert result.returncode != 0
     assert not (tmp_path / "dispatch-args.json").exists()

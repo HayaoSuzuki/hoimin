@@ -176,6 +176,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -239,6 +242,9 @@
             },
             "request": {
               "attempt": {
+                "#bigint": "1"
+              },
+              "manifestSha256": {
                 "#bigint": "1"
               },
               "production": true,
@@ -306,6 +312,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -369,6 +378,9 @@
             },
             "request": {
               "attempt": {
+                "#bigint": "1"
+              },
+              "manifestSha256": {
                 "#bigint": "1"
               },
               "production": true,
@@ -436,6 +448,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -499,6 +514,9 @@
             },
             "request": {
               "attempt": {
+                "#bigint": "1"
+              },
+              "manifestSha256": {
                 "#bigint": "1"
               },
               "production": true,
@@ -566,6 +584,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -629,6 +650,9 @@
             },
             "request": {
               "attempt": {
+                "#bigint": "1"
+              },
+              "manifestSha256": {
                 "#bigint": "1"
               },
               "production": true,
@@ -696,6 +720,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -759,6 +786,9 @@
             },
             "request": {
               "attempt": {
+                "#bigint": "1"
+              },
+              "manifestSha256": {
                 "#bigint": "1"
               },
               "production": true,
@@ -826,6 +856,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -891,6 +924,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -922,6 +958,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -988,6 +1027,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1019,6 +1061,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1085,6 +1130,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1116,6 +1164,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1182,6 +1233,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1213,6 +1267,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1279,6 +1336,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1310,6 +1370,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1376,6 +1439,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1407,6 +1473,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1473,6 +1542,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1504,6 +1576,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1570,6 +1645,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1601,6 +1679,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1667,6 +1748,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1698,6 +1782,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {
@@ -1764,6 +1851,9 @@
               "attempt": {
                 "#bigint": "1"
               },
+              "manifestSha256": {
+                "#bigint": "1"
+              },
               "production": true,
               "releaseCommit": {
                 "#bigint": "1"
@@ -1795,6 +1885,9 @@
             "request": {
               "attempt": {
                 "#bigint": "3"
+              },
+              "manifestSha256": {
+                "#bigint": "1"
               },
               "production": true,
               "releaseCommit": {

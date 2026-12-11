@@ -38,4 +38,20 @@ module PyPIReleaseSourceTest {
     .then(confirm(false)).then(changeRemote(prerelease)).then(confirmTag(false))
     .then(changeTagCommit(NoCommit)).then(stage)
     .expect(s.remote == prerelease and s.remoteCommit == NoCommit and s.phase == Staged and Safety)
+
+  action replacementReady = changeRemote(replaced).then(selectRelease).then(downloaded)
+    .then(confirm(false)).then(confirmTag(false))
+
+  run replacementWithSameCommitBlocksStagingTest = init.then(replacementReady).then(stage)
+    .expect(s.phase == Failed and s.usedManifest == ReplacementManifest and Safety)
+
+  run ignoringPublisherManifestViolatesSafetyTest = init.then(replacementReady)
+    .then(stageWithPolicy(true)).expect(s.phase == Staged and not(Safety))
+
+  run manualRecoveryCanUseCurrentManifestTest = initManual.then(replacementReady).then(stage)
+    .expect(s.phase == Staged and s.usedManifest == ReplacementManifest and Safety)
+
+  run rechecksManifestUsedForWheelValidationTest = chosen.then(downloaded).then(confirm(false))
+    .then(confirmTag(false)).then(replaceLocalManifest(ReplacementManifest)).then(stage)
+    .expect(s.phase == Failed and s.usedManifest == ReplacementManifest and Safety)
 }

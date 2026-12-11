@@ -107,7 +107,14 @@ def new_staging_output(output: Path) -> Generator[Path]:
             pypi_staging.discard_stage(stage)
 
 
-def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> None:
+def prepare_wheels(
+    tag: str,
+    release_json: Path,
+    assets: Path,
+    output: Path,
+    *,
+    expected_manifest_sha256: str | None = None,
+) -> None:
     expected_wheels = release_wheel_names(tag)
     state = json.loads(release_json.read_text())
     if (
@@ -123,7 +130,13 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         msg = "expected exactly one Windows, manylinux and macOS wheel for the tag"
         raise ValueError(msg)
     checksums: dict[str, str] = {}
-    for line in (assets / "SHA256SUMS").read_text().splitlines():
+    manifest = (assets / "SHA256SUMS").read_bytes()
+    if expected_manifest_sha256 is not None and (
+        hashlib.sha256(manifest).hexdigest() != expected_manifest_sha256
+    ):
+        msg = "SHA256SUMS differs from the published release manifest"
+        raise ValueError(msg)
+    for line in manifest.decode("utf-8").splitlines():
         match = re.fullmatch(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)", line)
         if match is None or match[2] in checksums:
             msg = "invalid or duplicate SHA256SUMS entry"

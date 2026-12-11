@@ -173,6 +173,8 @@ After the publish request, the job reads the release by ID and checks its tag,
 of an already published release require a matching asset listing and a
 final Git tag read that resolves to the build commit. These reads can also
 confirm publication if GitHub applied the request before its reply was lost.
+The job exports the SHA-256 of the manifest used in the final asset verification
+to the automatic PyPI dispatch.
 All three builds and wheel smoke tests must succeed before publication.
 Manually pushing a tag does not trigger this workflow.
 

@@ -1166,6 +1166,18 @@ def stage_publish_script_inputs(directory: Path) -> None:
     (directory / "fixture-asset-listing.json").write_text(json.dumps(listing))
 
 
+def assert_manifest_receipt(directory: Path, *, succeeded: bool) -> None:
+    output = directory / "release-outputs"
+    if succeeded:
+        manifest = (directory / "verified-release.SHA256SUMS").read_bytes()
+        assert (
+            output.read_text()
+            == f"manifest-sha256={hashlib.sha256(manifest).hexdigest()}\n"
+        )
+    else:
+        assert not output.exists()
+
+
 @pytest.fixture
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
@@ -1262,6 +1274,7 @@ def publication(
             "TAG": "v1.2.3",
             "GH_REPO": "owner/project",
             "COMMIT": RELEASE_COMMIT,
+            "GITHUB_OUTPUT": str(tmp_path / "release-outputs"),
         },
     )
     stage_publish_script_inputs(tmp_path)
@@ -1272,6 +1285,7 @@ def publication(
         if step.get("name") == "Publish complete release"
     )
     result = command("bash", "-e", "-o", "pipefail", "-c", step["run"], cwd=tmp_path)
+    assert_manifest_receipt(tmp_path, succeeded=result.returncode == 0)
     calls: list[list[str]] = [
         json.loads(line) for line in (tmp_path / "calls.jsonl").read_text().splitlines()
     ]
@@ -1420,6 +1434,7 @@ def stage_publication_gh(directory: Path, fixture: str) -> dict[str, str]:
         "TAG": "v1.2.3",
         "GH_REPO": "owner/project",
         "COMMIT": RELEASE_COMMIT,
+        "GITHUB_OUTPUT": str(directory / "release-outputs"),
     }
 
 
@@ -1481,6 +1496,7 @@ def run_draft_guard_replay(
     with patch.dict(os.environ, environment):
         result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
 
+    assert_manifest_receipt(tmp_path, succeeded=result.returncode == 0)
     return result, [json.loads(line) for line in log.read_text().splitlines()]
 
 
@@ -1628,6 +1644,7 @@ def test_publish_script_matches_draft_publication_model(
     observations = case["expected"]
     log = tmp_path / "calls.jsonl"
     for job, expected in zip(case["jobs"], observations, strict=True):
+        (tmp_path / "release-outputs").unlink(missing_ok=True)
         for path, prior in zip(tracked, original, strict=True):
             path.write_bytes(prior)
         verified = release(tmp_path, *verification_args)
@@ -1647,6 +1664,7 @@ def test_publish_script_matches_draft_publication_model(
         with patch.dict(os.environ, environment):
             result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
         assert (result.returncode == 0) == expected["succeeded"], result.stderr
+        assert_manifest_receipt(tmp_path, succeeded=expected["succeeded"])
         assert json.loads(server.read_text()) == expected["release"]
         assert [json.loads(line) for line in log.read_text().splitlines()] == expected[
             "calls"
@@ -1796,7 +1814,12 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         os.environ, {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"]}
     )
     mocker.patch.dict(
-        os.environ, {"GH_REPO": "owner/project", "COMMIT": RELEASE_COMMIT}
+        os.environ,
+        {
+            "GH_REPO": "owner/project",
+            "COMMIT": RELEASE_COMMIT,
+            "GITHUB_OUTPUT": str(tmp_path / "release-outputs"),
+        },
     )
     (tmp_path / "server.json").write_text('{"published": [], "latest": null}')
     stage_publish_script_inputs(tmp_path)

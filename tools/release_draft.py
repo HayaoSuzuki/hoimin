@@ -172,10 +172,13 @@ def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
         print_draft_uploads(
             draft_uploads(expected, json.loads(args.plan_upload.read_bytes()))
         )
-    elif not release_matches_verified_assets(
-        expected, json.loads(args.listing.read_bytes())
-    ):
-        sys.exit("Remote assets differ from the verified release files")
+    else:
+        if not release_matches_verified_assets(
+            expected, json.loads(args.listing.read_bytes())
+        ):
+            sys.exit("Remote assets differ from the verified release files")
+        if args.print_manifest_sha256:
+            sys.stdout.write(expected[MANIFEST].removeprefix("sha256:") + "\n")
 
 
 def verify_release_identity(
@@ -238,9 +241,12 @@ def main() -> None:
     action.add_argument("--list-pending", type=Path)
     action.add_argument("--plan-upload", type=Path)
     action.add_argument("--listing", type=Path)
+    parser.add_argument("--print-manifest-sha256", action="store_true")
     parser.add_argument("--verified-manifest", type=Path)
     parser.add_argument("--replacement-target", nargs=2, metavar=("NAME", "ID"))
     args = parser.parse_args()
+    if args.print_manifest_sha256 and args.listing is None:
+        parser.error("--print-manifest-sha256 requires --listing")
     if args.verified_manifest is not None and args.verify_draft is None:
         parser.error("--verified-manifest requires --verify-draft")
     if args.replacement_target is not None and args.verified_manifest is None:

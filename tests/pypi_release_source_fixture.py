@@ -21,6 +21,8 @@ GIT = "repos/HayaoSuzuki/hoimin/git"
 
 
 def signature_service(arguments: list[str], *, cwd: Path | None = None) -> None:
+    with Path("signature-calls.jsonl").open("a") as output:
+        output.write(json.dumps(arguments) + "\n")
     if arguments[:2] == ["attestation", "download"]:
         assert cwd is not None
         wheel = Path(arguments[2])
@@ -48,8 +50,25 @@ def stage(arguments: list[str]) -> None:
         "-m",
         "tools.pypi_provenance",
     ]
+    fixture = object_mapping(json.loads(Path("release-case.json").read_text()))
+    stage_wheels = pypi_provenance.stage
+
+    def stage_after_download(
+        tag: str,
+        commit: str,
+        assets: Path,
+        release_json: Path,
+        output: Path,
+        **kwargs: str | None,
+    ) -> None:
+        if fixture["replace_local_manifest"]:
+            with (assets / "SHA256SUMS").open("a") as manifest:
+                manifest.write(f"{'0' * 64}  other-release-asset.tar.gz\n")
+        stage_wheels(tag, commit, assets, release_json, output, **kwargs)
+
     with (
         patch.object(sys, "argv", [sys.argv[0], *arguments[6:]]),
+        patch.object(pypi_provenance, "stage", side_effect=stage_after_download),
         patch.object(pypi_provenance, "run_gh", side_effect=signature_service),
         patch.object(pypi_provenance.Attestation, "verify"),
     ):
@@ -57,6 +76,7 @@ def stage(arguments: list[str]) -> None:
 
 
 def snapshot(scenario: str) -> dict[str, object]:
+    first_id = FIRST_ASSET_ID + 100 if scenario == "replacement" else FIRST_ASSET_ID
     rows: list[dict[str, object]] = [
         {
             "id": index,
@@ -64,9 +84,7 @@ def snapshot(scenario: str) -> dict[str, object]:
             "state": "uploaded",
             "digest": f"sha256:{sha256(path)}",
         }
-        for index, path in enumerate(
-            sorted(Path("fixture-assets").iterdir()), FIRST_ASSET_ID
-        )
+        for index, path in enumerate(sorted(Path("fixture-assets").iterdir()), first_id)
     ]
     record: dict[str, object] = {
         "id": 42,
@@ -96,7 +114,7 @@ def snapshot(scenario: str) -> dict[str, object]:
         case "no_digests":
             for row in rows:
                 row["digest"] = None
-        case "current":
+        case "current" | "replacement":
             pass
         case _:
             msg = f"Unexpected release scenario: {scenario}"
@@ -162,7 +180,10 @@ def github(arguments: list[str]) -> None:
             assert endpoint.startswith(f"{RELEASES}/assets/"), arguments
             asset_id = int(endpoint.removeprefix(f"{RELEASES}/assets/"))
             paths = sorted(Path("fixture-assets").iterdir())
-            offset = asset_id - FIRST_ASSET_ID
+            first_id = (
+                FIRST_ASSET_ID + 100 if initial == "replacement" else FIRST_ASSET_ID
+            )
+            offset = asset_id - first_id
             assert offset in range(len(paths))
             path = paths[offset]
             original = path.read_bytes()

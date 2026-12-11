@@ -8,11 +8,14 @@ import sys
 from pathlib import Path
 from typing import TypedDict, cast
 
+MANIFEST_DIGESTS = {1: "e" * 64}
+
 
 class Request(TypedDict):
     attempt: int
     tag: int
     release_commit: int
+    manifest_sha256: int
 
 
 class Child(Request):
@@ -41,7 +44,7 @@ def accept(server: Server, request: Request) -> None:
     )
 
 
-def submit(release_commit: str) -> int:
+def submit(release_commit: str, manifest_sha256: str) -> int:
     reply = os.environ["DISPATCH_REPLY"]
     assert reply in {"refused", "accepted", "accepted_without_reply", "unresolved"}
     path = Path("server.json")
@@ -52,6 +55,9 @@ def submit(release_commit: str) -> int:
         "attempt": server["attempts"],
         "tag": 1,
         "release_commit": revisions[release_commit],
+        "manifest_sha256": next(
+            key for key, digest in MANIFEST_DIGESTS.items() if digest == manifest_sha256
+        ),
     }
     if reply == "unresolved":
         server["waiting"].append(request)
@@ -63,7 +69,7 @@ def submit(release_commit: str) -> int:
 
 def cli(tool: str, args: list[str]) -> int:
     if tool == "uv":
-        assert args == [
+        expected = [
             "run",
             "--frozen",
             "--no-sync",
@@ -77,7 +83,10 @@ def cli(tool: str, args: list[str]) -> int:
             os.environ["EXPECTED_TAG_COMMIT"],
             "--output",
             "dist",
+            "--manifest-sha256",
+            os.environ["EXPECTED_MANIFEST_SHA256"],
         ]
+        assert args == expected
         dist = Path("dist")
         dist.mkdir()
         cleanup = os.environ.get("STAGE_FIXTURE_CLEANUP")
@@ -104,9 +113,16 @@ def cli(tool: str, args: list[str]) -> int:
             "-f",
             expected_commit,
             "-f",
+            expected_manifest,
+            "-f",
             "pypi_production=true",
-        ] if expected_commit.startswith("pypi_commit="):
-            return submit(expected_commit.removeprefix("pypi_commit="))
+        ] if expected_commit.startswith(
+            "pypi_commit="
+        ) and expected_manifest.startswith("pypi_manifest_sha256="):
+            return submit(
+                expected_commit.removeprefix("pypi_commit="),
+                expected_manifest.removeprefix("pypi_manifest_sha256="),
+            )
         case _:
             msg = f"unsupported fixture command: {args}"
             raise ValueError(msg)

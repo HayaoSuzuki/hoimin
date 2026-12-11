@@ -411,8 +411,13 @@ private def sourceAssets : List PyPISource.Asset := [
   ⟨"hoimin-1.2.3-py3-none-win_amd64.whl", 104, some 4, true⟩
 ]
 
+private def sourceFiles (scenario : String) : List PyPISource.Asset :=
+  if scenario == "replacement" then sourceAssets.map fun row =>
+    { row with id := row.id + 100, digest := row.digest.map (· + 10) }
+  else sourceAssets
+
 private def sourceSnapshot (scenario : String) : Option PyPISource.Snapshot :=
-  let current := { id := 42, tag := "v1.2.3", assets := sourceAssets : PyPISource.Snapshot }
+  let current := { id := 42, tag := "v1.2.3", assets := sourceFiles scenario : PyPISource.Snapshot }
   match scenario with
   | "unavailable" => none
   | "prerelease" => some { current with prerelease := true }
@@ -432,6 +437,8 @@ private structure SourceCase where
   final : String := "current"
   transfer : String := "current"
   remoteTag : String := "current"
+  pinManifest : Bool := false
+  replaceLocalManifest : Bool := false
 
 private def sourceCases : List SourceCase := [
   { id := "same_snapshot_authorizes_pypi_source" },
@@ -451,7 +458,15 @@ private def sourceCases : List SourceCase := [
   { id := "same_annotated_git_tag_authorizes_staging", remoteTag := "annotated" },
   { id := "moved_git_tag_blocks_pypi_staging", remoteTag := "moved" },
   { id := "unavailable_git_tag_blocks_pypi_staging", remoteTag := "unavailable" },
-  { id := "invalid_git_tag_reply_blocks_pypi_staging", remoteTag := "invalid" }
+  { id := "invalid_git_tag_reply_blocks_pypi_staging", remoteTag := "invalid" },
+  { id := "publisher_manifest_pin_matches_original_release", pinManifest := true },
+  { id := "publisher_manifest_pin_applies_without_github_digests",
+    initial := "no_digests", final := "no_digests", pinManifest := true },
+  { id := "replacement_assets_for_same_commit_fail_manifest_pin",
+    initial := "replacement", final := "replacement", pinManifest := true },
+  { id := "manifest_changed_after_download_fails_pin", pinManifest := true, replaceLocalManifest := true },
+  { id := "manual_recovery_can_select_new_manifest_for_same_commit",
+    initial := "replacement", final := "replacement" }
 ]
 
 private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixture =>
@@ -459,21 +474,28 @@ private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixt
   let needed := sourceAssets.map PyPISource.Asset.name
   let eligible := PyPISource.published "v1.2.3" start && PyPISource.scopedAssets needed start.assets &&
     needed.all (fun name => (PyPISource.namedAsset name start.assets).isSome)
-  let received : List PyPISource.Download := sourceAssets.map fun asset =>
+  let received : List PyPISource.Download := (sourceFiles fixture.initial).map fun asset =>
     ⟨asset.name, asset.id, if fixture.transfer == "corrupt" && asset.id == 101 then 99 else
       asset.digest.getD 0⟩
   let finalRead := eligible && received.all (fun file =>
     (PyPISource.namedAsset file.name start.assets).any (fun asset =>
       PyPISource.agreesWithDigest asset.digest file.digest))
-  let downloadedIds := if !eligible then [] else if finalRead then received.map PyPISource.Download.id else [101]
+  let downloadedIds := if !eligible then [] else
+    (if finalRead then received else received.take 1).map PyPISource.Download.id
   let sourceVerified := finalRead &&
     PyPISource.authorized "v1.2.3" needed start (sourceSnapshot fixture.final) received
+  let expectedManifest := if fixture.pinManifest then some 1 else none
+  let usedManifest := if fixture.replaceLocalManifest then 11 else
+    (received.find? (·.name == "SHA256SUMS")).map PyPISource.Download.digest |>.getD 0
   (Lean.Json.mkObj [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "pypi-source"), ("id", .str fixture.id),
     ("initial", .str fixture.initial), ("final", .str fixture.final), ("transfer", .str fixture.transfer),
     ("remote_tag", .str fixture.remoteTag), ("read_tag", Lean.toJson sourceVerified),
+    ("pin_manifest", Lean.toJson fixture.pinManifest),
+    ("replace_local_manifest", Lean.toJson fixture.replaceLocalManifest),
     ("downloads", Lean.toJson downloadedIds), ("read_final", Lean.toJson finalRead),
-    ("succeeded", Lean.toJson (PyPISource.stagingAllowed sourceVerified 1 (observedTagCommit fixture.remoteTag)))
+    ("succeeded", Lean.toJson (PyPISource.stagingAllowed sourceVerified 1
+      (observedTagCommit fixture.remoteTag) expectedManifest usedManifest))
   ]).compress ++ "\n"
 
 private def corpus : String :=
@@ -558,11 +580,21 @@ def main (args : List String) : IO UInt32 := do
     IO.println "trusts_initial_release_status: prerelease_during_download_blocks_staging"
     let some moved := sourceCases.find? (fun fixture =>
         let verified := PyPISource.authorized "v1.2.3" needed stable (sourceSnapshot fixture.final) downloaded
-        PyPISource.stagingAllowed verified 1 (observedTagCommit "current") &&
-          !(PyPISource.stagingAllowed verified 1 (observedTagCommit fixture.remoteTag))) | do
+        PyPISource.stagingAllowed verified 1 (observedTagCommit "current") none 1 &&
+          !(PyPISource.stagingAllowed verified 1 (observedTagCommit fixture.remoteTag) none 1)) | do
       IO.eprintln "missed PyPI source variant: trusts_checkout_tag_without_rechecking"
       return 2
     IO.println s!"trusts_checkout_tag_without_rechecking: {moved.id}"
+    let replacement := sourceSnapshot "replacement"
+    let some replacementRelease := replacement | return 2
+    let replacementFiles := (sourceFiles "replacement").map fun row =>
+      (⟨row.name, row.id, row.digest.getD 0⟩ : PyPISource.Download)
+    let verified := PyPISource.authorized "v1.2.3" needed replacementRelease replacement replacementFiles
+    if !(PyPISource.stagingAllowed verified 1 (some 1) none 11) ||
+        PyPISource.stagingAllowed verified 1 (some 1) (some 1) 11 then
+      IO.eprintln "missed PyPI source variant: omits_published_manifest_pin"
+      return 2
+    IO.println "omits_published_manifest_pin: replacement_assets_for_same_commit_fail_manifest_pin"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

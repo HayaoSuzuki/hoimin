@@ -131,8 +131,14 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
     )
 
 
-def stage(
-    tag: str, commit: str, assets: Path, release_json: Path, output: Path
+def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifest
+    tag: str,
+    commit: str,
+    assets: Path,
+    release_json: Path,
+    output: Path,
+    *,
+    expected_manifest_sha256: str | None = None,
 ) -> None:
     # Nothing is staged in the destination until all three signatures verify.
     if os.path.lexists(output):
@@ -142,7 +148,13 @@ def stage(
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-stage-") as temporary:
         root = Path(temporary)
         staged = root / "dist"
-        prepare_wheels(tag, release_json, assets, staged)
+        prepare_wheels(
+            tag,
+            release_json,
+            assets,
+            staged,
+            expected_manifest_sha256=expected_manifest_sha256,
+        )
         approved: dict[str, str] = {}
         for wheel in sorted(staged.glob("*.whl")):
             wheel_digest = sha256(wheel)
@@ -415,12 +427,28 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
                 raise ValueError(msg) from error
 
 
-def stage_release(tag: str, commit: str, output: Path) -> None:
+def stage_release(
+    tag: str, commit: str, output: Path, *, expected_manifest_sha256: str | None = None
+) -> None:
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-download-") as temporary:
         assets, metadata = download_release_source(
             REPOSITORY, tag, commit, Path(temporary)
         )
-        stage(tag, commit, assets, metadata, output)
+        stage(
+            tag,
+            commit,
+            assets,
+            metadata,
+            output,
+            expected_manifest_sha256=expected_manifest_sha256,
+        )
+
+
+def parse_manifest_sha256(value: str) -> str | None:
+    if value and re.fullmatch(r"[a-f0-9]{64}", value) is None:
+        msg = "expected a full lowercase SHA-256"
+        raise argparse.ArgumentTypeError(msg)
+    return value or None
 
 
 def main() -> None:
@@ -432,11 +460,17 @@ def main() -> None:
     parser.add_argument("--release-json", type=Path)
     parser.add_argument("--output", type=Path)
     parser.add_argument("--index", choices=INDEXES)
+    parser.add_argument("--manifest-sha256", type=parse_manifest_sha256)
     args = parser.parse_args()
+    manifest_sha256 = args.manifest_sha256
+    if manifest_sha256 is not None and args.mode != "stage-release":
+        parser.error("--manifest-sha256 requires stage-release")
     if args.mode == "stage-release":
         if args.output is None:
             parser.error("stage-release requires --output")
-        stage_release(args.tag, args.commit, args.output)
+        stage_release(
+            args.tag, args.commit, args.output, expected_manifest_sha256=manifest_sha256
+        )
         return
     if args.directory is None:
         parser.error(f"{args.mode} requires --directory")

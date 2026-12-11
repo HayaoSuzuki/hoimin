@@ -5,7 +5,7 @@ module ReleaseDispatch {
   type Reply = Refused | Accepted | AcceptedWithoutReply | Unresolved
   type JobResult = NotRun | Failed | Acknowledged
   type Preparation = Unchecked | UnresolvedRevision | CommitMismatch | NotReachable | Admitted
-  type Request = { attempt: int, tag: int, releaseCommit: int, production: bool }
+  type Request = { attempt: int, tag: int, releaseCommit: int, manifestSha256: int, production: bool }
   type Run = { id: int, request: Request, checkout: int, preparation: Preparation,
     observedTag: int, resolved: int }
   type State = { publication: Publication, main: int, tagRevision: int, requests: int,
@@ -15,6 +15,7 @@ module ReleaseDispatch {
 
   pure val releaseTag = 1
   pure val buildCommit = 1
+  pure val publishedManifestSha256 = 1
   pure val heads = Set(1, 2, 3)
   pure val tagRevisions = Set(0, buildCommit, 2)
   pure val initial: State = { publication: Draft, main: 1, tagRevision: buildCommit, requests: 0,
@@ -43,7 +44,8 @@ module ReleaseDispatch {
   }
 
   pure def requestFor(attempt: int): Request =
-    { attempt: attempt, tag: releaseTag, releaseCommit: buildCommit, production: true }
+    { attempt: attempt, tag: releaseTag, releaseCommit: buildCommit,
+      manifestSha256: publishedManifestSha256, production: true }
 
   pure def addRun(state: State, request: Request): State =
     { ...state, runs: state.runs.append({ id: state.runs.length() + 1,
@@ -180,12 +182,14 @@ module ReleaseDispatch {
   val Safety = all {
     (s.requests > 0) implies s.publication == Confirmed,
     s.runs.length() + s.waiting.size() <= s.requests,
-    s.waiting.forall(request => request.releaseCommit == buildCommit),
+    s.waiting.forall(request =>
+      request.releaseCommit == buildCommit and request.manifestSha256 == publishedManifestSha256),
     s.runs.indices().forall(index => s.runs.nth(index).id == index + 1),
     s.runs.indices().forall(index => {
       val child = s.runs.nth(index)
       child.request.tag == releaseTag and child.request.production and
         child.request.releaseCommit == buildCommit and child.resolved == child.observedTag and
+        child.request.manifestSha256 == publishedManifestSha256 and
         not(s.waiting.contains(child.request)) and
         (child.preparation == Admitted implies child.resolved == child.request.releaseCommit) and
         ((child.preparation != Unchecked) implies

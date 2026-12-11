@@ -11,6 +11,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -19,6 +25,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -37,6 +55,12 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
@@ -55,6 +79,12 @@
         },
         "selected": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -67,6 +97,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -80,6 +116,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -88,6 +130,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -100,81 +154,18 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
-          "releaseId": {
-            "#bigint": "42"
-          },
-          "status": {
-            "tag": "FullRelease",
+          "manifest": {
+            "tag": "ReplacementManifest",
             "value": {
               "#tup": []
             }
-          }
-        },
-        "remoteCommit": {
-          "tag": "NoCommit",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "assetIds": [],
-          "releaseId": {
-            "#bigint": "0"
           },
-          "status": {
-            "tag": "Unavailable",
-            "value": {
-              "#tup": []
-            }
-          }
-        },
-        "tagObservation": {
-          "tag": "NoCommit",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 2
-      },
-      "s": {
-        "confirmation": {
-          "assetIds": [],
-          "releaseId": {
-            "#bigint": "0"
-          },
-          "status": {
-            "tag": "Unavailable",
-            "value": {
-              "#tup": []
-            }
-          }
-        },
-        "phase": {
-          "tag": "Idle",
-          "value": {
-            "#tup": []
-          }
-        },
-        "received": [],
-        "remote": {
-          "assetIds": [
-            {
-              "#bigint": "101"
-            },
-            {
-              "#bigint": "102"
-            }
-          ],
           "releaseId": {
             "#bigint": "42"
           },
@@ -193,6 +184,12 @@
         },
         "selected": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -205,6 +202,117 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -218,6 +326,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -228,8 +342,20 @@
             }
           }
         },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -238,12 +364,18 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
@@ -255,18 +387,31 @@
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -274,6 +419,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -287,6 +438,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -297,8 +454,20 @@
             }
           }
         },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -307,12 +476,18 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
@@ -324,18 +499,31 @@
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -343,6 +531,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -356,6 +550,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -366,8 +566,20 @@
             }
           }
         },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -382,6 +594,12 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
@@ -393,18 +611,31 @@
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
         },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -412,6 +643,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -425,6 +662,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -435,8 +678,20 @@
             }
           }
         },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Failed",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -451,18 +706,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -470,17 +731,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -488,6 +755,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -501,6 +774,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -511,8 +790,20 @@
             }
           }
         },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
         "phase": {
-          "tag": "Failed",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -527,18 +818,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -546,17 +843,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -564,6 +867,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -577,6 +886,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -585,6 +900,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -603,18 +930,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -622,17 +955,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -640,6 +979,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -653,6 +998,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -661,6 +1012,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -679,18 +1042,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -698,17 +1067,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -716,6 +1091,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -729,6 +1110,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -737,6 +1124,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -755,18 +1154,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -774,17 +1179,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -792,6 +1203,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -805,6 +1222,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -813,6 +1236,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -831,18 +1266,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -850,17 +1291,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -868,6 +1315,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -881,6 +1334,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -889,6 +1348,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -907,18 +1378,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -926,17 +1403,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -944,6 +1427,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -957,6 +1446,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -965,6 +1460,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -983,18 +1490,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1002,17 +1515,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1020,6 +1539,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1033,6 +1558,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1041,6 +1572,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1059,18 +1602,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1078,17 +1627,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1096,6 +1651,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1109,6 +1670,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1117,6 +1684,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1135,18 +1714,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1154,17 +1739,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1172,6 +1763,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1185,6 +1782,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1193,6 +1796,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1211,18 +1826,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1230,17 +1851,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1248,6 +1875,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1261,6 +1894,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1269,6 +1908,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1287,18 +1938,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1306,17 +1963,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1324,6 +1987,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1337,6 +2006,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1345,6 +2020,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1363,18 +2050,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1382,17 +2075,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1400,6 +2099,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1413,6 +2118,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1421,6 +2132,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1439,18 +2162,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1458,17 +2187,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1476,6 +2211,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1489,6 +2230,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1497,6 +2244,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1515,18 +2274,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1534,17 +2299,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1552,6 +2323,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1565,6 +2342,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1573,6 +2356,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1591,18 +2386,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1610,17 +2411,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1628,6 +2435,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1641,6 +2454,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1649,6 +2468,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1667,18 +2498,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1686,17 +2523,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1704,6 +2547,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1717,6 +2566,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1725,6 +2580,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1743,18 +2610,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1762,17 +2635,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1780,6 +2659,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }
@@ -1793,6 +2678,12 @@
       "s": {
         "confirmation": {
           "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "0"
           },
@@ -1801,6 +2692,18 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
           }
         },
         "phase": {
@@ -1819,18 +2722,24 @@
               "#bigint": "102"
             }
           ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
         "remoteCommit": {
-          "tag": "NoCommit",
+          "tag": "CheckoutCommit",
           "value": {
             "#tup": []
           }
@@ -1838,17 +2747,23 @@
         "selected": {
           "assetIds": [
             {
-              "#bigint": "101"
+              "#bigint": "201"
             },
             {
-              "#bigint": "102"
+              "#bigint": "202"
             }
           ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
           "releaseId": {
             "#bigint": "42"
           },
           "status": {
-            "tag": "Retagged",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
@@ -1856,6 +2771,12 @@
         },
         "tagObservation": {
           "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
           "value": {
             "#tup": []
           }

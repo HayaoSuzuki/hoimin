@@ -1,0 +1,1072 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
+          "manifest": {
+            "tag": "PublishedManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Downloading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [],
+          "manifest": {
+            "tag": "NoManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "0"
+          },
+          "status": {
+            "tag": "Unavailable",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CheckingRelease",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "CheckingTag",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "NoManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "confirmation": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "expectedManifest": {
+          "tag": "PublishedManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "manifestBytes": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "received": [
+          {
+            "#bigint": "201"
+          },
+          {
+            "#bigint": "202"
+          }
+        ],
+        "remote": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "assetIds": [
+            {
+              "#bigint": "201"
+            },
+            {
+              "#bigint": "202"
+            }
+          ],
+          "manifest": {
+            "tag": "ReplacementManifest",
+            "value": {
+              "#tup": []
+            }
+          },
+          "releaseId": {
+            "#bigint": "42"
+          },
+          "status": {
+            "tag": "FullRelease",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "tagObservation": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "usedManifest": {
+          "tag": "ReplacementManifest",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

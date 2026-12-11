@@ -998,9 +998,9 @@ uv run --frozen --no-sync pytest tests/test_release_manifest_write_oracle.py
 `ReleaseDispatch` keeps the GitHub Release publish job result, the dispatch
 command result, and the child workflow run separate. The automatic dispatch
 requires the publish job's success, an enabled `PYPI_AUTO_PUBLISH` setting,
-and an eligible push on `main`. The command sends the release tag and full
-build commit SHA and requests production publication through the normal
-TestPyPI gate. Each accepted
+and an eligible push on `main`. The command sends the release tag, full build
+commit SHA, and the SHA-256 of the confirmed checksum manifest, then requests
+production publication through the normal TestPyPI gate. Each accepted
 request in the model creates a distinct run. A retry can create another run
 after a lost response, and an earlier unresolved request can still create its
 run after the retry. These transport outcomes are inputs to the model.
@@ -1371,14 +1371,14 @@ The [release source model](pypi_release_source.qnt) pins the release found
 by tag and downloads its required assets by ID. Staging requires a fresh
 response for that same release with the expected tag, full-release status,
 and unchanged asset IDs. A separate Git reference read must resolve the
-current tag to the checkout's commit. Lean proves that the download evidence
-agrees with both asset snapshots and that the staging gate requires a matching
-tag commit. Manifest and signature checks still apply when a GitHub digest
-is absent. The local workflow replay exercises eighteen scenarios with
-GitHub and signature services doubled, including an annotated tag, a
-prerelease transition, and a Git tag moving while the release ID and assets
-stay the same. The release and Git tag reads can observe different points
-in time, and each can change again before staging.
+current tag to the checkout's commit. When the dispatch supplied a manifest
+SHA-256, the exact bytes used to validate the wheels must match it. Lean proves
+that the download evidence agrees with both asset snapshots and that the
+staging gate requires the tag commit and the dispatched manifest. Manifest and
+signature checks still apply when a GitHub digest is absent. The local workflow
+replay includes replacement assets at the same commit, a manifest changed after
+download, an annotated tag, and a release becoming a prerelease. The release
+and Git tag reads can observe different points in time.
 [GitHub release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) ·
 [Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
 

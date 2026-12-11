@@ -16,6 +16,10 @@ on:
         description: Expected full release commit SHA (optional for manual recovery)
         type: string
         default: ''
+      pypi_manifest_sha256:
+        description: Expected SHA-256 of the published SHA256SUMS (optional for manual recovery)
+        type: string
+        default: ''
       pypi_production:
         description: Publish to PyPI after TestPyPI verification
         type: boolean
@@ -807,6 +811,8 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write # Reserve release tags / publish validated assets.
+    outputs:
+      manifest-sha256: ${{ steps.publish.outputs.manifest-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -828,6 +834,7 @@ jobs:
           COMMIT: ${{ needs.prepare.outputs.commit }}
         run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-manifest > verified-release.SHA256SUMS
       - name: Publish complete release
+        id: publish
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -843,7 +850,8 @@ jobs:
           }
           verify_remote_assets() {
             read_remote_assets "$1" || return
-            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
+            shift
+            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json "$@"
           }
           verify_tag_commit() {
             python -m tools.github_release_tag --repository "$GH_REPO" --tag "$TAG" --commit "$COMMIT"
@@ -859,6 +867,12 @@ jobs:
           verify_publication() {
             gh api "$release_endpoint" > published-release.json || return
             python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"
+          }
+          confirm_published_assets() {
+            local manifest_sha256
+            manifest_sha256=$(verify_remote_assets "$release_endpoint" --print-manifest-sha256) || return
+            verify_tag_commit || return
+            printf 'manifest-sha256=%s\n' "$manifest_sha256" >> "$GITHUB_OUTPUT"
           }
           state=$(find_release)
           if [[ "$state" == missing ]]; then
@@ -878,8 +892,7 @@ jobs:
           release_endpoint="repos/$GH_REPO/releases/$release_id"
           if [[ "$is_draft" == false ]]; then
             verify_publication
-            verify_remote_assets "$release_endpoint"
-            verify_tag_commit
+            confirm_published_assets
             echo "Verified the published assets for $TAG."
             exit 0
           fi
@@ -927,8 +940,7 @@ jobs:
             echo "Could not confirm publication of $TAG." >&2
             exit "$((publish_status == 0 ? 1 : publish_status))"
           fi
-          verify_remote_assets "$release_endpoint"
-          verify_tag_commit
+          confirm_published_assets
           if [[ "$publish_status" != 0 ]]; then
             echo "Confirmed publication of $TAG after the publish request returned an error."
           fi
@@ -968,6 +980,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
           MANUAL_TAG: ${{ inputs.pypi_tag }}
           EXPECTED_COMMIT: ${{ inputs.pypi_commit }}
+          EXPECTED_MANIFEST_SHA256: ${{ inputs.pypi_manifest_sha256 }}
         run: |
           set -euo pipefail
           tag="$MANUAL_TAG"
@@ -979,7 +992,7 @@ jobs:
           fi
           git merge-base --is-ancestor "$commit" HEAD
           uv run --frozen --no-sync python -m tools.pypi_provenance stage-release \
-            --tag "$tag" --commit "$commit" --output dist
+            --tag "$tag" --commit "$commit" --output dist --manifest-sha256 "$EXPECTED_MANIFEST_SHA256"
           {
             echo "tag=$tag"
             echo "commit=$commit"
@@ -1011,13 +1024,19 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
+          MANIFEST_SHA256: ${{ needs.publish.outputs.manifest-sha256 }}
         run: |
           set -euo pipefail
           if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
             echo 'Cannot dispatch PyPI publication without the full build commit SHA.' >&2
             exit 1
           fi
-          gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_commit="$COMMIT" -f pypi_production=true
+          if [[ ! "$MANIFEST_SHA256" =~ ^[0-9a-f]{64}$ ]]; then
+            echo 'Cannot dispatch PyPI publication without the published manifest SHA-256.' >&2
+            exit 1
+          fi
+          gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_commit="$COMMIT" \
+            -f pypi_manifest_sha256="$MANIFEST_SHA256" -f pypi_production=true
 
   testpypi-inspect:
     needs: [pypi-prepare]

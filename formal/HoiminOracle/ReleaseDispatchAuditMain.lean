@@ -32,7 +32,7 @@ private def fixtures : List (String × List Action) := [
     .prepareManual 2 none, .prepareManual 2 (some 2), .prepareManual 2 (some 1)])
 ]
 
-private def source : Source := ⟨true, true, true, false, true, 1, 1⟩
+private def source : Source := ⟨true, true, true, false, true, 1, 1, 1⟩
 
 private def replyName : Reply → String
   | .refused => "refused"
@@ -53,7 +53,8 @@ private def preparationJson : Preparation → Lean.Json
 
 private def requestFields (request : Request) : List (String × Lean.Json) :=
   [("attempt", Lean.toJson request.attempt), ("tag", Lean.toJson request.tag),
-   ("release_commit", Lean.toJson request.releaseCommit)]
+   ("release_commit", Lean.toJson request.releaseCommit),
+   ("manifest_sha256", Lean.toJson request.manifestSha256)]
 
 private def runJson (child : Run) : Lean.Json := Lean.Json.mkObj
   (requestFields child.request ++ [("id", Lean.toJson child.id), ("checkout", Lean.toJson child.checkout)])

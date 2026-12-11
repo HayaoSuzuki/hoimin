@@ -5,6 +5,7 @@ import os
 import shlex
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import TypedDict
 from unittest.mock import patch
@@ -16,6 +17,8 @@ from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 from test_release import command
 from test_release_dispatch_oracle import init_history
 
+from tools.pypi_release import sha256
+
 ROOT = Path(__file__).resolve().parents[1]
 RELEASES = "repos/HayaoSuzuki/hoimin/releases"
 
@@ -25,6 +28,8 @@ class Scenario(TypedDict):
     final: str
     transfer: str
     remote_tag: str
+    pin_manifest: bool
+    replace_local_manifest: bool
     downloads: list[int]
     read_final: bool
     read_tag: bool
@@ -47,6 +52,11 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
     for platform in PLATFORMS:
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
+    manifest_pin = sha256(assets / "SHA256SUMS") if case["pin_manifest"] else ""
+    if case["initial"] == "replacement":
+        with zipfile.ZipFile(min(assets.glob("*.whl")), "a") as wheel:
+            wheel.writestr("hoimin/rebuild_marker.py", "generation = 2\n")
+        write_checksums(assets)
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     for executable in ("gh", "uv"):
@@ -76,6 +86,7 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         "GH_REPO": "HayaoSuzuki/hoimin",
         "MANUAL_TAG": "v1.2.3",
         "EXPECTED_COMMIT": "",
+        "EXPECTED_MANIFEST_SHA256": manifest_pin,
         "GITHUB_OUTPUT": str(tmp_path / "job-outputs"),
         "GITHUB_RUN_ID": "123",
         "GITHUB_RUN_ATTEMPT": "1",
@@ -133,3 +144,11 @@ def test_pypi_source_and_downloads_match_lean(
         assert not outputs.exists()
         if scenario["final"] == "prerelease" and scenario["read_final"]:
             assert "expected a matching published" in result.stderr
+        if scenario["pin_manifest"] and (
+            scenario["initial"] == "replacement" or scenario["replace_local_manifest"]
+        ):
+            assert (
+                "SHA256SUMS differs from the published release manifest"
+                in result.stderr
+            )
+            assert not (tmp_path / "signature-calls.jsonl").exists()
