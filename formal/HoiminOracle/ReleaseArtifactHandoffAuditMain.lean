@@ -124,6 +124,49 @@ private def receiptCorpus : String := String.join <| receiptCases.map fun (id, r
     ("checksums_only", .str (observationName (ValidatedArchive.check receipt downloaded false)))
   ]).compress ++ "\n"
 
+private structure ManifestFixture where
+  id : String
+  receipt : ManifestHandoff.Receipt := .supplied .approved
+  receivedZip : Option ValidatedArchive.Archive := some .validated
+  downloaded : Option ValidatedArchive.Archive := some .validated
+  afterUnpack : Option ValidatedArchive.Archive := none
+
+private def manifestFixtures : List ManifestFixture := [
+  { id := "validated_manifest_reaches_all_consumers" },
+  { id := "consistent_replacement_after_unpack", afterUnpack := some .otherWithManifest },
+  { id := "consistent_replacement_before_upload", receivedZip := some .otherWithManifest,
+    downloaded := some .otherWithManifest },
+  { id := "checksums_disagree_with_installed_files", afterUnpack := some .staleManifest },
+  { id := "missing_validation_manifest_receipt", receipt := .missing },
+  { id := "malformed_validation_manifest_receipt", receipt := .malformed },
+  { id := "matching_manifest_cannot_override_zip_receipt", receivedZip := some .otherWithManifest },
+  { id := "changed_build_is_valid_with_its_own_receipts", receipt := .supplied .replacement,
+    receivedZip := some .otherWithManifest, downloaded := some .otherWithManifest }
+]
+
+private def manifestReceiptName : ManifestHandoff.Receipt → String
+  | .missing => "missing" | .malformed => "malformed"
+  | .supplied .approved => "validated" | .supplied .replacement => "consistent"
+
+private def manifestResultName : ManifestHandoff.Result → String
+  | .missingArchive => "missing_archive" | .archiveMismatch => "archive_mismatch"
+  | .invalidReceipt => "invalid_receipt" | .checksumMismatch => "checksum_mismatch"
+  | .manifestMismatch => "manifest_mismatch" | .accepted => "accepted"
+
+private def observeManifest (fixture : ManifestFixture) (requireReceipt := true) :
+    ManifestHandoff.Result :=
+  ManifestHandoff.check fixture.receivedZip fixture.downloaded fixture.receipt fixture.afterUnpack requireReceipt
+
+private def manifestCorpus : String := String.join <| manifestFixtures.map fun fixture =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "validation-manifest-handoff"), ("id", .str fixture.id),
+    ("manifest_receipt", .str (manifestReceiptName fixture.receipt)),
+    ("archive_receipt", toJson (fixture.receivedZip.map archiveName)),
+    ("downloaded", toJson (fixture.downloaded.map archiveName)),
+    ("after_unpack", toJson (fixture.afterUnpack.map archiveName)),
+    ("expected", .str (manifestResultName (observeManifest fixture)))
+  ]).compress ++ "\n"
+
 private def assemblyCases : List (String × PlatformAssembly.Transfers) :=
   let windows := PlatformAssembly.inventory .windows
   let linux := PlatformAssembly.inventory .linux
@@ -181,7 +224,7 @@ private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name
     ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
   ]).compress ++ "\n"
 
-private def corpus : String := selectionCorpus ++ receiptCorpus ++ assemblyCorpus ++ recoveryCorpus
+private def corpus : String := selectionCorpus ++ receiptCorpus ++ manifestCorpus ++ assemblyCorpus ++ recoveryCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -212,6 +255,11 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: trusts_embedded_manifest_alone"
       return 2
     IO.println s!"trusts_embedded_manifest_alone: {id}"
+    let some fixture := manifestFixtures.find? (fun fixture =>
+        observeManifest fixture == .manifestMismatch && observeManifest fixture false == .accepted) | do
+      IO.eprintln "missed release artifact handoff variant: trusts_only_consumer_checksums"
+      return 2
+    IO.println s!"trusts_only_consumer_checksums: {fixture.id}"
     let some (id, _) := assemblyCases.find? (fun (_, input) =>
         PlatformAssembly.assembled input = .rejectedInventory &&
           PlatformAssembly.legacyAssembles input) | do

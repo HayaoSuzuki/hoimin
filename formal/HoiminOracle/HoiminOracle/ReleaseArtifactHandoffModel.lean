@@ -193,6 +193,79 @@ theorem matching_embedded_manifest_does_not_bind_archive_to_validation :
 
 end ValidatedArchive
 
+namespace ManifestHandoff
+
+open ValidatedArchive (Archive)
+
+inductive Manifest | approved | replacement
+  deriving DecidableEq, Repr
+
+inductive Receipt | missing | malformed | supplied (manifest : Manifest)
+  deriving DecidableEq, Repr
+
+inductive Result | missingArchive | archiveMismatch | invalidReceipt | checksumMismatch | manifestMismatch | accepted
+  deriving DecidableEq, Repr
+
+def canonical : Archive → Manifest
+  | .validated => .approved
+  | .otherWithManifest | .staleManifest => .replacement
+
+def embedded : Archive → Manifest
+  | .validated | .staleManifest => .approved
+  | .otherWithManifest => .replacement
+
+def issue (assemblySucceeded : Bool) (manifest : Manifest) : Receipt :=
+  if assemblySucceeded then .supplied manifest else .missing
+
+theorem issued_receipt_requires_successful_assembly (succeeded : Bool) (manifest observed : Manifest)
+    (receipt : issue succeeded manifest = .supplied observed) :
+    succeeded = true ∧ observed = manifest := by
+  cases succeeded <;> simp_all [issue]
+
+def checkManifest (receipt : Receipt) (staged : Archive) (requireReceipt := true) : Result :=
+  if requireReceipt then
+    match receipt with
+    | .missing | .malformed => .invalidReceipt
+    | .supplied expected =>
+      if canonical staged ≠ embedded staged then .checksumMismatch
+      else if canonical staged ≠ expected then .manifestMismatch
+      else .accepted
+  else if canonical staged ≠ embedded staged then .checksumMismatch
+  else .accepted
+
+def check (archiveReceipt downloaded : Option Archive) (manifestReceipt : Receipt)
+    (replacementAfterUnpack : Option Archive := none) (requireManifestReceipt := true) : Result :=
+  match downloaded with
+  | none => .missingArchive
+  | some archive =>
+    if archiveReceipt ≠ some archive then .archiveMismatch
+    else checkManifest manifestReceipt (replacementAfterUnpack.getD archive) requireManifestReceipt
+
+theorem successful_verification_uses_both_receipts (archiveReceipt : Option Archive)
+    (archive : Archive) (receipt : Receipt) (replacementAfterUnpack : Option Archive)
+    (accepted : check archiveReceipt (some archive) receipt replacementAfterUnpack = .accepted) :
+    let staged := replacementAfterUnpack.getD archive
+    archiveReceipt = some archive ∧ receipt = .supplied (canonical staged) ∧
+      embedded staged = canonical staged := by
+  dsimp
+  by_cases sameZip : archiveReceipt = some archive
+  · refine ⟨sameZip, ?_⟩
+    let staged := replacementAfterUnpack.getD archive
+    change receipt = .supplied (canonical staged) ∧ embedded staged = canonical staged
+    have localAccepted : checkManifest receipt staged = .accepted := by
+      simpa [check, sameZip, staged] using accepted
+    cases receipt with
+    | missing | malformed => simp [checkManifest] at localAccepted
+    | supplied value =>
+      by_cases selfConsistent : canonical staged = embedded staged
+      · have agreed : embedded staged = value := by
+          simpa [checkManifest, selfConsistent] using localAccepted
+        exact ⟨congrArg Receipt.supplied (selfConsistent.trans agreed).symm, selfConsistent.symm⟩
+      · simp [checkManifest, selfConsistent] at localAccepted
+  · simp [check, sameZip] at accepted
+
+end ManifestHandoff
+
 namespace PlatformAssembly
 
 inductive Kind | standalone | wheel | standaloneSbom | wheelSbom

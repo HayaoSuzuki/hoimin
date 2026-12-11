@@ -817,7 +817,10 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         )
         assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(smoke_job, "Verify unchanged release assets")
-        assert " --verify" in string(check["run"])
+        assert (
+            ' --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"'
+            in string(check["run"])
+        )
     attest = jobs["attest"]
     assert jobs["publish"]["needs"] == ["prepare", "validate", "attest"]
     assert attest["needs"] == ["prepare", "validate", "archive-smoke", "linux-abi"]
@@ -846,7 +849,10 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         )
         assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(job, "Verify unchanged release assets")
-        commit_check = '--commit "$COMMIT" --verify'
+        commit_check = (
+            '--commit "$COMMIT" --verify '
+            '--expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"'
+        )
         if job is attest:
             assert check["id"] == "verified_assets"
             assert string(check["run"]).endswith(

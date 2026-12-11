@@ -215,8 +215,9 @@ archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and
 publication jobs download the `verified-release-<attempt>` artifact using the
 validation job's artifact ID. The smoke, attestation, and publication jobs
 compare the ZIP with the SHA-256 emitted by validation before extracting it.
-They revalidate the asset inventory, SBOM metadata and digests, and exact
-checksum bytes without rewriting the extracted files.
+Successful assembly also emits the SHA-256 of the manifest it installed.
+After extraction, each consumer checks the asset inventory, SBOM metadata
+and digests, and exact manifest bytes against that assembly digest.
 The attestation job supplies the action with the names and digests from that
 verified manifest, including a digest of the manifest itself. It uses the
 same values for the aggregate statement and the individual wheel

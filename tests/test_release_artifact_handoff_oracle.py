@@ -6,6 +6,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import sys
 import zipfile
 from collections.abc import Callable
@@ -106,6 +107,9 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
     assert release_jobs["validate"]["outputs"]["artifact-digest"] == (
         "${{ steps.upload.outputs.artifact-digest }}"
     )
+    assert release_jobs["validate"]["outputs"]["manifest-sha256"] == (
+        "${{ steps.assemble.outputs.manifest-sha256 }}"
+    )
     for name in CONSUMERS:
         job = release_jobs[name]
         assert producers(job) == ["validate"]
@@ -122,11 +126,17 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
         assert verify["run"] == release_jobs["pypi-publish"]["steps"][1]["run"]
         assert "if" not in verify
         assert not verify.get("continue-on-error", False)
-        assert download + 1 < next(
+        check_index = next(
             i
             for i, step in enumerate(steps)
             if step.get("name") == "Verify unchanged release assets"
         )
+        assert download + 1 < check_index
+        check = steps[check_index]
+        assert check["env"]["VALIDATED_MANIFEST_SHA256"] == (
+            "${{ needs.validate.outputs.manifest-sha256 }}"
+        )
+        assert '--expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"' in check["run"]
     for name in (*BUILDERS, "validate", "archive-smoke", "linux-abi", "attest"):
         for step in release_jobs[name]["steps"]:
             if step.get("uses") == UPLOAD:
@@ -386,6 +396,30 @@ def release_zip(source: Path, output: Path) -> None:
             bundle.write(file, file.name)
 
 
+def make_release_zip_variants(
+    directory: Path, version: str, commit: str
+) -> dict[str, Path]:
+    paths = {}
+    for variant in ("validated", "consistent"):
+        source = directory / variant
+        source.mkdir()
+        assets = release_assets(source)
+        if variant == "consistent":
+            assets[0].write_bytes(b"different standalone archive")
+        attach_sboms(assets)
+        checksums(source, version, commit, verify=False)
+        paths[variant] = directory / f"{variant}.zip"
+        release_zip(source, paths[variant])
+
+    consistent = directory / "consistent"
+    (consistent / "SHA256SUMS").write_bytes(
+        (directory / "validated" / "SHA256SUMS").read_bytes()
+    )
+    paths["stale"] = directory / "stale.zip"
+    release_zip(consistent, paths["stale"])
+    return paths
+
+
 @pytest.mark.parametrize("case", cases("validated-archive-digest"))
 def test_release_archive_digest_and_checksums_match_lean(
     case: ReceiptCase,
@@ -394,24 +428,7 @@ def test_release_archive_digest_and_checksums_match_lean(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     version, commit = "1.2.3", "a" * 40
-    paths = {}
-    for variant in ("validated", "consistent"):
-        source = tmp_path / variant
-        source.mkdir()
-        assets = release_assets(source)
-        if variant == "consistent":
-            assets[0].write_bytes(b"different standalone archive")
-        attach_sboms(assets)
-        checksums(source, version, commit, verify=False)
-        paths[variant] = tmp_path / f"{variant}.zip"
-        release_zip(source, paths[variant])
-
-    consistent = tmp_path / "consistent"
-    (consistent / "SHA256SUMS").write_bytes(
-        (tmp_path / "validated" / "SHA256SUMS").read_bytes()
-    )
-    paths["stale"] = tmp_path / "stale.zip"
-    release_zip(consistent, paths["stale"])
+    paths = make_release_zip_variants(tmp_path, version, commit)
 
     downloaded = case["downloaded"]
     if downloaded is not None:
@@ -458,6 +475,119 @@ def test_release_archive_digest_and_checksums_match_lean(
                 "missing_archive": "Expected exactly one regular release artifact",
             }[case["expected"]]
             assert diagnostic in result.stderr
+
+
+def run_release_workflow_step(
+    script: str, directory: Path
+) -> subprocess.CompletedProcess[str]:
+    # Keep GitHub's shell command and substitute only the local uv environment.
+    uv = f'uv() {{ shift 4; {shlex.quote(sys.executable)} "$@"; }}'
+    return command(
+        "bash", "-e", "-o", "pipefail", "-c", uv + "\n" + script, cwd=directory
+    )
+
+
+class ManifestHandoffCase(TypedDict):
+    manifest_receipt: str
+    archive_receipt: str | None
+    downloaded: str | None
+    after_unpack: str | None
+    expected: str
+
+
+@pytest.mark.skipif(os.name != "posix", reason="release workflow shell replay")
+@pytest.mark.parametrize("case", cases("validation-manifest-handoff"))
+def test_consumer_manifest_must_match_validation_receipt(
+    case: ManifestHandoffCase,
+    release_jobs: dict[str, Any],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    version, commit = "1.2.3", "a" * 40
+    paths = make_release_zip_variants(tmp_path, version, commit)
+    zip_receipt = case["archive_receipt"]
+    receipt_bytes = paths[zip_receipt].read_bytes() if zip_receipt is not None else b""
+    manifest_receipt = case["manifest_receipt"]
+    if manifest_receipt == "missing":
+        expected_sha256 = ""
+    elif manifest_receipt == "malformed":
+        expected_sha256 = "invalid-manifest-sha256"
+    else:
+        with zipfile.ZipFile(paths[manifest_receipt]) as archive:
+            expected_sha256 = hashlib.sha256(archive.read("SHA256SUMS")).hexdigest()
+    monkeypatch.setenv("ARTIFACT_PYTHON", sys.executable)
+    monkeypatch.setenv("ARTIFACT_DIGEST", hashlib.sha256(receipt_bytes).hexdigest())
+    monkeypatch.setenv("VALIDATED_MANIFEST_SHA256", expected_sha256)
+    monkeypatch.setenv("VERSION", version)
+    monkeypatch.setenv("COMMIT", commit)
+
+    for consumer in CONSUMERS:
+        monkeypatch.setenv("GITHUB_OUTPUT", str(tmp_path / consumer / "outputs"))
+        verify_manifest_handoff(
+            consumer,
+            release_jobs[consumer]["steps"],
+            paths,
+            case,
+            tmp_path,
+        )
+
+
+def verify_manifest_handoff(
+    consumer: str,
+    steps: list[dict[str, Any]],
+    paths: dict[str, Path],
+    case: ManifestHandoffCase,
+    root: Path,
+) -> None:
+    work = root / consumer
+    downloaded = work / "release-archive"
+    downloaded.mkdir(parents=True)
+    if case["downloaded"] is not None:
+        shutil.copyfile(paths[case["downloaded"]], downloaded / "verified.zip")
+    (work / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
+    output = work / "outputs"
+    extract = next(
+        step
+        for step in steps
+        if step.get("name") == "Verify and unpack validated artifact"
+    )
+    result = run_release_workflow_step(extract["run"], work)
+    dist = work / "dist"
+    expected = case["expected"]
+    if expected in {"archive_mismatch", "missing_archive"}:
+        assert result.returncode != 0, consumer
+        assert not dist.exists()
+        return
+
+    assert result.returncode == 0, result.stderr
+    replacement = case["after_unpack"]
+    if replacement is not None:
+        with zipfile.ZipFile(paths[replacement]) as archive:
+            archive.extractall(dist)
+
+    verify = next(
+        step for step in steps if step.get("name") == "Verify unchanged release assets"
+    )
+    result = run_release_workflow_step(verify["run"], work)
+    if expected == "accepted":
+        assert result.returncode == 0, result.stderr
+        manifest = (dist / "SHA256SUMS").read_bytes()
+        if consumer == "attest":
+            assert (
+                f"{hashlib.sha256(manifest).hexdigest()}  SHA256SUMS"
+                in output.read_text()
+            )
+        elif consumer == "publish":
+            assert (work / "verified-release.SHA256SUMS").read_bytes() == manifest
+    else:
+        assert result.returncode != 0, consumer
+        assert {
+            "invalid_receipt": "expected a full lowercase manifest SHA-256",
+            "checksum_mismatch": "SHA256SUMS does not match",
+            "manifest_mismatch": "SHA256SUMS differs from the validation job",
+        }[expected] in result.stderr
+        for path in (output, work / "verified-release.SHA256SUMS"):
+            assert not path.exists() or not path.read_bytes()
 
 
 class PlatformArchive(TypedDict):
@@ -567,28 +697,23 @@ def test_platform_artifacts_assemble_only_after_all_checks(
         for step in steps
         if step.get("name") == "Require all platforms and write checksums"
     )
-    args = shlex.split(assembly["run"])
-    assert args[:7] == [
-        "uv",
-        "run",
-        "--frozen",
-        "--no-sync",
-        "python",
-        "tools/release.py",
-        "assemble",
-    ]
-    values = {"$VERSION": version, "$COMMIT": commit}
-    result = command(
-        sys.executable,
-        str(ROOT / args[5]),
-        *[values.get(arg, arg) for arg in args[6:]],
-        cwd=tmp_path,
-    )
+    assert assembly["id"] == "assemble"
+    monkeypatch.setenv("VERSION", version)
+    monkeypatch.setenv("COMMIT", commit)
+    outputs = tmp_path / "validation-outputs"
+    monkeypatch.setenv("GITHUB_OUTPUT", str(outputs))
+    (tmp_path / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
+    result = run_release_workflow_step(assembly["run"], tmp_path)
     if case["expected"] == "assembled":
         assert result.returncode == 0, result.stderr
-        checksums(destination, version, commit, verify=True)
+        manifest = checksums(destination, version, commit, verify=True)
+        assert (
+            outputs.read_text()
+            == f"manifest-sha256={hashlib.sha256(manifest).hexdigest()}\n"
+        )
     else:
         assert result.returncode != 0
+        assert not outputs.exists()
         assert case["expected"] in {"rejected_inventory", "rejected_checksums"}
         assert not destination.exists()
         if case["expected"] == "rejected_checksums":
@@ -609,6 +734,45 @@ def isolated_builds(tmp_path: Path, platform_files: dict[str, Path]) -> Path:
         directory.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(file, directory / file.name)
     return source
+
+
+def test_assembly_receipt_keeps_the_manifest_selected_inside_the_transaction(
+    isolated_builds: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    output = tmp_path / "dist"
+    approved = []
+    install = release.install_new_directory
+
+    def install_then_change_manifest(source: Path, destination: Path) -> None:
+        approved.append((source / "SHA256SUMS").read_bytes())
+        install(source, destination)
+        (destination / "SHA256SUMS").write_bytes(b"replacement after installation\n")
+
+    monkeypatch.setattr(release, "install_new_directory", install_then_change_manifest)
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "release.py",
+            "assemble",
+            "--platform-artifacts",
+            str(isolated_builds),
+            "--directory",
+            str(output),
+            "--version",
+            "1.2.3",
+            "--commit",
+            "a" * 40,
+            "--print-manifest-sha256",
+        ],
+    )
+    release.main()
+
+    (manifest,) = approved
+    assert capsys.readouterr().out == f"{hashlib.sha256(manifest).hexdigest()}\n"
 
 
 class RecoveryCase(TypedDict):
@@ -682,9 +846,13 @@ with (
     patch.object(release, "install_new_directory", side_effect=install_or_exit),
     patch.object(release, "clear_staged_files", side_effect=cleanup_or_exit),
 ):
-    release.assemble_platform_artifacts(
-        Path(sys.argv[1]), Path(sys.argv[2]), "1.2.3", "a" * 40,
-    )
+    source, output = sys.argv[1:3]
+    with patch.object(sys, "argv", [
+        "release.py", "assemble", "--platform-artifacts", source,
+        "--directory", output, "--version", "1.2.3", "--commit", "a" * 40,
+        "--print-manifest-sha256",
+    ]):
+        release.main()
 """,
         str(isolated_builds),
         str(output),
@@ -692,6 +860,7 @@ with (
         cwd=ROOT,
     )
     assert child.returncode == 74, child.stderr
+    assert child.stdout == ""
     abandoned = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
     draft = abandoned / DRAFT
     entries = {entry.name for entry in abandoned.iterdir()}

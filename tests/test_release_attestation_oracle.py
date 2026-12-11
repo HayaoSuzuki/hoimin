@@ -151,6 +151,9 @@ def replay(root: Path, changes: SubjectChanges) -> tuple[Observation, dict[str, 
         "PATH": str(stage_tools(root)) + os.pathsep + os.environ["PATH"],
         "VERSION": VERSION,
         "COMMIT": COMMIT,
+        "VALIDATED_MANIFEST_SHA256": original_digests["SHA256SUMS"].removeprefix(
+            "sha256:"
+        ),
         "GITHUB_OUTPUT": str(output),
     }
     with patch.dict(os.environ, env):

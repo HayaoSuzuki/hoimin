@@ -2268,6 +2268,15 @@ MODELS = (
         ),
     ),
     Model(
+        "release_manifest_handoff.qnt",
+        "ReleaseManifestHandoff",
+        "release_manifest_handoff",
+        scenarios=("replacedAfterUnpackStep", "replacedBeforeUploadStep"),
+        scenario_steps=8,
+        simulation_mutant_step="trustsLocalManifestStep",
+        test_suite=("release_manifest_handoff_test.qnt", "ReleaseManifestHandoffTest"),
+    ),
+    Model(
         "release_artifact_handoff.qnt",
         "ReleaseArtifactHandoff",
         "release_artifact_handoff",

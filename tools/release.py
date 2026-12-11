@@ -419,7 +419,7 @@ def release_assembly_draft(output: Path) -> Generator[Path]:
 
 def assemble_platform_artifacts(
     source: Path, output: Path, version: str, commit: str
-) -> None:
+) -> bytes:
     validate_version(version)
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
     with release_assembly_draft(output) as draft:
@@ -446,7 +446,8 @@ def assemble_platform_artifacts(
                     (draft / entry.name).open("xb") as out,
                 ):
                     shutil.copyfileobj(asset, out)
-        checksums(draft, version, commit)
+        # Installation must succeed before the caller receives these exact bytes.
+        return checksums(draft, version, commit)
 
 
 def checksums_under_lock(
@@ -559,6 +560,33 @@ def stage_wheels(wheels: Path, directory: Path) -> None:
             stage_wheel(wheel, directory / wheel.name, candidate)
 
 
+def manifest_sha256_argument(value: str) -> str:
+    if re.fullmatch("[a-f0-9]{64}", value) is None:
+        msg = "expected a full lowercase manifest SHA-256"
+        raise argparse.ArgumentTypeError(msg)
+    return value
+
+
+def run_checksums_command(
+    args: argparse.Namespace, parser: argparse.ArgumentParser
+) -> None:
+    expected = args.expected_manifest_sha256
+    if args.print_manifest and not args.verify:
+        parser.error("--print-manifest requires --verify")
+    if args.print_attestation_inputs and not args.verify:
+        parser.error("--print-attestation-inputs requires --verify")
+    if expected is not None and not args.verify:
+        parser.error("--expected-manifest-sha256 requires --verify")
+    content = checksums(args.directory, args.version, args.commit, verify=args.verify)
+    if expected is not None and hashlib.sha256(content).hexdigest() != expected:
+        msg = "SHA256SUMS differs from the validation job's manifest"
+        raise ValueError(msg)
+    if args.print_manifest:
+        sys.stdout.buffer.write(content)
+    elif args.print_attestation_inputs:
+        sys.stdout.write(attestation_inputs(content, args.version))
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
@@ -577,11 +605,17 @@ def main() -> None:
     assembly.add_argument("--directory", type=Path, required=True)
     assembly.add_argument("--version", required=True)
     assembly.add_argument("--commit", required=True)
+    assembly.add_argument(
+        "--print-manifest-sha256",
+        action="store_true",
+        help="Write the assembled manifest's SHA-256 to stdout",
+    )
     sums = commands.add_parser("checksums")
     sums.add_argument("--directory", type=Path, required=True)
     sums.add_argument("--version", required=True)
     sums.add_argument("--commit", required=True)
     sums.add_argument("--verify", action="store_true", help="Verify without rewriting")
+    sums.add_argument("--expected-manifest-sha256", type=manifest_sha256_argument)
     output = sums.add_mutually_exclusive_group()
     output.add_argument(
         "--print-manifest",
@@ -609,21 +643,13 @@ def main() -> None:
         package(args.root, args.binary, args.platform, args.version, args.directory)
         stage_wheels(args.root / "target/wheels", args.directory)
     elif args.command == "assemble":
-        assemble_platform_artifacts(
+        manifest = assemble_platform_artifacts(
             args.platform_artifacts, args.directory, args.version, args.commit
         )
+        if args.print_manifest_sha256:
+            sys.stdout.write(hashlib.sha256(manifest).hexdigest() + "\n")
     else:
-        if args.print_manifest and not args.verify:
-            sums.error("--print-manifest requires --verify")
-        if args.print_attestation_inputs and not args.verify:
-            sums.error("--print-attestation-inputs requires --verify")
-        content = checksums(
-            args.directory, args.version, args.commit, verify=args.verify
-        )
-        if args.print_manifest:
-            sys.stdout.buffer.write(content)
-        elif args.print_attestation_inputs:
-            sys.stdout.write(attestation_inputs(content, args.version))
+        run_checksums_command(args, sums)
 
 
 if __name__ == "__main__":

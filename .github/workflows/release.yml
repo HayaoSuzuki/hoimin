@@ -482,6 +482,7 @@ jobs:
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
       artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
+      manifest-sha256: ${{ steps.assemble.outputs.manifest-sha256 }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -569,10 +570,15 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Require all platforms and write checksums
+        id: assemble
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py assemble --platform-artifacts platform-artifacts --directory dist --version "$VERSION" --commit "$COMMIT"
+        run: |
+          manifest=$(uv run --frozen --no-sync python tools/release.py assemble \
+            --platform-artifacts platform-artifacts --directory dist --version "$VERSION" \
+            --commit "$COMMIT" --print-manifest-sha256)
+          printf 'manifest-sha256=%s\n' "$manifest" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
@@ -627,7 +633,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"
       - name: Run packaged executable outside checkout
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -665,7 +672,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"
       - name: Set expected wheel version
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
@@ -734,7 +742,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-attestation-inputs >> "$GITHUB_OUTPUT"
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256" --print-attestation-inputs >> "$GITHUB_OUTPUT"
       - name: Record source and workflow identities
         env:
           COMMIT: ${{ needs.prepare.outputs.commit }}
@@ -840,7 +849,8 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-manifest > verified-release.SHA256SUMS
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256" --print-manifest > verified-release.SHA256SUMS
       - name: Publish complete release
         id: publish
         env:

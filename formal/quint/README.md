@@ -323,6 +323,16 @@ is consistent. Lean proves that any two accepted reads match the validation
 receipt. Five generated cases run the shared verifier and compare its decision
 with the result of checking the embedded manifest alone.
 
+Assembly also emits the SHA-256 of the manifest computed in its draft,
+after successful installation. Both smoke jobs, attestation, and
+publication independently compare their verified manifest with this
+assembly output. Lean proves that verification requires both the ZIP
+receipt and the assembly manifest. Quint covers a self-consistent
+replacement before upload and after unpacking. Eight generated cases
+replay all four consumers, including a missing assembly output and a new
+build that supplies matching receipts of its own.
+[Manifest handoff model](release_manifest_handoff.qnt).
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_artifact_handoff_test.qnt \
   --main=ReleaseArtifactHandoffTest --backend=typescript --seed=1172
@@ -332,6 +342,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/platform_artifact_assembl
   --main=PlatformArtifactAssemblyTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_assembly_recovery_test.qnt \
   --main=ReleaseAssemblyRecoveryTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_handoff_test.qnt \
+  --main=ReleaseManifestHandoffTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py

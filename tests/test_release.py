@@ -1586,6 +1586,7 @@ def publication_steps() -> tuple[list[str], str]:
     assert verify["env"] == {
         "VERSION": "${{ needs.prepare.outputs.version }}",
         "COMMIT": "${{ needs.prepare.outputs.commit }}",
+        "VALIDATED_MANIFEST_SHA256": "${{ needs.validate.outputs.manifest-sha256 }}",
     }
     args = shlex.split(verify["run"])
     assert args[:6] == [
@@ -1597,8 +1598,10 @@ def publication_steps() -> tuple[list[str], str]:
         "tools/release.py",
     ]
     inputs = {"$VERSION": "1.2.3", "$COMMIT": "a" * 40}
-    assert args[-4:] == [
+    assert args[-6:] == [
         "--verify",
+        "--expected-manifest-sha256",
+        "$VALIDATED_MANIFEST_SHA256",
         "--print-manifest",
         ">",
         "verified-release.SHA256SUMS",
@@ -1648,8 +1651,15 @@ def test_publish_script_matches_draft_publication_model(
     attach_sboms(all_assets)
 
     verification_args, script = publication_steps()
-    generated = release(tmp_path, *verification_args[:-2])
+    generated = release(
+        tmp_path, *verification_args[: verification_args.index("--verify")]
+    )
     assert generated.returncode == 0, generated.stderr
+    manifest_sha256 = hashlib.sha256((dist / "SHA256SUMS").read_bytes()).hexdigest()
+    verification_args = [
+        manifest_sha256 if argument == "$VALIDATED_MANIFEST_SHA256" else argument
+        for argument in verification_args
+    ]
     # The model projects two standalone archives and the manifest.
     tracked = [*all_assets[:2], dist / "SHA256SUMS"]
     (tmp_path / "tracked-assets.txt").write_text(
