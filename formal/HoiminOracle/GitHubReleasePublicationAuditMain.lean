@@ -53,6 +53,10 @@ private def fixtures : List Fixture := [
   ⟨"acknowledged_publish_malformed_status", .missing, [{ normal with publishedStatus := .malformed }]⟩,
   ⟨"acknowledged_publish_stale_draft_observation", .missing,
     [{ normal with publishedStatus := .staleDraft }, normal]⟩,
+  ⟨"acknowledged_publish_returns_prerelease", .missing,
+    [{ normal with publishedStatus := .prerelease }]⟩,
+  ⟨"lost_publish_reply_returns_prerelease", .missing,
+    [{ normal with publish := .appliedWithoutReply, publishedStatus := .prerelease }, normal]⟩,
   ⟨"lost_reply_and_publication_lookup_unavailable_then_retry", .missing,
     [{ normal with publish := .appliedWithoutReply, publishStatusAvailable := false }, normal]⟩,
   ⟨"lost_reply_and_listing_mismatch_then_retry", .missing,
@@ -71,6 +75,12 @@ private def fixtures : List Fixture := [
     [{ normal with publishedStatus := .malformed }]⟩,
   ⟨"published_release_read_unavailable_then_retry", publishedRelease,
     [{ normal with publishStatusAvailable := false }, normal]⟩,
+  ⟨"published_release_is_prerelease", publishedRelease,
+    [{ normal with publishedStatus := .prerelease }]⟩,
+  ⟨"published_release_has_no_prerelease_flag", publishedRelease,
+    [{ normal with publishedStatus := .missingPrerelease }]⟩,
+  ⟨"published_release_has_numeric_prerelease_flag", publishedRelease,
+    [{ normal with publishedStatus := .malformedPrerelease }]⟩,
   ⟨"already_published_with_missing_asset", .published
     ⟨fun name => if name.val = 1 then .missing else .verified, true⟩, [normal]⟩,
   ⟨"already_published_with_different_manifest", .published
@@ -143,6 +153,8 @@ private def listingName : PublishedListing → String
 private def publishedStatusName : PublishedStatus → String
   | .current => "current" | .wrongId => "wrong_id" | .wrongTag => "wrong_tag"
   | .malformed => "malformed" | .staleDraft => "stale_draft"
+  | .prerelease => "prerelease" | .missingPrerelease => "missing_prerelease"
+  | .malformedPrerelease => "malformed_prerelease"
 
 private def preflightName : DraftListing → String
   | .current => "current"
@@ -224,6 +236,8 @@ private def observationName : DraftWriteGuard.Observation → String
   | .expected => "expected" | .wrongTag => "wrong_tag" | .wrongId => "wrong_id"
   | .alreadyPublished => "already_published" | .unavailable => "unavailable"
   | .malformed => "malformed"
+  | .prerelease => "prerelease" | .missingPrerelease => "missing_prerelease"
+  | .malformedPrerelease => "malformed_prerelease"
 
 private def mutationName : DraftWriteGuard.Mutation → String
   | .delete => "DELETE" | .upload => "POST" | .publish => "PATCH"
@@ -243,7 +257,13 @@ private def draftWriteCases : List
     ("retagged_before_replacing_second_asset", [.upload, .delete, .upload, .publish],
       [.expected, .wrongTag, .expected, .expected]),
     ("published_after_deleting_second_asset", [.upload, .delete, .upload, .publish],
-      [.expected, .expected, .alreadyPublished, .expected])
+      [.expected, .expected, .alreadyPublished, .expected]),
+    ("prerelease_between_delete_and_upload", [.delete, .upload, .publish],
+      [.expected, .prerelease, .expected]),
+    ("prerelease_before_publish", [.publish], [.prerelease]),
+    ("missing_prerelease_before_upload", [.upload, .publish], [.missingPrerelease, .expected]),
+    ("numeric_prerelease_before_delete", [.delete, .upload, .publish],
+      [.malformedPrerelease, .expected, .expected])
   ]
 
 private def draftWriteCorpus : String := String.join <| draftWriteCases.map fun (id, mutations, observations) =>
@@ -310,6 +330,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: trust_published_inventory_identity"
       return 2
     IO.println s!"trust_published_inventory_identity: {staleInventory.id}"
+    let some conflictingChannel := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+        job.publishedStatus == .prerelease &&
+          (reconciled fixture.initial { job with publishedStatus := .current }).succeeded &&
+          !(reconciled fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: accept_prerelease_publication"
+      return 2
+    IO.println s!"accept_prerelease_publication: {conflictingChannel.id}"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

@@ -109,7 +109,9 @@ inductive Command
 inductive PublishedListing | current | unavailable | mismatching
   deriving DecidableEq, Repr
 
-inductive PublishedStatus | current | wrongId | wrongTag | malformed | staleDraft
+inductive PublishedStatus
+  | current | wrongId | wrongTag | malformed | staleDraft
+  | prerelease | missingPrerelease | malformedPrerelease
   deriving DecidableEq, Repr
 
 inductive DraftListing | current | unavailable | malformed | duplicateId | noPages
@@ -652,7 +654,9 @@ namespace DraftWriteGuard
 inductive Mutation | delete | upload | publish
   deriving DecidableEq, Repr
 
-inductive Observation | expected | wrongTag | wrongId | alreadyPublished | unavailable | malformed
+inductive Observation
+  | expected | wrongTag | wrongId | alreadyPublished | unavailable | malformed
+  | prerelease | missingPrerelease | malformedPrerelease
   deriving DecidableEq, Repr
 
 /-- Each write requires its own successful read of the intended draft.

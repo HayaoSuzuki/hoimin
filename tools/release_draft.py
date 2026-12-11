@@ -82,6 +82,7 @@ def is_expected_release(
         and str(observed_id) == release_id
         and document.get("tag_name") == tag
         and document.get("draft") is draft
+        and document.get("prerelease") is False
     )
 
 
@@ -180,13 +181,15 @@ def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
 def verify_release_identity(
     content: bytes, release_id: str, tag: str, *, draft: bool
 ) -> None:
-    expected = "a draft" if draft else "published"
     try:
         document: object = json.loads(content)
     except ValueError:
         sys.exit("Malformed release response")
     if not is_expected_release(document, release_id, tag, draft=draft):
-        sys.exit(f"Release {release_id} is not {expected} for tag {tag}")
+        sys.exit(
+            f"Expected release {release_id} for tag {tag} "
+            f"with draft={json.dumps(draft)} and prerelease=false"
+        )
 
 
 def main() -> None:

@@ -331,7 +331,7 @@
           }
         ],
         "remote": {
-          "tag": "ExpectedDraft",
+          "tag": "Prerelease",
           "value": {
             "#tup": []
           }
@@ -386,7 +386,7 @@
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -440,14 +440,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -501,14 +501,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -562,14 +562,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -623,14 +623,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -684,14 +684,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -745,14 +745,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -806,14 +806,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -867,14 +867,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -928,14 +928,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -989,14 +989,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -1050,14 +1050,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -1111,14 +1111,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -1172,14 +1172,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -1233,14 +1233,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }
@@ -1294,14 +1294,14 @@
             }
           },
           {
-            "tag": "OtherTag",
+            "tag": "Malformed",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "OtherTag",
+          "tag": "Malformed",
           "value": {
             "#tup": []
           }

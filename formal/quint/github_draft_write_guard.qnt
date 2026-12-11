@@ -3,6 +3,7 @@
 module GitHubDraftWriteGuard {
   type Mutation = Delete | Upload | Publish
   type Observation = ExpectedDraft | OtherTag | OtherID | AlreadyPublished | Unavailable | Malformed
+    | Prerelease | UnknownReleaseKind
   type Phase = Idle | NeedsRead | Ready | Halted | Finished
   type State = { plan: List[Mutation], written: List[Mutation], reads: List[Observation],
     phase: Phase, remote: Observation }
@@ -20,11 +21,15 @@ module GitHubDraftWriteGuard {
     s' = { ...s, remote: value },
   }
 
-  action observe = all {
+  action observeWithPolicy(ignoreReleaseKind: bool): bool = all {
     s.phase == NeedsRead,
+    val matches = s.remote == ExpectedDraft or
+      (ignoreReleaseKind and s.remote.in(Set(Prerelease, UnknownReleaseKind)))
     s' = { ...s, reads: s.reads.append(s.remote),
-      phase: if (s.remote == ExpectedDraft) Ready else Halted },
+      phase: if (matches) Ready else Halted },
   }
+
+  action observe = observeWithPolicy(false)
 
   action write(reusePreviousRead: bool): bool = all {
     s.phase == Ready or (s.phase == NeedsRead and reusePreviousRead and s.written.length() > 0),
@@ -34,7 +39,8 @@ module GitHubDraftWriteGuard {
   }
 
   action step = {
-    nondet remote = Set(ExpectedDraft, OtherTag, OtherID, AlreadyPublished, Unavailable, Malformed).oneOf()
+    nondet remote = Set(ExpectedDraft, OtherTag, OtherID, AlreadyPublished, Unavailable,
+      Malformed, Prerelease, UnknownReleaseKind).oneOf()
     // Each asset can be kept, added, or replaced. Check interleavings across
     // two assets as well as between deletion and replacement of one asset.
     nondet first = Set([], [Upload], [Delete, Upload]).oneOf()

@@ -6,6 +6,7 @@ module GitHubReleasePublication {
     | ConfirmingPublication | InspectingPublishedAssets | Succeeded | Failed
   type Asset = Absent | Previous | Starter | Verified | Changed
   type Reply = Rejected | AppliedWithoutReply | Acknowledged
+  type ReleaseKind = FullRelease | Prerelease | UnknownReleaseKind
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     localExtra: bool, uploadedExtra: bool, selected: Set[int], kept: Set[int], completed: Set[int], attempts: int,
@@ -118,11 +119,16 @@ module GitHubReleasePublication {
 
   action publish(reply: Reply): bool = publishWithPolicy(reply, false)
 
-  action confirmPublication(identityMatches: bool): bool = all {
+  action confirmPublicationWithPolicy(identityMatches: bool, kind: ReleaseKind, ignoreKind: bool): bool = all {
     s.phase == ConfirmingPublication,
-    val confirmed = identityMatches and s.release == Published
-    s' = { ...s, confirmedIdentity: confirmed, phase: if (confirmed) InspectingPublishedAssets else Failed },
+    val published = identityMatches and s.release == Published
+    val confirmed = published and kind == FullRelease
+    s' = { ...s, confirmedIdentity: confirmed,
+      phase: if (confirmed or (published and ignoreKind)) InspectingPublishedAssets else Failed },
   }
+
+  action confirmPublication(identityMatches: bool): bool =
+    confirmPublicationWithPolicy(identityMatches, FullRelease, false)
 
   action checkPublishedAssets(listingMatches: bool): bool = all {
     s.phase == InspectingPublishedAssets,
@@ -135,12 +141,14 @@ module GitHubReleasePublication {
     nondet outcome = Set(Unchanged, RemovedThenFailed, LeftStarter, StoredWithoutReply, Uploaded, UploadedChanged).oneOf()
     nondet reply = Set(Rejected, AppliedWithoutReply, Acknowledged).oneOf()
     nondet ok = Set(false, true).oneOf()
+    nondet kind = Set(FullRelease, Prerelease, UnknownReleaseKind).oneOf()
     any {
       if (ok) loadPublished(Verified) else loadPublished(Previous),
       loadPartiallyVerifiedDraft,
       inspectWith(ok, false, false), create(reply), confirmCreation(ok),
       addUnverifiedLocalAsset, transfer(name, outcome), finishUpload,
-      plan(ok), checkDraftAssets(ok, false), publish(reply), confirmPublication(ok), checkPublishedAssets(ok),
+      plan(ok), checkDraftAssets(ok, false), publish(reply),
+      confirmPublicationWithPolicy(ok, kind, false), checkPublishedAssets(ok),
     }
   }
 

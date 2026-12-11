@@ -160,13 +160,18 @@ def list_releases(release: Release, job: Job) -> tuple[str, bool]:
 
 def emit_published_status(release: Release, status: str) -> None:
     # A nonzero command may still have written an apparently usable response.
-    observed = {
+    observed: dict[str, object] = {
         "id": 99 if status == "wrong_id" else 42,
         "tag_name": "v1.2.33" if status == "wrong_tag" else "v1.2.3",
         "draft": release["phase"] == "draft" or status == "stale_draft",
+        "prerelease": status == "prerelease",
     }
     if status == "malformed":
         observed.pop("draft")
+    elif status == "missing_prerelease":
+        observed.pop("prerelease")
+    elif status == "malformed_prerelease":
+        observed["prerelease"] = 0
     sys.stdout.write(json.dumps(observed) + "\n")
 
 

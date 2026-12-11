@@ -782,7 +782,7 @@
           }
         ],
         "remote": {
-          "tag": "OtherID",
+          "tag": "Unavailable",
           "value": {
             "#tup": []
           }
@@ -861,7 +861,7 @@
           }
         ],
         "remote": {
-          "tag": "OtherID",
+          "tag": "Unavailable",
           "value": {
             "#tup": []
           }
@@ -946,7 +946,7 @@
           }
         ],
         "remote": {
-          "tag": "OtherID",
+          "tag": "Unavailable",
           "value": {
             "#tup": []
           }
@@ -1031,7 +1031,7 @@
           }
         ],
         "remote": {
-          "tag": "Malformed",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1116,7 +1116,7 @@
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1201,7 +1201,7 @@
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1285,14 +1285,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1376,14 +1376,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1467,14 +1467,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1558,14 +1558,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1649,14 +1649,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1740,14 +1740,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }
@@ -1831,14 +1831,14 @@
             }
           },
           {
-            "tag": "AlreadyPublished",
+            "tag": "UnknownReleaseKind",
             "value": {
               "#tup": []
             }
           }
         ],
         "remote": {
-          "tag": "AlreadyPublished",
+          "tag": "UnknownReleaseKind",
           "value": {
             "#tup": []
           }

@@ -56,7 +56,12 @@ def delete(asset_id: int) -> list[str]:
 
 
 def emit_draft(observation: str) -> int:
-    row: dict[str, object] = {"id": 42, "tag_name": "v1.2.3", "draft": True}
+    row: dict[str, object] = {
+        "id": 42,
+        "tag_name": "v1.2.3",
+        "draft": True,
+        "prerelease": False,
+    }
     match observation:
         case "wrong_id":
             row["id"] = 99
@@ -66,6 +71,12 @@ def emit_draft(observation: str) -> int:
             row["draft"] = False
         case "malformed":
             row["draft"] = 1
+        case "prerelease":
+            row["prerelease"] = True
+        case "missing_prerelease":
+            row.pop("prerelease")
+        case "malformed_prerelease":
+            row["prerelease"] = 0
         case "expected" | "unavailable":
             pass
         case _:
@@ -85,7 +96,7 @@ def main() -> int:
         emit([[{"id": 42, "tag_name": "v1.2.3", "draft": True}]])
     elif call == READ_DRAFT:
         if PUBLISH in prior:
-            emit({"id": 42, "tag_name": "v1.2.3", "draft": False})
+            emit({"id": 42, "tag_name": "v1.2.3", "draft": False, "prerelease": False})
         else:
             return emit_draft(case["observations"][prior.count(READ_DRAFT)])
     else:

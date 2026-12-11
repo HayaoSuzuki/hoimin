@@ -379,9 +379,9 @@ leave a complete asset. Following any upload attempt, the job checks the entire
 draft listing. Each required name must appear once in the uploaded state with
 the expected SHA-256 digest. A failed upload can still lead to publication if
 that check confirms all files. After the publish request, the job reads the
-release by ID, checks the returned ID and tag, and requires an explicit
-published status and matching assets. It performs these reads after both
-acknowledged and lost replies. A rerun that finds an already published
+release by ID and checks the returned ID, tag, `draft: false`, and
+`prerelease: false` before verifying the assets. It performs these reads after
+both acknowledged and lost replies. A rerun that finds an already published
 release performs the same identity check before verifying its assets and
 leaves them untouched. The request retains
 `make_latest=legacy`, so GitHub selects Latest across tags.
@@ -389,13 +389,14 @@ leaves them untouched. The request retains
 [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
 
 Before each deletion, upload, or publish request, the job checks the
-selected release's ID, tag, and draft status in a fresh response. An
-unavailable or mismatching response halts the job before that write.
+selected release's ID, tag, draft status, and `prerelease: false` in a fresh
+response. A missing or malformed `prerelease` value also halts the job
+before that write.
 The [draft write model](github_draft_write_guard.qnt) checks transitions
 within and between two assets. It also exercises a state change between a
 successful check and its write, which GitHub handles as separate requests.
 Lean proves that a plan of any length sends only the prefix supported by
-matching draft observations. Eleven generated cases replay the workflow
+matching draft observations. Fifteen generated cases replay the workflow
 and compare the sequence of reads and writes, including state changes
 after deleting or uploading an asset.
 [GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
@@ -407,8 +408,8 @@ that assume absence after a failed lookup, bypass draft creation confirmation,
 overwrite verified draft assets, bypass the digest checks, or trust an
 acknowledged publish request without reading the published assets. It also
 detects a rerun that accepts matching assets without confirming the release
-identity. The forty-three publication cases run the actual verification CLI
-and publish shell against a local `gh` double.
+identity or that accepts a prerelease. The forty-eight publication cases run
+the actual verification CLI and publish shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable or
 mismatching confirmation reads. Four more generated cases compare writing

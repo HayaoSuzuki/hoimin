@@ -1183,7 +1183,7 @@ def publication(
         "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
         "    stream.write(json.dumps(args) + '\\n')\n"
         "state = os.environ['RELEASE_TEST_STATE']\n"
-        "already_published = state in ('published', 'published-retagged')\n"
+        "already_published = state.startswith('published')\n"
         "identity = json.loads(os.environ['RELEASE_TEST_IDENTITY'])\n"
         "def store_upload(destination):\n"
         "    if identity and destination not in identity['live']: sys.exit(1)\n"
@@ -1215,13 +1215,16 @@ def publication(
         "    draft = not already_published and not pathlib.Path('patched').exists()\n"
         "    retagged = state in ('retagged-before-patch', 'published-retagged')\n"
         "    tag = 'v1.2.4' if retagged else 'v1.2.3'\n"
-        "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft}))\n"
+        "    prerelease = state in ('draft-prerelease', 'published-prerelease')\n"
+        "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft, "
+        "'prerelease': prerelease}))\n"
         "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
         "    if state == 'ack-post-listing-fails' "
         "and pathlib.Path('patched').exists():\n"
         "        sys.exit(1)\n"
-        "    if already_published or state == 'retagged-before-patch' "
-        "or pathlib.Path('uploaded').exists():\n"
+        "    if (already_published "
+        "or state in ('retagged-before-patch', 'draft-prerelease') "
+        "or pathlib.Path('uploaded').exists()):\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[[]]')\n"
     )
@@ -1276,6 +1279,20 @@ def test_retagged_published_release_fails_on_rerun(
         ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
         ["api", "repos/owner/project/releases/42"],
     ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", ["draft-prerelease", "published-prerelease"], indirect=True
+)
+def test_stable_release_workflow_rejects_prerelease(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+
+    assert result.returncode != 0
+    assert calls[-1] == ["api", "repos/owner/project/releases/42"]
+    assert not any(args[:2] == ["api", "--method"] for args in calls)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1622,7 +1639,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "state = json.loads(path.read_text())\n"
         "if args[-1].endswith('/releases?per_page=100'):\n"
         "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
-        "           'draft': tag not in state['published']}\n"
+        "           'draft': tag not in state['published'], 'prerelease': False}\n"
         "    print(json.dumps([[row]]))\n"
         "elif args[:2] == ['api', '--paginate']:\n"
         "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
@@ -1635,7 +1652,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "    path.write_text(json.dumps(state))\n"
         "elif len(args) == 2 and args[0] == 'api':\n"
         "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
-        "           'draft': tag not in state['published']}\n"
+        "           'draft': tag not in state['published'], 'prerelease': False}\n"
         "    print(json.dumps(row))\n"
     )
     gh.chmod(0o755)

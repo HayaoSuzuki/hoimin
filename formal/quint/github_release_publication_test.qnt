@@ -99,6 +99,19 @@ module GitHubReleasePublicationTest {
     .then(inspect).then(skipsExistingIdentityCheck).then(checkPublishedAssets(true))
     .expect(complete and s.phase == Succeeded and not(Safety))
 
+  run acknowledgedPatchConfirmedAsPrereleaseFailsTest = init.then(createForUpload).then(uploadAll)
+    .then(check).then(publish(Acknowledged))
+    .then(confirmPublicationWithPolicy(true, Prerelease, false))
+    .expect(complete and s.release == Published and s.phase == Failed and Safety)
+
+  run publishedRetryWithUnknownReleaseKindFailsTest = init.then(loadPublished(Verified)).then(inspect)
+    .then(confirmPublicationWithPolicy(true, UnknownReleaseKind, false))
+    .expect(complete and s.release == Published and s.phase == Failed and Safety)
+
+  run acceptingPublishedPrereleaseViolatesSafetyTest = init.then(loadPublished(Verified)).then(inspect)
+    .then(confirmPublicationWithPolicy(true, Prerelease, true)).then(checkPublishedAssets(true))
+    .expect(complete and s.phase == Succeeded and not(Safety))
+
   run unavailableAssetListingLeavesDraftTest = init.then(createForUpload).then(uploadAll)
     .then(checkDraftAssets(false, false))
     .expect(complete and s.release == Draft and s.phase == Failed and Safety)
