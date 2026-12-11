@@ -1,4 +1,4 @@
-"""Keep a recoverable Cargo.lock snapshot while release tools use the checkout."""
+"""Recover Cargo.lock snapshots left by older SBOM capture processes."""
 
 from __future__ import annotations
 
@@ -28,16 +28,6 @@ def _write_draft(path: Path, data: bytes, mode: int) -> None:
         msg = f"incomplete staged Cargo.lock at {path}"
         raise OSError(msg)
     path.chmod(mode)
-
-
-def save_cargo_lock(root: Path, original: bytes, mode: int) -> None:
-    """Commit the original bytes under the checkout lease before invoking Cargo."""
-    stage = root / LOCK_STAGE
-    stage.mkdir(mode=0o700)
-    (stage / LOCK_MARKER).touch(exist_ok=False)
-    draft = stage / SNAPSHOT_DRAFT
-    _write_draft(draft, original, mode)
-    draft.replace(stage / LOCK_SNAPSHOT)
 
 
 def _restore_snapshot(lock: Path, snapshot: Path) -> bool:

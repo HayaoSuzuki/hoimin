@@ -6,24 +6,28 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
 import stat
 import subprocess
 from contextlib import suppress
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
-    from .cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock, save_cargo_lock
+    from .cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock
     from .directory_lock import directory_lock, stage_lock
     from .release_staging import owned_stage
 else:
-    from cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock, save_cargo_lock
+    from cargo_lock_recovery import LOCK_STAGE, recover_cargo_lock
     from directory_lock import directory_lock, stage_lock
     from release_staging import owned_stage
 
 GENERATOR_VERSION = "0.5.7"
 CAPTURE_MARKER = ".hoimin-sbom-capture"
 CAPTURE_DRAFT = "capture.json"
+MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python", "hoimin-budget-math")
+SIDECAR = "hoimin-release-sbom.json"
 
 
 def run(root: Path, *args: str) -> str:
@@ -34,7 +38,7 @@ def run(root: Path, *args: str) -> str:
 
 def capture(root: Path, target: str, output: Path) -> None:
     root = root.resolve()
-    # The generator shares sidecars and Cargo.lock with other release commands.
+    # Capture and version stamping agree on one checkout snapshot.
     with directory_lock(root):
         _capture(root, target, output)
 
@@ -91,20 +95,82 @@ def _write_capture(output: Path, contents: str) -> None:
         draft.replace(output)
 
 
+def _copy_workspace(root: Path, workspace: Path, lock_bytes: bytes) -> None:
+    # Cargo resolves workspace members and the pinned path dependencies here.
+    for name in ("Cargo.toml", "rust-toolchain.toml"):
+        source = root / name
+        if source.is_file():
+            shutil.copyfile(source, workspace / name)
+    for name in ("crates", "vendor", ".cargo"):
+        source = root / name
+        if source.is_dir():
+            shutil.copytree(source, workspace / name)
+    (workspace / "Cargo.lock").write_bytes(lock_bytes)
+
+
+def _generate(
+    workspace: Path, checkout: Path, target: str, lock_bytes: bytes
+) -> dict[str, object]:
+    version = run(workspace, "cargo", "cyclonedx", "--version")
+    if version != f"cargo-cyclonedx-cyclonedx {GENERATOR_VERSION}":
+        msg = f"unexpected SBOM generator: {version}"
+        raise ValueError(msg)
+    run(
+        workspace,
+        "cargo",
+        "metadata",
+        "--locked",
+        "--format-version",
+        "1",
+        "--no-default-features",
+        "--filter-platform",
+        target,
+    )
+    run(
+        workspace,
+        "cargo",
+        "cyclonedx",
+        "--manifest-path",
+        "crates/hoimin-cli/Cargo.toml",
+        "--format",
+        "json",
+        "--spec-version",
+        "1.5",
+        "--no-default-features",
+        "--target",
+        target,
+        "--override-filename",
+        "hoimin-release-sbom",
+    )
+    sidecar = workspace / "crates" / "hoimin-cli" / SIDECAR
+    # Keep Cargo's package IDs and dependency references based on the checkout.
+    raw = sidecar.read_text(encoding="utf-8").replace(
+        f"path+{workspace.as_uri()}/", f"path+{checkout.as_uri()}/"
+    )
+    bom = json.loads(raw)
+    rustc = run(workspace, "rustc", "-vV")
+    if not _matching_lock(workspace / "Cargo.lock", lock_bytes):
+        msg = "SBOM generation changed the isolated Cargo.lock; rejected output"
+        raise ValueError(msg)
+    return {
+        "bom": bom,
+        "lock_sha256": hashlib.sha256(lock_bytes).hexdigest(),
+        "rustc": rustc,
+    }
+
+
+def _matching_lock(path: Path, expected: bytes) -> bool:
+    with suppress(FileNotFoundError):
+        return stat.S_ISREG(path.lstat().st_mode) and path.read_bytes() == expected
+    return False
+
+
 def _capture(root: Path, target: str, output: Path) -> None:
     lock = root / "Cargo.lock"
-    # The generator emits one document per workspace member even with a manifest.
-    generated = [
-        root / "crates" / member / "hoimin-release-sbom.json"
-        for member in (
-            "hoimin-cli",
-            "hoimin-core",
-            "hoimin-python",
-            "hoimin-budget-math",
-        )
-    ]
+    # Remove legacy sidecars before making the private workspace.
+    sidecars = [root / "crates" / member / SIDECAR for member in MEMBERS]
     output = output.resolve()
-    managed = [lock, root / LOCK_STAGE, *generated]
+    managed = [lock, root / LOCK_STAGE, *sidecars]
     _check_destination(output, managed)
     recover_cargo_lock(root)
     lock_info = lock.lstat()
@@ -112,55 +178,16 @@ def _capture(root: Path, target: str, output: Path) -> None:
         msg = f"expected an unshared regular Cargo.lock at {lock}"
         raise ValueError(msg)
     before = lock.read_bytes()
-    for path in generated:
+    for path in sidecars:
         path.unlink(missing_ok=True)
-    save_cargo_lock(root, before, stat.S_IMODE(lock_info.st_mode))
-    try:
-        version = run(root, "cargo", "cyclonedx", "--version")
-        if version != f"cargo-cyclonedx-cyclonedx {GENERATOR_VERSION}":
-            msg = f"unexpected SBOM generator: {version}"
-            raise ValueError(msg)
-        run(
-            root,
-            "cargo",
-            "metadata",
-            "--locked",
-            "--format-version",
-            "1",
-            "--no-default-features",
-            "--filter-platform",
-            target,
-        )
-        run(
-            root,
-            "cargo",
-            "cyclonedx",
-            "--manifest-path",
-            "crates/hoimin-cli/Cargo.toml",
-            "--format",
-            "json",
-            "--spec-version",
-            "1.5",
-            "--no-default-features",
-            "--target",
-            target,
-            "--override-filename",
-            "hoimin-release-sbom",
-        )
-        result = {
-            "bom": json.loads(generated[0].read_text(encoding="utf-8")),
-            "lock_sha256": hashlib.sha256(before).hexdigest(),
-            "rustc": run(root, "rustc", "-vV"),
-        }
-        _check_destination(output, managed)
-    finally:
-        changed = recover_cargo_lock(root)
-        for path in generated:
-            path.unlink(missing_ok=True)
-    if changed:
-        msg = (
-            "SBOM generation changed Cargo.lock; restored original and rejected output"
-        )
+    # A surviving Cargo subprocess can keep writing only to its own copy.
+    with TemporaryDirectory(prefix="hoimin-sbom-") as temporary:
+        workspace = Path(temporary).resolve()
+        _copy_workspace(root, workspace, before)
+        result = _generate(workspace, root, target, before)
+    _check_destination(output, managed)
+    if not _matching_lock(lock, before):
+        msg = "checkout Cargo.lock changed during SBOM capture; rejected output"
         raise ValueError(msg)
     _write_capture(output, json.dumps(result) + "\n")
 

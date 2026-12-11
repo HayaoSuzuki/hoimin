@@ -15,15 +15,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -36,6 +29,12 @@
         },
         "phase": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -75,15 +74,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -96,6 +88,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -135,15 +133,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -156,6 +147,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -195,15 +192,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -216,6 +206,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -255,15 +251,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -276,6 +265,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -315,15 +310,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -336,6 +324,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -375,15 +369,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -396,6 +383,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -435,15 +428,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -456,6 +442,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -495,15 +487,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -516,6 +501,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -555,15 +546,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -576,6 +560,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -615,15 +605,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -636,6 +619,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -675,15 +664,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -696,6 +678,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -735,15 +723,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -756,6 +737,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -795,15 +782,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -816,6 +796,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -855,15 +841,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -876,6 +855,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -915,15 +900,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -936,6 +914,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -975,15 +959,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -996,6 +973,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1035,15 +1018,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1056,6 +1032,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1095,15 +1077,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1116,6 +1091,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1155,15 +1136,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1176,6 +1150,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1215,15 +1195,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1236,6 +1209,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1275,15 +1254,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1296,6 +1268,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1335,15 +1313,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1356,6 +1327,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1395,15 +1372,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1416,6 +1386,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1455,15 +1431,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "LockPath",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1476,6 +1445,12 @@
         },
         "phase": {
           "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }

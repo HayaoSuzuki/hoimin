@@ -671,14 +671,13 @@ uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py \
 
 ### SBOM capture
 
-`SbomCapture` models output admission, removal of stale workspace documents,
-command outcomes, lock comparison and restoration, ordered sidecar cleanup,
-and publication by replacement. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
+`SbomCapture` models output admission, removal of legacy workspace sidecars,
+command outcomes, validation of the isolated lock, and publication by
+replacement. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
 proves that aliases of managed files are refused before cleanup and that a
-successful capture keeps the original lock and removes the sidecars. It also
-proves that a command or parse error remains the result when cleanup succeeds,
-including when the lock had to be restored. An inspection, restoration, or
-unlink error during cleanup becomes the reported error.
+successful capture keeps the original lock and removes the legacy sidecars.
+A command or parse error is reported even if the generator changed the copy
+of the lock.
 
 Release jobs supply `target/sbom` paths. Capture writes and checks a draft in
 a marked directory beside the output. An error or process exit before
@@ -689,26 +688,26 @@ terminate the real capture subprocess with both absent and previous outputs.
 The models assume a running host and ordinary filesystem replacement.
 [Capture implementation](../../tools/capture_sbom.py).
 
-Before invoking Cargo, capture commits a checked snapshot of `Cargo.lock`
-to a marked directory in the checkout. Capture and version stamping both
-recover under the checkout lease. Recovery writes the original bytes to a
-private draft, replaces `Cargo.lock` only after checking the draft, and
-retires the snapshot after restoration. The [lock recovery model](sbom_lock_recovery.qnt)
-checks that Cargo starts with a committed snapshot and a partial restoration
-never reaches the checkout. Lean proves the modeled exit cuts can recover
-and retire their snapshots. Seven subprocess replays include an interrupted
-snapshot, changed and deleted lockfiles, both sides of restoration, and a
-version update after an exit. The model assumes a running host and that the
-interrupted attempt has no surviving Cargo writer.
+Each attempt copies the Cargo manifests, lockfile, workspace members, vendored
+dependencies, and Cargo config into a fresh temporary directory. The generator
+writes there and the capture maps package references back to the checkout URI.
+The [workspace model](sbom_workspace.qnt) checks that a Cargo child surviving
+its capture driver cannot change the checkout or a later capture. Two
+Lean-generated subprocess replays let the old child write before or after the
+retry publishes. A hard exit can leave the old temporary directory for
+system cleanup.
+
+Current capture and version stamping can still recover the marked
+`Cargo.lock` snapshot left by an older capture. The [lock recovery model](sbom_lock_recovery.qnt)
+covers the old snapshot and atomic restoration protocol. Lean proves recovery
+retires the modeled snapshots before a version update. Seven subprocess replays
+recreate the old layouts and use the current entry points for recovery. This
+compatibility path assumes the older process and its Cargo writer have stopped.
 
 The [checkout lease model](sbom_checkout_lease.qnt) checks coordination
-between captures and release version updates. A capture holds the checkout's
-directory lock from the first `Cargo.lock` read through cleanup and output.
-Another capture waits for the lease. Version stamping reports contention and
-can retry after release. The negative controls remove a live capture's
-sidecar or change its lockfile snapshot. Lean proves that an admitted step
-preserves the snapshot and sidecar ownership. Two Lean-generated cases replay
-the contention and retry with separate processes.
+between capture and release version updates. Capture holds the checkout
+lease through snapshot, generation, and publication. A second capture waits,
+and version stamping reports contention and can retry after release.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_capture_test.qnt \
@@ -717,6 +716,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/sbom_checkout_lease_test.
   --main=SbomCheckoutLeaseTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_lock_recovery_test.qnt \
   --main=SbomLockRecoveryTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_workspace_test.qnt \
+  --main=SbomWorkspaceTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --check corpus/sbom-capture.jsonl)
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py

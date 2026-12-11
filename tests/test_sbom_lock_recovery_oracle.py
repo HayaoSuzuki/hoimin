@@ -33,7 +33,10 @@ from pathlib import Path
 from unittest.mock import patch
 
 from tools import capture_sbom
-from tools.cargo_lock_recovery import RESTORE_DRAFT, SNAPSHOT_DRAFT
+from tools.cargo_lock_recovery import (
+    LOCK_MARKER, LOCK_SNAPSHOT, LOCK_STAGE, RESTORE_DRAFT, SNAPSHOT_DRAFT,
+    recover_cargo_lock,
+)
 
 root = Path(sys.argv[1])
 cut = sys.argv[2]
@@ -76,7 +79,18 @@ with (
     patch.object(Path, "write_bytes", autospec=True, side_effect=interrupt_write),
     patch.object(Path, "replace", autospec=True, side_effect=interrupt_replace),
 ):
-    capture_sbom.capture(root, "fixture", root / "capture.json")
+    if cut == "retry":
+        capture_sbom.capture(root, "fixture", root / "capture.json")
+    else:
+        # Recreate the on-disk protocol of pre-isolation capture processes.
+        stage = root / LOCK_STAGE
+        stage.mkdir()
+        (stage / LOCK_MARKER).touch()
+        draft = stage / SNAPSHOT_DRAFT
+        draft.write_bytes(lock.read_bytes())
+        draft.replace(stage / LOCK_SNAPSHOT)
+        generate(root, "cargo", "cyclonedx", "--manifest-path")
+        recover_cargo_lock(root)
 """
 
 
@@ -145,7 +159,7 @@ def observe_checkout(checkout: Path, original: bytes) -> Observation:
 
 
 @pytest.mark.parametrize("fixture", recovery_cases())
-def test_capture_recovers_original_lock_after_process_exit(
+def test_legacy_capture_snapshot_is_recovered_by_current_tools(
     tmp_path: Path, fixture: Fixture
 ) -> None:
     assert fixture["schema"] == 1

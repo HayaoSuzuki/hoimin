@@ -15,7 +15,6 @@ import pytest
 from test_release import command
 
 from tools import capture_sbom
-from tools.cargo_lock_recovery import LOCK_SNAPSHOT, LOCK_STAGE, RESTORE_DRAFT
 from tools.release_version import VERSION_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -237,11 +236,12 @@ def test_capture_rechecks_alias_created_by_generator(
     sidecar.parent.mkdir(parents=True)
     output = tmp_path / "capture.json"
 
-    def generate(_root: Path, *args: str) -> str:
+    def generate(workspace: Path, *args: str) -> str:
         if args == ("cargo", "cyclonedx", "--version"):
             return f"cargo-cyclonedx-cyclonedx {capture_sbom.GENERATOR_VERSION}"
         if args[:2] == ("cargo", "cyclonedx"):
-            sidecar.write_bytes(json.dumps(BOM).encode())
+            draft = workspace / sidecar.relative_to(tmp_path)
+            draft.write_bytes(json.dumps(BOM).encode())
             output.hardlink_to(lock)
         return "rustc fixture"
 
@@ -268,16 +268,18 @@ def test_capture_holds_checkout_until_sidecar_cleanup(
     sidecar = checkout / "crates/hoimin-cli/hoimin-release-sbom.json"
     sidecar.parent.mkdir(parents=True)
 
-    def generate(_checkout: Path, *args: str) -> str:
+    def generate(workspace: Path, *args: str) -> str:
         if args == ("cargo", "cyclonedx", "--version"):
             return f"cargo-cyclonedx-cyclonedx {capture_sbom.GENERATOR_VERSION}"
         if args[:2] == ("cargo", "cyclonedx"):
-            sidecar.write_text(json.dumps(BOM), encoding="utf-8")
+            draft = workspace / sidecar.relative_to(checkout)
+            draft.write_text(json.dumps(BOM), encoding="utf-8")
             busy = command(
                 sys.executable, "-c", CONTENDER, str(checkout), contender, cwd=ROOT
             )
             assert busy.returncode == (17 if fixture["blocked"] else 0), busy.stderr
-            assert sidecar.read_bytes() == json.dumps(BOM).encode()
+            assert draft.read_bytes() == json.dumps(BOM).encode()
+            assert not sidecar.exists()
             assert lock.read_bytes() == before
         return "rustc fixture"
 
@@ -308,7 +310,6 @@ class Attempt(TypedDict):
     lock: str
     generated: list[str]
     inspect_ok: bool
-    restore_ok: bool
     destination: str
     write: str
 
@@ -356,7 +357,7 @@ def classify_value_error(error: ValueError) -> str:
         return "bodyFailed:badBom"
     if str(error).startswith("unexpected SBOM generator:"):
         return "bodyFailed:wrongVersion"
-    if str(error).startswith("SBOM generation changed Cargo.lock;"):
+    if str(error).startswith("SBOM generation changed the isolated Cargo.lock;"):
         return "changedLock"
     if str(error).startswith("capture output conflicts with managed workspace path:"):
         return "aliasRejected"
@@ -371,6 +372,7 @@ class CaptureFixture:
     lock: Path = field(init=False)
     paths: list[Path] = field(init=False)
     output: Path = field(init=False)
+    workspace: Path | None = field(init=False, default=None)
     calls: list[tuple[str, ...]] = field(default_factory=list)
     output_write: str = "previous"
 
@@ -401,7 +403,10 @@ class CaptureFixture:
                 self.output.write_bytes(PREVIOUS_OUTPUT)
 
     def run(self, project: Path, *args: str) -> str:
-        assert project == self.root
+        assert project != self.root
+        if self.workspace is None:
+            self.workspace = project
+        assert project == self.workspace
         self.calls.append(args)
         body = self.attempt["body"]
         if args == ("cargo", "cyclonedx", "--version"):
@@ -412,7 +417,7 @@ class CaptureFixture:
         if args[:2] == ("cargo", "metadata"):
             return "metadata fixture"
         if args[:2] == ("cargo", "cyclonedx"):
-            self.generate()
+            self.generate(project)
             return "generator fixture"
         assert args == ("rustc", "-vV")
         if body == "rustcFailure":
@@ -420,16 +425,16 @@ class CaptureFixture:
             raise CaptureError(msg)
         return "rustc fixture"
 
-    def generate(self) -> None:
-        place_sidecars(self.paths, self.attempt["generated"])
+    def generate(self, project: Path) -> None:
+        paths = [project / path.relative_to(self.root) for path in self.paths]
+        private_lock = project / "Cargo.lock"
+        place_sidecars(paths, self.attempt["generated"])
         if self.attempt["lock"] == "changed":
-            # Tool side effects precede the restoration write.
-            with self.lock.open("wb") as lock:
-                lock.write(CHANGED)
+            private_lock.write_bytes(CHANGED)
         elif self.attempt["lock"] == "missing":
-            self.lock.unlink()
+            private_lock.unlink()
         if self.attempt["body"] == "badBom":
-            self.paths[0].write_bytes(b"{")
+            paths[0].write_bytes(b"{")
         if self.attempt["body"] == "cargoFailure":
             msg = "bodyFailed:cargoFailure"
             raise CaptureError(msg)
@@ -441,9 +446,10 @@ class CaptureFixture:
             isinstance(error, (IsADirectoryError, PermissionError))
             and self.paths[1].is_dir()
         ):
-            return "cleanupFailed" if self.calls else "precleanFailed"
-        if isinstance(error, FileNotFoundError) and error.filename == str(
-            self.paths[0]
+            return "precleanFailed"
+        if (
+            isinstance(error, FileNotFoundError)
+            and Path(error.filename).name == self.paths[0].name
         ):
             return "bodyFailed:missingBom"
         if isinstance(error, FileExistsError) and error.filename == str(
@@ -470,9 +476,6 @@ class CaptureFixture:
         return length
 
     def install_capture(self, path: Path, output: Path) -> Path:
-        if path.parent == self.root / LOCK_STAGE:
-            os.replace(path, output)  # noqa: PTH105 -- Path.replace itself is patched.
-            return output
         assert path.name == capture_sbom.CAPTURE_DRAFT
         assert output == self.output
         write = self.attempt["write"]
@@ -486,21 +489,16 @@ class CaptureFixture:
 
     def execute(self) -> str:
         read_bytes = Path.read_bytes
-        write_bytes = Path.write_bytes
 
         def inspect(path: Path) -> bytes:
-            if path == self.lock and self.calls and not self.attempt["inspect_ok"]:
+            if (
+                path.parent == self.workspace
+                and path.name == "Cargo.lock"
+                and not self.attempt["inspect_ok"]
+            ):
                 msg = "inspectFailed"
                 raise CaptureError(msg)
             return read_bytes(path)
-
-        def restore(path: Path, data: bytes) -> int:
-            if path.name == RESTORE_DRAFT and not self.attempt["restore_ok"]:
-                assert data == ORIGINAL
-                write_bytes(path, data[:PREFIX_LENGTH])
-                msg = "restoreFailed"
-                raise CaptureError(msg)
-            return write_bytes(path, data)
 
         with ExitStack() as mocks:
             mocks.enter_context(
@@ -508,9 +506,6 @@ class CaptureFixture:
             )
             mocks.enter_context(
                 patch.object(Path, "read_bytes", autospec=True, side_effect=inspect)
-            )
-            mocks.enter_context(
-                patch.object(Path, "write_bytes", autospec=True, side_effect=restore)
             )
             mocks.enter_context(
                 patch.object(
@@ -565,6 +560,6 @@ def test_capture_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
         assert attempt.output.read_bytes() == PREVIOUS_OUTPUT
     if result == "aliasRejected":
         assert not attempt.calls
-    if result in {"inspectFailed", "restoreFailed"}:
-        assert (attempt.root / LOCK_STAGE / LOCK_SNAPSHOT).read_bytes() == ORIGINAL
+    if attempt.workspace is not None:
+        assert not attempt.workspace.exists()
     assert not list(attempt.output.parent.glob(".release-sbom-capture-*"))

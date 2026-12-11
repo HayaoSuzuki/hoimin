@@ -6,6 +6,7 @@ open HoiminOracle.SbomCapture
 deriving instance Lean.ToJson for Lock, Sidecar, Body, Write, Output
 deriving instance Lean.ToJson for Recovery.Published, Recovery.Draft
 deriving instance Lean.ToJson for LockRecovery.Live, LockRecovery.Snapshot, LockRecovery.Draft
+deriving instance Lean.ToJson for Isolation.Bytes
 
 private def regular : Attempt := {
   stale := List.replicate 4 .file
@@ -22,11 +23,10 @@ private def directFixtures : List (String × Attempt) := [
   ("missing_new_bom_does_not_use_stale_file", { regular with body := .missingBom, generated := [.missing, .file, .file, .file] }),
   ("rustc_error_removes_generated_documents", { regular with body := .rustcFailure }),
   ("stale_directory_stops_preclean", { regular with stale := [.file, .blocked, .file, .file] }),
-  ("lock_inspection_failure_stops_cleanup", { regular with lock := .changed, inspectOK := false, body := .cargoFailure }),
-  ("partial_restoration_draft_preserves_live_bytes", { regular with lock := .changed, restoreOK := false, body := .cargoFailure }),
-  ("cleanup_failure_masks_cargo_error", { regular with
+  ("private_lock_inspection_failure_preserves_checkout", { regular with lock := .changed, inspectOK := false }),
+  ("private_sidecar_does_not_mask_cargo_error", { regular with
     lock := .changed, body := .cargoFailure, generated := [.file, .blocked, .file, .file] }),
-  ("cleanup_failure_precedes_changed_lock", { regular with
+  ("private_sidecar_does_not_mask_changed_lock", { regular with
     lock := .changed, generated := [.file, .blocked, .file, .file] }),
   ("output_parent_is_file", { regular with write := .mkdirFailed }),
   ("output_write_before_bytes", { regular with write := .failed }),
@@ -62,8 +62,6 @@ private def outcomeName : Outcome → String
   | .aliasRejected => "aliasRejected"
   | .precleanFailed => "precleanFailed"
   | .inspectFailed => "inspectFailed"
-  | .restoreFailed => "restoreFailed"
-  | .cleanupFailed => "cleanupFailed"
   | .bodyFailed failure => "bodyFailed:" ++ bodyName failure
   | .changedLock => "changedLock"
   | .mkdirFailed => "mkdirFailed"
@@ -78,7 +76,7 @@ private def destinationName : Destination → String
 private def attemptJson (a : Attempt) : Lean.Json := Lean.Json.mkObj [
   ("stale", Lean.toJson a.stale), ("body", Lean.toJson a.body),
   ("lock", Lean.toJson a.lock), ("generated", Lean.toJson a.generated),
-  ("inspect_ok", Lean.toJson a.inspectOK), ("restore_ok", Lean.toJson a.restoreOK),
+  ("inspect_ok", Lean.toJson a.inspectOK),
   ("destination", .str (destinationName a.destination)), ("write", Lean.toJson a.write)]
 
 private def observationJson (result : Observation) : Lean.Json := Lean.Json.mkObj [
@@ -148,19 +146,27 @@ private def lockRecoveryCorpus : String := String.join (lockRecoveryCases.map fu
     ("after_retry", Lean.toJson (afterRetry.map lockRecoveryJson))
   ]).compress ++ "\n")
 
-private def corpus : String := captureCorpus ++ checkoutCorpus ++ recoveryCorpus ++ lockRecoveryCorpus
+private def isolationCorpus : String := String.join ([false, true].map fun after =>
+  let state := Isolation.observed after
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "workspace-isolation"),
+    ("id", .str (if after then "late-after-retry" else "late-before-retry")),
+    ("late_after_retry", Lean.toJson after),
+    ("checkout", Lean.toJson state.checkout), ("old_workspace", Lean.toJson state.oldWorkspace),
+    ("checkout_sidecar", Lean.toJson state.checkoutSidecar), ("old_sidecar", Lean.toJson state.oldSidecar),
+    ("report", Lean.toJson state.report)
+  ]).compress ++ "\n")
+
+private def corpus : String :=
+  captureCorpus ++ checkoutCorpus ++ recoveryCorpus ++ lockRecoveryCorpus ++ isolationCorpus
 
 private def variants : List (String × (Attempt → Observation)) := [
-  ("accept_restored_lock", fun a =>
+  ("accept_modified_private_lock", fun a =>
     let result := capture a
     if result.result = .changedLock then finish result.sidecars a.write else result),
   ("report_lock_change_before_command_error", fun a =>
     let result := capture a
     if result.result = .bodyFailed a.body && a.lock != .original then { result with result := .changedLock } else result),
-  ("continue_unlink_after_failure", fun a =>
-    let result := capture a
-    if result.result = .cleanupFailed then { result with sidecars := result.sidecars.map (fun p =>
-      if p = .blocked then p else .missing) } else result),
   ("accept_aliased_output", fun a =>
     let result := capture a
     if result.result = .aliasRejected then uncheckedFinish (clean a.generated).files a.destination else result),

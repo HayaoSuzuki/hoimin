@@ -15,15 +15,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -36,6 +29,12 @@
         },
         "phase": {
           "tag": "Starting",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -75,15 +74,8 @@
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -96,6 +88,12 @@
         },
         "phase": {
           "tag": "RunningCommands",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -117,20 +115,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": false,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Changed",
           "value": {
             "#tup": []
           }
@@ -142,7 +133,13 @@
           }
         },
         "phase": {
-          "tag": "InspectingLock",
+          "tag": "CheckingResult",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Changed",
           "value": {
             "#tup": []
           }
@@ -154,20 +151,7 @@
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -177,20 +161,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Changed",
           "value": {
             "#tup": []
           }
@@ -202,32 +179,25 @@
           }
         },
         "phase": {
-          "tag": "RestoringLock",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Changed",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -237,20 +207,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -262,32 +225,25 @@
           }
         },
         "phase": {
-          "tag": "CleaningSidecars",
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "privateLock": {
+          "tag": "Changed",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "0"
-            },
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -297,20 +253,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -327,24 +276,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Changed",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "CleanupFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -354,20 +299,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -384,24 +322,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Changed",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "CleanupFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -411,20 +345,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -441,24 +368,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Changed",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "CleanupFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -468,20 +391,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -498,24 +414,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Changed",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "CleanupFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -525,20 +437,13 @@
       },
       "s": {
         "body": {
-          "tag": "CargoError",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
         "destination": {
           "tag": "Separate",
-          "value": {
-            "#tup": []
-          }
-        },
-        "lock": {
-          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -555,24 +460,20 @@
             "#tup": []
           }
         },
+        "privateLock": {
+          "tag": "Changed",
+          "value": {
+            "#tup": []
+          }
+        },
         "result": {
-          "tag": "CleanupFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     }

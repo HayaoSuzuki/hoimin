@@ -2371,7 +2371,7 @@ MODELS = (
         scenarios=(
             "changedLockStep",
             "deletedLockWithCargoErrorStep",
-            "cleanupMasksCargoErrorStep",
+            "inspectPrivateLockStep",
             "lockAliasStep",
             "sidecarAliasStep",
             "partialWriteStep",
@@ -2810,6 +2810,15 @@ MODELS = (
         scenario_steps=10,
         simulation_mutant_step="directRestoreStep",
         test_suite=("sbom_lock_recovery_test.qnt", "SbomLockRecoveryTest"),
+    ),
+    Model(
+        "sbom_workspace.qnt",
+        "SbomWorkspace",
+        "sbom_workspace",
+        scenarios=("lateCargoStep",),
+        scenario_steps=8,
+        simulation_mutant_step="sharedCheckoutStep",
+        test_suite=("sbom_workspace_test.qnt", "SbomWorkspaceTest"),
     ),
 )
 

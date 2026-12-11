@@ -1,6 +1,5 @@
 /- Capture begins after a successful read of a regular Cargo.lock. Commands
-   and filesystem faults supply their resulting disk observations. The model
-   does not assume that raising an exception rolls back a write. -/
+   operate on a private workspace; only the result is eligible for publication. -/
 namespace HoiminOracle.SbomCapture
 
 inductive Lock | original | changed | missing | prefix | capture
@@ -34,7 +33,7 @@ inductive Body | complete | wrongVersion | cargoFailure | missingBom | badBom | 
   deriving DecidableEq, Repr
 
 inductive Outcome
-  | aliasRejected | precleanFailed | inspectFailed | restoreFailed | cleanupFailed
+  | aliasRejected | precleanFailed | inspectFailed
   | bodyFailed (failure : Body) | changedLock | mkdirFailed | writeFailed | success
   deriving DecidableEq, Repr
 
@@ -56,7 +55,6 @@ structure Attempt where
   lock : Lock := .original
   generated : List Sidecar
   inspectOK : Bool := true
-  restoreOK : Bool := true
   destination : Destination := .separate
   write : Write := .written
 
@@ -83,51 +81,38 @@ def uncheckedFinish (files : List Sidecar) (destination : Destination) : Observa
   | .sidecar i => ⟨.success, .original, files.set i .capture, .capture⟩
   | .separate => finish files .written
 
-def afterBody (attempt : Attempt) : Observation :=
-  if !attempt.inspectOK then ⟨.inspectFailed, attempt.lock, attempt.generated, .previous⟩
-  else if attempt.lock != .original && !attempt.restoreOK then
-    ⟨.restoreFailed, attempt.lock, attempt.generated, .previous⟩
-  else
-    let cleaned := clean attempt.generated
-    if !cleaned.ok then ⟨.cleanupFailed, .original, cleaned.files, .previous⟩
-    else if attempt.body != .complete then ⟨.bodyFailed attempt.body, .original, cleaned.files, .previous⟩
-    else if attempt.lock != .original then ⟨.changedLock, .original, cleaned.files, .previous⟩
-    else finish cleaned.files attempt.write
+def afterBody (attempt : Attempt) (sidecars : List Sidecar) : Observation :=
+  if attempt.body != .complete then ⟨.bodyFailed attempt.body, .original, sidecars, .previous⟩
+  else if !attempt.inspectOK then ⟨.inspectFailed, .original, sidecars, .previous⟩
+  else if attempt.lock != .original then ⟨.changedLock, .original, sidecars, .previous⟩
+  else finish sidecars attempt.write
 
 def capture (attempt : Attempt) : Observation :=
   if attempt.destination != .separate then ⟨.aliasRejected, .original, attempt.stale, .previous⟩
   else
     let cleaned := clean attempt.stale
     if !cleaned.ok then ⟨.precleanFailed, .original, cleaned.files, .previous⟩
-    else afterBody attempt
+    else afterBody attempt cleaned.files
 
-theorem cargo_failure_survives_successful_cleanup (attempt : Attempt)
+theorem cargo_failure_survives_workspace_cleanup (attempt : Attempt)
     (separate : attempt.destination = .separate)
     (started : (clean attempt.stale).ok = true)
-    (inspected : attempt.inspectOK = true)
-    (restored : attempt.restoreOK = true)
-    (cleaned : (clean attempt.generated).ok = true)
     (failed : attempt.body ≠ .complete) :
     capture attempt = ⟨.bodyFailed attempt.body, .original,
-      List.replicate attempt.generated.length .missing, .previous⟩ := by
-  simp [capture, afterBody, separate, started, inspected, restored, cleaned, failed, clean_success _ cleaned]
+      List.replicate attempt.stale.length .missing, .previous⟩ := by
+  simp [capture, afterBody, separate, started, failed, clean_success _ started]
 
 theorem success_separate_keeps_lock_and_clears_sidecars (attempt : Attempt)
     (separate : attempt.destination = .separate) (success : (capture attempt).result = .success) :
-    capture attempt = ⟨.success, .original, List.replicate attempt.generated.length .missing, .capture⟩ := by
-  simp [capture, separate] at success ⊢
-  have cleanGenerated : (clean attempt.generated).ok = true := by
-    unfold afterBody at success
-    by_cases cleaned : (clean attempt.generated).ok
-    · exact cleaned
-    · simp [cleaned] at success
-      repeat (first | contradiction | split at success)
-  unfold afterBody at success ⊢
-  simp only [cleanGenerated, Bool.not_true, Bool.false_eq_true, if_false] at success ⊢
-  repeat (first | contradiction | split at success)
-  all_goals
-    cases written : attempt.write <;>
-      simp_all [finish, clean_success _ cleanGenerated]
+    capture attempt = ⟨.success, .original, List.replicate attempt.stale.length .missing, .capture⟩ := by
+  by_cases started : (clean attempt.stale).ok
+  · have cleared := clean_success _ started
+    by_cases completed : attempt.body = .complete
+    · cases inspected : attempt.inspectOK <;> cases staged : attempt.lock <;>
+        cases written : attempt.write <;>
+        simp_all [capture, afterBody, finish]
+    · simp [capture, separate, started, completed, afterBody] at success
+  · simp [capture, separate, started] at success
 
 def aliasAttempt (destination : Destination) : Attempt :=
   { stale := List.replicate 4 .file, generated := List.replicate 4 .file, destination := destination }
@@ -376,5 +361,50 @@ theorem unguarded_stamp_invalidates_snapshot : ¬ safe { live with version := 1 
   simp [safe, live]
 
 end Checkout
+
+namespace Isolation
+
+inductive Bytes | original | stamped | late
+  deriving DecidableEq, Repr
+
+structure State where
+  checkout : Bytes := .original
+  oldWorkspace : Bytes := .original
+  checkoutSidecar : Bool := false
+  oldSidecar : Bool := false
+  report : Option Bytes := none
+  deriving DecidableEq, Repr
+
+def finishCargo (state : State) (shared : Bool) : State :=
+  if shared then { state with checkout := .late, checkoutSidecar := true }
+  else { state with oldWorkspace := .late, oldSidecar := true }
+
+def recordRetry (state : State) : State :=
+  { state with report := some state.checkout }
+
+def stamped : State := { checkout := .stamped }
+
+def observed (finishAfterRetry : Bool) : State :=
+  if finishAfterRetry then finishCargo (recordRetry stamped) false
+  else recordRetry (finishCargo stamped false)
+
+theorem surviving_cargo_preserves_checkout_and_report (state : State) :
+    (finishCargo state false).checkout = state.checkout ∧
+    (finishCargo state false).checkoutSidecar = state.checkoutSidecar ∧
+    (finishCargo state false).report = state.report := by
+  exact ⟨rfl, rfl, rfl⟩
+
+theorem survivor_and_retry_commute (state : State) :
+    recordRetry (finishCargo state false) = finishCargo (recordRetry state) false := by
+  rfl
+
+theorem retry_records_stamped_lock (after : Bool) :
+    observed after = { checkout := .stamped, oldWorkspace := .late, oldSidecar := true, report := some .stamped } := by
+  cases after <;> rfl
+
+theorem shared_workspace_sometimes_corrupts_stamped_checkout :
+    (finishCargo (recordRetry stamped) true).checkout ≠ .stamped := by decide
+
+end Isolation
 
 end HoiminOracle.SbomCapture

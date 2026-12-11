@@ -233,22 +233,22 @@ def test_corrupt_sbom_is_rejected(
 
 
 @pytest.fixture
-def cargo_capture(mocker: MockerFixture) -> Callable[[Path, bytes], Mock]:
+def cargo_capture(mocker: MockerFixture) -> Callable[[bytes], Mock]:
     original_run_spec = capture_sbom.run
 
-    def install(root: Path, lock_contents: bytes) -> Mock:
-        def cyclonedx(*_args: str) -> str:
+    def install(lock_contents: bytes) -> Mock:
+        def cyclonedx(root: Path, *_args: str) -> str:
             path = root / "crates/hoimin-cli/hoimin-release-sbom.json"
-            path.parent.mkdir(parents=True)
+            path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(json.dumps(raw_bom()))
             for member in ("hoimin-budget-math", "hoimin-core", "hoimin-python"):
                 sidecar = root / "crates" / member / "hoimin-release-sbom.json"
-                sidecar.parent.mkdir(parents=True)
+                sidecar.parent.mkdir(parents=True, exist_ok=True)
                 sidecar.write_text("generated sidecar")
             (root / "Cargo.lock").write_bytes(lock_contents)
             return "rustc fixture"
 
-        def command(_root: Path, *args: str) -> str:
+        def command(root: Path, *args: str) -> str:
             handlers = {
                 ("cargo", "cyclonedx", "--version"): lambda *_args: (
                     "cargo-cyclonedx-cyclonedx 0.5.7"
@@ -280,7 +280,7 @@ def cargo_capture(mocker: MockerFixture) -> Callable[[Path, bytes], Mock]:
                 ): cyclonedx,
                 ("rustc", "-vV"): lambda *_args: "rustc fixture",
             }
-            return handlers[args](*args)
+            return handlers[args](root, *args)
 
         runner = create_autospec(original_run_spec, side_effect=command)
         mocker.patch.object(capture_sbom, "run", runner)
@@ -290,21 +290,24 @@ def cargo_capture(mocker: MockerFixture) -> Callable[[Path, bytes], Mock]:
 
 
 def test_capture_matches_real_generator_version_and_preserves_lock(
-    tmp_path: Path, cargo_capture: Callable[[Path, bytes], Mock]
+    tmp_path: Path, cargo_capture: Callable[[bytes], Mock]
 ) -> None:
     source_tree(tmp_path)
     before = (tmp_path / "Cargo.lock").read_bytes()
-    runner = cargo_capture(tmp_path, before)
+    runner = cargo_capture(before)
     output = tmp_path / "result.json"
 
     capture_sbom.capture(tmp_path, "x86_64-unknown-linux-gnu", output)
 
     assert json.loads(output.read_text())["bom"]["components"][2]["name"] == "stacker"
     assert (tmp_path / "Cargo.lock").read_bytes() == before
+    workspace = runner.call_args_list[0].args[0]
+    assert workspace != tmp_path.resolve()
+    assert not workspace.exists()
     assert runner.call_args_list == [
-        call(tmp_path, "cargo", "cyclonedx", "--version"),
+        call(workspace, "cargo", "cyclonedx", "--version"),
         call(
-            tmp_path,
+            workspace,
             "cargo",
             "metadata",
             "--locked",
@@ -315,7 +318,7 @@ def test_capture_matches_real_generator_version_and_preserves_lock(
             "x86_64-unknown-linux-gnu",
         ),
         call(
-            tmp_path,
+            workspace,
             "cargo",
             "cyclonedx",
             "--manifest-path",
@@ -330,20 +333,20 @@ def test_capture_matches_real_generator_version_and_preserves_lock(
             "--override-filename",
             "hoimin-release-sbom",
         ),
-        call(tmp_path, "rustc", "-vV"),
+        call(workspace, "rustc", "-vV"),
     ]
     assert json.loads(output.read_text())["rustc"] == "rustc fixture"
 
 
-def test_capture_rejects_and_restores_changed_lock(
-    tmp_path: Path, cargo_capture: Callable[[Path, bytes], Mock]
+def test_capture_rejects_changed_private_lock(
+    tmp_path: Path, cargo_capture: Callable[[bytes], Mock]
 ) -> None:
     source_tree(tmp_path)
     before = (tmp_path / "Cargo.lock").read_bytes()
-    cargo_capture(tmp_path, b"changed")
+    cargo_capture(b"changed")
     output = tmp_path / "result.json"
 
-    with pytest.raises(ValueError, match=r"changed Cargo\.lock"):
+    with pytest.raises(ValueError, match=r"changed the isolated Cargo\.lock"):
         capture_sbom.capture(tmp_path, "x86_64-unknown-linux-gnu", output)
 
     assert not output.exists()
@@ -351,11 +354,11 @@ def test_capture_rejects_and_restores_changed_lock(
 
 
 def test_successful_capture_removes_workspace_sidecars(
-    tmp_path: Path, cargo_capture: Callable[[Path, bytes], Mock]
+    tmp_path: Path, cargo_capture: Callable[[bytes], Mock]
 ) -> None:
     source_tree(tmp_path)
     before = (tmp_path / "Cargo.lock").read_bytes()
-    cargo_capture(tmp_path, before)
+    cargo_capture(before)
     output = tmp_path / "result.json"
 
     capture_sbom.capture(tmp_path, "x86_64-unknown-linux-gnu", output)
@@ -364,13 +367,13 @@ def test_successful_capture_removes_workspace_sidecars(
 
 
 def test_failed_capture_removes_workspace_sidecars(
-    tmp_path: Path, cargo_capture: Callable[[Path, bytes], Mock]
+    tmp_path: Path, cargo_capture: Callable[[bytes], Mock]
 ) -> None:
     source_tree(tmp_path)
-    cargo_capture(tmp_path, b"changed")
+    cargo_capture(b"changed")
     output = tmp_path / "result.json"
 
-    with pytest.raises(ValueError, match=r"changed Cargo\.lock"):
+    with pytest.raises(ValueError, match=r"changed the isolated Cargo\.lock"):
         capture_sbom.capture(tmp_path, "x86_64-unknown-linux-gnu", output)
 
     assert not list(tmp_path.glob("crates/*/hoimin-release-sbom.json"))
@@ -608,7 +611,7 @@ def test_capture_rejects_unpinned_generator_and_cleans_stale_sidecars(
     assert (tmp_path / "Cargo.lock").read_bytes() == before
 
 
-def test_capture_restores_deleted_lock_after_generator_failure(
+def test_capture_uses_private_lock_when_generator_fails(
     tmp_path: Path, mocker: MockerFixture
 ) -> None:
     original_run_spec = capture_sbom.run
@@ -616,10 +619,10 @@ def test_capture_restores_deleted_lock_after_generator_failure(
     lock = tmp_path / "Cargo.lock"
     before = lock.read_bytes()
 
-    def command(_root: Path, *args: str) -> str:
+    def command(workspace: Path, *args: str) -> str:
         if args == ("cargo", "cyclonedx", "--version"):
             return f"cargo-cyclonedx-cyclonedx {capture_sbom.GENERATOR_VERSION}"
-        lock.unlink()
+        (workspace / "Cargo.lock").unlink()
         msg = "generator failed"
         raise OSError(msg)
 
@@ -683,12 +686,12 @@ def test_sbom_cli_binds_selected_asset(
 
 def test_capture_cli_writes_validated_generator_output(
     tmp_path: Path,
-    cargo_capture: Callable[[Path, bytes], Mock],
+    cargo_capture: Callable[[bytes], Mock],
     mocker: MockerFixture,
 ) -> None:
     source_tree(tmp_path)
     before = (tmp_path / "Cargo.lock").read_bytes()
-    cargo_capture(tmp_path, before)
+    cargo_capture(before)
     output = tmp_path / "nested/result.json"
     mocker.patch.object(
         sys,
