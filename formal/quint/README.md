@@ -402,6 +402,11 @@ letter does not distinguish two spellings of the same name. It also
 checks later mutants after finding a conclusive outcome. Opaque
 configuration objects can contain repeated member names.
 
+An object representing a mutant outcome must carry exactly one tag,
+`executed` or `reused`. A termination object carries only `Exit`.
+Multiple tags in either object cause rejection even when one tag and its
+payload would establish a conclusive result on their own.
+
 A successful summary requires the JSON integer `0`. An executed mutant
 contributes a conclusive result only if its output is complete and its
 exit code is a signed 32-bit integer. The JSON token `-0` is treated as
@@ -415,13 +420,15 @@ containing any character other than space or tab. Its value-token model
 checks for bare constants anywhere among the tokens and distinguishes
 their quoted forms. Lean proves that repeating a checked name in one
 object causes rejection and that inserting an unchecked name preserves
-the result. The Lean JSON parser checks the rendered fixtures and
+the result. It also proves that selecting a tagged variant requires a
+singleton object. The Lean JSON parser checks the rendered fixtures and
 decodes the individual member names.
 Quint checks representative records, line endings, and values near the
 integer bounds. Its variants reproduce the CRLF byte mismatch, Unicode
 record splitting, general whitespace filtering, acceptance of bare
 constants, acceptance of numeric values with the wrong JSON type or
-range, and keeping the last duplicate field. The 90 Lean-generated
+range, keeping the last duplicate field, and partial matching of
+tagged objects. The 102 Lean-generated
 cases run an actual subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·

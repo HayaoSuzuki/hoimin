@@ -33,6 +33,35 @@
       "s": {
         "captured": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -42,31 +71,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -81,7 +86,7 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -96,6 +101,35 @@
         },
         "raw": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -105,31 +139,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -144,7 +154,7 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -165,6 +175,35 @@
       "s": {
         "captured": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -174,31 +213,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -213,13 +228,13 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -228,6 +243,35 @@
         },
         "raw": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -237,31 +281,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -276,7 +296,7 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -292,36 +312,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Space",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "FormFeed",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -368,6 +358,35 @@
       "s": {
         "captured": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -377,31 +396,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -416,13 +411,13 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -431,6 +426,35 @@
         },
         "raw": [
           {
+            "tag": "RunConfig",
+            "value": [
+              {
+                "tag": "QuotedNaN",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedInfinity",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "QuotedNegativeInfinity",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
@@ -440,31 +464,7 @@
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Space",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "FileSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Tab",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -479,7 +479,7 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -495,36 +495,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Space",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "FormFeed",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
               }
             },
             {

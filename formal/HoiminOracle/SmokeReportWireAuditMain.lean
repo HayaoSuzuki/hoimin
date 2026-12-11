@@ -24,6 +24,7 @@ private structure Fixture where
   summaryExit : ExitCode := .integer 0
   mutantExit : ExitCode := .integer 1
   duplicateCheckedField : Bool := false
+  invalidVariant : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -167,16 +168,52 @@ private def fieldFixtures : List FieldFixture :=
       fun row => runWithMutant row true⟩
   ]
 
-private def fieldFixture (input : FieldFixture) : Except String Fixture := do
-  let keys ← input.members.mapM fun (spelling, _) => do
+private def FieldFixture.decodedMembers (input : FieldFixture) : Except String (List (String × String)) :=
+  input.members.mapM fun (spelling, value) => do
     let decoded ← Json.parse spelling
-    decoded.getStr?
+    return (← decoded.getStr?, value)
+
+private def fieldFixture (input : FieldFixture) : Except String Fixture := do
+  let names := (← input.decodedMembers).map Prod.fst
   let wire := input.wire (objectJson input.members)
   return {
     id := s!"field_names_{input.id}"
     stdout := wire
     report := wire
-    duplicateCheckedField := !uniqueCheckedKeys input.object.checkedFields keys }
+    duplicateCheckedField := !uniqueCheckedKeys input.object.checkedFields names }
+
+private def variantFixtures : List FieldFixture :=
+  let exit := member "Exit" "1"
+  let execution := fun termination => objectJson
+    [member "termination" termination, member "output_state" "\"complete\""]
+  let asExecuted := member "executed" (execution (objectJson [exit]))
+  let asReused := member "reused" "{\"status\":\"survived\"}"
+  let unknown := member "unknown" "null"
+  let withOutcome := fun row => runWithMutant (mutantWithOutcome row)
+  let withEarlierOutcome := fun row => runWithMutant (mutantWithOutcome row) true
+  let withTermination := fun result => withOutcome (executed (execution result))
+  [
+    ⟨"executed", .outcome, [asExecuted], withOutcome⟩,
+    ⟨"reused", .outcome, [asReused], withOutcome⟩,
+    ⟨"exit", .termination, [exit], withTermination⟩,
+    ⟨"executed_then_reused", .outcome, [asExecuted, asReused], withOutcome⟩,
+    ⟨"reused_then_executed", .outcome, [asReused, asExecuted], withOutcome⟩,
+    ⟨"executed_with_unknown_tag", .outcome, [asExecuted, unknown], withOutcome⟩,
+    ⟨"reused_with_unknown_tag", .outcome, [unknown, asReused], withOutcome⟩,
+    ⟨"exit_with_timeout", .termination, [exit, member "Timeout" "null"], withTermination⟩,
+    ⟨"unknown_tag_with_exit", .termination, [unknown, exit], withTermination⟩,
+    ⟨"empty_outcome_after_conclusive_mutant", .outcome, [], withEarlierOutcome⟩,
+    ⟨"unknown_tag_after_conclusive_mutant", .outcome, [unknown], withEarlierOutcome⟩,
+    ⟨"empty_termination_after_conclusive_mutant", .termination, [],
+      fun result => withEarlierOutcome (executed (execution result))⟩
+  ]
+
+private def variantFixture (input : FieldFixture) : Except String Fixture := do
+  let members ← input.decodedMembers
+  let wire := input.wire (objectJson input.members)
+  let valid := (selectedVariant members).any fun (name, _) =>
+    input.object.checkedFields.contains name
+  return { id := s!"tagged_variant_{input.id}", stdout := wire, report := wire, invalidVariant := !valid }
 
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
@@ -226,13 +263,15 @@ private def legacyMutantExit : ExitCode → Bool
   | _ => false
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
-    (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false) : Bool :=
+    (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
+    (allowInvalidVariant := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
   accepts fixture.stdout.toUTF8.data.toList (frame fixture) completed textPipe &&
     parsesRecords fixture.stdout unicodeLines unicodeBlank &&
-    (allowDuplicates || !fixture.duplicateCheckedField)
+    (allowDuplicates || !fixture.duplicateCheckedField) &&
+    (allowInvalidVariant || !fixture.invalidVariant)
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -242,7 +281,8 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("exit_failure", if !successfulExitCode fixture.summaryExit then .str "summary"
       else if !conclusiveExitCode fixture.mutantExit then .str "mutant" else .null),
     ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture)),
-  ] ++ (if fixture.duplicateCheckedField then [("duplicate_checked_field", toJson true)] else []))
+  ] ++ (if fixture.duplicateCheckedField then [("duplicate_checked_field", toJson true)] else []) ++
+    (if fixture.invalidVariant then [("invalid_variant", toJson true)] else []))
 
 private def corpus (fields : List Fixture) : String :=
   String.join ((fixtures ++ fields).map fun fixture => (fixtureJson fixture).compress ++ "\n")
@@ -251,18 +291,26 @@ def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
     IO.eprintln "invalid JSON member name in a field fixture"
     return 2
+  let .ok variants := variantFixtures.mapM variantFixture | do
+    IO.eprintln "invalid JSON member name in a variant fixture"
+    return 2
   for (name, values) in configFixtures do
     if observe (configFixture name values) != standardValues values then
       IO.eprintln s!"value-token classification disagrees with the JSON parser: {name}"
       return 2
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
-  | ["--output", path] => IO.FS.writeFile path (corpus fields); return 0
+  | ["--output", path] => IO.FS.writeFile path (corpus (fields ++ variants)); return 0
   | ["--check", path] =>
-    if (← IO.FS.readFile path) == corpus fields then return 0
+    if (← IO.FS.readFile path) == corpus (fields ++ variants) then return 0
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in variants.filter (·.invalidVariant) do
+      unless observe fixture (allowInvalidVariant := true) && !observe fixture do
+        IO.eprintln s!"partial variant matching did not accept a malformed object: {fixture.id}"
+        return 2
+      IO.println s!"partial_match_accepts_invalid_variant: {fixture.id}"
     for fixture in fields.filter (·.duplicateCheckedField) do
       unless observe fixture (allowDuplicates := true) && !observe fixture do
         IO.eprintln s!"last-wins decoding did not admit a duplicate field: {fixture.id}"

@@ -130,6 +130,9 @@ def _has_conclusive_outcome(outcome: object) -> bool:
     if not isinstance(outcome, _ReportObject):
         return False
     outcome.require_unique("executed", "reused")
+    assert outcome.keys() in ({"executed"}, {"reused"}), (
+        "smoke report outcome requires a single executed or reused variant"
+    )
 
     execution = outcome.get("executed")
     if isinstance(execution, _ReportObject):
@@ -137,6 +140,9 @@ def _has_conclusive_outcome(outcome: object) -> bool:
         termination = execution.get("termination")
         if isinstance(termination, _ReportObject):
             termination.require_unique("Exit")
+            assert termination.keys() == {"Exit"}, (
+                "smoke report termination requires a single Exit variant"
+            )
 
     reuse = outcome.get("reused")
     if isinstance(reuse, _ReportObject):

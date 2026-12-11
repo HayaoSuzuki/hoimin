@@ -33,11 +33,27 @@
       "s": {
         "captured": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -51,6 +67,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -72,11 +103,27 @@
         },
         "raw": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -90,6 +137,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -117,11 +179,27 @@
       "s": {
         "captured": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -135,6 +213,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -147,7 +240,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -156,11 +249,27 @@
         },
         "raw": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -174,6 +283,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -207,7 +331,7 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "ExponentZero",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }
@@ -230,11 +354,27 @@
       "s": {
         "captured": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -248,6 +388,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -260,7 +415,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -269,11 +424,27 @@
         },
         "raw": [
           {
-            "tag": "RunSummary",
+            "tag": "FieldNames",
             "value": {
-              "tag": "IntegerZero",
-              "value": {
-                "#tup": []
+              "names": [
+                {
+                  "tag": "UnknownField",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "ReusedField",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              ],
+              "site": {
+                "tag": "OutcomeFields",
+                "value": {
+                  "#tup": []
+                }
               }
             }
           },
@@ -287,6 +458,21 @@
             "tag": "MutantTermination",
             "value": {
               "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "RunSummary",
+            "value": {
+              "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
@@ -320,7 +506,7 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "ExponentZero",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }

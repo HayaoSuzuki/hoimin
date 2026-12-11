@@ -107,4 +107,20 @@ module SmokeReportWireTest {
   run keepingTheLastDuplicateViolatesSafetyTest =
     init.then(acceptsLastDuplicateStep).then(acceptsLastDuplicateStep)
       .then(acceptsLastDuplicateStep).expect(s.phase == Accepted and not(Safety))
+
+  run singleOutcomeVariantIsAllowedTest =
+    init.then(singleOutcomeStep).then(singleOutcomeStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run mixedOutcomesAreRejectedTest =
+    init.then(mixedOutcomeStep).then(mixedOutcomeStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run mixedTerminationsAreRejectedTest =
+    init.then(mixedTerminationStep).then(mixedTerminationStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run partialVariantMatchingViolatesSafetyTest =
+    init.then(acceptsPartialVariantStep).then(acceptsPartialVariantStep)
+      .then(acceptsPartialVariantStep).expect(s.phase == Accepted and not(Safety))
 }

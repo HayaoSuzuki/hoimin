@@ -9,14 +9,14 @@ module SmokeReportWire {
   type ReportObject = InitialEvent | SummaryFields | MutantFields | OutcomeFields
     | ExecutionFields | TerminationFields | ReuseFields | OpaqueFields
   type FieldName = KindField | CompleteField | ExitCodeField | OutcomeField | ExecutedField
-    | ReusedField | TerminationField | OutputStateField | ExitField | StatusField
+    | ReusedField | TerminationField | OutputStateField | ExitField | StatusField | TimeoutField | UnknownField
   type ObjectNames = { site: ReportObject, names: List[FieldName] }
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
     | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames)
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
-    lastDuplicateWins: bool,
+    lastDuplicateWins: bool, partialVariantMatch: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -28,7 +28,7 @@ module SmokeReportWire {
   var s: State
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
-    lastDuplicateWins: false,
+    lastDuplicateWins: false, partialVariantMatch: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -73,6 +73,19 @@ module SmokeReportWire {
     wireWithMembers(TerminationFields, [ExitField, ExitField]),
     wireWithMembers(ReuseFields, [StatusField, StatusField]),
   )
+  pure val executedOnly = wireWithMembers(OutcomeFields, [ExecutedField])
+  pure val mixedOutcome = wireWithMembers(OutcomeFields, [ExecutedField, ReusedField])
+  pure val mixedTermination = wireWithMembers(TerminationFields, [ExitField, TimeoutField])
+  pure val malformedVariantWires = Set(
+    mixedOutcome, mixedTermination,
+    wireWithMembers(OutcomeFields, [ReusedField, ExecutedField]),
+    wireWithMembers(OutcomeFields, [ExecutedField, UnknownField]),
+    wireWithMembers(OutcomeFields, [UnknownField, ReusedField]),
+    wireWithMembers(TerminationFields, [UnknownField, ExitField]),
+    wireWithMembers(OutcomeFields, []),
+    wireWithMembers(OutcomeFields, [UnknownField]),
+    wireWithMembers(TerminationFields, []),
+  )
 
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
@@ -88,13 +101,14 @@ module SmokeReportWire {
     .union(i32Examples.map(mutantExitWire))
     .union(endings.map(ending => wireWithBlankRow([Space, Tab], ending)))
     .union(standardConfigExamples.map(configValueWire))
-    .union(Set(uniqueSummary, duplicateOpaque))
+    .union(Set(uniqueSummary, duplicateOpaque, executedOnly,
+      wireWithMembers(OutcomeFields, [ReusedField]), wireWithMembers(TerminationFields, [ExitField])))
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
-    .union(duplicateFieldWires)
+    .union(duplicateFieldWires).union(malformedVariantWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -132,12 +146,21 @@ module SmokeReportWire {
       } else prior).unique
   }
 
+  pure def validTaggedObject(objectNames: ObjectNames): bool =
+    if (objectNames.site.in(Set(OutcomeFields, TerminationFields))) {
+      // Check the decoded map shape. Repeated checked names are validated separately.
+      val names = objectNames.names.foldl(Set(), (seen, name) => seen.union(Set(name)))
+      names.size() == 1 and names.subseteq(checkedFields(objectNames.site))
+    } else true
+
   pure def parsesProjectedRecord(row: Wire, policy: ParserPolicy): bool =
     if (row.length() != 1) false
     else match row.nth(0) {
       | RunConfig(values) => values.foldl(true, (valid, value) =>
           valid and (policy.nonstandardNumbers or not(value.in(bareConstants))))
-      | FieldNames(objectNames) => policy.lastDuplicateWins or uniqueCheckedFields(objectNames.site, objectNames.names)
+      | FieldNames(objectNames) =>
+          (policy.lastDuplicateWins or uniqueCheckedFields(objectNames.site, objectNames.names))
+          and (policy.partialVariantMatch or validTaggedObject(objectNames))
       | _ => false
     }
 
@@ -253,6 +276,12 @@ module SmokeReportWire {
   action opaqueDuplicateStep = equalReportStep(duplicateOpaque)
   action acceptsLastDuplicateStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, lastDuplicateWins: true }) else duplicateSummaryStep
+
+  action singleOutcomeStep = equalReportStep(executedOnly)
+  action mixedOutcomeStep = equalReportStep(mixedOutcome)
+  action mixedTerminationStep = equalReportStep(mixedTermination)
+  action acceptsPartialVariantStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, partialVariantMatch: true }) else mixedOutcomeStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

@@ -159,6 +159,29 @@ theorem inserting_an_unchecked_key_preserves_validation [DecidableEq α]
   exact ⟨fun accepts key present => by simpa [irrelevant key present] using accepts key present,
     fun accepts key present => by simpa [irrelevant key present] using accepts key present⟩
 
+def selectedVariant (members : List (Tag × Payload)) : Option (Tag × Payload) :=
+  match members with
+  | [member] => some member
+  | _ => none
+
+theorem selected_variant_iff (members : List (Tag × Payload)) (tag : Tag) (payload : Payload) :
+    selectedVariant members = some (tag, payload) ↔ members = [(tag, payload)] := by
+  cases members with
+  | nil => simp [selectedVariant]
+  | cons member rest =>
+    cases rest with
+    | nil => simp [selectedVariant]
+    | cons next tail => simp [selectedVariant]
+
+theorem multiple_variants_rejected (first second : Tag × Payload) (rest : List (Tag × Payload)) :
+    selectedVariant (first :: second :: rest) = none := rfl
+
+theorem membership_can_mistake_a_multi_variant_object_for_a_single_variant
+    [DecidableEq Tag] (tag other : Tag) (payload otherPayload : Payload) :
+    let members := [(tag, payload), (other, otherPayload)]
+    (members.map Prod.fst).contains tag = true ∧ selectedVariant members = none := by
+  simp [selectedVariant]
+
 -- Keep JSON number spellings that have the same numeric value distinct.
 inductive ExitCode
   | integer (value : Int)

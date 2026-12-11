@@ -48,25 +48,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -78,18 +72,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -117,25 +111,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -147,18 +135,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -192,25 +180,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -222,18 +204,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -261,25 +243,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -291,18 +267,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -319,37 +295,19 @@
               }
             },
             {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
               "tag": "LF",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "StringOpen",
+              "tag": "Space",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LineSeparator",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
+              "tag": "Tab",
               "value": {
                 "#tup": []
               }
@@ -367,6 +325,12 @@
                 "value": {
                   "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
               }
             }
           ]
@@ -395,25 +359,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -425,18 +383,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -464,25 +422,19 @@
             }
           },
           {
-            "tag": "LF",
+            "tag": "Space",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "StringOpen",
+            "tag": "LineSeparator",
             "value": {
               "#tup": []
             }
           },
           {
-            "tag": "ParagraphSeparator",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
+            "tag": "Tab",
             "value": {
               "#tup": []
             }
@@ -494,18 +446,18 @@
             }
           },
           {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -522,37 +474,19 @@
               }
             },
             {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
               "tag": "LF",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "StringOpen",
+              "tag": "Space",
               "value": {
                 "#tup": []
               }
             },
             {
-              "tag": "LineSeparator",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "StringClose",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
+              "tag": "Tab",
               "value": {
                 "#tup": []
               }
@@ -570,6 +504,12 @@
                 "value": {
                   "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
               }
             }
           ]

@@ -21,6 +21,7 @@ class Fixture(TypedDict):
     encoding: str
     exit_failure: str | None
     duplicate_checked_field: NotRequired[bool]
+    invalid_variant: NotRequired[bool]
     jsonl_valid: bool
     expected: bool
 
@@ -97,6 +98,11 @@ def test_smoke_checks_the_exact_subprocess_report(
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     elif fixture.get("duplicate_checked_field") is True:
         with pytest.raises(AssertionError, match="duplicate field in smoke report"):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("invalid_variant") is True:
+        with pytest.raises(
+            AssertionError, match=r"smoke report (outcome|termination) requires"
+        ):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
         error = {
