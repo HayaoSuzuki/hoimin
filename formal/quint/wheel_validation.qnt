@@ -2,8 +2,8 @@
 // metadata and license contents before looking at the next wheel.
 module WheelValidation {
   type Member = ExpectedMetadata | OtherMetadata | PrimaryNotice | ParserNotice | ZstdNotice | ExtraMember
-  type Field = Name | Version | RequiresPython | LicenseExpression
-  type Value = Expected | Different | PythonReordered | PythonTabbed | PythonRepeated
+  type Field = Name | Version | RequiresPython | LicenseExpression | RequiresDist
+  type Value = Expected | Different | PythonReordered | PythonTabbed | PythonRepeated | Empty
   type Notice = Plain | Parser | Zstd | Unknown
   type Body = Original | CRLF | BareCR | Changed | ReadError
   type Metadata = Decoded | InvalidEncoding | UnreadableMember
@@ -16,13 +16,14 @@ module WheelValidation {
     WrongLicense(Notice) | UnreadableLicense(Notice)
   type Variant = Normal | CorruptDigest | UnreadableZip | DuplicateExtra | SecondaryMetadata |
     UnreadableMetadata | InvalidMetadataEncoding | RepeatedName | DuplicateRequiredLicense | ReorderedSpecifiers |
-    TabbedSpecifiers | RepeatedSpecifier | UnexpectedLicense | WindowsNewlines | BareCarriageReturn |
+    TabbedSpecifiers | RepeatedSpecifier | DuplicatePythonHeader | DuplicateLicenseExpression |
+    RuntimeDependency | EmptyRuntimeDependency | UnexpectedLicense | WindowsNewlines | BareCarriageReturn |
     ModifiedLicense | MissingFile | CorruptLicenseMember
   type State = { phase: Phase, wheels: List[Wheel], index: int, position: int, failure: Failure }
 
   var s: State
 
-  pure val headerOrder = [Name, Version, RequiresPython, LicenseExpression]
+  pure val headerOrder = [Name, Version, RequiresPython, LicenseExpression, RequiresDist]
   pure val notices = [Plain, Parser, Zstd]
   pure val requiredNotices = Set(Plain, Parser, Zstd)
   pure def distinct(items: List[a]): Set[a] = items.indices().map(i => items.nth(i))
@@ -31,7 +32,8 @@ module WheelValidation {
 
   pure val good: Wheel = { digestOK: true, zipOK: true,
     members: [ExpectedMetadata, PrimaryNotice, ParserNotice, ZstdNotice], metadata: Decoded,
-    fields: distinct(headerOrder).mapBy(_ => [Expected]), declarations: notices,
+    fields: distinct(headerOrder).mapBy(header => if (header == RequiresDist) [] else [Expected]),
+    declarations: notices,
     bodies: requiredNotices.mapBy(_ => Original) }
 
   pure def wheelFor(example: Variant): Wheel = match example {
@@ -47,6 +49,10 @@ module WheelValidation {
     | ReorderedSpecifiers => { ...good, fields: good.fields.put(RequiresPython, [PythonReordered]) }
     | TabbedSpecifiers => { ...good, fields: good.fields.put(RequiresPython, [PythonTabbed]) }
     | RepeatedSpecifier => { ...good, fields: good.fields.put(RequiresPython, [PythonRepeated]) }
+    | DuplicatePythonHeader => { ...good, fields: good.fields.put(RequiresPython, [Expected, PythonReordered]) }
+    | DuplicateLicenseExpression => { ...good, fields: good.fields.put(LicenseExpression, [Expected, Different]) }
+    | RuntimeDependency => { ...good, fields: good.fields.put(RequiresDist, [Different]) }
+    | EmptyRuntimeDependency => { ...good, fields: good.fields.put(RequiresDist, [Empty]) }
     | UnexpectedLicense => { ...good, declarations: notices.append(Unknown) }
     | WindowsNewlines => { ...good, bodies: good.bodies.put(Plain, CRLF) }
     | BareCarriageReturn => { ...good, bodies: good.bodies.put(Plain, BareCR) }
@@ -66,8 +72,22 @@ module WheelValidation {
     }
 
   pure def acceptsField(wheel: Wheel, header: Field): bool =
-    wheel.fields.get(header) == [Expected] or
+    if (header == RequiresDist) wheel.fields.get(header) == []
+    else wheel.fields.get(header) == [Expected] or
       (header == RequiresPython and wheel.fields.get(header) == [PythonReordered])
+
+  pure def smokeCommonHeaders(wheel: Wheel): bool =
+    wheel.fields.get(RequiresPython).in(Set([Expected], [PythonReordered]))
+      and wheel.fields.get(LicenseExpression) == [Expected]
+      and wheel.fields.get(RequiresDist) == []
+
+  pure def firstValueMatches(values: List[Value]): bool =
+    if (values == []) false else values.nth(0) == Expected
+
+  pure def legacySmokeCommonHeaders(wheel: Wheel): bool =
+    firstValueMatches(wheel.fields.get(RequiresPython))
+      and firstValueMatches(wheel.fields.get(LicenseExpression))
+      and wheel.fields.get(RequiresDist) == []
 
   pure def memberForNotice(notice: Notice): Member = match notice {
     | Plain => PrimaryNotice
@@ -106,7 +126,7 @@ module WheelValidation {
     if (failure == NoFailure) { ...state, phase: phase }
     else { ...state, phase: Rejected, failure: failure }
 
-  action advance(checkAllPaths: bool): bool = all {
+  action advanceWithChecks(checkAllPaths: bool, forbidDependencies: bool): bool = all {
     not(s.phase.in(Set(Idle, ReadyToStage, Rejected))),
     val wheel = s.wheels.nth(s.index)
     s' = match s.phase {
@@ -115,7 +135,8 @@ module WheelValidation {
       | ReadingFields => {
         val header = headerOrder.nth(s.position)
         val last = s.position + 1 == headerOrder.length()
-        if (acceptsField(wheel, header)) { ...s, phase: if (last) ReadingDeclarations else ReadingFields,
+        val accepted = acceptsField(wheel, header) or (header == RequiresDist and not(forbidDependencies))
+        if (accepted) { ...s, phase: if (last) ReadingDeclarations else ReadingFields,
           position: if (last) 0 else s.position + 1 }
         else conclude(s, WrongField(header), ReadingFields)
       }
@@ -132,9 +153,12 @@ module WheelValidation {
     },
   }
 
+  action advance(checkAllPaths: bool): bool = advanceWithChecks(checkAllPaths, true)
+
   pure val variants = Set(Normal, CorruptDigest, UnreadableZip, DuplicateExtra, SecondaryMetadata,
     UnreadableMetadata, InvalidMetadataEncoding, RepeatedName, DuplicateRequiredLicense,
-    ReorderedSpecifiers, TabbedSpecifiers, RepeatedSpecifier, UnexpectedLicense, WindowsNewlines,
+    ReorderedSpecifiers, TabbedSpecifiers, RepeatedSpecifier, DuplicatePythonHeader,
+    DuplicateLicenseExpression, RuntimeDependency, EmptyRuntimeDependency, UnexpectedLicense, WindowsNewlines,
     BareCarriageReturn, ModifiedLicense, MissingFile, CorruptLicenseMember)
 
   action step = if (s.phase == Idle) {
@@ -153,13 +177,18 @@ module WheelValidation {
   action earlyDigestFailureStep = scenario(Normal, CorruptDigest, RepeatedName)
   action rejectsOtherDuplicateStep = scenario(DuplicateExtra, Normal, Normal)
   action unreadableLicenseStep = scenario(CorruptLicenseMember, Normal, Normal)
+  action rejectsRuntimeDependencyStep = scenario(RuntimeDependency, Normal, Normal)
 
   action ignoresUnrelatedMemberNamesStep =
     if (s.phase == Idle) begin([wheelFor(DuplicateExtra), good, good]) else advance(false)
 
+  action ignoresRuntimeDependencyStep =
+    if (s.phase == Idle) begin([wheelFor(RuntimeDependency), good, good]) else advanceWithChecks(true, false)
+
   val Safety = all {
     s.wheels.indices().filter(index => index < s.index).forall(index => specification(s.wheels.nth(index)) == NoFailure),
     (s.phase == Rejected) implies (s.failure != NoFailure and s.failure == specification(s.wheels.nth(s.index))),
-    (s.phase == ReadyToStage) implies s.wheels.indices().forall(index => specification(s.wheels.nth(index)) == NoFailure),
+    (s.phase == ReadyToStage) implies s.wheels.indices().forall(index =>
+      specification(s.wheels.nth(index)) == NoFailure and smokeCommonHeaders(s.wheels.nth(index))),
   }
 }

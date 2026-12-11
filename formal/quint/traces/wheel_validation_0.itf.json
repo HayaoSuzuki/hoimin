@@ -79,7 +79,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -155,6 +155,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -289,6 +298,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -328,6 +343,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -335,7 +359,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -419,7 +443,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -459,6 +483,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -495,6 +525,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -616,7 +655,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -692,6 +731,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -826,6 +874,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -865,6 +919,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -872,7 +935,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -956,7 +1019,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -996,6 +1059,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -1032,6 +1101,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -1153,7 +1231,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -1229,6 +1307,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -1363,6 +1450,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -1402,6 +1495,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -1409,7 +1511,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -1493,7 +1595,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -1533,6 +1635,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -1569,6 +1677,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -1690,7 +1807,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -1766,6 +1883,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -1900,6 +2026,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -1939,6 +2071,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -1946,7 +2087,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -2030,7 +2171,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -2070,6 +2211,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -2106,6 +2253,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -2227,7 +2383,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -2303,6 +2459,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -2437,6 +2602,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -2476,6 +2647,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -2483,7 +2663,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -2567,7 +2747,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -2607,6 +2787,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -2643,6 +2829,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -2764,7 +2959,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -2840,6 +3035,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -2974,6 +3178,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -3013,6 +3223,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -3020,7 +3239,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -3104,7 +3323,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -3144,6 +3363,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -3180,6 +3405,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -3267,13 +3501,13 @@
           "#bigint": "0"
         },
         "phase": {
-          "tag": "ReadingDeclarations",
+          "tag": "ReadingFields",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "4"
         },
         "wheels": [
           {
@@ -3301,7 +3535,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -3377,6 +3611,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -3511,6 +3754,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -3550,6 +3799,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -3557,7 +3815,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -3641,7 +3899,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -3681,6 +3939,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -3717,6 +3981,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -3804,7 +4077,7 @@
           "#bigint": "0"
         },
         "phase": {
-          "tag": "ReadingLicenses",
+          "tag": "ReadingDeclarations",
           "value": {
             "#tup": []
           }
@@ -3838,7 +4111,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -3914,6 +4187,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -4048,6 +4330,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -4087,6 +4375,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -4094,7 +4391,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -4178,7 +4475,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -4218,6 +4515,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -4254,6 +4557,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -4347,7 +4659,7 @@
           }
         },
         "position": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "wheels": [
           {
@@ -4375,7 +4687,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -4451,6 +4763,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -4585,6 +4906,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -4624,6 +4951,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -4631,7 +4967,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -4715,7 +5051,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -4755,6 +5091,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -4791,6 +5133,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -4884,7 +5235,7 @@
           }
         },
         "position": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "wheels": [
           {
@@ -4912,7 +5263,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -4988,6 +5339,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -5122,6 +5482,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -5161,6 +5527,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -5168,7 +5543,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -5252,7 +5627,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -5292,6 +5667,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -5328,6 +5709,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -5412,16 +5802,16 @@
           }
         },
         "index": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "phase": {
-          "tag": "ReadingDigest",
+          "tag": "ReadingLicenses",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "wheels": [
           {
@@ -5449,7 +5839,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -5525,6 +5915,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -5659,6 +6058,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -5698,6 +6103,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -5705,7 +6119,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -5789,7 +6203,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -5829,6 +6243,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -5865,6 +6285,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -5952,7 +6381,7 @@
           "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingArchive",
+          "tag": "ReadingDigest",
           "value": {
             "#tup": []
           }
@@ -5986,7 +6415,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -6062,6 +6491,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -6196,6 +6634,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -6235,6 +6679,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -6242,7 +6695,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -6326,7 +6779,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -6366,6 +6819,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -6402,6 +6861,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -6489,7 +6957,7 @@
           "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingFields",
+          "tag": "ReadingArchive",
           "value": {
             "#tup": []
           }
@@ -6523,7 +6991,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -6599,6 +7067,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -6733,6 +7210,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -6772,6 +7255,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -6779,7 +7271,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -6863,7 +7355,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -6903,6 +7395,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -6939,6 +7437,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -7032,7 +7539,7 @@
           }
         },
         "position": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "wheels": [
           {
@@ -7060,7 +7567,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -7136,6 +7643,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -7270,6 +7786,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -7309,6 +7831,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -7316,7 +7847,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -7400,7 +7931,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -7440,6 +7971,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -7476,6 +8013,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -7569,7 +8115,7 @@
           }
         },
         "position": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "wheels": [
           {
@@ -7597,7 +8143,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -7673,6 +8219,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -7807,6 +8362,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -7846,6 +8407,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -7853,7 +8423,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -7937,7 +8507,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -7977,6 +8547,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -8013,6 +8589,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -8106,7 +8691,7 @@
           }
         },
         "position": {
-          "#bigint": "3"
+          "#bigint": "2"
         },
         "wheels": [
           {
@@ -8134,7 +8719,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -8210,6 +8795,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -8344,6 +8938,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -8383,6 +8983,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -8390,7 +8999,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -8474,7 +9083,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -8514,6 +9123,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -8550,6 +9165,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -8637,13 +9261,13 @@
           "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingDeclarations",
+          "tag": "ReadingFields",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "3"
         },
         "wheels": [
           {
@@ -8671,7 +9295,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -8747,6 +9371,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -8881,6 +9514,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -8920,6 +9559,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -8927,7 +9575,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -9011,7 +9659,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -9051,6 +9699,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -9087,6 +9741,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -9174,13 +9837,13 @@
           "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingLicenses",
+          "tag": "ReadingFields",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "4"
         },
         "wheels": [
           {
@@ -9208,7 +9871,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -9284,6 +9947,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -9418,6 +10090,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -9457,6 +10135,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -9464,7 +10151,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -9548,7 +10235,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -9588,6 +10275,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -9624,6 +10317,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -9711,13 +10413,13 @@
           "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingLicenses",
+          "tag": "ReadingDeclarations",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "wheels": [
           {
@@ -9745,7 +10447,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -9821,6 +10523,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -9955,6 +10666,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -9994,6 +10711,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -10001,7 +10727,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -10085,7 +10811,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -10125,6 +10851,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -10161,6 +10893,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -10254,7 +10995,7 @@
           }
         },
         "position": {
-          "#bigint": "2"
+          "#bigint": "0"
         },
         "wheels": [
           {
@@ -10282,7 +11023,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -10358,6 +11099,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -10492,6 +11242,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -10531,6 +11287,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -10538,7 +11303,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -10622,7 +11387,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -10662,6 +11427,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -10698,6 +11469,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -10782,16 +11562,16 @@
           }
         },
         "index": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingDigest",
+          "tag": "ReadingLicenses",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "wheels": [
           {
@@ -10819,7 +11599,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -10895,6 +11675,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -11029,6 +11818,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -11068,6 +11863,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -11075,7 +11879,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -11159,7 +11963,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -11199,6 +12003,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -11235,6 +12045,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -11319,16 +12138,16 @@
           }
         },
         "index": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "phase": {
-          "tag": "ReadingArchive",
+          "tag": "ReadingLicenses",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "0"
+          "#bigint": "2"
         },
         "wheels": [
           {
@@ -11356,7 +12175,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -11432,6 +12251,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -11566,6 +12394,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -11605,6 +12439,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -11612,7 +12455,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -11696,7 +12539,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -11736,6 +12579,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -11772,6 +12621,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -11859,7 +12717,7 @@
           "#bigint": "2"
         },
         "phase": {
-          "tag": "ReadingFields",
+          "tag": "ReadingDigest",
           "value": {
             "#tup": []
           }
@@ -11893,7 +12751,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -11969,6 +12827,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -12103,6 +12970,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -12142,6 +13015,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -12149,7 +13031,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -12233,7 +13115,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -12273,6 +13155,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -12309,6 +13197,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -12396,13 +13293,13 @@
           "#bigint": "2"
         },
         "phase": {
-          "tag": "ReadingFields",
+          "tag": "ReadingArchive",
           "value": {
             "#tup": []
           }
         },
         "position": {
-          "#bigint": "1"
+          "#bigint": "0"
         },
         "wheels": [
           {
@@ -12430,7 +13327,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -12506,6 +13403,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {
@@ -12640,6 +13546,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -12679,6 +13591,15 @@
                 ],
                 [
                   {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
+                ],
+                [
+                  {
                     "tag": "RequiresPython",
                     "value": {
                       "#tup": []
@@ -12686,7 +13607,7 @@
                   },
                   [
                     {
-                      "tag": "PythonReordered",
+                      "tag": "Expected",
                       "value": {
                         "#tup": []
                       }
@@ -12770,7 +13691,7 @@
                     }
                   },
                   {
-                    "tag": "CRLF",
+                    "tag": "Original",
                     "value": {
                       "#tup": []
                     }
@@ -12810,6 +13731,12 @@
                 "value": {
                   "#tup": []
                 }
+              },
+              {
+                "tag": "Plain",
+                "value": {
+                  "#tup": []
+                }
               }
             ],
             "digestOK": true,
@@ -12846,6 +13773,15 @@
                       }
                     }
                   ]
+                ],
+                [
+                  {
+                    "tag": "RequiresDist",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  []
                 ],
                 [
                   {

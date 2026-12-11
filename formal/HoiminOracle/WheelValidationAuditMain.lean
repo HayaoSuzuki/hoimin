@@ -9,6 +9,12 @@ private def referenceNotice : List UInt8 := [65, 10, 66, 10]
 
 private def policy : Policy := ⟨"1.2.3", ">=3.14,<3.16", noticeNames.map (·, referenceNotice)⟩
 
+private def projectUrls : List String := [
+  "Changelog, https://github.com/HayaoSuzuki/hoimin/releases",
+  "Issues, https://github.com/HayaoSuzuki/hoimin/issues",
+  "Repository, https://github.com/HayaoSuzuki/hoimin"
+]
+
 private inductive Style | lf | crlf | bareCr | modified
 
 private def Style.contents : Style → List UInt8
@@ -39,7 +45,8 @@ private structure Wheel where
   digestOK : Bool := true
 
 private def metadata : List Header :=
-  ("Metadata-Version", "2.4") :: requiredHeaders policy ++ noticeNames.map ("License-File", ·)
+  ("Metadata-Version", "2.4") :: requiredHeaders policy ++ noticeNames.map ("License-File", ·) ++
+    projectUrls.map ("Project-URL", ·)
 
 private def regular : List Entry :=
   ⟨metadataPath policy, .headers metadata⟩ :: noticeNames.map (fun name => ⟨licensePath policy name, .license name .lf⟩)
@@ -84,8 +91,15 @@ private def fixtures : List Fixture := [
   single "reordered_python_specifiers" (replaceHeader "Requires-Python" "<3.16, >=3.14"),
   single "tab_in_python_specifiers" (replaceHeader "Requires-Python" ">=3.14,\t<3.16"),
   single "repeated_python_specifier" (replaceHeader "Requires-Python" ">=3.14,>=3.14,<3.16"),
-  single "duplicate_python_header" (withHeaders (("Requires-Python", "<3.16, >=3.14") :: metadata)),
+  single "duplicate_python_header" (withHeaders (metadata ++ [("Requires-Python", "<3.16, >=3.14")])),
+  single "missing_python_header" (withHeaders (metadata.filter (·.1 != "Requires-Python"))),
   single "wrong_license_expression" (replaceHeader "License-Expression" "MIT"),
+  single "duplicate_license_expression" (withHeaders (metadata ++ [("license-expression", "MIT")])),
+  single "missing_license_expression" (withHeaders (metadata.filter (·.1 != "License-Expression"))),
+  single "runtime_dependency" (withHeaders (metadata ++ [("Requires-Dist", "pytest")])),
+  single "empty_runtime_dependency" (withHeaders (metadata ++ [("requires-dist", "")])),
+  single "dependency_failure_precedes_bad_license"
+    (withHeaders ((metadata.filter (· != ("License-File", "LICENSE"))) ++ [("Requires-Dist", "pytest")])),
   single "duplicate_license_declaration" (withHeaders (("license-file", "LICENSE") :: metadata)),
   single "extra_license_declaration" (withHeaders (("License-File", "README.md") :: metadata)),
   single "missing_license_declaration" (withHeaders (metadata.filter (· != ("License-File", "LICENSE")))),
@@ -122,7 +136,9 @@ private def Entry.json (entry : Entry) : Lean.Json := Lean.Json.mkObj [
     | .other => [("kind", .str "other")]))]
 
 private def Wheel.json (wheel : Wheel) : Lean.Json := Lean.Json.mkObj [
-  ("digest_ok", Lean.toJson wheel.digestOK), ("entries", match wheel.entries with
+  ("digest_ok", Lean.toJson wheel.digestOK),
+  ("smoke_ok", Lean.toJson (smokeMetadata policy projectUrls wheel.encode.2)),
+  ("entries", match wheel.entries with
     | none => .null
     | some entries => .arr (entries.map Entry.json).toArray)]
 
@@ -151,17 +167,32 @@ private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Js
   ("wheels", .arr (fixture.wheels.map Wheel.json).toArray),
   ("expected", resultJson (evaluate fixture.wheels))]).compress ++ "\n")
 
+private def mapHeaders (change : List Header → List Header) (wheel : Wheel) : Wheel :=
+  { wheel with entries := wheel.entries.map (List.map fun entry => match entry.content with
+    | .headers values => { entry with content := .headers (change values) }
+    | _ => entry) }
+
 private def variants : List (String × (List Wheel → BatchOutcome)) := [
   ("ignore_repeated_archive_paths", fun wheels => evaluate (wheels.map fun wheel =>
     { wheel with entries := wheel.entries.map (List.eraseDupsBy (fun a b => a.path == b.path)) })),
-  ("deduplicate_metadata_headers", fun wheels => evaluate (wheels.map fun wheel =>
-    { wheel with entries := wheel.entries.map (List.map fun entry => match entry.content with
-      | .headers values => { entry with content := .headers values.eraseDups }
-      | _ => entry) })),
+  ("deduplicate_metadata_headers", fun wheels => evaluate (wheels.map (mapHeaders List.eraseDups))),
+  ("ignore_runtime_dependencies", fun wheels => evaluate (wheels.map (mapHeaders fun headers =>
+    headers.filter (fun header => header.1.toLower != "requires-dist")))),
   ("check_all_digests_first", fun wheels => match wheels.findIdx? (fun wheel => !wheel.digestOK) with
     | some index => .badDigest index
     | none => evaluate wheels)
 ]
+
+private def legacySmoke (wheel : Wheel) : Bool :=
+  match wheel.encode.2 with
+  | .unreadable => false
+  | .readable members =>
+    match members.filter (·.path.endsWith ".dist-info/METADATA") with
+    | [⟨_, .metadata headers⟩] =>
+      ((fieldValues headers "Requires-Python").head?.map (·.replace " " "")) == some policy.requiresPython &&
+        (fieldValues headers "License-Expression").head? == some "Elastic-2.0" &&
+        (fieldValues headers "Requires-Dist").isEmpty && fieldValues headers "Project-URL" == projectUrls
+    | _ => false
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -180,6 +211,16 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed wheel validation variant: {name}"
         return 2
+    let some rejectsReordered := fixtures.find? (fun fixture => fixture.wheels.any fun wheel =>
+        smokeMetadata policy projectUrls wheel.encode.2 && !legacySmoke wheel) | do
+      IO.eprintln "missed order-sensitive smoke variant"
+      return 2
+    let some acceptsDuplicate := fixtures.find? (fun fixture => fixture.wheels.any fun wheel =>
+        legacySmoke wheel && !smokeMetadata policy projectUrls wheel.encode.2) | do
+      IO.eprintln "missed first-header smoke variant"
+      return 2
+    IO.println s!"order_sensitive_smoke: {rejectsReordered.id}"
+    IO.println s!"first_header_only_smoke: {acceptsDuplicate.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_wheel_validation --output PATH | --check PATH | --sensitivity"

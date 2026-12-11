@@ -340,16 +340,28 @@ def wheel_metadata(wheel: Path) -> WheelMetadata:
         )
         parsed = Parser().parsestr(archive.read(metadata_files[0]).decode("utf-8"))
 
+    requires_python = parsed.get_all("Requires-Python", [])
+    license_expression = parsed.get_all("License-Expression", [])
+    assert len(requires_python) == 1, (
+        f"expected exactly one Requires-Python in {wheel}: {requires_python!r}"
+    )
+    assert len(license_expression) == 1, (
+        f"expected exactly one License-Expression in {wheel}: {license_expression!r}"
+    )
     return WheelMetadata(
-        requires_python=parsed["Requires-Python"],
+        requires_python=requires_python[0],
         requires_dist=parsed.get_all("Requires-Dist"),
-        license_expression=parsed["License-Expression"],
+        license_expression=license_expression[0],
         project_urls=parsed.get_all("Project-URL"),
     )
 
 
+def _python_specifiers(value: str) -> list[str]:
+    return sorted(value.replace(" ", "").split(","))
+
+
 def validate_wheel_metadata(metadata: WheelMetadata) -> None:
-    assert metadata.requires_python.replace(" ", "") == (
+    assert _python_specifiers(metadata.requires_python) == _python_specifiers(
         EXPECTED_WHEEL_METADATA.requires_python
     ), f"unexpected Requires-Python: {metadata.requires_python!r}"
     assert metadata.requires_dist == EXPECTED_WHEEL_METADATA.requires_dist, (

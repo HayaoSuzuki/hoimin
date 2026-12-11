@@ -80,16 +80,29 @@ def metadataPaths (members : List Member) : List String :=
 def fieldValues (headers : List Header) (field : String) : List String :=
   headers.filterMap (fun (name, value) => if name.toLower == field.toLower then some value else none)
 
-def requiredHeaders (policy : Policy) : List Header := [
-  ("Name", "hoimin"), ("Version", policy.version),
+def commonHeaders (policy : Policy) : List Header := [
   ("Requires-Python", policy.requiresPython), ("License-Expression", "Elastic-2.0")
 ]
+
+def requiredHeaders (policy : Policy) : List Header :=
+  [("Name", "hoimin"), ("Version", policy.version)] ++ commonHeaders policy
 
 def fieldMatches (headers : List Header) (required : Header) : Bool :=
   let actual := fieldValues headers required.1
   if required.1 == "Requires-Python" then
     actual.map normalizePython == [normalizePython required.2]
   else actual == [required.2]
+
+def smokeCommonHeaders (policy : Policy) (headers : List Header) : Bool :=
+  (commonHeaders policy).all (fieldMatches headers) && (fieldValues headers "Requires-Dist").isEmpty
+
+def smokeMetadata (policy : Policy) (projectUrls : List String) : Archive → Bool
+  | .unreadable => false
+  | .readable members =>
+    match members.filter (·.path.endsWith ".dist-info/METADATA") with
+    | [⟨_, .metadata headers⟩] =>
+      smokeCommonHeaders policy headers && fieldValues headers "Project-URL" == projectUrls
+    | _ => false
 
 def sameDeclarations (actual expected : List String) : Bool :=
   actual.all expected.contains && expected.all actual.contains
@@ -108,7 +121,8 @@ def checkHeaders (policy : Policy) (members : List Member) (headers : List Heade
   match (requiredHeaders policy).find? (fun field => !fieldMatches headers field) with
   | some (field, _) => .badHeader field
   | none =>
-    if sameDeclarations (fieldValues headers "License-File") (policy.licenses.map Prod.fst) then
+    if fieldValues headers "Requires-Dist" ≠ [] then .badHeader "Requires-Dist"
+    else if sameDeclarations (fieldValues headers "License-File") (policy.licenses.map Prod.fst) then
       checkLicenseContents policy members policy.licenses
     else .licenseDeclarations
 
@@ -140,6 +154,26 @@ theorem accepted_wheel_checks_every_required_header (policy : Policy) (members :
     intro field required
     have good := List.find?_eq_none.mp noBadHeader field required
     simpa using good
+
+theorem accepted_headers_have_no_runtime_dependencies (policy : Policy) (members : List Member)
+    (headers : List Header) (accepted : checkHeaders policy members headers = .accepted) :
+    fieldValues headers "Requires-Dist" = [] := by
+  unfold checkHeaders at accepted
+  split at accepted
+  · contradiction
+  · split at accepted
+    · contradiction
+    · simpa using ‹¬ fieldValues headers "Requires-Dist" ≠ []›
+
+theorem accepted_headers_pass_common_smoke_checks (policy : Policy) (members : List Member)
+    (headers : List Header) (accepted : checkHeaders policy members headers = .accepted) :
+    smokeCommonHeaders policy headers = true := by
+  unfold smokeCommonHeaders
+  rw [accepted_headers_have_no_runtime_dependencies policy members headers accepted]
+  simp only [List.isEmpty_nil, Bool.and_true, List.all_eq_true]
+  intro field shared
+  exact accepted_wheel_checks_every_required_header policy members headers accepted
+    field (List.mem_append_right _ shared)
 
 theorem accepted_license_check_compares_each_body (policy : Policy) (members : List Member)
     (licenses : List (String × List UInt8))

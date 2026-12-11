@@ -75,6 +75,9 @@ def validate_wheel(wheel: Path, version: str) -> None:
             if actual != [expected_value]:
                 msg = f"unexpected {field} in {wheel.name}"
                 raise ValueError(msg)
+        if metadata.get_all("Requires-Dist") is not None:
+            msg = f"unexpected Requires-Dist in {wheel.name}"
+            raise ValueError(msg)
         if set(metadata.get_all("License-File", [])) != set(LICENSE_FILES):
             msg = f"missing license declarations in {wheel.name}"
             raise ValueError(msg)

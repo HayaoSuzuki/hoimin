@@ -8,6 +8,7 @@ from typing import TypedDict
 
 import pytest
 from test_pypi_release import PLATFORMS, write_checksums
+from wheel_smoke import validate_wheel_metadata, wheel_metadata
 
 from tools.pypi_release import prepare_wheels
 
@@ -29,6 +30,7 @@ class Entry(TypedDict):
 
 class Wheel(TypedDict):
     digest_ok: bool
+    smoke_ok: bool
     entries: list[Entry] | None
 
 
@@ -105,6 +107,14 @@ def write_fixture_wheel(path: Path, wheel: Wheel) -> None:
         )
 
 
+def assert_smoke_metadata(path: Path, *, expected: bool) -> None:
+    if expected:
+        validate_wheel_metadata(wheel_metadata(path))
+    else:
+        with pytest.raises((AssertionError, zipfile.BadZipFile, UnicodeDecodeError)):
+            validate_wheel_metadata(wheel_metadata(path))
+
+
 def modify_digest_rows(assets: Path, corrupt: set[str]) -> None:
     manifest = assets / "SHA256SUMS"
     lines = manifest.read_text().splitlines()
@@ -156,7 +166,9 @@ def test_wheel_validation_batch_matches_lean(tmp_path: Path, fixture: Fixture) -
     )
     corrupt = set()
     for filename, wheel in zip(filenames, fixture["wheels"], strict=True):
-        write_fixture_wheel(assets / filename, wheel)
+        path = assets / filename
+        write_fixture_wheel(path, wheel)
+        assert_smoke_metadata(path, expected=wheel["smoke_ok"])
         if not wheel["digest_ok"]:
             corrupt.add(filename)
     write_checksums(assets)

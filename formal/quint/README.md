@@ -1325,7 +1325,7 @@ in the local tests. [PyPI filename rules](https://docs.pypi.org/publishing/troub
 uv run --frozen --no-sync --with 'twine==7.0.0' pytest tests/test_pypi_upload_transport_oracle.py
 ```
 
-### PyPI wheel validation
+### Wheel metadata for smoke checks and PyPI preparation
 
 `WheelValidation` models the checks inside `prepare_wheels` after release
 metadata, filenames, and the checksum manifest have been admitted. It processes
@@ -1337,21 +1337,24 @@ wheel. [PyPI preparation](../../tools/pypi_release.py).
 
 The [Lean model](../HoiminOracle/HoiminOracle/WheelValidationModel.lean) proves
 that accepted archives have unique member paths and exactly the expected
-`.dist-info/METADATA` path. The scalar metadata fields require one value each.
-`Requires-Python` is compared after removing ASCII spaces and sorting the
-comma-separated parts, preserving the number of parts and header values.
+`.dist-info/METADATA` path. It proves that the shared smoke requirements follow
+from the preparation metadata checks. Both checks require exactly one
+`Requires-Python` and one `License-Expression` header, and require
+`Requires-Dist` to be absent. Sorting the comma-separated Python specifiers
+after removing ASCII spaces preserves the number of parts and header values.
 `License-File` declarations are compared as a set, so repeating an existing
 declaration gives the same set. License bodies are compared byte for byte
 after replacing CRLF with LF. The model uses the headers returned by the
 email parser and ZIP member names as inputs. [Python email parser](https://docs.python.org/3.14/library/email.parser.html).
 
-The 28 generated cases replay the actual preparation entry point with ZIP
-fixtures. The replay checks the first error and whether `dist` exists. A
-successful case compares the staged files byte for byte with the input wheels.
+The 34 generated cases replay the metadata checks and the preparation entry
+point with ZIP fixtures. The replay checks the first preparation error and
+whether `dist` exists. A successful case compares the staged files byte for
+byte with the input wheels.
 The checks cover duplicate members unrelated to metadata, CRC failures while
 reading metadata or license files, invalid metadata encoding, duplicate
-fields, license declaration and body differences, and ordering between file
-digest and wheel validation errors.
+fields, empty and nonempty dependency headers, license declaration and body
+differences, and ordering between file digest and wheel validation errors.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/wheel_validation_test.qnt \
