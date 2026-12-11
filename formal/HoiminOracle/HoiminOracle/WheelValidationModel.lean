@@ -269,4 +269,85 @@ theorem stage_ready_requires_each_digest_and_wheel (policy : Policy) (index : Na
       · trivial
       · exact ih (index + 1) ready entry present
 
+private def startsWithMetadataField : List Char → Bool
+  | [] => false
+  | ':' :: _ => true
+  | char :: rest => decide (33 ≤ char.toNat ∧ char.toNat ≤ 126) && startsWithMetadataField rest
+
+/-- Physical header records match the envelope, continuation, and field-name grammar. -/
+def metadataHeaderLine (line : String) : Bool :=
+  line.startsWith "From " || (match line.toList with
+    | ' ' :: _ | '\t' :: _ => true
+    | chars => startsWithMetadataField chars)
+
+structure HeaderState (α : Type) where
+  archived : List α := []
+  body : Bool := false
+
+def retainMetadataLine (headerLine : α → Bool) (state : HeaderState α) (line : α) : HeaderState α :=
+  if state.body then state
+  else if headerLine line then { state with archived := line :: state.archived }
+  else { state with body := true }
+
+theorem state_body_is_sticky (headerLine : α → Bool) (lines : List α) (state : HeaderState α)
+    (inBody : state.body = true) : lines.foldl (retainMetadataLine headerLine) state = state := by
+  induction lines with
+  | nil => rfl
+  | cons line rest ih => simpa [retainMetadataLine, inBody] using ih
+
+theorem header_bytes_agree_with_the_input_prefix (headerLine : α → Bool)
+    (lines : List α) (state : HeaderState α) :
+    (lines.foldl (retainMetadataLine headerLine) state).archived.reverse =
+      state.archived.reverse ++ (if state.body then [] else lines.takeWhile headerLine) := by
+  induction lines generalizing state with
+  | nil => simp
+  | cons line rest ih =>
+    cases body : state.body
+    · cases header : headerLine line
+      · rw [List.foldl_cons]
+        have frozen : (retainMetadataLine headerLine state line).body = true := by simp [retainMetadataLine, body, header]
+        rw [state_body_is_sticky headerLine rest _ frozen]
+        simp [retainMetadataLine, body, header]
+      · rw [List.foldl_cons, ih]
+        simp [retainMetadataLine, body, header, List.append_assoc]
+    · rw [state_body_is_sticky headerLine _ state body]
+      simp
+
+theorem incrementally_parsing_lines_preserves_header_prefix (headerLine : α → Bool)
+    (chunks : List (List α)) :
+    let result := chunks.foldl (fun state lines => lines.foldl (retainMetadataLine headerLine) state) {}
+    result.archived.reverse = chunks.flatten.takeWhile headerLine := by
+  have flatten (state : HeaderState α) :
+      chunks.foldl (fun input lines => lines.foldl (retainMetadataLine headerLine) input) state =
+        chunks.flatten.foldl (retainMetadataLine headerLine) state := by
+    induction chunks generalizing state with
+    | nil => rfl
+    | cons first rest ih => rw [List.foldl_cons, List.flatten_cons, List.foldl_append, ih]
+  dsimp only
+  rw [flatten, header_bytes_agree_with_the_input_prefix]
+  rfl
+
+inductive MetadataRead
+  | crcError
+  | invalidUtf8
+  | headers (lines : List String)
+  deriving DecidableEq, Repr
+
+def readMetadata (chunks : List (List String)) (crcOk utf8Ok : Bool) : MetadataRead :=
+  if !crcOk then .crcError
+  else if !utf8Ok then .invalidUtf8
+  else
+    let result := chunks.foldl (fun state lines => lines.foldl (retainMetadataLine metadataHeaderLine) state) {}
+    .headers result.archived.reverse
+
+theorem returned_metadata_requires_valid_wire_and_exact_header_prefix
+    (chunks : List (List String)) (crcOk utf8Ok : Bool) (lines : List String) :
+    readMetadata chunks crcOk utf8Ok = .headers lines ↔
+      crcOk = true ∧ utf8Ok = true ∧ lines = chunks.flatten.takeWhile metadataHeaderLine := by
+  cases crcOk <;> cases utf8Ok <;>
+    simp [readMetadata, incrementally_parsing_lines_preserves_header_prefix, eq_comm]
+
+theorem metadata_crc_error_takes_precedence (chunks : List (List String)) (utf8Ok : Bool) :
+    readMetadata chunks false utf8Ok = .crcError := rfl
+
 end HoiminOracle.WheelValidation

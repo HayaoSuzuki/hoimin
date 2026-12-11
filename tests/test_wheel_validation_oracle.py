@@ -3,17 +3,20 @@ from __future__ import annotations
 import json
 import re
 import zipfile
+from email.parser import Parser
 from pathlib import Path
 from typing import TypedDict
 
 import pytest
 from test_pypi_release import PLATFORMS, write_checksums
-from wheel_smoke import validate_wheel_metadata, wheel_metadata
+from wheel_smoke import EXPECTED_WHEEL_METADATA, validate_wheel_metadata, wheel_metadata
 
-from tools.pypi_release import prepare_wheels
+from tools.pypi_release import LICENSE_FILES, prepare_wheels, validate_wheel
+from tools.wheel_metadata import read_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 CRC_FIXTURE_BYTES = b"stored member for the CRC fixture"
+METADATA_PATH = "hoimin-1.2.3.dist-info/METADATA"
 
 
 class Payload(TypedDict, total=False):
@@ -53,12 +56,27 @@ class Fixture(TypedDict):
     expected: Expected
 
 
-def wheel_cases() -> list[object]:
+class StreamPlan(TypedDict):
+    lines: list[str]
+    crc_ok: bool
+    utf8_ok: bool
+
+
+class StreamFixture(TypedDict):
+    stream: StreamPlan
+    expected: list[str] | str
+
+
+def wheel_cases(*, streams: bool = False) -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/wheel-validation.jsonl"
     cases = [
         json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
     ]
-    return [pytest.param(case, id=case["id"]) for case in cases]
+    return [
+        pytest.param(case, id=case["id"])
+        for case in cases
+        if ("stream" in case) == streams
+    ]
 
 
 def license_bytes(name: str, style: str) -> bytes:
@@ -113,6 +131,105 @@ def assert_smoke_metadata(path: Path, *, expected: bool) -> None:
     else:
         with pytest.raises((AssertionError, zipfile.BadZipFile, UnicodeDecodeError)):
             validate_wheel_metadata(wheel_metadata(path))
+
+
+def write_description_wheel(path: Path, body: bytes, *, compression: int) -> None:
+    lines = [
+        "Metadata-Version: 2.4",
+        "Name: hoimin",
+        "Version: 1.2.3",
+        f"Requires-Python: {EXPECTED_WHEEL_METADATA.requires_python}",
+        f"License-Expression: {EXPECTED_WHEEL_METADATA.license_expression}",
+        *(f"License-File: {name}" for name in LICENSE_FILES),
+        *(
+            f"Project-URL: {url}"
+            for url in (EXPECTED_WHEEL_METADATA.project_urls or [])
+        ),
+    ]
+    with zipfile.ZipFile(path, "w", compression=compression) as archive:
+        archive.writestr(
+            METADATA_PATH, ("\r\n".join(lines) + "\r\n\r\n").encode() + body
+        )
+        for name in LICENSE_FILES:
+            archive.writestr(
+                f"hoimin-1.2.3.dist-info/licenses/{name}", license_bytes(name, "lf")
+            )
+
+
+@pytest.mark.parametrize("consumer", ["smoke", "pypi"])
+def test_reads_metadata_description_without_requesting_the_whole_member(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, consumer: str
+) -> None:
+    path = tmp_path / "hoimin-1.2.3-py3-none-any.whl"
+    write_description_wheel(
+        path, b"x" * (3 * 64 * 1024), compression=zipfile.ZIP_DEFLATED
+    )
+    read = zipfile.ZipExtFile.read
+
+    def bounded_read(member: zipfile.ZipExtFile, size: int = -1) -> bytes:
+        if member.name == METADATA_PATH:
+            assert size >= 0
+        return read(member, size)
+
+    monkeypatch.setattr(zipfile.ZipExtFile, "read", bounded_read)
+    if consumer == "smoke":
+        validate_wheel_metadata(wheel_metadata(path))
+    else:
+        validate_wheel(path, "1.2.3")
+
+
+@pytest.mark.parametrize("corrupt_crc", [False, True])
+def test_reading_description_preserves_utf8_and_crc_checks(
+    tmp_path: Path, *, corrupt_crc: bool
+) -> None:
+    path = tmp_path / "hoimin-1.2.3-py3-none-any.whl"
+    marker = b"end of metadata description"
+    body = b"x" * (2 * 64 * 1024) + b"\xff" + b"y" * (2 * 64 * 1024) + marker
+    write_description_wheel(path, body, compression=zipfile.ZIP_STORED)
+    if corrupt_crc:
+        path.write_bytes(path.read_bytes().replace(marker, b"!" + marker[1:], 1))
+        error, message = zipfile.BadZipFile, "Bad CRC-32"
+    else:
+        error, message = UnicodeDecodeError, "invalid start byte"
+    with pytest.raises(error, match=message):
+        wheel_metadata(path)
+    with pytest.raises(error, match=message):
+        validate_wheel(path, "1.2.3")
+
+
+@pytest.mark.parametrize("fixture", wheel_cases(streams=True))
+def test_metadata_stream_matches_lean_and_the_full_parser(
+    fixture: StreamFixture, tmp_path: Path
+) -> None:
+    stream = fixture["stream"]
+    expected = fixture["expected"]
+    path = tmp_path / "metadata.zip"
+    wire = "".join(stream["lines"]).encode()
+    if not stream["utf8_ok"]:
+        wire += b"\xff"
+    marker = b"checksum marker"
+    if not stream["crc_ok"]:
+        wire += marker
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.writestr(METADATA_PATH, wire)
+    if not stream["crc_ok"]:
+        path.write_bytes(path.read_bytes().replace(marker, b"!" + marker[1:], 1))
+
+    with zipfile.ZipFile(path) as archive:
+        if expected == "bad_crc":
+            with pytest.raises(zipfile.BadZipFile, match="Bad CRC-32"):
+                read_metadata(archive, METADATA_PATH)
+        elif expected == "invalid_utf8":
+            with pytest.raises(UnicodeDecodeError, match="invalid start byte"):
+                read_metadata(archive, METADATA_PATH)
+        else:
+            assert isinstance(expected, list)
+            parsed = read_metadata(archive, METADATA_PATH)
+            assert parsed.items() == Parser().parsestr("".join(expected)).items()
+            full = Parser().parsestr(wire.decode())
+            assert parsed.items() == full.items()
+            if full.is_multipart():
+                assert parsed.as_bytes() == full.as_bytes()
 
 
 def modify_digest_rows(assets: Path, corrupt: set[str]) -> None:

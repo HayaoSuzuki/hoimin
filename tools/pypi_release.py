@@ -11,7 +11,6 @@ import tomllib
 import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
-from email.parser import Parser
 from pathlib import Path
 
 from tools import pypi_staging
@@ -19,6 +18,7 @@ from tools.directory_lock import directory_lock
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 from tools.release_staging import install_new_directory as _install_new_directory
 from tools.release_staging import require_unused_output as _require_unused_output
+from tools.wheel_metadata import read_metadata
 
 ROOT = Path(__file__).resolve().parents[1]
 LICENSE_FILES = (
@@ -56,7 +56,7 @@ def validate_wheel(wheel: Path, version: str) -> None:
         if metadata_files != [prefix + "METADATA"] or len(names) != len(set(names)):
             msg = f"ambiguous wheel metadata: {wheel.name}"
             raise ValueError(msg)
-        metadata = Parser().parsestr(archive.read(metadata_files[0]).decode("utf-8"))
+        metadata = read_metadata(archive, metadata_files[0])
         expected = {
             "Name": "hoimin",
             "Version": version,

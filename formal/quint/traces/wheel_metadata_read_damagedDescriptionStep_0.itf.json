@@ -1,0 +1,410 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "0"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "encodingValid": true,
+        "headers": [],
+        "inBody": false,
+        "phase": {
+          "tag": "Prepare",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": []
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "0"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "encodingValid": true,
+        "headers": [],
+        "inBody": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "1"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "encodingValid": true,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": false,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "2"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "encodingValid": true,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "3"
+        },
+        "crcChecked": false,
+        "crcValid": false,
+        "encodingValid": false,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "Reading",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "3"
+        },
+        "crcChecked": true,
+        "crcValid": false,
+        "encodingValid": false,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "CrcError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "3"
+        },
+        "crcChecked": true,
+        "crcValid": false,
+        "encodingValid": false,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "CrcError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "3"
+        },
+        "crcChecked": true,
+        "crcValid": false,
+        "encodingValid": false,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "CrcError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "consumed": {
+          "#bigint": "3"
+        },
+        "crcChecked": true,
+        "crcValid": false,
+        "encodingValid": false,
+        "headers": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          }
+        ],
+        "inBody": true,
+        "phase": {
+          "tag": "CrcError",
+          "value": {
+            "#tup": []
+          }
+        },
+        "records": [
+          {
+            "tag": "Field",
+            "value": {
+              "#bigint": "1"
+            }
+          },
+          {
+            "tag": "Blank",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Description",
+            "value": {
+              "#tup": []
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

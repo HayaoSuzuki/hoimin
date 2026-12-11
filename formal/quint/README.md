@@ -1478,6 +1478,18 @@ uv run --frozen --no-sync --with 'twine==7.0.0' pytest tests/test_pypi_upload_tr
 
 ### Wheel metadata for smoke checks and PyPI preparation
 
+Both entry points retain the header records of ordinary `METADATA` and read
+its description to the end to check UTF-8 and the ZIP CRC. A CRC error takes
+precedence over a decoding error. Metadata with a structured MIME body still
+uses the complete email parser. Lean proves that processing chunks of
+physical lines retains exactly the initial header records. Eighteen generated
+ZIP cases exercise the shared reader, including folded headers, line endings,
+and errors in the description. Quint checks that the reader reaches the end
+of the member before returning headers and rejects early acceptance, retained
+body records, and incorrect error precedence.
+[Metadata reader](../../tools/wheel_metadata.py) ·
+[Read model](wheel_metadata_read.qnt).
+
 `WheelValidation` models the checks inside `prepare_wheels` after release
 metadata, filenames, and the checksum manifest have been admitted. It processes
 the wheels in filename order, checking each digest before opening that wheel.

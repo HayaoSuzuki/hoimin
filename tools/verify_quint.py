@@ -2414,6 +2414,15 @@ MODELS = (
         test_suite=("release_manifest_write_test.qnt", "ReleaseManifestWriteTest"),
     ),
     Model(
+        "wheel_metadata_read.qnt",
+        "WheelMetadataRead",
+        "wheel_metadata_read",
+        scenarios=("validDescriptionStep", "damagedDescriptionStep"),
+        scenario_steps=8,
+        simulation_mutant_step="acceptsBeforeCheckingDescriptionStep",
+        test_suite=("wheel_metadata_read_test.qnt", "WheelMetadataReadTest"),
+    ),
+    Model(
         "wheel_validation.qnt",
         "WheelValidation",
         "wheel_validation",

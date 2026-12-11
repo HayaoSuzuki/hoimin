@@ -162,10 +162,53 @@ private def resultJson : BatchOutcome → Lean.Json
 
 private def evaluate (wheels : List Wheel) : BatchOutcome := validateBatch policy 0 (wheels.map Wheel.encode)
 
-private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+private def batchRows : List Lean.Json := fixtures.map fun fixture => Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("wheels", .arr (fixture.wheels.map Wheel.json).toArray),
-  ("expected", resultJson (evaluate fixture.wheels))]).compress ++ "\n")
+  ("expected", resultJson (evaluate fixture.wheels))]
+
+private structure StreamFixture where
+  id : String
+  chunks : List (List String)
+  crcOk : Bool := true
+  utf8Ok : Bool := true
+
+private def streams : List StreamFixture := [
+  { id := "ordinary_description", chunks := [["Name: hoimin\n", "\n"], ["description\n", "Name: body\n"]] },
+  { id := "crlf_and_fold", chunks := [["Name: hoimin\r\n", "Subject: first\r\n"],
+    ["\tsecond\r\n", "\r\n", "Subject: body\r\n"]] },
+  { id := "bare_cr", chunks := [["Name: hoimin\r", "\r"], ["Name: body\r"]] },
+  { id := "mixed_endings", chunks := [["Name: hoimin\r\n"], [], ["Subject: first\r", " continued\n"], ["\n"]] },
+  { id := "unterminated_field", chunks := [["Name: hoimin\n"], ["Subject: last"]] },
+  { id := "malformed_separator", chunks := [["Name: hoimin\n"], ["this is body\n", "Name: body\n"]] },
+  { id := "nonascii_field_name_starts_body", chunks := [["Name: hoimin\n", "名: body\n", "Name: body\n"]] },
+  { id := "space_in_field_name_starts_body", chunks := [["Name: hoimin\n", "Bad Name: body\n", "Name: body\n"]] },
+  { id := "unix_envelope", chunks := [["From envelope\r\n"], ["Name: hoimin\r\n", "\r\n"]] },
+  { id := "empty_field_name", chunks := [[": skipped\n", "Name: hoimin\n"], ["\n"]] },
+  { id := "continuation_before_field", chunks := [["\tleading\n", "Name: hoimin\n"], ["\n"]] },
+  { id := "blank_before_any_field", chunks := [["\r\n"], ["Name: body\n"]] },
+  { id := "empty_member", chunks := [[], []] },
+  { id := "unicode_body", chunks := [["Name: hoimin\n", "\n"], ["説明\n"]] },
+  { id := "invalid_utf8_in_body", chunks := [["Name: hoimin\n", "\n"], ["description"]], utf8Ok := false },
+  { id := "invalid_crc_in_body", chunks := [["Name: hoimin\n", "\n"], ["description"]], crcOk := false },
+  { id := "invalid_crc_precedes_invalid_utf8", chunks := [["Name: hoimin\n", "\n"], ["description"]],
+    crcOk := false, utf8Ok := false },
+  { id := "structured_mime", chunks := [["Content-Type: multipart/mixed; boundary=part\r\n", "\r\n"],
+    ["--part\r\n", "Content-Type: text/plain\r\n", "\r\n", "description\r\n", "--part--\r\n"]] }
+]
+
+private def streamRows : List Lean.Json := streams.map fun fixture =>
+  let observed := readMetadata fixture.chunks fixture.crcOk fixture.utf8Ok
+  Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str s!"stream_{fixture.id}"),
+    ("stream", Lean.Json.mkObj [("lines", Lean.toJson fixture.chunks.flatten),
+      ("crc_ok", Lean.toJson fixture.crcOk), ("utf8_ok", Lean.toJson fixture.utf8Ok)]),
+    ("expected", match observed with
+      | .crcError => .str "bad_crc"
+      | .invalidUtf8 => .str "invalid_utf8"
+      | .headers lines => Lean.toJson lines)]
+
+private def corpus : String := String.join ((batchRows ++ streamRows).map fun row => row.compress ++ "\n")
 
 private def mapHeaders (change : List Header → List Header) (wheel : Wheel) : Wheel :=
   { wheel with entries := wheel.entries.map (List.map fun entry => match entry.content with
@@ -205,6 +248,12 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale wheel validation corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let some body := streams.find? (·.id == "ordinary_description") | return 2
+    let unchecked := (body.chunks.flatten.filter metadataHeaderLine)
+    unless readMetadata body.chunks true true != .headers unchecked do
+      IO.eprintln "missed metadata reader retaining body records that look like fields"
+      return 2
+    IO.println s!"retains_body_fields: {body.id}"
     for (name, simulate) in variants do
       if let some witness := fixtures.find? (fun fixture => simulate fixture.wheels != evaluate fixture.wheels) then
         IO.println s!"{name}: {witness.id}"

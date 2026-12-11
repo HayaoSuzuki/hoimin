@@ -18,7 +18,6 @@ import zipfile
 from collections.abc import Collection, Mapping
 from compression import zstd
 from dataclasses import dataclass
-from email.parser import Parser
 from pathlib import Path
 from typing import BinaryIO, Literal, NoReturn, cast, overload, override
 
@@ -873,6 +872,11 @@ def snapshot_artifact(
 
 
 def wheel_metadata(wheel: Path) -> WheelMetadata:
+    # Resolve the checkout helper only once the standalone script has found a wheel.
+    if str(REPOSITORY_ROOT) not in sys.path:
+        sys.path.insert(0, str(REPOSITORY_ROOT))
+    from tools.wheel_metadata import read_metadata  # noqa: PLC0415
+
     with zipfile.ZipFile(wheel) as archive:
         metadata_files = sorted(
             name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
@@ -880,7 +884,7 @@ def wheel_metadata(wheel: Path) -> WheelMetadata:
         assert len(metadata_files) == 1, (
             f"expected exactly one METADATA member in {wheel}: {metadata_files}"
         )
-        parsed = Parser().parsestr(archive.read(metadata_files[0]).decode("utf-8"))
+        parsed = read_metadata(archive, metadata_files[0])
 
     requires_python = parsed.get_all("Requires-Python", [])
     license_expression = parsed.get_all("License-Expression", [])
