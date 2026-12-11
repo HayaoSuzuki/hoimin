@@ -2383,6 +2383,15 @@ MODELS = (
         test_suite=("release_dispatch_test.qnt", "ReleaseDispatchTest"),
     ),
     Model(
+        "pypi_manifest_scan.qnt",
+        "PyPIManifestScan",
+        "pypi_manifest_scan",
+        scenarios=("splitCRLFStep", "damagedManifestStep"),
+        scenario_steps=7,
+        simulation_mutant_step="reportsRowBeforeEofStep",
+        test_suite=("pypi_manifest_scan_test.qnt", "PyPIManifestScanTest"),
+    ),
+    Model(
         "release_checksum.qnt",
         "ReleaseChecksum",
         "release_checksum",

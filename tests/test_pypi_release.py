@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import subprocess
 import sys
@@ -9,7 +10,7 @@ from collections.abc import Callable
 from contextlib import ExitStack
 from operator import delitem, setitem
 from pathlib import Path
-from typing import TypedDict
+from typing import IO, TypedDict, cast, override
 
 import pytest
 import yaml
@@ -430,6 +431,63 @@ def test_rejects_bad_assets_before_staging(
 
     assert result.returncode != 0
     assert not (release_assets.parent / "dist").exists()
+
+
+@pytest.mark.parametrize("fault", ["none", "format", "utf8", "digest"])
+def test_prepare_reads_manifest_in_chunks_without_changing_error_precedence(
+    release_assets: Path, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    manifest = release_assets / "SHA256SUMS"
+    limit = 64 * 1024
+    wire = b"0" * 64 + b"  " + b"a" * (limit - 67) + b"\r\n" + manifest.read_bytes()
+    if fault != "none":
+        wire = b"malformed row\n" + wire
+    if fault in {"utf8", "digest"}:
+        wire += b"\xff"
+
+    expected = hashlib.sha256(wire).hexdigest() if fault != "digest" else "0" * 64
+    read_sizes: list[int] = []
+
+    class BoundedManifest(io.BytesIO):
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
+            assert size is not None
+            assert 0 < size <= limit
+            data = super().read(size)
+            read_sizes.append(len(data))
+            return data
+
+    original_open = cast("Callable[..., IO[bytes]]", Path.open)
+
+    def open_asset(path: Path, *args: object, **kwargs: object) -> IO[bytes]:
+        if path == manifest:
+            return BoundedManifest(wire)
+        return original_open(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "open", open_asset)
+    stage = release_assets.parent / "dist"
+    arguments = (
+        "v1.2.3",
+        release_assets.parent / "release.json",
+        release_assets,
+        stage,
+    )
+    if fault == "none":
+        approved = pypi_release.prepare_wheels(
+            *arguments, expected_manifest_sha256=expected
+        )
+        assert set(approved) == {path.name for path in stage.iterdir()}
+    else:
+        error, message = {
+            "format": (ValueError, "invalid or duplicate SHA256SUMS entry"),
+            "utf8": (UnicodeDecodeError, "invalid start byte"),
+            "digest": (ValueError, "differs from the published release manifest"),
+        }[fault]
+        with pytest.raises(error, match=message):
+            pypi_release.prepare_wheels(*arguments, expected_manifest_sha256=expected)
+        assert not stage.exists()
+    assert sum(read_sizes) == len(wire)
+    assert read_sizes[-1] == 0
 
 
 WHEEL_METADATA = "hoimin-1.2.3.dist-info/METADATA"

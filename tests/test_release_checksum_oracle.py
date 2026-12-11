@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import re
 import shutil
@@ -14,6 +15,7 @@ from sbom_fixtures import attach_sboms
 from test_pypi_release import write_wheel
 from test_release import command, release_assets
 
+from tools import pypi_release
 from tools.release import checksums
 from tools.release_staging import artifact_directory_lock
 
@@ -67,14 +69,56 @@ class Fixture(TypedDict):
     pypi: str
 
 
-def checksum_cases() -> list[object]:
+class ChecksumStream(TypedDict):
+    wire: list[int]
+    chunk_bytes: int
+    approval: str
+
+
+class ChecksumStreamFixture(TypedDict):
+    stream: ChecksumStream
+    expected: dict[str, str] | str
+
+
+def checksum_cases(section: str = "input") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/release-checksum.jsonl"
     cases = [
         json.loads(line)
         for line in corpus.read_text(encoding="utf-8").split("\n")
         if line
     ]
-    return [pytest.param(case, id=case["id"]) for case in cases]
+    return [pytest.param(case, id=case["id"]) for case in cases if section in case]
+
+
+@pytest.mark.parametrize("fixture", checksum_cases("stream"))
+def test_pypi_checksum_stream_matches_lean(
+    fixture: ChecksumStreamFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = fixture["stream"]
+    wire = bytes(plan["wire"])
+    sha256 = hashlib.sha256(wire).hexdigest()
+    approved = {
+        "none": None,
+        "matching": sha256,
+        "mismatch": ("1" if sha256[0] == "0" else "0") + sha256[1:],
+    }[plan["approval"]]
+    monkeypatch.setattr(pypi_release, "MANIFEST_READ_CHUNK", plan["chunk_bytes"])
+    with io.BytesIO(wire) as stream:
+        expected = fixture["expected"]
+        if isinstance(expected, dict):
+            assert pypi_release.read_wheel_checksums(stream, approved) == expected
+        else:
+            error, message = {
+                "wrong_digest": (
+                    ValueError,
+                    "differs from the published release manifest",
+                ),
+                "undecodable": (UnicodeDecodeError, "utf-8"),
+                "invalid_rows": (ValueError, "invalid or duplicate SHA256SUMS entry"),
+            }[expected]
+            with pytest.raises(error, match=message):
+                pypi_release.read_wheel_checksums(stream, approved)
+        assert stream.tell() == len(wire)
 
 
 def manifest_bytes(manifest: Manifest, digests: dict[str, str]) -> bytes | None:

@@ -1141,6 +1141,16 @@ validator against the corresponding complete inventory rule. Its negative
 control skips validation of non-wheel rows and admits a duplicate.
 [Python `str.splitlines`](https://docs.python.org/3.14/library/stdtypes.html#str.splitlines).
 
+PyPI reads the manifest in chunks of at most 64 KiB. It hashes the same raw
+bytes it decodes, and checks UTF-8 through EOF, even after a row fails. It
+reports a digest mismatch before a decoding error, and a decoding error before
+a malformed or duplicate row. It keeps all seen filenames for duplicate
+detection and retains only the wheel digests. Lean proves that the streaming
+line framing and wheel projection agree with the whole-text model. The 22
+stream replay cases include Unicode delimiters, split CRLF, duplicate non-wheel
+rows, and trailing invalid UTF-8. Quint checks error precedence and completion
+before returning any result. [PyPI scan model](pypi_manifest_scan.qnt).
+
 The 21 generated cases supply validated release assets and wheels to both
 entry points. The canonical case compares the bytes written by `checksums`
 with the Lean rendering. The replay uses UTF-8 decoding for the PyPI process, matching

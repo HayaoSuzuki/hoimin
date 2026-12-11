@@ -248,4 +248,134 @@ theorem canonical_manifest_matches_both_verifiers (assets : List Entry)
   · simp only [verifyPyPI, parsed, agreement]
     simp [verifyWheels, sameNames, List.all_eq_true]
 
+structure ScanState where
+  rowsReversed : List (List Char) := []
+  lineReversed : List Char := []
+  afterCr : Bool := false
+
+def scanManifestCharacter (state : ScanState) (char : Char) : ScanState :=
+  if state.afterCr && char == '\n' then { state with lineReversed := [], afterCr := false }
+  else if lineBreak char then ⟨state.lineReversed.reverse :: state.rowsReversed, [], char == '\r'⟩
+  else { state with lineReversed := char :: state.lineReversed, afterCr := false }
+
+def linesAtEof (state : ScanState) : List (List Char) :=
+  state.rowsReversed.reverse ++ (if state.lineReversed.isEmpty then [] else [state.lineReversed.reverse])
+
+theorem consume_matches_splitRows (data : List Char) (initial : ScanState) :
+    linesAtEof (data.foldl scanManifestCharacter initial) =
+      initial.rowsReversed.reverse ++ splitRows data initial.lineReversed initial.afterCr := by
+  induction data generalizing initial with
+  | nil => simp [linesAtEof, splitRows]
+  | cons char rest ih =>
+    rw [List.foldl_cons, ih]
+    by_cases joined : initial.afterCr && char == '\n'
+    · simp [scanManifestCharacter, splitRows, joined]
+    · by_cases boundary : lineBreak char
+      · simp [scanManifestCharacter, splitRows, joined, boundary, List.append_assoc]
+      · simp [scanManifestCharacter, splitRows, joined, boundary]
+
+theorem manifest_chunks_preserve_rows (chunks : List (List Char)) :
+    linesAtEof (chunks.foldl (fun state chunk => chunk.foldl scanManifestCharacter state) {}) =
+      splitRows chunks.flatten [] false := by
+  have flatten (state : ScanState) :
+      chunks.foldl (fun cursor chunk => chunk.foldl scanManifestCharacter cursor) state =
+        chunks.flatten.foldl scanManifestCharacter state := by
+    induction chunks generalizing state with
+    | nil => rfl
+    | cons first rest ih => rw [List.foldl_cons, List.flatten_cons, List.foldl_append, ih]
+  rw [flatten, consume_matches_splitRows]
+  rfl
+
+def collectWheels (seen : List String) : List (List Char) → Option (List Entry)
+  | [] => some []
+  | line :: rest => do
+    let row ← parseRow line
+    if row.name ∈ seen then none
+    else
+      let tail ← collectWheels (row.name :: seen) rest
+      return if row.name.endsWith ".whl" then row :: tail else tail
+
+private theorem fits_existing_names (row : Entry) (rows : List Entry) (seen : List String) :
+    (∀ name ∈ names rows, name ∉ row.name :: seen) ↔
+      row.name ∉ names rows ∧ ∀ name ∈ names rows, name ∉ seen := by
+  constructor
+  · intro unique
+    refine ⟨fun present => unique row.name present (by simp), ?_⟩
+    exact fun name present earlier => unique name present (by simp [earlier])
+  · rintro ⟨noHead, noEarlier⟩ name present duplicated
+    rcases List.mem_cons.mp duplicated with rfl | earlier
+    · exact noHead present
+    · exact noEarlier name present earlier
+
+private def admissibleNames (seen : List String) (rows : List Entry) : Prop :=
+  (names rows).Nodup ∧ ∀ name ∈ names rows, name ∉ seen
+
+private theorem admissible_cons (seen : List String) (row : Entry) (rows : List Entry) :
+    admissibleNames seen (row :: rows) ↔
+      row.name ∉ seen ∧ admissibleNames (row.name :: seen) rows := by
+  have fresh := fits_existing_names row rows seen
+  change (row.name :: names rows).Nodup ∧ (∀ name ∈ row.name :: names rows, name ∉ seen) ↔
+    row.name ∉ seen ∧ ((names rows).Nodup ∧ (∀ name ∈ names rows, name ∉ row.name :: seen))
+  rw [List.nodup_cons, List.forall_mem_cons, fresh]
+  simp only [and_comm, and_left_comm, and_assoc]
+
+open Classical in
+theorem collected_wheels_are_the_exact_projection (lines : List (List Char)) (seen : List String) :
+    collectWheels seen lines = (do
+      let rows ← lines.mapM parseRow
+      if admissibleNames seen rows then some (wheelRows rows) else none) := by
+  induction lines generalizing seen with
+  | nil => simp [collectWheels, names, wheelRows, admissibleNames]
+  | cons line rest ih =>
+    cases head : parseRow line with
+    | none => simp [collectWheels, head]
+    | some row =>
+      cases tail : rest.mapM parseRow with
+      | none => simp [collectWheels, head, ih, tail]
+      | some listed =>
+        by_cases duplicate : row.name ∈ seen
+        · simp [collectWheels, head, tail, duplicate, admissible_cons]
+        · by_cases valid : admissibleNames (row.name :: seen) listed <;>
+            simp [collectWheels, head, tail, duplicate, ih, admissible_cons, valid, wheelRows]
+          rw [List.filter_cons]
+
+theorem streaming_manifest_exact_wheel_projection (chunks : List (List Char)) :
+    collectWheels [] (linesAtEof (chunks.foldl (fun state chunk => chunk.foldl scanManifestCharacter state) {}))
+      = (parse (String.ofList chunks.flatten)).map wheelRows := by
+  rw [manifest_chunks_preserve_rows, collected_wheels_are_the_exact_projection]
+  simp only [parse, String.toList_ofList]
+  cases parsed : (splitRows chunks.flatten [] false).mapM parseRow with
+  | none => simp
+  | some rows =>
+    by_cases unique : (names rows).Nodup <;> simp [unique, admissibleNames]
+
+inductive ManifestScanResult
+  | wrongDigest
+  | invalidUtf8
+  | invalidRows
+  | wheelChecksums (rows : List Entry)
+  deriving DecidableEq, Repr
+
+def scanManifest (chunks : List (List Char)) (digestValid utf8Valid : Bool) : ManifestScanResult :=
+  if !digestValid then .wrongDigest
+  else if !utf8Valid then .invalidUtf8
+  else
+    let rows := linesAtEof (chunks.foldl (fun state chunk => chunk.foldl scanManifestCharacter state) {})
+    match collectWheels [] rows with
+    | none => .invalidRows
+    | some wheels => .wheelChecksums wheels
+
+theorem scan_manifest_matches_whole_text_and_error_precedence
+    (chunks : List (List Char)) (digestValid utf8Valid : Bool) :
+    scanManifest chunks digestValid utf8Valid =
+      if !digestValid then .wrongDigest
+      else if !utf8Valid then .invalidUtf8
+      else
+        match parse (String.ofList chunks.flatten) with
+        | none => .invalidRows
+        | some rows => .wheelChecksums (wheelRows rows) := by
+  cases digestValid <;> cases utf8Valid <;>
+    simp [scanManifest, streaming_manifest_exact_wheel_projection]
+  cases parse (String.ofList chunks.flatten) <;> rfl
+
 end HoiminOracle.ReleaseChecksum
