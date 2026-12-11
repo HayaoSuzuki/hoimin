@@ -33,27 +33,6 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -63,9 +42,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -84,27 +72,6 @@
         },
         "raw": [
           {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -114,9 +81,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -141,27 +117,6 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -171,9 +126,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -183,7 +147,7 @@
             }
           }
         ],
-        "completedRun": true,
+        "completedRun": false,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -191,27 +155,6 @@
           }
         },
         "raw": [
-          {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
           {
             "tag": "RunSummary",
             "value": {
@@ -222,9 +165,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -255,7 +207,7 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "FalseValue",
+                "tag": "ExponentZero",
                 "value": {
                   "#tup": []
                 }
@@ -278,27 +230,6 @@
       "s": {
         "captured": [
           {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
             "tag": "RunSummary",
             "value": {
               "tag": "IntegerZero",
@@ -308,9 +239,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -320,7 +260,7 @@
             }
           }
         ],
-        "completedRun": true,
+        "completedRun": false,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -328,27 +268,6 @@
           }
         },
         "raw": [
-          {
-            "tag": "MutantTermination",
-            "value": {
-              "tag": "NonzeroInteger",
-              "value": {
-                "#tup": []
-              }
-            }
-          },
-          {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
-          },
           {
             "tag": "RunSummary",
             "value": {
@@ -359,9 +278,18 @@
             }
           },
           {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
+            }
+          },
+          {
+            "tag": "MutantTermination",
+            "value": {
+              "tag": "NonzeroInteger",
+              "value": {
+                "#tup": []
+              }
             }
           },
           {
@@ -392,7 +320,7 @@
             {
               "tag": "RunSummary",
               "value": {
-                "tag": "FalseValue",
+                "tag": "ExponentZero",
                 "value": {
                   "#tup": []
                 }

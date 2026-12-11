@@ -108,8 +108,40 @@ def assert_help_hides_python_option(
     )
 
 
+class _ReportObject(dict[str, object]):
+    """Remember repeated names for the fields the smoke projection checks."""
+
+    def __init__(self, members: list[tuple[str, object]]) -> None:
+        super().__init__()
+        self._duplicates: set[str] = set()
+        for name, value in members:
+            if name in self:
+                self._duplicates.add(name)
+            self[name] = value
+
+    def require_unique(self, *fields: str) -> None:
+        for field in fields:
+            assert field not in self._duplicates, (
+                f"duplicate field in smoke report: {field!r}"
+            )
+
+
 def _has_conclusive_outcome(outcome: object) -> bool:
-    # Smoke checks need only the killed/survived projection, not a second decoder.
+    if not isinstance(outcome, _ReportObject):
+        return False
+    outcome.require_unique("executed", "reused")
+
+    execution = outcome.get("executed")
+    if isinstance(execution, _ReportObject):
+        execution.require_unique("termination", "output_state")
+        termination = execution.get("termination")
+        if isinstance(termination, _ReportObject):
+            termination.require_unique("Exit")
+
+    reuse = outcome.get("reused")
+    if isinstance(reuse, _ReportObject):
+        reuse.require_unique("status")
+
     match outcome:
         case {
             "executed": {"termination": {"Exit": int(code)}, "output_state": "complete"}
@@ -137,6 +169,7 @@ def assert_mutation_result(output: str) -> None:
     events = [
         json.loads(
             line,
+            object_pairs_hook=_ReportObject,
             parse_int=_parse_report_integer,
             parse_constant=_reject_report_constant,
         )
@@ -144,6 +177,9 @@ def assert_mutation_result(output: str) -> None:
         if line.strip(" \t")
     ]
     assert events, "mutation run produced no events"
+    for event in events:
+        assert isinstance(event, _ReportObject), "mutation run requires JSON objects"
+        event.require_unique("kind")
     assert events[0].get("kind") == "run_started", (
         "mutation run requires an initial run_started event"
     )
@@ -151,6 +187,7 @@ def assert_mutation_result(output: str) -> None:
     assert summary.get("kind") == "run_finished", (
         "mutation run requires a final run_finished event"
     )
+    summary.require_unique("complete", "exit_code")
     assert summary.get("complete") is True, (
         f"mutation run did not complete successfully: {summary!r}"
     )
@@ -161,9 +198,11 @@ def assert_mutation_result(output: str) -> None:
     assert exit_code == 0, f"mutation run returned an unsuccessful summary: {summary!r}"
     mutants = [event for event in events if event.get("kind") == "mutant_finished"]
     assert mutants, "mutation run produced no mutants"
-    assert any(_has_conclusive_outcome(mutant["outcome"]) for mutant in mutants), (
-        f"mutation run had no killed or survived mutant: {mutants!r}"
-    )
+    conclusive = False
+    for mutant in mutants:
+        mutant.require_unique("outcome")
+        conclusive |= _has_conclusive_outcome(mutant["outcome"])
+    assert conclusive, f"mutation run had no killed or survived mutant: {mutants!r}"
 
 
 def assert_saved_report(stream: BinaryIO, stdout: bytes) -> None:

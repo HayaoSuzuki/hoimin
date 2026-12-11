@@ -23,6 +23,7 @@ private structure Fixture where
   completedRun : Bool := true
   summaryExit : ExitCode := .integer 0
   mutantExit : ExitCode := .integer 1
+  duplicateCheckedField : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -103,6 +104,80 @@ private def configFixture (name : String) (tokens : List ValueToken) (replaceExt
   let wire := String.intercalate "\n" [runStart, mutant, finished] ++ "\n"
   reportFixture s!"config_value_{name}" wire wire
 
+private structure FieldFixture where
+  id : String
+  object : ReportObject
+  members : List (String × String)
+  wire : String → String
+
+private def member (key value : String) : String × String :=
+  ((Json.str key).compress, value)
+
+private def objectJson (members : List (String × String)) : String :=
+  "{" ++ String.intercalate "," (members.map fun (key, value) => key ++ ":" ++ value) ++ "}"
+
+private def runWithMutant (row : String) (earlierMutant := false) : String :=
+  String.intercalate "\n" ([started] ++ (if earlierMutant then [mutant] else []) ++ [row, finished]) ++ "\n"
+
+private def mutantWithOutcome (outcome : String) : String :=
+  objectJson [member "kind" "\"mutant_finished\"", member "outcome" outcome]
+
+private def executed (fields : String) : String :=
+  objectJson [member "executed" fields]
+
+private def fieldFixtures : List FieldFixture :=
+  let startKind := member "kind" "\"run_started\""
+  let summaryKind := member "kind" "\"run_finished\""
+  let mutantKind := member "kind" "\"mutant_finished\""
+  let complete := member "complete" "true"
+  let exitZero := member "exit_code" "0"
+  let outputComplete := member "output_state" "\"complete\""
+  let termination := member "termination" "{\"Exit\":1}"
+  let conclusiveExecution := objectJson [termination, outputComplete]
+  let reused := objectJson [member "reused" "{\"status\":\"survived\"}"]
+  let withStart := fun row => String.intercalate "\n" [row, mutant, finished] ++ "\n"
+  let withExecution := fun fields => runWithMutant (mutantWithOutcome (executed fields))
+  [
+    ⟨"initial_kind", .initialEvent, [startKind, startKind], withStart⟩,
+    ⟨"summary_complete", .summary, [summaryKind, member "complete" "false", complete, exitZero],
+      (runLines "\n" ·)⟩,
+    ⟨"summary_complete_escaped", .summary,
+      [summaryKind, complete, (r#""\u0063omplete""#, "true"), exitZero], (runLines "\n" ·)⟩,
+    ⟨"summary_exit_code", .summary, [summaryKind, complete, member "exit_code" "3", exitZero],
+      (runLines "\n" ·)⟩,
+    ⟨"mutant_outcome_after_conclusive_mutant", .mutant,
+      [mutantKind, member "outcome" "\"not_run\"", member "outcome" reused],
+      fun row => runWithMutant row true⟩,
+    ⟨"executed_variant", .outcome, [member "executed" "null", member "executed" conclusiveExecution],
+      fun outcome => runWithMutant (mutantWithOutcome outcome)⟩,
+    ⟨"execution_termination", .execution, [member "termination" "\"Timeout\"", termination, outputComplete],
+      withExecution⟩,
+    ⟨"execution_output_state", .execution,
+      [termination, member "output_state" "\"close_timed_out\"", outputComplete], withExecution⟩,
+    ⟨"termination_exit", .termination, [member "Exit" "1", member "Exit" "1"],
+      fun result => withExecution (objectJson [member "termination" result, outputComplete])⟩,
+    ⟨"reused_variant", .outcome,
+      [member "reused" "null", member "reused" "{\"status\":\"killed\"}"],
+      fun outcome => runWithMutant (mutantWithOutcome outcome)⟩,
+    ⟨"reuse_status", .reuse, [member "status" "\"inconclusive\"", member "status" "\"killed\""],
+      fun evidence => runWithMutant (mutantWithOutcome (objectJson [member "reused" evidence]))⟩,
+    ⟨"opaque_config", .opaque, [member "kind" "1", member "kind" "2", member "status" "0", member "status" "1"],
+      fun fields => withStart (objectJson [startKind, member "normalized_config" fields])⟩,
+    ⟨"separate_mutants", .mutant, [mutantKind, member "outcome" (executed conclusiveExecution)],
+      fun row => runWithMutant row true⟩
+  ]
+
+private def fieldFixture (input : FieldFixture) : Except String Fixture := do
+  let keys ← input.members.mapM fun (spelling, _) => do
+    let decoded ← Json.parse spelling
+    decoded.getStr?
+  let wire := input.wire (objectJson input.members)
+  return {
+    id := s!"field_names_{input.id}"
+    stdout := wire
+    report := wire
+    duplicateCheckedField := !uniqueCheckedKeys input.object.checkedFields keys }
+
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
   reportFixture "identical_crlf_is_accepted" crlf crlf,
@@ -151,38 +226,48 @@ private def legacyMutantExit : ExitCode → Bool
   | _ => false
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
-    (uncheckedExits := false) (unicodeBlank := false) : Bool :=
+    (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
   accepts fixture.stdout.toUTF8.data.toList (frame fixture) completed textPipe &&
-    parsesRecords fixture.stdout unicodeLines unicodeBlank
+    parsesRecords fixture.stdout unicodeLines unicodeBlank &&
+    (allowDuplicates || !fixture.duplicateCheckedField)
 
 private def fixtureJson (fixture : Fixture) : Json :=
-  Json.mkObj [
+  Json.mkObj ([
     ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("stdout", .str fixture.stdout), ("report", .str fixture.report),
     ("encoding", .str (encodingName fixture.encoding)),
     ("exit_failure", if !successfulExitCode fixture.summaryExit then .str "summary"
       else if !conclusiveExitCode fixture.mutantExit then .str "mutant" else .null),
-    ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture))]
+    ("jsonl_valid", toJson (parsesRecords fixture.stdout)), ("expected", toJson (observe fixture)),
+  ] ++ (if fixture.duplicateCheckedField then [("duplicate_checked_field", toJson true)] else []))
 
-private def corpus : String :=
-  String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+private def corpus (fields : List Fixture) : String :=
+  String.join ((fixtures ++ fields).map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
+  let .ok fields := fieldFixtures.mapM fieldFixture | do
+    IO.eprintln "invalid JSON member name in a field fixture"
+    return 2
   for (name, values) in configFixtures do
     if observe (configFixture name values) != standardValues values then
       IO.eprintln s!"value-token classification disagrees with the JSON parser: {name}"
       return 2
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
-  | ["--output", path] => IO.FS.writeFile path corpus; return 0
+  | ["--output", path] => IO.FS.writeFile path (corpus fields); return 0
   | ["--check", path] =>
-    if (← IO.FS.readFile path) == corpus then return 0
+    if (← IO.FS.readFile path) == corpus fields then return 0
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in fields.filter (·.duplicateCheckedField) do
+      unless observe fixture (allowDuplicates := true) && !observe fixture do
+        IO.eprintln s!"last-wins decoding did not admit a duplicate field: {fixture.id}"
+        return 2
+      IO.println s!"last_wins_accepts_duplicate_field: {fixture.id}"
     let some falseAcceptance := fixtures.find? (fun fixture => observe fixture true && !observe fixture) | do
       IO.eprintln "normalizing stdout did not hide a byte mismatch"
       return 2

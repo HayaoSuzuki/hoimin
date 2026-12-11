@@ -35,10 +35,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -54,12 +90,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -74,10 +104,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -93,12 +159,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -119,10 +179,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -138,12 +234,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -158,10 +248,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -178,12 +304,6 @@
                 "#tup": []
               }
             }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "saved": {
@@ -192,10 +312,46 @@
             {
               "tag": "MutantTermination",
               "value": {
-                "tag": "UpperEdge",
+                "tag": "NonzeroInteger",
                 "value": {
-                  "#bigint": "-1"
+                  "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -211,12 +367,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
               }
             }
           ]
@@ -232,10 +382,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -251,12 +437,6 @@
               "value": {
                 "#tup": []
               }
-            }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
             }
           }
         ],
@@ -271,10 +451,46 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "UpperEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "-1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringOpen",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "ParagraphSeparator",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "StringClose",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -291,12 +507,6 @@
                 "#tup": []
               }
             }
-          },
-          {
-            "tag": "LF",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "saved": {
@@ -305,10 +515,46 @@
             {
               "tag": "MutantTermination",
               "value": {
-                "tag": "UpperEdge",
+                "tag": "NonzeroInteger",
                 "value": {
-                  "#bigint": "-1"
+                  "#tup": []
                 }
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringOpen",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LineSeparator",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "StringClose",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "CR",
+              "value": {
+                "#tup": []
               }
             },
             {
@@ -324,12 +570,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
               }
             }
           ]

@@ -396,6 +396,12 @@ decoding, even in an opaque configuration field. Quoted spellings and
 valid exponent notation continue through the ordinary JSON decoder.
 [JSON number grammar](https://www.rfc-editor.org/rfc/rfc8259.html#section-6).
 
+Fields used to decide whether the run succeeded must occur at most once
+in their containing object. The check uses decoded names, so escaping a
+letter does not distinguish two spellings of the same name. It also
+checks later mutants after finding a conclusive outcome. Opaque
+configuration objects can contain repeated member names.
+
 A successful summary requires the JSON integer `0`. An executed mutant
 contributes a conclusive result only if its output is complete and its
 exit code is a signed 32-bit integer. The JSON token `-0` is treated as
@@ -407,13 +413,16 @@ requires exact byte equality. Lean also proves the accepted exit-code forms
 and the integer bounds, and proves that blank filtering retains a record
 containing any character other than space or tab. Its value-token model
 checks for bare constants anywhere among the tokens and distinguishes
-their quoted forms. The Lean JSON parser checks the rendered fixtures.
+their quoted forms. Lean proves that repeating a checked name in one
+object causes rejection and that inserting an unchecked name preserves
+the result. The Lean JSON parser checks the rendered fixtures and
+decodes the individual member names.
 Quint checks representative records, line endings, and values near the
 integer bounds. Its variants reproduce the CRLF byte mismatch, Unicode
 record splitting, general whitespace filtering, acceptance of bare
-constants, and acceptance of numeric values with the wrong JSON type or
-range. The 77 Lean-generated cases run an actual subprocess that emits
-JSONL and saves Zstandard data.
+constants, acceptance of numeric values with the wrong JSON type or
+range, and keeping the last duplicate field. The 90 Lean-generated
+cases run an actual subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).

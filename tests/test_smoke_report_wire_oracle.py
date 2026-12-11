@@ -5,7 +5,7 @@ import subprocess
 import sys
 from compression import zstd
 from pathlib import Path
-from typing import TypedDict
+from typing import NotRequired, TypedDict
 
 import pytest
 import wheel_smoke
@@ -20,6 +20,7 @@ class Fixture(TypedDict):
     report: str
     encoding: str
     exit_failure: str | None
+    duplicate_checked_field: NotRequired[bool]
     jsonl_valid: bool
     expected: bool
 
@@ -93,6 +94,9 @@ def test_smoke_checks_the_exact_subprocess_report(
         exercise_with_report(tmp_path, monkeypatch, stdout, report)
     elif not fixture["jsonl_valid"]:
         with pytest.raises(json.JSONDecodeError):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    elif fixture.get("duplicate_checked_field") is True:
+        with pytest.raises(AssertionError, match="duplicate field in smoke report"):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
     else:
         error = {

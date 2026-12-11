@@ -118,6 +118,47 @@ theorem quoting_a_constant_preserves_standard_values (constant : NonstandardCons
       (standardValues before && standardValues after) := by
   simp [standardValues, List.all_append, ValueToken.hasStandardSyntax]
 
+inductive ReportObject
+  | initialEvent | summary | mutant | outcome | execution | termination | reuse | opaque
+
+def ReportObject.checkedFields : ReportObject → List String
+  | .initialEvent => ["kind"]
+  | .summary => ["kind", "complete", "exit_code"]
+  | .mutant => ["kind", "outcome"]
+  | .outcome => ["executed", "reused"]
+  | .execution => ["termination", "output_state"]
+  | .termination => ["Exit"]
+  | .reuse => ["status"]
+  | .opaque => []
+
+def uniqueCheckedKeys [DecidableEq α] (checked keys : List α) : Bool :=
+  checked.all (fun key => decide (keys.count key ≤ 1))
+
+theorem unique_checked_keys_iff [DecidableEq α] (checked keys : List α) :
+    uniqueCheckedKeys checked keys = true ↔ ∀ key ∈ checked, keys.count key ≤ 1 := by
+  simp [uniqueCheckedKeys, List.all_eq_true]
+
+theorem duplicated_checked_key_is_rejected [DecidableEq α] (checked before between after : List α)
+    (key : α) (checkedKey : key ∈ checked) :
+    uniqueCheckedKeys checked (before ++ [key] ++ between ++ [key] ++ after) = false := by
+  apply Bool.eq_false_iff.mpr
+  intro accepted
+  have atMostOne := (unique_checked_keys_iff checked _).1 accepted key checkedKey
+  simp only [List.count_append, List.count_cons, List.count_nil, beq_self_eq_true, if_true] at atMostOne
+  omega
+
+theorem inserting_an_unchecked_key_preserves_validation [DecidableEq α]
+    (checked before after : List α) (extra : α) (uncheckedKey : extra ∉ checked) :
+    uniqueCheckedKeys checked (before ++ [extra] ++ after) =
+      uniqueCheckedKeys checked (before ++ after) := by
+  apply Bool.eq_iff_iff.mpr
+  rw [unique_checked_keys_iff, unique_checked_keys_iff]
+  have irrelevant (key : α) (present : key ∈ checked) : extra ≠ key :=
+    fun equal => uncheckedKey (equal ▸ present)
+  simp only [List.count_append, List.count_cons, List.count_nil, Nat.zero_add]
+  exact ⟨fun accepts key present => by simpa [irrelevant key present] using accepts key present,
+    fun accepts key present => by simpa [irrelevant key present] using accepts key present⟩
+
 -- Keep JSON number spellings that have the same numeric value distinct.
 inductive ExitCode
   | integer (value : Int)

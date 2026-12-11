@@ -95,4 +95,16 @@ module SmokeReportWireTest {
   run treatingBareConstantsAsNumbersViolatesSafetyTest =
     init.then(acceptsBareConstantStep).then(acceptsBareConstantStep)
       .then(acceptsBareConstantStep).expect(s.phase == Accepted and not(Safety))
+
+  run duplicateCheckedFieldsAreRejectedTest =
+    init.then(duplicateSummaryStep).then(duplicateSummaryStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run duplicateOpaqueFieldsAreAllowedTest =
+    init.then(opaqueDuplicateStep).then(opaqueDuplicateStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run keepingTheLastDuplicateViolatesSafetyTest =
+    init.then(acceptsLastDuplicateStep).then(acceptsLastDuplicateStep)
+      .then(acceptsLastDuplicateStep).expect(s.phase == Accepted and not(Safety))
 }

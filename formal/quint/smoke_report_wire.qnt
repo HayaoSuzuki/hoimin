@@ -6,11 +6,17 @@ module SmokeReportWire {
     | NegativeZero | DecimalZero | ExponentZero | FalseValue | NullValue
   type ConfigValue = BareNaN | BareInfinity | BareNegativeInfinity
     | QuotedNaN | QuotedInfinity | QuotedNegativeInfinity | LargeExponent | NegativeLargeExponent | JsonNull
+  type ReportObject = InitialEvent | SummaryFields | MutantFields | OutcomeFields
+    | ExecutionFields | TerminationFields | ReuseFields | OpaqueFields
+  type FieldName = KindField | CompleteField | ExitCodeField | OutcomeField | ExecutedField
+    | ReusedField | TerminationField | OutputStateField | ExitField | StatusField
+  type ObjectNames = { site: ReportObject, names: List[FieldName] }
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
-    | VerticalTab | FormFeed | RunConfig(List[ConfigValue])
+    | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames)
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
+    lastDuplicateWins: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -22,6 +28,7 @@ module SmokeReportWire {
   var s: State
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
+    lastDuplicateWins: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -47,6 +54,26 @@ module SmokeReportWire {
     .union(Set([QuotedNaN, BareNaN, JsonNull]))
   pure def configValueWire(values: List[ConfigValue]): Wire = [RunConfig(values), LF, mutant, LF, summary, LF]
 
+  // The field-name projection retains each member occurrence in its containing
+  // object. The values collapse to an otherwise successful run.
+  pure def wireWithMembers(site: ReportObject, names: List[FieldName]): Wire =
+    [FieldNames({ site: site, names: names }), LF, mutant, LF, summary, LF]
+  pure val duplicateSummary = wireWithMembers(SummaryFields, [CompleteField, ExitCodeField, CompleteField])
+  pure val duplicateOpaque = wireWithMembers(OpaqueFields, [CompleteField, CompleteField])
+  pure val uniqueSummary = wireWithMembers(SummaryFields, [KindField, CompleteField, ExitCodeField])
+  pure val duplicateFieldWires = Set(
+    duplicateSummary,
+    wireWithMembers(InitialEvent, [KindField, KindField]),
+    wireWithMembers(SummaryFields, [ExitCodeField, ExitCodeField]),
+    wireWithMembers(MutantFields, [OutcomeField, OutcomeField]),
+    wireWithMembers(OutcomeFields, [ExecutedField, ExecutedField]),
+    wireWithMembers(OutcomeFields, [ReusedField, ReusedField]),
+    wireWithMembers(ExecutionFields, [TerminationField, TerminationField]),
+    wireWithMembers(ExecutionFields, [OutputStateField, OutputStateField]),
+    wireWithMembers(TerminationFields, [ExitField, ExitField]),
+    wireWithMembers(ReuseFields, [StatusField, StatusField]),
+  )
+
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
   pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
@@ -61,11 +88,13 @@ module SmokeReportWire {
     .union(i32Examples.map(mutantExitWire))
     .union(endings.map(ending => wireWithBlankRow([Space, Tab], ending)))
     .union(standardConfigExamples.map(configValueWire))
+    .union(Set(uniqueSummary, duplicateOpaque))
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
+    .union(duplicateFieldWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -83,18 +112,39 @@ module SmokeReportWire {
     row.foldl(true, (blank, token) => blank and
       (token.in(blankCharacters) or (unicodeBlank and token.in(additionalBlankCharacters))))
 
-  pure def parsesConfig(row: Wire, allowNonstandardNumbers: bool): bool =
+  pure def checkedFields(site: ReportObject): Set[FieldName] = match site {
+    | InitialEvent => Set(KindField)
+    | SummaryFields => Set(KindField, CompleteField, ExitCodeField)
+    | MutantFields => Set(KindField, OutcomeField)
+    | OutcomeFields => Set(ExecutedField, ReusedField)
+    | ExecutionFields => Set(TerminationField, OutputStateField)
+    | TerminationFields => Set(ExitField)
+    | ReuseFields => Set(StatusField)
+    | OpaqueFields => Set()
+  }
+
+  pure def uniqueCheckedFields(site: ReportObject, names: List[FieldName]): bool = {
+    val checked = checkedFields(site)
+    names.foldl({ seen: Set(), unique: true }, (prior, name) =>
+      if (name.in(checked)) {
+        seen: prior.seen.union(Set(name)),
+        unique: prior.unique and not(name.in(prior.seen)),
+      } else prior).unique
+  }
+
+  pure def parsesProjectedRecord(row: Wire, policy: ParserPolicy): bool =
     if (row.length() != 1) false
     else match row.nth(0) {
       | RunConfig(values) => values.foldl(true, (valid, value) =>
-          valid and (allowNonstandardNumbers or not(value.in(bareConstants))))
+          valid and (policy.nonstandardNumbers or not(value.in(bareConstants))))
+      | FieldNames(objectNames) => policy.lastDuplicateWins or uniqueCheckedFields(objectNames.site, objectNames.names)
       | _ => false
     }
 
   pure def parsesRecords(wire: Wire, policy: ParserPolicy): bool =
     records(wire, policy.unicodeLines).foldl(true, (valid, row) =>
       valid and (row.in(jsonRecords) or isBlankRecord(row, policy.unicodeBlank)
-        or parsesConfig(row, policy.nonstandardNumbers)))
+        or parsesProjectedRecord(row, policy)))
 
   pure def summaryExitSucceeds(code: ExitCode, uncheckedExits: bool): bool =
     code == IntegerZero or (uncheckedExits and code.in(Set(NegativeZero, DecimalZero, ExponentZero, FalseValue)))
@@ -198,6 +248,11 @@ module SmokeReportWire {
   action quotedConstantsReportStep = equalReportStep(configValueWire([QuotedNaN, QuotedInfinity, QuotedNegativeInfinity]))
   action acceptsBareConstantStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, nonstandardNumbers: true }) else bareConstantReportStep
+
+  action duplicateSummaryStep = equalReportStep(duplicateSummary)
+  action opaqueDuplicateStep = equalReportStep(duplicateOpaque)
+  action acceptsLastDuplicateStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, lastDuplicateWins: true }) else duplicateSummaryStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==
