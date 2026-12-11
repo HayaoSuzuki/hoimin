@@ -30,21 +30,28 @@ ARCHIVE_MEMBERS = {
 }
 
 
-def run_smoke_commands(version: str) -> Callable[..., subprocess.CompletedProcess[str]]:
-    def run(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+def run_smoke_commands(
+    version: str,
+) -> Callable[
+    ..., subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]
+]:
+    def run(
+        argv: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
         if argv[1] == "--version":
             return subprocess.CompletedProcess(argv, 0, f"hoimin {version}\n", "")
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
+        assert kwargs["text"] is False
         output = (
-            '{"kind":"run_started"}\n'
-            '{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
-            '"output_state":"complete"}}}\n'
-            '{"kind":"run_finished","complete":true,"exit_code":0}\n'
+            b'{"kind":"run_started"}\n'
+            b'{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
+            b'"output_state":"complete"}}}\n'
+            b'{"kind":"run_finished","complete":true,"exit_code":0}\n'
         )
         report = Path(argv[argv.index("--report-out") + 1])
-        report.write_bytes(zstd.compress(output.encode("utf-8")))
-        return subprocess.CompletedProcess(argv, 0, output, "")
+        report.write_bytes(zstd.compress(output))
+        return subprocess.CompletedProcess(argv, 0, output, b"")
 
     return run
 

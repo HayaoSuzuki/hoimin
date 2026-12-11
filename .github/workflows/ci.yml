@@ -491,6 +491,8 @@ jobs:
             ReleaseAttestationAuditMain
             HoiminOracle.SmokeArtifactModel
             SmokeArtifactAuditMain
+            HoiminOracle.SmokeReportWireModel
+            SmokeReportWireAuditMain
             HoiminOracle.SbomGraphModel
             HoiminOracle.SbomCaptureModel
             HoiminOracle.ReleaseDirectoryLeaseModel
@@ -1055,6 +1057,7 @@ jobs:
             'generate_release_ancestry|corpus/release-ancestry.jsonl|sensitivity'
             'generate_release_attestation|corpus/release-attestation.jsonl|sensitivity'
             'generate_smoke_artifact|corpus/smoke-artifact.jsonl|sensitivity'
+            'generate_smoke_report_wire|corpus/smoke-report-wire.jsonl|sensitivity'
             'generate_build_attestation_staging|corpus/build-attestation-staging.jsonl|sensitivity'
             'generate_pypi_index_verification|corpus/pypi-index-verification.jsonl|sensitivity'
             'generate_pypi_propagation|corpus/pypi-propagation.jsonl|sensitivity'

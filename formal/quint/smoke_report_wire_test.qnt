@@ -1,0 +1,24 @@
+module SmokeReportWireTest {
+  import SmokeReportWire.* from "./smoke_report_wire"
+
+  run acceptsEqualCRLFTest = init.then(capture(crlf, false)).then(decode(Complete(crlf), true))
+    .then(verify).expect(s.phase == Accepted and Safety)
+
+  run rejectsEqualJSONWithDifferentBytesTest = init.then(capture(crlf, false)).then(decode(Complete(lf), true))
+    .then(verify).expect(s.phase == Rejected and Safety)
+
+  run identicalBareCRIsPreservedTest = init.then(capture(cr, false)).then(decode(Complete(cr), true))
+    .then(verify).expect(s.phase == Accepted and Safety)
+
+  run normalizedStdoutCanAcceptDifferentBytesTest = init.then(capture(crlf, true)).then(decode(Complete(lf), true))
+    .then(verify).expect(s.phase == Accepted and not(Safety))
+
+  run normalizedStdoutCanRejectIdenticalBytesTest = init.then(capture(crlf, true)).then(decode(Complete(crlf), true))
+    .then(verify).expect(s.phase == Rejected and not(Safety))
+
+  run equalBytesDoNotExcuseIncompleteRunTest = init.then(capture(lf, false)).then(decode(Complete(lf), false))
+    .then(verify).expect(s.phase == Rejected and Safety)
+
+  run trailingFrameIsNotASuccessfulDecodeTest = init.then(capture(lf, false)).then(decode(Trailing, true))
+    .then(verify).expect(s.phase == Rejected and Safety)
+}

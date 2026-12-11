@@ -1,0 +1,95 @@
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+from compression import zstd
+from pathlib import Path
+from typing import TypedDict
+
+import pytest
+import wheel_smoke
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class Fixture(TypedDict):
+    schema: int
+    mode: str
+    stdout: str
+    report: str
+    encoding: str
+    expected: bool
+
+
+def cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/smoke-report-wire.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+def exercise_with_report(
+    directory: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    stdout: bytes,
+    report: bytes,
+) -> None:
+    executable = directory / "hoimin.py"
+    executable.write_text(
+        """\
+import sys
+from pathlib import Path
+
+if sys.argv[1] == "--version":
+    print("hoimin 1.2.3")
+elif sys.argv[1] == "--help":
+    print("Usage: hoimin")
+else:
+    source = Path(__file__).parent
+    path = Path(sys.argv[sys.argv.index("--report-out") + 1])
+    path.write_bytes((source / "saved.zst").read_bytes())
+    sys.stdout.buffer.write((source / "stdout").read_bytes())
+""",
+        encoding="utf-8",
+    )
+    (directory / "stdout").write_bytes(stdout)
+    (directory / "saved.zst").write_bytes(report)
+    run = wheel_smoke.run
+
+    def run_python(
+        argv: list[str], *, cwd: Path, env: dict[str, str], text: bool = True
+    ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
+        # Use the real pipe settings while launching the fixture with Python.
+        command = [sys.executable, *argv]
+        if text:
+            return run(command, cwd=cwd, env=env)
+        return run(command, cwd=cwd, env=env, text=False)
+
+    monkeypatch.setattr(wheel_smoke, "run", run_python)
+    wheel_smoke.exercise_cli(
+        executable, Path(sys.executable), directory / "project", "1.2.3"
+    )
+
+
+@pytest.mark.parametrize("fixture", cases())
+def test_smoke_compares_the_exact_subprocess_stdout(
+    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert fixture["schema"] == 1
+    assert fixture["mode"] == "internal-fixture"
+    stdout = fixture["stdout"].encode("utf-8")
+    payload = fixture["report"].encode("utf-8")
+    frame = zstd.compress(payload)
+    report = {
+        "complete": frame,
+        "truncated": frame[:-1],
+        "trailing": frame + zstd.compress(b""),
+        "plain": payload,
+    }[fixture["encoding"]]
+    if fixture["expected"]:
+        exercise_with_report(tmp_path, monkeypatch, stdout, report)
+    else:
+        with pytest.raises(
+            AssertionError, match=r"saved report|mutation run did not complete"
+        ):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report)

@@ -382,6 +382,32 @@ formal/quint/node_modules/.bin/quint test formal/quint/smoke_artifact_snapshot_t
 uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
 ```
 
+### Smoke report byte equality
+
+The mutation command in both smoke tests captures stdout as bytes. Its
+saved report must decode from one complete Zstandard frame to exactly those
+bytes. The smoke test decodes UTF-8 for the JSONL outcome checks after the
+byte comparison succeeds. This keeps line endings intact during the
+comparison. [Smoke implementation](../../tests/wheel_smoke.py).
+
+Lean proves that, given a complete run and a decoded frame, acceptance
+requires exact byte equality. Quint checks both acceptance and rejection
+for representative payload bytes and line endings. The variant that uses a
+text-mode pipe accepts a mismatch between CRLF stdout and an LF report,
+and rejects an identical CRLF report. Twelve Lean-generated cases run
+an actual subprocess that emits JSONL and saves Zstandard data.
+[Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
+[Quint model](smoke_report_wire.qnt) ·
+[Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/smoke_report_wire_test.qnt \
+  --main=SmokeReportWireTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_smoke_report_wire -- --check corpus/smoke-report-wire.jsonl)
+(cd formal/HoiminOracle && lake exe generate_smoke_report_wire -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_smoke_report_wire_oracle.py
+```
+
 ### GitHub Release draft publication
 
 `GitHubReleasePublication` follows a reserved tag through release lookup,

@@ -811,15 +811,18 @@ def test_exercise_cli_uses_default_jsonl_output(
 
     mutation_commands: list[list[str]] = []
 
-    def execute(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+    def execute(
+        argv: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
         if argv[1] == "--version":
             return subprocess.CompletedProcess(argv, 0, "hoimin 0.14.0\n", "")
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin <COMMAND>\n", "")
+        assert kwargs["text"] is False
         mutation_commands.append(argv)
         report = Path(argv[argv.index("--report-out") + 1])
         report.write_bytes(zstd.compress(output.encode("utf-8")))
-        return subprocess.CompletedProcess(argv, 0, output, "")
+        return subprocess.CompletedProcess(argv, 0, output.encode("utf-8"), b"")
 
     mocker.patch("wheel_smoke.run", side_effect=execute)
 

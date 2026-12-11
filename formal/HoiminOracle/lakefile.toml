@@ -131,6 +131,10 @@ name = "generate_smoke_artifact"
 root = "SmokeArtifactAuditMain"
 
 [[lean_exe]]
+name = "generate_smoke_report_wire"
+root = "SmokeReportWireAuditMain"
+
+[[lean_exe]]
 name = "generate_build_attestation_staging"
 root = "BuildAttestationStagingAuditMain"
 

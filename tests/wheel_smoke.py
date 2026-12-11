@@ -16,7 +16,7 @@ from compression import zstd
 from dataclasses import dataclass
 from email.parser import Parser
 from pathlib import Path
-from typing import BinaryIO
+from typing import BinaryIO, Literal, cast, overload
 
 from packaging.tags import Tag, sys_tags
 from packaging.utils import (
@@ -58,9 +58,21 @@ FIXTURE_TEST = (
 )
 
 
+@overload
 def run(
-    argv: list[str], *, cwd: Path, env: dict[str, str]
-) -> subprocess.CompletedProcess[str]:
+    argv: list[str], *, cwd: Path, env: dict[str, str], text: Literal[True] = True
+) -> subprocess.CompletedProcess[str]: ...
+
+
+@overload
+def run(
+    argv: list[str], *, cwd: Path, env: dict[str, str], text: Literal[False]
+) -> subprocess.CompletedProcess[bytes]: ...
+
+
+def run(
+    argv: list[str], *, cwd: Path, env: dict[str, str], text: bool = True
+) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
     # Commands are assembled by this smoke helper from trusted local artifacts.
     completed = subprocess.run(  # noqa: S603
         argv,
@@ -68,7 +80,7 @@ def run(
         env=env,
         stdin=subprocess.DEVNULL,
         capture_output=True,
-        text=True,
+        text=text,
         shell=False,
         timeout=COMMAND_TIMEOUT_SECONDS,
         check=False,
@@ -77,7 +89,11 @@ def run(
         f"command failed ({completed.returncode}): {argv!r}\n"
         f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
     )
-    return completed
+    # subprocess returns strings in text mode and bytes in binary mode.
+    return cast(
+        "subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]",
+        completed,
+    )
 
 
 def assert_help_hides_python_option(
@@ -414,11 +430,12 @@ def exercise_cli(
         ],
         cwd=fixture,
         env=environment,
+        text=False,
     )
-    assert "--python" not in completed.stdout
-    assert_mutation_result(completed.stdout)
+    assert b"--python" not in completed.stdout
     with report.open("rb") as stream:
-        assert_saved_report(stream, completed.stdout.encode("utf-8"))
+        assert_saved_report(stream, completed.stdout)
+    assert_mutation_result(completed.stdout.decode("utf-8"))
     assert hashlib.sha256(target.read_bytes()).digest() == original
     assert "PYTHONPATH" not in environment
 

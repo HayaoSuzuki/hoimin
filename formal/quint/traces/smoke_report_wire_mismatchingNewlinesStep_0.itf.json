@@ -1,0 +1,724 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": [],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForStdout",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": false,
+        "phase": {
+          "tag": "WaitingForReport",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Invalid",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Comparing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PayloadB",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PayloadB",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PayloadB",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PayloadB",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "captured": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "completedRun": true,
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        },
+        "raw": [
+          {
+            "tag": "PayloadA",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "PayloadB",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "saved": {
+          "tag": "Complete",
+          "value": [
+            {
+              "tag": "PayloadA",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "PayloadB",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "LF",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

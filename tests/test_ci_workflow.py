@@ -116,6 +116,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_ancestry": "corpus/release-ancestry.jsonl",
     "generate_release_attestation": "corpus/release-attestation.jsonl",
     "generate_smoke_artifact": "corpus/smoke-artifact.jsonl",
+    "generate_smoke_report_wire": "corpus/smoke-report-wire.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
