@@ -961,6 +961,76 @@ def test_saved_report_snapshot_copies_only_bounded_chunks(
         assert len(snapshot.getvalue()) <= limit
 
 
+@pytest.mark.parametrize("stream", ["stdout", "stderr"])
+def test_bounded_command_stops_on_either_output_stream(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stream: str
+) -> None:
+    limit = 64 * 1024
+    monkeypatch.setattr(wheel_smoke, "COMMAND_TIMEOUT_SECONDS", 4)
+    program = (
+        "import sys, time; "
+        f"pipe = sys.{stream}.buffer; pipe.write(b'x' * {limit + 1}); pipe.flush(); "
+        "time.sleep(30)"
+    )
+    with pytest.raises(AssertionError, match=rf"{stream} exceeds .*output limit"):
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=limit,
+        )
+
+
+def test_bounded_command_keeps_exact_limit_bytes_on_each_stream(tmp_path: Path) -> None:
+    repetitions = 512
+    payload = bytes(range(256)) * repetitions
+    program = (
+        f"import sys; data = bytes(range(256)) * {repetitions}; "
+        "sys.stdout.buffer.write(data); sys.stderr.buffer.write(data[::-1])"
+    )
+    completed = run(
+        [sys.executable, "-c", program],
+        cwd=tmp_path,
+        env=isolated_environment(os.environ),
+        text=False,
+        output_limit=len(payload),
+    )
+    assert completed.stdout == payload
+    assert completed.stderr == payload[::-1]
+
+
+def test_bounded_command_still_reports_a_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wheel_smoke, "COMMAND_TIMEOUT_SECONDS", 0.25)
+    with pytest.raises(subprocess.TimeoutExpired):
+        run(
+            [sys.executable, "-c", "import time; time.sleep(30)"],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=1024,
+        )
+
+
+def test_bounded_command_preserves_failure_diagnostics(tmp_path: Path) -> None:
+    program = (
+        "import sys; print('stdout detail'); "
+        "print('stderr detail', file=sys.stderr); sys.exit(3)"
+    )
+    with pytest.raises(AssertionError, match=r"command failed \(3\)") as error:
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=1024,
+        )
+    assert "stdout detail" in str(error.value)
+    assert "stderr detail" in str(error.value)
+
+
 @pytest.mark.parametrize("readback_outcome", ["usable", "unusable", "wrong_source"])
 def test_exercise_cli_checks_the_report_snapshot(
     tmp_path: Path, mocker: MockerFixture, readback_outcome: str
@@ -983,6 +1053,7 @@ def test_exercise_cli_checks_the_report_snapshot(
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin <COMMAND>\n", "")
         assert kwargs["text"] is False
+        assert kwargs.get("output_limit") == wheel_smoke.REPORT_BYTE_LIMIT
         if argv[1] == "progress":
             progress_commands.append(argv)
             report.write_bytes(b"replacement")

@@ -382,4 +382,66 @@ theorem reopening_can_accept_regular_replacement_for_opened_fifo :
     observeReportFile plan = .nonRegular ∧ observeReportFile plan false true = .matchingBytes := by
   exact ⟨rfl, rfl⟩
 
+inductive OutputChannel | stdout | stderr
+  deriving DecidableEq
+
+abbrev OutputChunk := OutputChannel × Nat
+
+structure OutputCapture where
+  stdoutBytes : Nat := 0
+  stderrBytes : Nat := 0
+  overflow : Option OutputChannel := none
+
+def captureOutputChunk (limit : Nat) (before : OutputCapture) (chunk : OutputChunk)
+    (check := true) : OutputCapture :=
+  if before.overflow.isSome then before else
+    match chunk with
+    | (.stdout, count) =>
+      if check && decide (limit < before.stdoutBytes + count) then
+        { before with overflow := some .stdout }
+      else { before with stdoutBytes := before.stdoutBytes + count }
+    | (.stderr, count) =>
+      if check && decide (limit < before.stderrBytes + count) then
+        { before with overflow := some .stderr }
+      else { before with stderrBytes := before.stderrBytes + count }
+
+def outputCapture (limit : Nat) (chunks : List OutputChunk) (check := true) : OutputCapture :=
+  chunks.foldl (fun before chunk => captureOutputChunk limit before chunk check) {}
+
+theorem capture_chunk_preserves_both_limits (limit : Nat) (before : OutputCapture) (chunk : OutputChunk)
+    (stdoutFits : before.stdoutBytes ≤ limit) (stderrFits : before.stderrBytes ≤ limit) :
+    let after := captureOutputChunk limit before chunk
+    after.stdoutBytes ≤ limit ∧ after.stderrBytes ≤ limit := by
+  rcases chunk with ⟨channel, count⟩
+  cases prior : before.overflow with
+  | some channel => simp [captureOutputChunk, prior, stdoutFits, stderrFits]
+  | none =>
+    cases channel with
+    | stdout =>
+      by_cases overflow : limit < before.stdoutBytes + count
+      · simp [captureOutputChunk, prior, overflow, stdoutFits, stderrFits]
+      · simp [captureOutputChunk, prior, overflow, Nat.le_of_not_gt overflow, stderrFits]
+    | stderr =>
+      by_cases overflow : limit < before.stderrBytes + count
+      · simp [captureOutputChunk, prior, overflow, stdoutFits, stderrFits]
+      · simp [captureOutputChunk, prior, overflow, Nat.le_of_not_gt overflow, stdoutFits]
+
+theorem captured_output_fits_both_limits (limit : Nat) (chunks : List OutputChunk) :
+    (outputCapture limit chunks).stdoutBytes ≤ limit ∧ (outputCapture limit chunks).stderrBytes ≤ limit := by
+  have preserved (before : OutputCapture) (remaining : List OutputChunk)
+      (stdoutFits : before.stdoutBytes ≤ limit) (stderrFits : before.stderrBytes ≤ limit) :
+      let after := remaining.foldl (fun state chunk => captureOutputChunk limit state chunk) before
+      after.stdoutBytes ≤ limit ∧ after.stderrBytes ≤ limit := by
+    induction remaining generalizing before with
+    | nil => exact ⟨stdoutFits, stderrFits⟩
+    | cons chunk rest ih =>
+      obtain ⟨stdoutFits, stderrFits⟩ := capture_chunk_preserves_both_limits limit before chunk stdoutFits stderrFits
+      exact ih _ stdoutFits stderrFits
+  exact preserved {} chunks (Nat.zero_le _) (Nat.zero_le _)
+
+theorem output_overflow_stops_later_capture (limit : Nat) (before : OutputCapture) (chunk : OutputChunk)
+    (channel : OutputChannel) (stopped : before.overflow = some channel) :
+    captureOutputChunk limit before chunk = before := by
+  simp [captureOutputChunk, stopped]
+
 end HoiminOracle.SmokeReportWire

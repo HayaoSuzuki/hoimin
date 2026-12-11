@@ -2289,6 +2289,15 @@ MODELS = (
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),
     ),
     Model(
+        "smoke_report_capture.qnt",
+        "SmokeReportCapture",
+        "smoke_report_capture",
+        scenarios=("exitBeforePipeClosureStep", "stderrOverflowStep"),
+        scenario_steps=7,
+        simulation_mutant_step="capturesUnboundedStep",
+        test_suite=("smoke_report_capture_test.qnt", "SmokeReportCaptureTest"),
+    ),
+    Model(
         "smoke_report_readback.qnt",
         "SmokeReportReadback",
         "smoke_report_readback",

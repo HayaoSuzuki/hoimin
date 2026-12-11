@@ -396,10 +396,13 @@ uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
 
 ### Smoke report byte equality and exit codes
 
-The mutation command in both smoke tests captures stdout as bytes. Its
-saved report must decode from one complete Zstandard frame to exactly those
-bytes. After the comparison, the smoke test decodes UTF-8 and splits JSONL
-records at CR and LF. Unicode separators inside JSON strings, such as
+The mutation command and native report readback capture stdout and stderr with
+a separate 256 MiB limit on each stream. A chunk must fit before the runner
+retains it. Overflow closes the subprocess transport, and a successful
+capture waits for the child to exit and both pipes to close. The mutation
+command's saved report must decode from one complete Zstandard frame to
+exactly the captured stdout bytes. The smoke test then decodes UTF-8 and splits
+JSONL records at CR and LF. Unicode separators inside JSON strings, such as
 filenames containing U+2028, stay in the record. Only empty records and
 records consisting of ASCII spaces and tabs can be skipped. Their bytes
 still participate in the comparison of stdout and the saved frame.
@@ -473,12 +476,18 @@ constants, acceptance of numeric values with the wrong JSON type or
 range, keeping the last duplicate field, and partial matching of
 tagged objects, ignoring execution evidence, ignoring the reported
 status or summary counts, ignoring event order or identity, and ignoring
-baseline or resource evidence. The 271 Lean-generated cases run an actual
-subprocess that emits JSONL and saves Zstandard data.
+baseline or resource evidence. The 281 Lean-generated cases exercise
+both the capture budget and report readback with real subprocesses.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Lean report sequence model](../HoiminOracle/HoiminOracle/ReportSequenceModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
+
+Lean proves that each captured stream stays within its limit and that
+later chunks leave an overflowed capture unchanged. Quint explores
+interleaved pipe reads, process exit, pipe closure, and timeout.
+Its negative controls retain bytes beyond the limit or accept process
+exit before both pipes close. [Quint capture model](smoke_report_capture.qnt).
 
 The smoke runner opens the saved report without waiting for a FIFO
 writer on POSIX and requires a regular file on the resulting descriptor.

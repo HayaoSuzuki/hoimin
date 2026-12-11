@@ -1,6 +1,8 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
+import io
 import json
 import os
 import platform
@@ -18,7 +20,7 @@ from compression import zstd
 from dataclasses import dataclass
 from email.parser import Parser
 from pathlib import Path
-from typing import BinaryIO, Literal, NoReturn, cast, overload
+from typing import BinaryIO, Literal, NoReturn, cast, overload, override
 
 from packaging.tags import Tag, sys_tags
 from packaging.utils import (
@@ -60,6 +62,90 @@ FIXTURE_TEST = (
 )
 
 
+class _BoundedOutput(asyncio.SubprocessProtocol):
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        self.buffers = {1: io.BytesIO(), 2: io.BytesIO()}
+        self.finished: asyncio.Future[None] = asyncio.get_running_loop().create_future()
+        self.transport: asyncio.SubprocessTransport
+        self.overflow: int | None = None
+        self.error: Exception | None = None
+
+    @override
+    def connection_made(self, transport: asyncio.BaseTransport) -> None:
+        self.transport = cast("asyncio.SubprocessTransport", transport)
+
+    @override
+    def pipe_data_received(self, fd: int, data: bytes) -> None:
+        if self.overflow is not None or self.error is not None:
+            return
+        buffer = self.buffers[fd]
+        if buffer.tell() + len(data) > self.limit:
+            self.overflow = fd
+            self.transport.close()
+            return
+        buffer.write(data)
+
+    @override
+    def pipe_connection_lost(self, fd: int, exc: Exception | None) -> None:
+        if (
+            fd in self.buffers
+            and exc is not None
+            and self.error is None
+            and self.overflow is None
+        ):
+            self.error = exc
+            self.transport.close()
+
+    @override
+    def connection_lost(self, exc: Exception | None) -> None:
+        if self.error is None:
+            self.error = exc
+        if not self.finished.done():
+            self.finished.set_result(None)
+
+
+async def _run_bounded(
+    argv: list[str], *, cwd: Path, env: dict[str, str], output_limit: int
+) -> subprocess.CompletedProcess[bytes]:
+    loop = asyncio.get_running_loop()
+    transport, protocol = await loop.subprocess_exec(
+        lambda: _BoundedOutput(output_limit),
+        *argv,
+        cwd=cwd,
+        env=env,
+        stdin=subprocess.DEVNULL,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    try:
+        await asyncio.wait_for(
+            asyncio.shield(protocol.finished), COMMAND_TIMEOUT_SECONDS
+        )
+    except TimeoutError as error:
+        raise subprocess.TimeoutExpired(
+            argv,
+            COMMAND_TIMEOUT_SECONDS,
+            output=protocol.buffers[1].getvalue(),
+            stderr=protocol.buffers[2].getvalue(),
+        ) from error
+    finally:
+        # Closing the transport also closes pipes held open by descendants.
+        transport.close()
+        await protocol.finished
+    if protocol.overflow is not None:
+        stream = "stdout" if protocol.overflow == 1 else "stderr"
+        msg = f"command {stream} exceeds the {output_limit}-byte output limit: {argv!r}"
+        raise AssertionError(msg)
+    if protocol.error is not None:
+        raise protocol.error
+    returncode = transport.get_returncode()
+    assert returncode is not None
+    return subprocess.CompletedProcess(
+        argv, returncode, protocol.buffers[1].getvalue(), protocol.buffers[2].getvalue()
+    )
+
+
 @overload
 def run(
     argv: list[str], *, cwd: Path, env: dict[str, str], text: Literal[True] = True
@@ -68,25 +154,41 @@ def run(
 
 @overload
 def run(
-    argv: list[str], *, cwd: Path, env: dict[str, str], text: Literal[False]
+    argv: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    text: Literal[False],
+    output_limit: int | None = None,
 ) -> subprocess.CompletedProcess[bytes]: ...
 
 
 def run(
-    argv: list[str], *, cwd: Path, env: dict[str, str], text: bool = True
+    argv: list[str],
+    *,
+    cwd: Path,
+    env: dict[str, str],
+    text: bool = True,
+    output_limit: int | None = None,
 ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
-    # Commands are assembled by this smoke helper from trusted local artifacts.
-    completed = subprocess.run(  # noqa: S603
-        argv,
-        cwd=cwd,
-        env=env,
-        stdin=subprocess.DEVNULL,
-        capture_output=True,
-        text=text,
-        shell=False,
-        timeout=COMMAND_TIMEOUT_SECONDS,
-        check=False,
-    )
+    if output_limit is not None:
+        assert not text, "bounded smoke capture requires binary output"
+        completed = asyncio.run(
+            _run_bounded(argv, cwd=cwd, env=env, output_limit=output_limit)
+        )
+    else:
+        # Commands are assembled by this smoke helper from trusted local artifacts.
+        completed = subprocess.run(  # noqa: S603
+            argv,
+            cwd=cwd,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=text,
+            shell=False,
+            timeout=COMMAND_TIMEOUT_SECONDS,
+            check=False,
+        )
     assert completed.returncode == 0, (
         f"command failed ({completed.returncode}): {argv!r}\n"
         f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
@@ -825,6 +927,7 @@ def exercise_cli(
         cwd=fixture,
         env=environment,
         text=False,
+        output_limit=REPORT_BYTE_LIMIT,
     )
     assert b"--python" not in completed.stdout
     with tempfile.TemporaryDirectory(prefix="hoimin-smoke-report-") as directory:
@@ -843,6 +946,7 @@ def exercise_cli(
             cwd=fixture,
             env=environment,
             text=False,
+            output_limit=REPORT_BYTE_LIMIT,
         )
         _assert_report_readback(report_paths, progress.stdout)
     assert hashlib.sha256(target.read_bytes()).digest() == original

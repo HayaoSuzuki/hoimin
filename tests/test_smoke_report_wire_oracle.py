@@ -6,7 +6,7 @@ import subprocess
 import sys
 from compression import zstd
 from pathlib import Path
-from typing import NotRequired, TypedDict, cast
+from typing import Literal, NotRequired, TypedDict, cast
 
 import pytest
 import wheel_smoke
@@ -58,11 +58,64 @@ def cases(section: str = "wire") -> list[object]:
             pytest.param(row, id=row["id"])
             for row in rows
             if next(
-                (key for key in ("native_readback", "file_admission") if key in row),
+                (
+                    key
+                    for key in ("native_readback", "file_admission", "capture_budget")
+                    if key in row
+                ),
                 "wire",
             )
             == section
         ]
+
+
+class CaptureChunk(TypedDict):
+    channel: Literal["stdout", "stderr"]
+    bytes: int
+
+
+class CaptureBudget(TypedDict):
+    limit: int
+    chunks: list[CaptureChunk]
+    overflow: str | None
+    stdout_bytes: int
+    stderr_bytes: int
+
+
+class CaptureFixture(TypedDict):
+    capture_budget: CaptureBudget
+
+
+@pytest.mark.parametrize("fixture", cases("capture_budget"))
+def test_smoke_subprocess_capture_budget(
+    fixture: CaptureFixture, tmp_path: Path
+) -> None:
+    budget = fixture["capture_budget"]
+    writes = []
+    for chunk in budget["chunks"]:
+        channel = chunk["channel"]
+        payload = channel[-1].encode()
+        writes.append(
+            f"sys.{channel}.buffer.write({payload!r} * {chunk['bytes']}); "
+            f"sys.{channel}.buffer.flush()"
+        )
+    command = [sys.executable, "-c", "; ".join(["import sys", *writes])]
+    environment = wheel_smoke.isolated_environment(os.environ)
+    if (overflow := budget["overflow"]) is not None:
+        with pytest.raises(AssertionError, match=rf"{overflow} exceeds .*output limit"):
+            wheel_smoke.run(
+                command,
+                cwd=tmp_path,
+                env=environment,
+                text=False,
+                output_limit=budget["limit"],
+            )
+        return
+    result = wheel_smoke.run(
+        command, cwd=tmp_path, env=environment, text=False, output_limit=budget["limit"]
+    )
+    assert result.stdout == b"t" * budget["stdout_bytes"]
+    assert result.stderr == b"r" * budget["stderr_bytes"]
 
 
 def exercise_with_report(
@@ -149,13 +202,18 @@ else:
     run = wheel_smoke.run
 
     def run_python(
-        argv: list[str], *, cwd: Path, env: dict[str, str], text: bool = True
+        argv: list[str],
+        *,
+        cwd: Path,
+        env: dict[str, str],
+        text: bool = True,
+        output_limit: int | None = None,
     ) -> subprocess.CompletedProcess[str] | subprocess.CompletedProcess[bytes]:
         # Use the real pipe settings while launching the fixture with Python.
         command = [sys.executable, *argv]
         if text:
             return run(command, cwd=cwd, env=env)
-        return run(command, cwd=cwd, env=env, text=False)
+        return run(command, cwd=cwd, env=env, text=False, output_limit=output_limit)
 
     monkeypatch.setattr(wheel_smoke, "run", run_python)
     wheel_smoke.exercise_cli(

@@ -778,10 +778,43 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (fixture.readback.toList.map fun plan => ("native_readback", readbackPlanJson plan)) ++
     (fixture.fileAdmission.toList.map fun plan => ("file_admission", fileAdmissionJson plan)))
 
+private structure CaptureFixture where
+  id : String
+  limit : Nat
+  chunks : List OutputChunk
+
+private def captureFixtures : List CaptureFixture := [
+  ⟨"empty_capture_zero_limit", 0, []⟩,
+  ⟨"first_byte_exceeds_zero_limit", 0, [(.stdout, 1)]⟩,
+  ⟨"exact_limit_both_streams", 131072, [(.stdout, 131072), (.stderr, 131072)]⟩,
+  ⟨"per_stream_budget", 8, [(.stdout, 7), (.stderr, 7)]⟩,
+  ⟨"stdout_over_limit_one_chunk", 8, [(.stdout, 9)]⟩,
+  ⟨"stderr_over_limit_one_chunk", 8, [(.stderr, 9)]⟩,
+  ⟨"stdout_over_limit_across_chunks", 8, [(.stdout, 6), (.stderr, 7), (.stdout, 3)]⟩,
+  ⟨"stderr_over_limit_across_chunks", 8, [(.stderr, 4), (.stdout, 8), (.stderr, 5)]⟩,
+  ⟨"both_below_limit", 8, [(.stdout, 3), (.stderr, 2), (.stdout, 4), (.stderr, 5)]⟩,
+  ⟨"stdout_overflow_precedes_later_output", 8, [(.stdout, 9), (.stderr, 6), (.stdout, 4)]⟩,
+]
+
+private def outputChannelName : OutputChannel → String
+  | .stdout => "stdout"
+  | .stderr => "stderr"
+
+private def captureFixtureJson (fixture : CaptureFixture) : Json :=
+  let result := outputCapture fixture.limit fixture.chunks
+  let chunks := fixture.chunks.map fun (channel, count) => Json.mkObj [
+    ("channel", .str (outputChannelName channel)), ("bytes", toJson count)]
+  Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str s!"capture_{fixture.id}"),
+    ("capture_budget", Json.mkObj [
+      ("limit", toJson fixture.limit), ("chunks", .arr chunks.toArray),
+      ("overflow", toJson (result.overflow.map outputChannelName)),
+      ("stdout_bytes", toJson result.stdoutBytes), ("stderr_bytes", toJson result.stderrBytes)])]
+
 private def corpus (fields : List Fixture) : String :=
-  String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
-    lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures ++ fileAdmissionFixtures).map fun fixture =>
-      (fixtureJson fixture).compress ++ "\n")
+  let rows := (fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
+    lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures ++ fileAdmissionFixtures).map fixtureJson
+  String.join ((rows ++ captureFixtures.map captureFixtureJson).map fun row => row.compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -802,6 +835,14 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in captureFixtures.filter (fun fixture =>
+        (outputCapture fixture.limit fixture.chunks).overflow.isSome) do
+      let collected := outputCapture fixture.limit fixture.chunks false
+      unless collected.overflow.isNone &&
+          (fixture.limit < collected.stdoutBytes || fixture.limit < collected.stderrBytes) do
+        IO.eprintln s!"unchecked capture did not preserve over-limit bytes: {fixture.id}"
+        return 2
+      IO.println s!"unbounded_smoke_capture: {fixture.id}"
     for fixture in fileAdmissionFixtures do
       let plan := fixture.fileAdmission.getD {}
       let observed := observeReportFile plan
