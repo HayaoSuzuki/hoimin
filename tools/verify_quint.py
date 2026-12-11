@@ -2542,6 +2542,8 @@ MODELS = (
             "splitConsensusStep",
             "badJsonAtHashStep",
             "emptyAfterProbeStep",
+            "fifoAtValidationStep",
+            "fifoAfterProbeStep",
             "verifyReplacementStep",
             "verifyEarlierManifestStep",
         ),

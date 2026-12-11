@@ -1094,20 +1094,26 @@ During SBOM validation, assembly records the raw report digest, the companion
 asset digest, and the lock claim from the validated report. It requires the
 lock claims to agree and rehashes the admitted files. A changed, missing, or
 empty file aborts before the command writes or accepts `SHA256SUMS`. The
-workflow finalizes each SBOM against the local lock file. Checksum assembly
+report reader and both hashing passes check the opened file descriptor before
+reading. On POSIX the nonblocking open prevents a named pipe from waiting for
+a writer, including when a pipe replaces a regular file after the size probe.
+The workflow finalizes each SBOM against the local lock file. Checksum assembly
 checks agreement among the validated SBOMs. [Assembly implementation](../../tools/release.py).
 
 Quint checks that every accepted manifest covers the SBOMs and companion
 bytes that passed validation. The negative control accepts a changed
 companion asset and violates the binding invariant. Lean proves the binding
 for an arbitrary list of pairs, with digest equality represented as byte
-identity. Each read observes one path. A later writer may change a path
+identity, and proves that accepted assembly reads only regular inputs. A
+blocking open violates the Quint invariant when an input is a named pipe.
+Each read observes one opened file. A later writer may change a path
 after its final hash. [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean).
 
-The 26 generated cases exercise the real verifier and manifest writer.
+The 34 generated cases exercise the real verifier and manifest writer.
 They schedule file changes after validation or after a positive size probe
-and check that rejection preserves the existing manifest. The corpus also
-retains the historical observations and the private-copy model. The new
+and check that rejection preserves the existing manifest. Eight cases use
+actual named pipes in a subprocess during validation or rehashing. The corpus
+retains the historical observations and the private-copy model. The main
 replay drives assembly directly and checks that the lock claim comes from
 the validation read. [Filesystem replay](../../tests/test_sbom_assembly_oracle.py).
 

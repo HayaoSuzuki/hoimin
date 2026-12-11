@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
-import os
 import re
 import shutil
 import stat
@@ -25,6 +24,11 @@ if TYPE_CHECKING:
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
     from .release_draft import verified_digests
+    from .release_file import (
+        NonRegularReleaseFileError,
+        digest_release_file,
+        open_release_file,
+    )
     from .release_policy import (
         PLATFORM_NAMES,
         RELEASE_PLATFORMS,
@@ -46,6 +50,11 @@ if TYPE_CHECKING or bool(__package__):
 else:
     from release_archive import fingerprint_file, install_archive
     from release_draft import verified_digests
+    from release_file import (
+        NonRegularReleaseFileError,
+        digest_release_file,
+        open_release_file,
+    )
     from release_policy import (
         PLATFORM_NAMES,
         RELEASE_PLATFORMS,
@@ -503,41 +512,24 @@ def checksums_under_lock(
 
 
 def hash_release_asset(path: Path) -> str:
+    msg = f"empty or non-file release asset: {path.name}"
     if not path.is_file() or not path.stat().st_size:
-        msg = f"empty or non-file release asset: {path.name}"
         raise ValueError(msg)
-    with path.open("rb") as source:
-        actual_digest = hashlib.file_digest(source, "sha256").hexdigest()
+    try:
+        actual_digest = digest_release_file(path)
+    except NonRegularReleaseFileError as error:
+        raise ValueError(msg) from error
     if actual_digest == EMPTY_SHA256:
-        msg = f"empty or non-file release asset: {path.name}"
         raise ValueError(msg)
     return actual_digest
 
 
-class _NonRegularChecksumError(ValueError):
-    """The opened manifest is not a regular file."""
-
-
-def _open_checksum_for_readback(path: str, flags: int) -> int:
-    # A path that looked regular may now refer to a FIFO with no writer.
-    descriptor = os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
-    try:
-        regular = stat.S_ISREG(os.fstat(descriptor).st_mode)
-    except BaseException:
-        os.close(descriptor)
-        raise
-    if not regular:
-        os.close(descriptor)
-        raise _NonRegularChecksumError
-    return descriptor
-
-
 def _checksum_file_matches(path: Path, content: bytes) -> bool:
     try:
-        with open(path, "rb", opener=_open_checksum_for_readback) as stream:
+        with open_release_file(path) as stream:
             # The extra byte distinguishes an exact file from an extended prefix.
             return stream.read(len(content) + 1) == content
-    except _NonRegularChecksumError:
+    except IsADirectoryError, NonRegularReleaseFileError:
         return False
 
 

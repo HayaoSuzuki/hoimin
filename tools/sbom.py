@@ -19,10 +19,14 @@ from referencing import Registry, Resource
 
 if TYPE_CHECKING or bool(__package__):
     from .directory_lock import stage_lock
+    from .release_file import digest_release_file as digest
+    from .release_file import open_release_file
     from .release_policy import RELEASE_PLATFORMS
     from .release_staging import owned_stage
 else:
     from directory_lock import stage_lock
+    from release_file import digest_release_file as digest
+    from release_file import open_release_file
     from release_policy import RELEASE_PLATFORMS
     from release_staging import owned_stage
 
@@ -42,11 +46,6 @@ class ValidatedPair:
     report_digest: str
     asset_digest: str
     lock_digest: str
-
-
-def digest(path: Path) -> str:
-    with path.open("rb") as source:
-        return hashlib.file_digest(source, "sha256").hexdigest()
 
 
 def filename(version: str, platform: str, kind: str) -> str:
@@ -178,7 +177,8 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
     path: Path, asset: Path, platform: str, kind: str, version: str, commit: str
 ) -> ValidatedPair:
     try:
-        content = path.read_bytes()
+        with open_release_file(path) as report:
+            content = report.read()
         data = json.loads(content.decode("utf-8"))
         schema_validator().validate(data)
         require(data["specVersion"] == "1.5", "wrong CycloneDX version")

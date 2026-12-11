@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import subprocess
+import sys
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import IO, Any, TypedDict
+from typing import TypedDict
 from unittest.mock import patch
 
 import pytest
@@ -49,10 +52,17 @@ class Fixture(TypedDict):
     with_bound_digests: str
 
 
-def cases() -> list[object]:
+class FifoFixture(TypedDict):
+    schema: int
+    fifo: str
+    manifest: str
+    with_bound_digests: str
+
+
+def cases(*, fifo: bool = False) -> list[object]:
     path = ROOT / "formal/HoiminOracle/corpus/sbom-assembly.jsonl"
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [pytest.param(row, id=row["id"]) for row in rows if ("fifo" in row) == fifo]
 
 
 def sha(data: bytes) -> str:
@@ -124,7 +134,7 @@ class AssemblyReplay:
 
     def run(self, mocks: ExitStack, *, verify: bool) -> str:
         validate = sbom.validate
-        open_file = Path.open
+        digest = release.digest_release_file
 
         def validate_and_replace(
             path: Path, asset: Path, *identity: str
@@ -139,21 +149,10 @@ class AssemblyReplay:
             materialize(asset, pair.asset_at_probe)
             return result
 
-        def open_after_probe(  # noqa: PLR0913, PLR0917 -- Match Path.open's signature.
-            path: Path,
-            mode: str = "r",
-            buffering: int = -1,
-            encoding: str | None = None,
-            errors: str | None = None,
-            newline: str | None = None,
-        ) -> IO[Any]:
-            if (
-                mode == "rb"
-                and path in self.late_changes
-                and len(self.sampled) == len(self.pairs)
-            ):
+        def digest_after_probe(path: Path) -> str:
+            if path in self.late_changes and len(self.sampled) == len(self.pairs):
                 materialize(path, self.late_changes.pop(path))
-            return open_file(path, mode, buffering, encoding, errors, newline)
+            return digest(path)
 
         mocks.enter_context(
             patch.object(
@@ -161,7 +160,7 @@ class AssemblyReplay:
             )
         )
         mocks.enter_context(
-            patch.object(Path, "open", autospec=True, side_effect=open_after_probe)
+            patch.object(release, "digest_release_file", side_effect=digest_after_probe)
         )
         try:
             release.checksums(self.directory, VERSION, COMMIT, verify=verify)
@@ -263,6 +262,86 @@ def test_asset_replaced_after_validation_keeps_manifest(tmp_path: Path) -> None:
     ):
         release.checksums(tmp_path, VERSION, COMMIT)
     assert manifest.read_bytes() == ORIGINAL_SUMS
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="named pipes require mkfifo")
+@pytest.mark.parametrize("fixture", cases(fifo=True))
+def test_sbom_assembly_rejects_fifo_without_waiting(
+    tmp_path: Path, fixture: FifoFixture
+) -> None:
+    assert fixture["schema"] == 1
+    assets = release_assets(tmp_path)
+    reports = attach_sboms(assets)
+    consumer = fixture["fifo"]
+    path = reports[0] if consumer.endswith("_report") else assets[0]
+    manifest = tmp_path / release.CHECKSUM_NAME
+    verify = fixture["manifest"] == "verify_checked"
+    before = (
+        manifest_bytes({entry: entry.read_bytes() for entry in assets + reports})
+        if verify
+        else ORIGINAL_SUMS
+    )
+    manifest.write_bytes(before)
+    script = """\
+import os
+import sys
+from pathlib import Path
+from tools import release
+
+path = Path(sys.argv[1])
+consumer, version, commit, mode = sys.argv[2:]
+stat = Path.stat
+
+def replace_with_fifo():
+    path.unlink()
+    os.mkfifo(path)
+
+def replace_after_stat(candidate, **kwargs):
+    result = stat(candidate, **kwargs)
+    if candidate == path:
+        Path.stat = stat
+        replace_with_fifo()
+    return result
+
+if consumer.startswith("checksum_"):
+    Path.stat = replace_after_stat
+else:
+    replace_with_fifo()
+try:
+    release.checksums(path.parent, version, commit, verify=mode == "verify_checked")
+except ValueError as error:
+    message = str(error)
+    assert path.name in message, message
+    if message.startswith("non-file release input:"):
+        print("invalid_report")
+    elif message.startswith("empty or non-file release asset:"):
+        print("unreadable_hash")
+    else:
+        raise
+else:
+    raise AssertionError("FIFO unexpectedly accepted")
+"""
+    completed = subprocess.run(  # noqa: S603 -- Fixed script and fixture paths.
+        [
+            sys.executable,
+            "-c",
+            script,
+            str(path),
+            consumer,
+            VERSION,
+            COMMIT,
+            fixture["manifest"],
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=4,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert completed.stdout.strip() == fixture["with_bound_digests"]
+    assert path.is_fifo()
+    assert manifest.read_bytes() == before
 
 
 @pytest.mark.parametrize("fixture", cases())

@@ -256,14 +256,14 @@ def run_attempt(
                 return write_with_fault(file, canonical, attempt, original_open)
         return original_open(file, mode, buffering, encoding, errors, newline)
 
-    def tracked_checksum_open(
-        file: Path, mode: Literal["rb"], *, opener: Callable[[str, int], int]
-    ) -> BinaryIO:
+    original_checksum_open = release.open_release_file
+
+    def tracked_checksum_open(file: Path) -> AbstractContextManager[BinaryIO]:
         if file == path:
             accesses.append("read")
             if fault == "read":
                 raise ManifestReadError
-        return builtins.open(file, mode, opener=opener)
+        return original_checksum_open(file)
 
     def tracked_replace(candidate: Path, target: Path) -> Path:
         assert target == path
@@ -279,7 +279,7 @@ def run_attempt(
             patch.object(Path, "open", autospec=True, side_effect=tracked_open)
         )
         mocks.enter_context(
-            patch.object(release, "open", tracked_checksum_open, create=True)
+            patch.object(release, "open_release_file", tracked_checksum_open)
         )
         mocks.enter_context(
             patch.object(Path, "replace", autospec=True, side_effect=tracked_replace)

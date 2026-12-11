@@ -70,6 +70,7 @@ def test_documentation_inputs_use_the_dedicated_build(path: str) -> None:
         ("tools/verify_quint_connect.py", {"python", "rust", "formal", "distribution"}),
         ("tools/release.py", {"python", "distribution"}),
         ("tools/release_draft.py", {"python", "distribution"}),
+        ("tools/release_file.py", {"python", "distribution"}),
         ("tests/wheel_smoke.py", set(ci_selection.CATEGORIES)),
         ("LICENSE", {"distribution"}),
         ("docs/user/reference/json-schema/report.json", set(ci_selection.CATEGORIES)),
