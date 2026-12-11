@@ -2899,7 +2899,7 @@ MODELS = (
         "release_asset_replacement.qnt",
         "ReleaseAssetReplacement",
         "release_asset_replacement",
-        scenarios=("preservesRenamedAssetStep",),
+        scenarios=("preservesRenamedAssetStep", "recoversLostDeleteReplyStep"),
         scenario_steps=8,
         simulation_mutant_step="reusesOldReplacementPlanStep",
         test_suite=(

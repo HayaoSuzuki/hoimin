@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, NotRequired, TypedDict, cast
 
 if TYPE_CHECKING:
     from github_release_gh_fixture import AssetRow
@@ -29,6 +29,14 @@ PUBLISH = [
     "-f",
     "make_latest=legacy",
 ]
+
+
+class Scenario(TypedDict):
+    plan: list[str]
+    observations: list[str]
+    replacement: NotRequired[str]
+    delete_reply: NotRequired[str]
+    recovery: NotRequired[str]
 
 
 def emit(document: object) -> None:
@@ -92,7 +100,7 @@ def emit_draft(observation: str, assets: list[AssetRow]) -> int:
 
 def main() -> int:
     call = sys.argv[1:]
-    case = json.loads(Path("draft-guard-case.json").read_text())
+    case = cast("Scenario", json.loads(Path("draft-guard-case.json").read_text()))
     log = Path("calls.jsonl")
     prior = [json.loads(line) for line in log.read_text().splitlines()]
     with log.open("a") as stream:
@@ -105,13 +113,12 @@ def main() -> int:
         else:
             return emit_draft(
                 case["observations"][prior.count(READ_DRAFT)],
-                observed_assets(case["plan"], prior, case.get("replacement")),
+                observed_assets(case, prior, after_inventory=True),
             )
     elif call == ASSETS:
-        change = case.get("replacement") if READ_DRAFT in prior else None
-        emit([observed_assets(case["plan"], prior, change)])
+        emit([observed_assets(case, prior, after_inventory=READ_DRAFT in prior)])
     else:
-        return handle_write(call)
+        return handle_write(call, case.get("delete_reply"))
     return 0
 
 
@@ -140,14 +147,19 @@ def stored_assets(plan: list[str], prior: list[list[str]]) -> list[AssetRow]:
 
 
 def observed_assets(
-    plan: list[str], prior: list[list[str]], change: str | None
+    case: Scenario, prior: list[list[str]], *, after_inventory: bool
 ) -> list[AssetRow]:
-    rows = stored_assets(plan, prior)
-    if change in (None, "unchanged"):
-        return rows
     planned, *_ = fixture_assets()
     asset_id = planned["id"]
-    if delete(asset_id) in prior:
+    delete_call = delete(asset_id)
+    if delete_call in prior:
+        change = case.get("recovery")
+        if case.get("delete_reply") == "rejected":
+            prior = [call for call in prior if call != delete_call]
+    else:
+        change = case.get("replacement") if after_inventory else None
+    rows = stored_assets(case["plan"], prior)
+    if change in (None, "unchanged"):
         return rows
     remaining = [row for row in rows if row["id"] != asset_id]
     remaining.extend(changed_replacement_rows(planned, change))
@@ -171,11 +183,14 @@ def changed_replacement_rows(planned: AssetRow, change: str) -> list[AssetRow]:
     return alternatives[change]
 
 
-def handle_write(call: list[str]) -> int:
-    if call == PUBLISH or any(
-        call in (delete(row["id"]), upload(row["name"])) for row in fixture_assets()
-    ):
+def handle_write(call: list[str], delete_reply: str | None) -> int:
+    if call == PUBLISH:
         return 0
+    for row in fixture_assets():
+        if call == delete(row["id"]):
+            return int(delete_reply in ("applied_without_reply", "rejected"))
+        if call == upload(row["name"]):
+            return 0
     return 2
 
 

@@ -844,6 +844,9 @@ jobs:
             gh api "$release_endpoint" > draft-release.json || return
             python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG" "$@"
           }
+          verify_replacement_target() {
+            verify_draft --verified-manifest verified-release.SHA256SUMS --replacement-target "$1" "$2"
+          }
           verify_publication() {
             gh api "$release_endpoint" > published-release.json || return
             python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"
@@ -875,17 +878,18 @@ jobs:
             upload_failed=false
             while read -r name asset_id; do
               if [[ "$asset_id" != - ]]; then
-                replacement=$(verify_draft --verified-manifest verified-release.SHA256SUMS \
-                  --replacement-target "$name" "$asset_id")
+                replacement=$(verify_replacement_target "$name" "$asset_id")
+                if [[ "$replacement" == replace ]] &&
+                  ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
+                  replacement=$(verify_replacement_target "$name" "$asset_id")
+                  if [[ "$replacement" == replace ]]; then
+                    upload_failed=true
+                    continue
+                  fi
+                fi
                 case "$replacement" in
                   keep) continue ;;
-                  upload) ;;
-                  replace)
-                    if ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
-                      upload_failed=true
-                      continue
-                    fi
-                    ;;
+                  upload|replace) ;;
                   *)
                     echo "Invalid replacement decision for $name." >&2
                     exit 1
@@ -899,7 +903,7 @@ jobs:
               fi
             done <<< "$upload_plan"
             if [[ "$upload_failed" == true ]]; then
-              echo "Upload returned an error. Checking the stored assets for $TAG."
+              echo "An asset write returned an error. Checking the stored assets for $TAG."
             fi
             verify_remote_assets "$release_endpoint"
           fi

@@ -735,6 +735,61 @@ theorem refreshed_replacement_preserves_verified_asset (name : String) (plannedI
     refreshedReplacement name plannedId rows = .keep := by
   simp [refreshedReplacement, replacement, observedVerified, valid, matchingRows, verified]
 
+/-- A failed reply can accompany a successful deletion. Continue from a new
+    observation of the draft, without retrying deletion of a still-present asset. -/
+def afterDeletion (name : String) (plannedId : Nat) (reply : Reply) (observed : Option (List Row)) :
+    ReplacementDecision :=
+  if reply = .acknowledged then .upload
+  else match observed with
+  | none => .stop
+  | some rows =>
+    match refreshedReplacement name plannedId rows with
+    | .upload => .upload
+    | .keep => .keep
+    | _ => .stop
+
+theorem unconfirmed_deletion_requires_confirmed_absence_before_upload
+    (name : String) (plannedId : Nat) (reply : Reply) (unconfirmed : reply ≠ .acknowledged)
+    (observed : Option (List Row)) (action : afterDeletion name plannedId reply observed = .upload) :
+    ∃ rows, observed = some rows ∧ validIds rows = true ∧
+      rows.filter (fun row => row.name == name) = [] := by
+  cases observed with
+  | none => simp [afterDeletion, unconfirmed] at action
+  | some rows =>
+    have absent : replacement name rows = some none := by
+      cases decision : replacement name rows with
+      | none =>
+        by_cases verified : observedVerified name rows <;>
+          simp [afterDeletion, refreshedReplacement, unconfirmed, decision, verified] at action
+      | some candidate =>
+        cases candidate with
+        | none => rfl
+        | some assetId =>
+          by_cases same : assetId = plannedId <;>
+            simp [afterDeletion, refreshedReplacement, unconfirmed, decision, same] at action
+    by_cases valid : validIds rows
+    · cases matchingRows : rows.filter (fun row => row.name == name) with
+      | nil => exact ⟨rows, rfl, valid, matchingRows⟩
+      | cons row rest =>
+        cases rest with
+        | nil =>
+          by_cases verified : row.verified
+          · simp [replacement, valid, matchingRows, verified] at absent
+          · have noId : row.assetId = none := by
+              simpa [replacement, valid, matchingRows, verified] using absent
+            have member : row ∈ rows := by
+              have filtered : row ∈ rows.filter (fun row => row.name == name) := by simp [matchingRows]
+              exact (List.mem_filter.mp filtered).1
+            simp [validIds, and_assoc] at valid
+            have present := valid.1 row member
+            simp [noId] at present
+        | cons next others => simp [replacement, valid, matchingRows] at absent
+    · simp [replacement, valid] at absent
+
+theorem acknowledged_deletion_allows_upload (name : String) (plannedId : Nat) :
+    afterDeletion name plannedId .acknowledged none = .upload := by
+  simp [afterDeletion]
+
 end UploadIdentity
 
 namespace DraftWriteGuard

@@ -147,9 +147,12 @@ The job checks the draft assets, keeps matching files, and uploads only missing
 or mismatching files to the selected release ID. Before deleting a file for
 replacement, the job confirms that the same name and asset ID still refer to
 a mismatching asset. It keeps an asset that now matches the checksum. If
-the required name has disappeared, it uploads without deletion. A different ID for a
-mismatching file or an ambiguous listing stops the job, so a retry can plan
-from the current inventory. After an upload attempt, it verifies
+the required name has disappeared, it uploads without deletion. A different
+ID for a mismatching file or an ambiguous listing stops the job, so a retry
+can plan from the current inventory. If a deletion request reports an error,
+the job rereads the draft. It uploads if the name is absent, keeps a matching
+asset, and skips a replacement whose original nonmatching asset is still
+present. After asset writes, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
 assets against the run's checksum manifest after a direct read confirms the

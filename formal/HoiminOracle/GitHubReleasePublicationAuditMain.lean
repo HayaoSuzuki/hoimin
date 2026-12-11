@@ -329,7 +329,43 @@ private def replacementCorpus : String := String.join <| replacementCases.map fu
     ("succeeded", Lean.toJson (!writes.isEmpty))
   ]).compress ++ "\n"
 
-private def corpus : String := publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus
+private structure DeletionRecoveryCase where
+  id : String
+  reply : Reply
+  recovery : DraftWriteGuard.Observation
+  replacement : String
+  assets : Option (List UploadIdentity.Row)
+
+private def deletionRecoveryCases : List DeletionRecoveryCase :=
+  let planned := { name := "SHA256SUMS", assetId := some 100, verified := false : UploadIdentity.Row }
+  let other := { name := "payload.zip", assetId := some 101, verified := true : UploadIdentity.Row }
+  [
+    ⟨"lost_delete_reply_with_absent_asset", .appliedWithoutReply, .expected, "unchanged", some [other]⟩,
+    ⟨"rejected_delete_with_asset_still_present", .rejected, .expected, "unchanged", some [planned, other]⟩,
+    ⟨"rejected_delete_with_asset_now_absent", .rejected, .expected, "missing", some [other]⟩,
+    ⟨"lost_delete_reply_with_verified_replacement", .appliedWithoutReply, .expected, "verified_new_id",
+      some [{ planned with assetId := some 1100, verified := true }, other]⟩,
+    ⟨"lost_delete_reply_with_different_asset_id", .appliedWithoutReply, .expected, "different_id",
+      some [{ planned with assetId := some 1100 }, other]⟩,
+    ⟨"lost_delete_reply_with_duplicate_asset_ids", .appliedWithoutReply, .expected, "duplicate_id",
+      some [planned, { planned with name := "duplicate" }, other]⟩,
+    ⟨"lost_delete_reply_with_unavailable_draft_read", .appliedWithoutReply, .unavailable, "unchanged", none⟩,
+    ⟨"lost_delete_reply_with_already_published_release", .appliedWithoutReply, .alreadyPublished, "unchanged", none⟩
+  ]
+
+private def deletionRecoveryCorpus : String := String.join <| deletionRecoveryCases.map fun fixture =>
+  let decision := UploadIdentity.afterDeletion "SHA256SUMS" 100 fixture.reply fixture.assets
+  let writes := "DELETE" :: replacementWrites decision
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "deletion-recovery"), ("id", .str fixture.id),
+    ("plan", Lean.toJson (replacementWrites .replace)), ("delete_reply", .str (replyName fixture.reply)),
+    ("recovery", .str fixture.replacement),
+    ("observations", Lean.toJson ["expected", observationName fixture.recovery, "expected", "expected"]),
+    ("expected", Lean.toJson writes), ("succeeded", Lean.toJson (writes.contains "PATCH"))
+  ]).compress ++ "\n"
+
+private def corpus : String :=
+  publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus ++ replacementCorpus ++ deletionRecoveryCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -385,6 +421,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: reuses_stale_replacement_plan"
       return 2
     IO.println s!"reuses_stale_replacement_plan: {renamedId}"
+    let some recovered := deletionRecoveryCases.find? (fun fixture =>
+        fixture.reply == .appliedWithoutReply &&
+          UploadIdentity.afterDeletion "SHA256SUMS" 100 fixture.reply fixture.assets == .upload) | do
+      IO.eprintln "missed GitHub release publication variant: assumes_failed_delete_had_no_effect"
+      return 2
+    IO.println s!"assumes_failed_delete_had_no_effect: {recovered.id}"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

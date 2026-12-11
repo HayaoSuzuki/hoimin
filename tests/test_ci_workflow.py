@@ -848,7 +848,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     assert (
         publish.index(read_remote_assets)
         < publish.index(select_uploads)
-        < publish.index('--replacement-target "$name" "$asset_id"')
+        < publish.index('replacement=$(verify_replacement_target "$name" "$asset_id")')
         < publish.index(
             'gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id"'
         )

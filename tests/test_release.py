@@ -1448,6 +1448,28 @@ def test_rechecked_asset_replacement_matches_lean(
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("case", publication_cases("deletion-recovery"))
+def test_release_delete_recovery_matches_lean(
+    tmp_path: Path, case: dict[str, Any]
+) -> None:
+    result, calls = run_draft_guard_replay(tmp_path, case)
+
+    writes = [
+        (index, call[2])
+        for index, call in enumerate(calls)
+        if call[:2] == ["api", "--method"]
+    ]
+    assert [method for _, method in writes] == case["expected"]
+    assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
+    (delete_index, _), *later = writes
+    read = ["api", "repos/owner/project/releases/42"]
+    assert calls[delete_index + 1] == read
+    for index, method in later:
+        if method == "POST":
+            assert calls[delete_index + 1 : index] == [read, read]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize(
     "publication", publication_cases("upload-identity"), indirect=True
 )

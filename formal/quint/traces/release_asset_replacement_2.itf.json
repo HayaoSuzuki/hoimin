@@ -27,13 +27,32 @@
             "#tup": []
           }
         },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
         "remote": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -59,13 +78,32 @@
             "#tup": []
           }
         },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
         "remote": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -91,13 +129,32 @@
             "#tup": []
           }
         },
-        "remote": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "remote": {
+          "tag": "VerifiedWithNewID",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -118,18 +175,37 @@
           }
         },
         "phase": {
-          "tag": "Observed",
+          "tag": "NeedsRead",
           "value": {
             "#tup": []
           }
         },
-        "remote": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "remote": {
+          "tag": "VerifiedWithNewID",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -138,7 +214,7 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "Undecided",
           "value": {
             "#tup": []
           }
@@ -150,18 +226,37 @@
           }
         },
         "phase": {
-          "tag": "Decided",
+          "tag": "NeedsRead",
           "value": {
             "#tup": []
           }
         },
-        "remote": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "remote": {
+          "tag": "VerifiedWithNewID",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -170,7 +265,7 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "Undecided",
           "value": {
             "#tup": []
           }
@@ -182,18 +277,37 @@
           }
         },
         "phase": {
-          "tag": "Decided",
+          "tag": "NeedsRead",
           "value": {
             "#tup": []
           }
         },
-        "remote": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -202,7 +316,7 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "Undecided",
           "value": {
             "#tup": []
           }
@@ -214,18 +328,37 @@
           }
         },
         "phase": {
-          "tag": "Decided",
+          "tag": "NeedsRead",
           "value": {
             "#tup": []
           }
         },
-        "remote": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -234,7 +367,7 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "Undecided",
           "value": {
             "#tup": []
           }
@@ -246,18 +379,37 @@
           }
         },
         "phase": {
-          "tag": "Decided",
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
         "remote": {
-          "tag": "RenamedAsset",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": false
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -266,13 +418,217 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "Undecided",
           "value": {
             "#tup": []
           }
         },
         "observed": {
           "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "NeedsRead",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "decision": {
+          "tag": "Undecided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Observed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "decision": {
+          "tag": "UploadOnly",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": {
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -283,141 +639,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sentDelete": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 9
-      },
-      "s": {
-        "decision": {
-          "tag": "ReplaceAsset",
-          "value": {
-            "#tup": []
-          }
-        },
-        "observed": {
+        "recoveryObservation": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
         "remote": {
-          "tag": "InvalidRows",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "s": {
-        "decision": {
-          "tag": "ReplaceAsset",
+        "reply": {
+          "tag": "Acknowledged",
           "value": {
             "#tup": []
           }
         },
-        "observed": {
+        "sentDelete": false,
+        "targetAtDelete": {
           "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remote": {
-          "tag": "InvalidRows",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sentDelete": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 11
-      },
-      "s": {
-        "decision": {
-          "tag": "ReplaceAsset",
-          "value": {
-            "#tup": []
-          }
-        },
-        "observed": {
-          "tag": "PlannedMismatch",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remote": {
-          "tag": "InvalidRows",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sentDelete": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 12
-      },
-      "s": {
-        "decision": {
-          "tag": "ReplaceAsset",
-          "value": {
-            "#tup": []
-          }
-        },
-        "observed": {
-          "tag": "PlannedMismatch",
-          "value": {
-            "#tup": []
-          }
-        },
-        "phase": {
-          "tag": "Finished",
-          "value": {
-            "#tup": []
-          }
-        },
-        "remote": {
-          "tag": "InvalidRows",
-          "value": {
-            "#tup": []
-          }
-        },
-        "sentDelete": true
+        "uploadAllowed": false
       }
     },
     {
@@ -426,30 +673,49 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Finished",
+          "tag": "Decided",
+          "value": {
+            "#tup": []
+          }
+        },
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
         "remote": {
-          "tag": "InvalidRows",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": false
       }
     },
     {
@@ -458,13 +724,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -475,13 +741,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -490,13 +775,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -507,13 +792,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -522,13 +826,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -539,13 +843,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -554,13 +877,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -571,13 +894,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -586,13 +928,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -603,13 +945,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -618,13 +979,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -635,13 +996,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -650,13 +1030,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -667,13 +1047,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -682,13 +1081,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -699,13 +1098,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -714,13 +1132,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -731,13 +1149,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -746,13 +1183,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -763,13 +1200,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     },
     {
@@ -778,13 +1234,13 @@
       },
       "s": {
         "decision": {
-          "tag": "ReplaceAsset",
+          "tag": "UploadOnly",
           "value": {
             "#tup": []
           }
         },
         "observed": {
-          "tag": "PlannedMismatch",
+          "tag": "MissingAsset",
           "value": {
             "#tup": []
           }
@@ -795,13 +1251,32 @@
             "#tup": []
           }
         },
-        "remote": {
-          "tag": "InvalidRows",
+        "recoveryObservation": {
+          "tag": "PlannedMismatch",
           "value": {
             "#tup": []
           }
         },
-        "sentDelete": true
+        "remote": {
+          "tag": "MissingAsset",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reply": {
+          "tag": "Acknowledged",
+          "value": {
+            "#tup": []
+          }
+        },
+        "sentDelete": false,
+        "targetAtDelete": {
+          "tag": "PlannedMismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "uploadAllowed": true
       }
     }
   ],

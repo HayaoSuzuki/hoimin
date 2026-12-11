@@ -380,6 +380,16 @@ nonmatching observed row. Eight generated cases replay the replacement
 decisions through the actual workflow.
 [GitHub release asset API](https://docs.github.com/en/rest/releases/assets#update-a-release-asset).
 
+When a delete request reports an error, the workflow rereads the draft
+before deciding whether to upload. A confirmed missing name allows upload.
+A matching asset is retained. A still-present nonmatching asset is checked
+again with the rest of the inventory at the end of the batch. Lean proves
+that an upload after a failed delete reply requires a valid observation that
+the target name is absent. Quint explores a delete that applied before its
+reply was lost, a refusal, and changes between the request and the recovery
+read. Eight generated cases replay the recovery decisions through the
+actual workflow.
+
 The upload URL contains the same release ID used to read the draft. The
 [upload identity model](release_upload_identity.qnt) checks that a reassigned
 tag cannot redirect those uploads to another release. A rejected replacement
@@ -442,7 +452,7 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_asset_replacement
   --main=ReleaseAssetReplacementTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check or release_draft_guard or rechecked_asset_replacement'
+uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check or release_draft_guard or rechecked_asset_replacement or release_delete_recovery'
 ```
 
 ### Release and PyPI file admission
