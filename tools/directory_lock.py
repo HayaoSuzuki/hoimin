@@ -118,7 +118,7 @@ else:
             _check_identity(
                 directory,
                 os.fstat(descriptor),
-                directory.stat(follow_symlinks=follow_symlinks),
+                directory.stat() if follow_symlinks else directory.lstat(),
             )
             yield
         finally:
@@ -154,7 +154,7 @@ def stage_lock(stage: Path, *, blocking: bool = True) -> Generator[None]:
                 lease.enter_context(
                     _posix_lock(stage, blocking=blocking, follow_symlinks=False)
                 )
-            except FileNotFoundError, DirectoryReplacedError:
+            except (FileNotFoundError, DirectoryReplacedError):
                 # A previous owner removed the stage while we were acquiring it.
                 continue
             break

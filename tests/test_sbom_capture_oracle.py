@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import sys
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -9,8 +11,10 @@ from typing import TypedDict
 from unittest.mock import patch
 
 import pytest
+from test_release import command
 
 from tools import capture_sbom
+from tools.release_version import VERSION_FILES
 
 ROOT = Path(__file__).resolve().parents[1]
 MEMBERS = ("hoimin-cli", "hoimin-core", "hoimin-python", "hoimin-budget-math")
@@ -20,6 +24,103 @@ PREFIX_LENGTH = 6
 PREVIOUS_OUTPUT = b"previous capture"
 BOM = {"bomFormat": "CycloneDX"}
 WRITE_FAILED = "writeFailed"
+
+CONTENDER = """\
+import json
+import sys
+from pathlib import Path
+
+from tools import capture_sbom
+from tools.directory_lock import directory_lock
+from tools.release_version import update_version_files
+
+checkout = Path(sys.argv[1])
+
+def generate(project, *args):
+    if args == ("cargo", "cyclonedx", "--version"):
+        return f"cargo-cyclonedx-cyclonedx {capture_sbom.GENERATOR_VERSION}"
+    if args[:2] == ("cargo", "cyclonedx"):
+        sidecar = project / "crates/hoimin-cli/hoimin-release-sbom.json"
+        sidecar.write_text(json.dumps({"bomFormat": "CycloneDX"}), encoding="utf-8")
+    return "rustc contender"
+
+try:
+    if sys.argv[2] == "version":
+        update_version_files(checkout, "1.2.3")
+    else:
+        with directory_lock(checkout, blocking=False):
+            pass
+        capture_sbom.run = generate
+        output = checkout / "target/sbom/contender.json"
+        capture_sbom.capture(checkout, "second-target", output)
+except BlockingIOError:
+    sys.exit(17)
+"""
+
+
+class CheckoutLeaseFixture(TypedDict):
+    schema: int
+    contender: str
+    blocked: bool
+    cleaned: bool
+    retry_allowed: bool
+    version_changed: bool
+
+
+def corpus_cases(mode: str, id_key: str) -> list[object]:
+    path = ROOT / "formal/HoiminOracle/corpus/sbom-capture.jsonl"
+    cases = (json.loads(line) for line in path.read_text(encoding="utf-8").splitlines())
+    return [
+        pytest.param(case, id=case[id_key]) for case in cases if case["mode"] == mode
+    ]
+
+
+@pytest.mark.parametrize("fixture", corpus_cases("checkout-lease", "contender"))
+def test_capture_holds_checkout_until_sidecar_cleanup(
+    tmp_path: Path, fixture: CheckoutLeaseFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert fixture["schema"] == 1
+    contender = fixture["contender"]
+    checkout = tmp_path.resolve()
+    for name in VERSION_FILES:
+        shutil.copyfile(ROOT / name, checkout / name)
+    lock = checkout / "Cargo.lock"
+    before = lock.read_bytes()
+    sidecar = checkout / "crates/hoimin-cli/hoimin-release-sbom.json"
+    sidecar.parent.mkdir(parents=True)
+
+    def generate(_checkout: Path, *args: str) -> str:
+        if args == ("cargo", "cyclonedx", "--version"):
+            return f"cargo-cyclonedx-cyclonedx {capture_sbom.GENERATOR_VERSION}"
+        if args[:2] == ("cargo", "cyclonedx"):
+            sidecar.write_text(json.dumps(BOM), encoding="utf-8")
+            busy = command(
+                sys.executable, "-c", CONTENDER, str(checkout), contender, cwd=ROOT
+            )
+            assert busy.returncode == (17 if fixture["blocked"] else 0), busy.stderr
+            assert sidecar.read_bytes() == json.dumps(BOM).encode()
+            assert lock.read_bytes() == before
+        return "rustc fixture"
+
+    monkeypatch.setattr(capture_sbom, "run", generate)
+    output = checkout / "target/sbom/capture.json"
+    capture_sbom.capture(checkout, "x86_64-unknown-linux-gnu", output)
+
+    assert (
+        json.loads(output.read_bytes())["lock_sha256"]
+        == hashlib.sha256(before).hexdigest()
+    )
+    assert (not sidecar.exists()) == fixture["cleaned"]
+    retried = command(
+        sys.executable, "-c", CONTENDER, str(checkout), contender, cwd=ROOT
+    )
+    assert retried.returncode == (0 if fixture["retry_allowed"] else 17), retried.stderr
+    assert (lock.read_bytes() != before) == fixture["version_changed"]
+    if contender == "capture":
+        peer = json.loads((output.parent / "contender.json").read_bytes())
+        assert peer["lock_sha256"] == hashlib.sha256(before).hexdigest()
+        assert peer["rustc"] == "rustc contender"
+        assert not sidecar.exists()
 
 
 class Attempt(TypedDict):
@@ -51,12 +152,6 @@ class Fixture(TypedDict):
 
 class CaptureError(OSError):
     """Injected tool or file error with a stable observation label."""
-
-
-def capture_cases() -> list[object]:
-    path = ROOT / "formal/HoiminOracle/corpus/sbom-capture.jsonl"
-    cases = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
-    return [pytest.param(case, id=case["id"]) for case in cases]
 
 
 def place_sidecars(paths: list[Path], layout: list[str]) -> None:
@@ -236,7 +331,7 @@ class CaptureFixture:
         return "success"
 
 
-@pytest.mark.parametrize("fixture", capture_cases())
+@pytest.mark.parametrize("fixture", corpus_cases("internal-fixture", "id"))
 def test_capture_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"

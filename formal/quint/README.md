@@ -690,9 +690,20 @@ directly and through a hard link, or recreate the removed CLI sidecar.
 Release jobs supply `target/sbom` paths. The replay checks the digest
 against the original lock bytes when the full capture is present.
 
+The [checkout lease model](sbom_checkout_lease.qnt) checks coordination
+between captures and release version updates. A capture holds the checkout's
+directory lock from the first `Cargo.lock` read through cleanup and output.
+Another capture waits for the lease. Version stamping reports contention and
+can retry after release. The negative controls remove a live capture's
+sidecar or change its lockfile snapshot. Lean proves that an admitted step
+preserves the snapshot and sidecar ownership. Two Lean-generated cases replay
+the contention and retry with separate processes.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_capture_test.qnt \
   --main=SbomCaptureTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/sbom_checkout_lease_test.qnt \
+  --main=SbomCheckoutLeaseTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --check corpus/sbom-capture.jsonl)
 (cd formal/HoiminOracle && lake exe generate_sbom_capture -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py

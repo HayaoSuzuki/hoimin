@@ -140,4 +140,108 @@ theorem output_can_recreate_sidecar :
     capture (aliasAttempt (.sidecar 0)) =
       ⟨.success, .original, [.capture, .missing, .missing, .missing], .capture⟩ := by decide
 
+namespace Checkout
+
+inductive Writer | first | second
+  deriving DecidableEq, Repr
+
+inductive Holder
+  | idle
+  | capturing (writer : Writer) (snapshot : Nat) (generated : Bool)
+  deriving DecidableEq, Repr
+
+structure Workspace where
+  holder : Holder := .idle
+  sidecar : Option Writer := none
+  version : Nat := 0
+  deriving DecidableEq, Repr
+
+inductive Event | claim (writer : Writer) | generate (writer : Writer)
+  | finish (writer : Writer) | stamp
+
+def step (state : Workspace) : Event → Option Workspace
+  | .claim writer => match state.holder with
+    | .idle => some { state with holder := .capturing writer state.version false, sidecar := none }
+    | _ => none
+  | .generate writer => match state.holder with
+    | .capturing active snapshot _ =>
+      if active = writer then
+        some { state with holder := .capturing active snapshot true, sidecar := some active }
+      else none
+    | .idle => none
+  | .finish writer => match state.holder with
+    | .capturing active _ true =>
+      if active = writer then some { state with holder := .idle, sidecar := none } else none
+    | _ => none
+  | .stamp => match state.holder with
+    | .idle => some { state with version := state.version + 1 }
+    | _ => none
+
+def safe (state : Workspace) : Prop := match state.holder with
+  | .idle => state.sidecar = none
+  | .capturing writer snapshot generated =>
+    state.version = snapshot ∧ state.sidecar = (if generated then some writer else none)
+
+theorem step_preserves_checkout (state next : Workspace) (event : Event)
+    (valid : safe state) (taken : step state event = some next) : safe next := by
+  cases event with
+  | claim writer =>
+    cases holder : state.holder <;> simp [step, holder] at taken
+    cases taken
+    simp [safe]
+  | generate writer =>
+    cases holder : state.holder with
+    | idle => simp [step, holder] at taken
+    | capturing owner snapshot generated =>
+      simp [safe, holder] at valid
+      simp [step, holder] at taken
+      rcases taken with ⟨_, rfl⟩
+      simp [safe, valid.1]
+  | finish writer =>
+    cases holder : state.holder with
+    | idle => simp [step, holder] at taken
+    | capturing owner snapshot generated =>
+      cases generated <;> simp [step, holder] at taken
+      rcases taken with ⟨_, rfl⟩
+      rfl
+  | stamp =>
+    cases holder : state.holder <;> simp [step, holder] at taken
+    cases taken
+    simpa [safe, holder] using valid
+
+def initial : Workspace := {}
+
+def run (events : List Event) : Option Workspace :=
+  events.foldlM step initial
+
+theorem run_preserves_checkout (state final : Workspace) (events : List Event)
+    (valid : safe state) (taken : events.foldlM step state = some final) : safe final := by
+  induction events generalizing state with
+  | nil => cases taken; exact valid
+  | cons event rest ih =>
+    cases advance : step state event with
+    | none => simp [List.foldlM, advance] at taken
+    | some next =>
+      exact ih next (step_preserves_checkout _ _ _ valid advance)
+        (by simpa [List.foldlM, advance] using taken)
+
+theorem contenders_refused_while_live (state : Workspace) (owner contender : Writer)
+    (snapshot : Nat) (generated : Bool)
+    (held : state.holder = .capturing owner snapshot generated) :
+    step state (.claim contender) = none ∧ step state .stamp = none := by
+  simp [step, held]
+
+def live : Workspace :=
+  { holder := .capturing .first 0 true, sidecar := some .first }
+
+theorem live_reachable : run [.claim .first, .generate .first] = some live := by decide
+
+theorem unguarded_preclean_loses_live_sidecar : ¬ safe { live with sidecar := none } := by
+  simp [safe, live]
+
+theorem unguarded_stamp_invalidates_snapshot : ¬ safe { live with version := 1 } := by
+  simp [safe, live]
+
+end Checkout
+
 end HoiminOracle.SbomCapture

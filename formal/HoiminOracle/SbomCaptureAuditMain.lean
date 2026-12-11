@@ -79,11 +79,29 @@ private def observationJson (result : Observation) : Lean.Json := Lean.Json.mkOb
   ("result", .str (outcomeName result.result)), ("lock", Lean.toJson result.lock),
   ("sidecars", Lean.toJson result.sidecars), ("output", Lean.toJson result.output)]
 
-private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+private def captureCorpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
   ("id", .str fixture.id), ("attempt", attemptJson fixture.attempt),
   ("hardlinked", Lean.toJson fixture.hardlinked),
   ("expected", observationJson (capture fixture.attempt))]).compress ++ "\n")
+
+private def checkoutCases : List (String × Checkout.Event) :=
+  [("capture", .claim .second), ("version", .stamp)]
+
+private def checkoutCorpus : String := String.join (checkoutCases.map fun (contender, event) =>
+  let whileLive := Checkout.step Checkout.live event
+  let finished := Checkout.step Checkout.live (.finish .first)
+  let retried := finished.bind (Checkout.step · event)
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "checkout-lease"),
+    ("contender", .str contender),
+    ("blocked", Lean.toJson whileLive.isNone),
+    ("cleaned", Lean.toJson (finished.any (fun state => state.sidecar.isNone))),
+    ("retry_allowed", Lean.toJson retried.isSome),
+    ("version_changed", Lean.toJson (retried.any (fun state => state.version != Checkout.live.version)))
+  ]).compress ++ "\n")
+
+private def corpus : String := captureCorpus ++ checkoutCorpus
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("accept_restored_lock", fun a =>

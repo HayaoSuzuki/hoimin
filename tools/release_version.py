@@ -3,17 +3,19 @@
 from __future__ import annotations
 
 import stat
+from contextlib import ExitStack
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import tomlkit
-from filelock import FileLock, Timeout
 from tomlkit.container import OutOfOrderTableProxy
 from tomlkit.items import InlineTable, Table
 
 if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import directory_lock
     from .release_staging import owned_stage
 else:
+    from directory_lock import directory_lock
     from release_staging import owned_stage
 
 if TYPE_CHECKING:
@@ -113,15 +115,10 @@ def install_version_files(root: Path, version: str) -> None:
 
 
 def update_version_files(root: Path, version: str) -> None:
-    # A stable pathname outside the replaced files keeps concurrent callers
-    # coordinated and lets the kernel release the lock on process exit.
-    lock = FileLock(
-        root / ".hoimin-release-version.lock", blocking=False, preserve_lock_file=True
-    )
-    try:
-        acquisition = lock.acquire()
-    except Timeout as error:
-        msg = f"release version update already running in {root}"
-        raise BlockingIOError(msg) from error
-    with acquisition:
+    with ExitStack() as lease:
+        try:
+            lease.enter_context(directory_lock(root, blocking=False))
+        except BlockingIOError as error:
+            msg = f"release version update already running in {root}"
+            raise BlockingIOError(msg) from error
         install_version_files(root, version)

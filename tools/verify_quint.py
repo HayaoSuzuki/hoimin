@@ -2795,6 +2795,13 @@ MODELS = (
         simulation_mutant_step="splitTemporaryStep",
         test_suite=("release_directory_lease_test.qnt", "ReleaseDirectoryLeaseTest"),
     ),
+    Model(
+        "sbom_checkout_lease.qnt",
+        "SbomCheckoutLease",
+        "sbom_checkout_lease",
+        simulation_mutant_step="removeLiveSidecarStep",
+        test_suite=("sbom_checkout_lease_test.qnt", "SbomCheckoutLeaseTest"),
+    ),
 )
 
 

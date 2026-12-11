@@ -7,6 +7,12 @@ import hashlib
 import json
 import subprocess
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING or bool(__package__):
+    from .directory_lock import directory_lock
+else:
+    from directory_lock import directory_lock
 
 GENERATOR_VERSION = "0.5.7"
 
@@ -19,6 +25,12 @@ def run(root: Path, *args: str) -> str:
 
 def capture(root: Path, target: str, output: Path) -> None:
     root = root.resolve()
+    # The generator shares sidecars and Cargo.lock with other release commands.
+    with directory_lock(root):
+        _capture(root, target, output)
+
+
+def _capture(root: Path, target: str, output: Path) -> None:
     lock = root / "Cargo.lock"
     before = lock.read_bytes()
     # The generator emits one document per workspace member even with a manifest.
