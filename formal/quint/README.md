@@ -1371,6 +1371,15 @@ version-level 404.
 [Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean) ·
 [Quint model](pypi_index_verification.qnt).
 
+The index verifier creates each download and build signature bundle
+exclusively. It hashes the current download through a regular-file handle for
+each signature check. `PyPIIndexFileAccess` checks both orders of the build and
+publish attestations, and requires the build identity check before returning
+success. The Lean fixtures replay named pipes substituted before either
+signature check, occupied paths linked to a separate file, and changed bytes
+after the initial download hash. A local file failure ends that verification
+attempt without a propagation wait. [File access model](pypi_index_file_access.qnt).
+
 The replays compare the order of hashes, downloads and provenance checks
 across three wheels. They use real bytes and the distribution digest checks
 in `Attestation.verify`, with substitutes for external signature and build
@@ -1385,6 +1394,8 @@ the initial digests. [Index replays](../../tests/test_pypi_index_verification_or
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_index_verification_test.qnt \
   --main=PyPIIndexVerificationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_index_file_access_test.qnt \
+  --main=PyPIIndexFileAccessTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --check corpus/pypi-index-verification.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_index_verification_oracle.py

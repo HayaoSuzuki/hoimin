@@ -2,6 +2,7 @@ import HoiminOracle.PyPIIndexVerificationModel
 import Lean.Data.Json
 
 open HoiminOracle.PyPIIndexVerification
+open HoiminOracle.BuildAttestationStaging (FilePolicy guardedFiles)
 open Lean (Json toJson)
 
 private def normal : Wheel := {}
@@ -47,12 +48,40 @@ private def operationName : Operation → String
   | .download => "download" | .downloadedDigest => "downloaded_digest"
   | .provenance => "provenance" | .verifyStatement => "verify_statement" | .verifyBuild => "verify_build"
 
-private def corpus : String := String.join <| fixtures.map fun (id, wheels) =>
+private def eventsJson (events : List (Operation × Nat)) : Json :=
+  .arr (events.map (fun (op, i) => Json.arr #[.str (operationName op), toJson i])).toArray
+
+private def digestCorpus : List Json := fixtures.map fun (id, wheels) =>
   let observed := verify wheels
-  let events := observed.events.map fun (op, i) => Json.arr #[.str (operationName op), toJson i]
-  (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
+  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
     ("wheels", .arr (wheels.map wheelJson).toArray), ("expected", Json.mkObj [
-      ("result", .str (resultName observed.result)), ("events", .arr events.toArray)])]).compress ++ "\n"
+      ("result", .str (resultName observed.result)), ("events", eventsJson observed.events)])]
+
+private def fileFixtures : List (String × IndexFiles) := [
+  ("clean", {}), ("clean_publish_first", { publishFirst := true }),
+  ("occupied_download", { downloadName := .linked }),
+  ("occupied_bundle", { bundleName := .linked }),
+  ("first_distribution_fifo", { buildRead := .fifo }),
+  ("second_distribution_fifo", { publishRead := .fifo }),
+  ("first_distribution_changed", { buildBytes := .updated })
+]
+
+private def fileResultName : FileResult → String
+  | .verified => "verified" | .occupied => "occupied" | .nonregular => "nonregular"
+  | .distributionMismatch => "distribution_mismatch" | .waiting => "waiting"
+
+private def inspectFiles (policy : FilePolicy) (files : IndexFiles) : FileObservation :=
+  checkFiles policy (indexFileChecks [files, {}, {}] .original)
+
+private def fileCorpus : List Json := fileFixtures.map fun (id, files) =>
+  let observed := inspectFiles guardedFiles files
+  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
+    ("access", toJson true), ("expected", Json.mkObj [
+      ("result", .str (fileResultName observed.result)), ("events", eventsJson observed.events),
+      ("peer_changed", toJson observed.peerChanged), ("staged_unchanged", toJson true),
+      ("waits", toJson (0 : Nat))])]
+
+private def corpus : String := String.join ((digestCorpus ++ fileCorpus).map (·.compress ++ "\n"))
 
 private def variants : List (String × (List Wheel → Observation)) := [
   ("ignore_inventory_digest", fun wheels => verify (wheels.map fun wheel => { wheel with reported := wheel.atInventory })),
@@ -75,6 +104,15 @@ def main (args : List String) : IO UInt32 := do
     for (name, broken) in variants do
       let some (id, _) := fixtures.find? (fun (_, wheels) => (broken wheels).result != (verify wheels).result) | do
         IO.eprintln s!"missed PyPI index verification variant: {name}"
+        return 2
+      IO.println s!"{name}: {id}"
+    let policies : List (String × FilePolicy) := [
+      ("truncate_index_file", { exclusiveCreate := false }),
+      ("wait_for_index_distribution_fifo", { nonblockingRead := false })]
+    for (name, broken) in policies do
+      let some (id, _) := fileFixtures.find? (fun (_, files) =>
+          inspectFiles broken files != inspectFiles guardedFiles files) | do
+        IO.eprintln s!"missed PyPI index file policy: {name}"
         return 2
       IO.println s!"{name}: {id}"
     return 0

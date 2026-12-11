@@ -25,7 +25,7 @@ from tools.ci_selection import object_mapping
 from tools.pypi_release import new_staging_output, prepare_wheels, sha256
 from tools.pypi_release_source import download_release_source
 from tools.pypi_staging import draft_entries, reclaim_staging_output
-from tools.release_file import copy_release_file, open_release_file
+from tools.release_file import copy_release_file, digest_release_file, open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -137,6 +137,10 @@ def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
     shutil.copystat(source, destination)
 
 
+def _release_distribution(wheel: Path) -> Distribution:
+    return Distribution(name=wheel.name, digest=digest_release_file(wheel))
+
+
 def _select_build_attestation(
     wheel: Path, wheel_digest: str, commit: str, download: Path
 ) -> Attestation:
@@ -176,7 +180,7 @@ def _select_build_attestation(
         verify_build(wheel, bundle_path, commit)
         value.verify(
             GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW),
-            Distribution(name=wheel.name, digest=sha256(wheel)),
+            _release_distribution(wheel),
         )
         matching.append(value)
     if not matching:
@@ -320,7 +324,7 @@ def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest a
     downloaded = root / name
     with (
         urllib.request.urlopen(url, timeout=120) as response,  # noqa: S310 -- validated HTTPS index host
-        downloaded.open("wb") as target,
+        downloaded.open("xb") as target,
     ):
         shutil.copyfileobj(response, target)
     if sha256(downloaded) != digest:
@@ -349,10 +353,11 @@ def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest a
     statement_types(statements, name, digest)
     for value in statements:
         attestation = Attestation.model_validate(value)
-        predicate, _ = attestation.verify(publisher, Distribution.from_file(downloaded))
+        predicate, _ = attestation.verify(publisher, _release_distribution(downloaded))
         if predicate == SLSA:
-            bundle = root / "index-build.json"
-            bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+            bundle = downloaded.with_suffix(".whl.build.json")
+            with bundle.open("x", encoding="utf-8") as destination:
+                destination.write(attestation.to_bundle().to_json())
             verify_build(downloaded, bundle, commit)
 
 
@@ -428,7 +433,7 @@ def _verify_staged_build(
     if statement.get("predicateType") != SLSA:
         msg = "Expected an original SLSA build attestation"
         raise ValueError(msg)
-    distribution = Distribution(name=wheel.name, digest=sha256(wheel))
+    distribution = _release_distribution(wheel)
     if statement.get("subject") != [
         {"name": wheel.name, "digest": {"sha256": distribution.digest}}
     ]:

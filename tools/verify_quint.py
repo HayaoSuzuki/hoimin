@@ -2733,6 +2733,15 @@ MODELS = (
         test_suite=("pypi_index_verification_test.qnt", "PyPIIndexVerificationTest"),
     ),
     Model(
+        "pypi_index_file_access.qnt",
+        "PyPIIndexFileAccess",
+        "pypi_index_file_access",
+        scenarios=("secondSignaturePipeStep", "occupiedBundleStep"),
+        scenario_steps=10,
+        simulation_mutant_step="waitsOnSecondSignatureStep",
+        test_suite=("pypi_index_file_access_test.qnt", "PyPIIndexFileAccessTest"),
+    ),
+    Model(
         "pypi_publication.qnt",
         "PyPIPublication",
         "pypi_publication",
