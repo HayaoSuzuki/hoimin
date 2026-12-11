@@ -3,14 +3,10 @@
 from __future__ import annotations
 
 import argparse
-import ctypes
-import errno
 import hashlib
 import json
-import os
 import re
 import shutil
-import sys
 import tomllib
 import zipfile
 from collections.abc import Generator
@@ -21,6 +17,8 @@ from pathlib import Path
 from tools import pypi_staging
 from tools.directory_lock import directory_lock
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
+from tools.release_staging import install_new_directory as _install_new_directory
+from tools.release_staging import require_unused_output as _require_unused_output
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORM_PATTERNS = tuple(
@@ -31,9 +29,6 @@ LICENSE_FILES = (
     "vendor/ruff_python_parser/LICENSE",
     "licenses/zstandard.txt",
 )
-LINUX_AT_FDCWD = -100
-LINUX_RENAME_NOREPLACE = 1
-MACOS_RENAME_EXCL = 4
 
 
 def _wheel_digest(wheel: Path) -> str:
@@ -85,52 +80,6 @@ def validate_wheel(wheel: Path, version: str) -> None:
             if actual_license != expected_license:
                 msg = f"unexpected license text in {wheel.name}: {name}"
                 raise ValueError(msg)
-
-
-def _require_unused_output(output: Path) -> None:
-    if os.path.lexists(output):
-        raise FileExistsError(errno.EEXIST, os.strerror(errno.EEXIST), str(output))
-
-
-def _install_new_directory(source: Path, output: Path) -> None:
-    """Publish a complete directory without replacing even an empty destination."""
-    if sys.platform == "win32":
-        source.rename(output)
-        return
-
-    source_path, output_path = os.fsencode(source), os.fsencode(output)
-    if b"\0" in source_path or b"\0" in output_path:
-        msg = "embedded null byte in staging pathname"
-        raise ValueError(msg)
-    libc = ctypes.CDLL(None, use_errno=True)
-    if sys.platform.startswith("linux") and hasattr(libc, "renameat2"):
-        rename = libc.renameat2
-        rename.argtypes = [
-            ctypes.c_int,
-            ctypes.c_char_p,
-            ctypes.c_int,
-            ctypes.c_char_p,
-            ctypes.c_uint,
-        ]
-        rename.restype = ctypes.c_int
-        result = rename(
-            LINUX_AT_FDCWD,
-            source_path,
-            LINUX_AT_FDCWD,
-            output_path,
-            LINUX_RENAME_NOREPLACE,
-        )
-    elif sys.platform == "darwin":
-        rename = libc.renamex_np
-        rename.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
-        rename.restype = ctypes.c_int
-        result = rename(source_path, output_path, MACOS_RENAME_EXCL)
-    else:
-        msg = "exclusive directory rename is unavailable on this platform"
-        raise OSError(errno.ENOTSUP, msg, str(output))
-    if result != 0:
-        error = ctypes.get_errno()
-        raise OSError(error, os.strerror(error), str(output))
 
 
 @contextmanager

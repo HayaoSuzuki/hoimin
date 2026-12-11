@@ -306,6 +306,14 @@ archives because their combined filenames still match the release. Eight
 Lean-generated cases replay the real workflow and compare its result with
 the previous shared destination.
 
+The [assembly recovery model](release_assembly_recovery.qnt) covers a
+reserved staging directory, the parent and draft leases, and exclusive
+installation. The next attempt can reclaim an abandoned partial copy or
+checksum draft. A live lease prevents reclamation. The installer preserves
+a destination created while assembly was in progress. Six Lean-generated
+cases interrupt the real assembler before, during, and after installation
+and check the next attempt's result and directory contents.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The
@@ -322,6 +330,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/validated_release_archive
   --main=ValidatedReleaseArchiveTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/platform_artifact_assembly_test.qnt \
   --main=PlatformArtifactAssemblyTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_assembly_recovery_test.qnt \
+  --main=ReleaseAssemblyRecoveryTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py

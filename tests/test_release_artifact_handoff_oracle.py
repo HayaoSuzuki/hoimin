@@ -5,11 +5,12 @@ import json
 import os
 import re
 import shlex
+import shutil
 import sys
 import zipfile
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, BinaryIO, TypedDict
 
 import pytest
 import yaml
@@ -17,7 +18,9 @@ from sbom_fixtures import attach_sboms
 from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
+from tools import release
 from tools.release import checksums
+from tools.release_staging import DRAFT, artifact_directory_lock, directory_stage_path
 from tools.sbom import filename as sbom_filename
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -594,4 +597,211 @@ def test_platform_artifacts_assemble_only_after_all_checks(
             assert "expected exactly one wheel" in result.stderr or (
                 "unexpected release assets for" in result.stderr
             )
+    assert not list(tmp_path.glob(".release-assembly-*"))
+
+
+@pytest.fixture
+def isolated_builds(tmp_path: Path, platform_files: dict[str, Path]) -> Path:
+    source = tmp_path / "verified-platforms"
+    for key, file in platform_files.items():
+        producer, _kind = key.split(":")
+        directory = source / PLATFORMS[producer]
+        directory.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(file, directory / file.name)
+    return source
+
+
+class RecoveryCase(TypedDict):
+    cut: str
+    stage_after_exit: str
+    published_after_exit: bool
+    published_after_retry: bool
+    retry_allowed: bool
+    stage_reclaimed: bool
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly-recovery"))
+def test_release_assembly_process_exit_matches_lean(
+    isolated_builds: Path, tmp_path: Path, case: RecoveryCase
+) -> None:
+    output = tmp_path / "dist"
+    child = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+cut = sys.argv[3]
+copy = release.shutil.copyfileobj
+touch = Path.touch
+replace = Path.replace
+install = release.install_new_directory
+cleanup = release.clear_staged_files
+
+def mark_or_exit(path, *args, **kwargs):
+    if cut == "before-marker" and path.name == release.ASSEMBLY_STAGE_MARKER:
+        os._exit(74)
+    return touch(path, *args, **kwargs)
+
+def interrupted_copy(source, destination):
+    if cut == "during-copy":
+        destination.write(source.read(3))
+        destination.flush()
+        os._exit(74)
+    return copy(source, destination)
+
+def checksum_or_exit(path, output):
+    if cut == "during-checksum" and path.parent.name == release.CHECKSUM_STAGE:
+        os._exit(74)
+    return replace(path, output)
+
+def install_or_exit(source, output):
+    if cut == "during-cleanup":
+        raise OSError("controlled installation failure")
+    if cut == "before-install":
+        os._exit(74)
+    install(source, output)
+    if cut == "after-install":
+        os._exit(74)
+
+def cleanup_or_exit(directory, filenames):
+    if cut == "during-cleanup" and directory.name == release.DRAFT:
+        (directory / filenames[0]).unlink()
+        os._exit(74)
+    return cleanup(directory, filenames)
+
+with (
+    patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
+    patch.object(release.shutil, "copyfileobj", side_effect=interrupted_copy),
+    patch.object(Path, "replace", autospec=True, side_effect=checksum_or_exit),
+    patch.object(release, "install_new_directory", side_effect=install_or_exit),
+    patch.object(release, "clear_staged_files", side_effect=cleanup_or_exit),
+):
+    release.assemble_platform_artifacts(
+        Path(sys.argv[1]), Path(sys.argv[2]), "1.2.3", "a" * 40,
+    )
+""",
+        str(isolated_builds),
+        str(output),
+        case["cut"],
+        cwd=ROOT,
+    )
+    assert child.returncode == 74, child.stderr
+    abandoned = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    draft = abandoned / DRAFT
+    entries = {entry.name for entry in abandoned.iterdir()}
+    expected_stage = case["stage_after_exit"]
+    if expected_stage == "empty":
+        assert not entries
+    elif expected_stage == "marked":
+        assert entries == {release.ASSEMBLY_STAGE_MARKER}
+    else:
+        assert entries == {release.ASSEMBLY_STAGE_MARKER, DRAFT}
+        assert (draft / release.CHECKSUM_STAGE).exists() == (
+            expected_stage == "checksum_draft"
+        )
+        if expected_stage == "ready":
+            checksums(draft, "1.2.3", "a" * 40, verify=True)
+
+    assert output.exists() == case["published_after_exit"]
+    if case["retry_allowed"]:
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+    else:
+        assert output.is_dir()
+        existing = output.stat()
+        with pytest.raises(FileExistsError):
+            release.assemble_platform_artifacts(
+                isolated_builds, output, "1.2.3", "a" * 40
+            )
+        assert os.path.samestat(existing, output.stat())
+
+    assert output.exists() == case["published_after_retry"]
+    assert (not abandoned.exists()) == case["stage_reclaimed"]
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+@pytest.mark.parametrize(
+    "parent_busy", [False, True], ids=["draft-lease", "parent-lease"]
+)
+def test_release_assembly_retry_preserves_a_locked_stage(
+    isolated_builds: Path, tmp_path: Path, *, parent_busy: bool
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    draft = stage / DRAFT
+    draft.mkdir(parents=True)
+    (stage / release.ASSEMBLY_STAGE_MARKER).touch()
+    partial = draft / "hoimin-v1.2.3-windows-x86_64.zip"
+    partial.write_bytes(b"partial release archive")
+
+    locked = tmp_path if parent_busy else draft
+    context = "release assembly" if parent_busy else "release assembly draft"
+    with artifact_directory_lock(locked, purpose="fixture stage"):
+        blocked = command(
+            sys.executable,
+            str(ROOT / "tools/release.py"),
+            "assemble",
+            "--platform-artifacts",
+            str(isolated_builds),
+            "--directory",
+            str(output),
+            "--version",
+            "1.2.3",
+            "--commit",
+            "a" * 40,
+            cwd=tmp_path,
+        )
+        assert blocked.returncode != 0
+        assert f"{context} operation already running" in blocked.stderr
+        assert partial.read_bytes() == b"partial release archive"
+        assert not output.exists()
+
+    release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+    assert not stage.exists()
+    checksums(output, "1.2.3", "a" * 40, verify=True)
+
+
+def test_release_assembly_refuses_unmarked_nonempty_stage(
+    isolated_builds: Path, tmp_path: Path
+) -> None:
+    output = tmp_path / "dist"
+    stage = directory_stage_path(output, release.ASSEMBLY_STAGE_PREFIX)
+    stage.mkdir()
+    foreign = stage / "notes.txt"
+    foreign.write_bytes(b"unrelated directory contents")
+
+    with pytest.raises(
+        ValueError, match="unexpected contents in release assembly staging"
+    ):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    assert foreign.read_bytes() == b"unrelated directory contents"
+    assert not output.exists()
+
+
+def test_release_assembly_preserves_late_empty_destination(
+    isolated_builds: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    output = tmp_path / "dist"
+    copy = shutil.copyfileobj
+    contender: list[os.stat_result] = []
+
+    def copy_with_contender(source: BinaryIO, destination: BinaryIO) -> None:
+        copy(source, destination)
+        if not contender:
+            output.mkdir()
+            contender.append(output.stat())
+
+    monkeypatch.setattr(release.shutil, "copyfileobj", copy_with_contender)
+    with pytest.raises(FileExistsError):
+        release.assemble_platform_artifacts(isolated_builds, output, "1.2.3", "a" * 40)
+
+    (original,) = contender
+    assert os.path.samestat(original, output.stat())
+    assert not list(output.iterdir())
     assert not list(tmp_path.glob(".release-assembly-*"))

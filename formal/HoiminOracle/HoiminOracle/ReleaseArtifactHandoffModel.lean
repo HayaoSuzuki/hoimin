@@ -266,4 +266,61 @@ theorem flat_copy_can_hide_swapped_producers :
 
 end PlatformAssembly
 
+namespace AssemblyRecovery
+
+inductive Stage | absent | empty | marked | partialCopy | checksumDraft | ready | foreign
+  deriving DecidableEq, Repr
+
+inductive Output | absent | contender | installed
+  deriving DecidableEq, Repr
+
+inductive Cut | beforeMarker | duringCopy | duringChecksum | beforeInstall | afterInstall | duringCleanup
+  deriving DecidableEq, Repr
+
+structure State where
+  stage : Stage
+  output : Output
+  parentBusy : Bool := false
+  draftBusy : Bool := false
+  deriving DecidableEq, Repr
+
+def afterExit : Cut → State
+  | .beforeMarker => ⟨.empty, .absent, false, false⟩
+  | .duringCopy => ⟨.partialCopy, .absent, false, false⟩
+  | .duringChecksum => ⟨.checksumDraft, .absent, false, false⟩
+  | .beforeInstall => ⟨.ready, .absent, false, false⟩
+  | .afterInstall => ⟨.marked, .installed, false, false⟩
+  | .duringCleanup => ⟨.partialCopy, .absent, false, false⟩
+
+inductive Decision | busy | foreignStage | destinationExists | assembled
+  deriving DecidableEq, Repr
+
+def retry (state : State) : Decision × State :=
+  if state.parentBusy || state.draftBusy then (.busy, state)
+  else if state.stage = .foreign then (.foreignStage, state)
+  else if state.output ≠ .absent then (.destinationExists, { state with stage := .absent })
+  else (.assembled, { state with stage := .absent, output := .installed })
+
+def offerPublication (output : Output) (exclusive : Bool := true) : Output :=
+  if !exclusive || output = .absent then .installed else output
+
+theorem retry_leaves_an_occupied_destination (state : State) (occupied : state.output ≠ .absent) :
+    (retry state).2.output = state.output := by
+  by_cases busy : (state.parentBusy || state.draftBusy) = true
+  · simp [retry, busy]
+  by_cases foreignStage : state.stage = .foreign <;> simp [retry, busy, foreignStage, occupied]
+
+theorem busy_retry_does_not_reclaim (state : State)
+    (busy : (state.parentBusy || state.draftBusy) = true) : retry state = (.busy, state) := by
+  simp [retry, busy]
+
+theorem retry_reclaims_stage_after_every_interruption (cut : Cut) :
+    (retry (afterExit cut)).2.stage = .absent ∧ (retry (afterExit cut)).2.output = .installed := by
+  cases cut <;> decide
+
+theorem exclusive_publication_leaves_late_contender :
+    offerPublication .contender = .contender ∧ offerPublication .contender false = .installed := by decide
+
+end AssemblyRecovery
+
 end HoiminOracle.ReleaseArtifactHandoff

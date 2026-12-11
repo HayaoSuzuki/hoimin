@@ -2,15 +2,16 @@
 
 from __future__ import annotations
 
-import hashlib
 import os
 import shutil
 import stat
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
+    from . import release_staging
     from .directory_lock import directory_lock
 else:
+    import release_staging
     from directory_lock import directory_lock
 
 if TYPE_CHECKING:
@@ -18,41 +19,17 @@ if TYPE_CHECKING:
 
 
 MARKER = ".hoimin-pypi-stage"
-DRAFT = "draft"
+DRAFT = release_staging.DRAFT
 
 
 def stage_path(output: Path) -> Path:
-    name = os.fsencode(os.path.normcase(output.name))
-    return output.parent / f".pypi-stage-{hashlib.sha256(name).hexdigest()}"
+    return release_staging.directory_stage_path(output, ".pypi-stage-")
 
 
 def discard_stage(stage: Path) -> None:
-    """Reclaim a reserved stage under its parent's staging lock."""
-    if not os.path.lexists(stage):
-        return
-    if not stat.S_ISDIR(stage.lstat().st_mode) or stage.is_junction():
-        msg = f"expected a regular PyPI staging directory at {stage}"
-        raise ValueError(msg)
-    entries = set(stage.iterdir())
-    marker = stage / MARKER
-    draft = stage / DRAFT
-    if entries:
-        if marker not in entries or not entries <= {marker, draft}:
-            msg = f"unexpected contents in PyPI staging directory {stage}"
-            raise ValueError(msg)
-        marker_info = marker.lstat()
-        if (
-            not stat.S_ISREG(marker_info.st_mode)
-            or marker_info.st_nlink != 1
-            or marker_info.st_size != 0
-        ):
-            msg = f"invalid PyPI staging marker at {marker}"
-            raise ValueError(msg)
-        if draft in entries:
-            discard_draft(draft)
-        # Remove the marker after the draft so interrupted cleanup is retryable.
-        marker.unlink()
-    stage.rmdir()
+    release_staging.discard_directory_stage(
+        stage, marker_name=MARKER, purpose="PyPI", discard_draft=discard_draft
+    )
 
 
 def discard_draft(draft: Path) -> None:

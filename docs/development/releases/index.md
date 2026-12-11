@@ -182,6 +182,8 @@ The validation job checks each platform artifact's SHA-256 before extracting
 it into a separate directory. Each platform provides its standalone archive,
 wheel, and both SBOMs. Validation assembles the release and writes
 `SHA256SUMS` after checking the inventories and SBOMs.
+Interrupted assembly can be retried. The next attempt reclaims the marked
+draft under its filesystem leases and preserves any existing destination.
 
 New merged-PR releases attest all thirteen validated files: three standalone
 archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and

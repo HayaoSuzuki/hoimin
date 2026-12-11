@@ -2862,6 +2862,18 @@ MODELS = (
             "PlatformArtifactAssemblyTest",
         ),
     ),
+    Model(
+        "release_assembly_recovery.qnt",
+        "ReleaseAssemblyRecovery",
+        "release_assembly_recovery",
+        scenarios=("refusesContenderStep",),
+        scenario_steps=14,
+        simulation_mutant_step="replacesEmptyDestinationStep",
+        test_suite=(
+            "release_assembly_recovery_test.qnt",
+            "ReleaseAssemblyRecoveryTest",
+        ),
+    ),
 )
 
 

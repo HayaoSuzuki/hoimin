@@ -5,19 +5,21 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
-import os
 import re
 import shutil
 import stat
 import subprocess
 import sys
 import tomllib
+from contextlib import contextmanager
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 import deal
 from returns.result import Failure, Result, Success
+
+if TYPE_CHECKING:
+    from collections.abc import Generator
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
@@ -27,7 +29,17 @@ if TYPE_CHECKING or bool(__package__):
         SEMVER,
         ReleasePlatform,
     )
-    from .release_staging import artifact_directory_lock, owned_stage, staging_entries
+    from .release_staging import (
+        DRAFT,
+        artifact_directory_lock,
+        clear_staged_files,
+        directory_stage_path,
+        discard_directory_stage,
+        install_new_directory,
+        owned_stage,
+        require_unused_output,
+        staging_entries,
+    )
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
@@ -37,7 +49,17 @@ else:
         SEMVER,
         ReleasePlatform,
     )
-    from release_staging import artifact_directory_lock, owned_stage, staging_entries
+    from release_staging import (
+        DRAFT,
+        artifact_directory_lock,
+        clear_staged_files,
+        directory_stage_path,
+        discard_directory_stage,
+        install_new_directory,
+        owned_stage,
+        require_unused_output,
+        staging_entries,
+    )
     from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -52,6 +74,8 @@ CHECKSUM_STAGE_MARKER = ".hoimin-sha256sums"
 WHEEL_STAGE = ".release-wheel-stage"
 WHEEL_STAGE_MARKER = ".hoimin-release-wheels"
 WHEEL_DRAFT = "wheel.whl"
+ASSEMBLY_STAGE_PREFIX = ".release-assembly-"
+ASSEMBLY_STAGE_MARKER = ".hoimin-release-assembly"
 
 type VersionTuple = tuple[int, int, int]
 
@@ -308,45 +332,101 @@ def release_package_names(
     }
 
 
+def discard_assembly_draft(draft: Path) -> None:
+    if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
+        msg = f"expected a regular release assembly draft directory at {draft}"
+        raise ValueError(msg)
+    with artifact_directory_lock(draft, purpose="release assembly draft"):
+        names: list[str] = []
+        checksum_stage = draft / CHECKSUM_STAGE
+        for entry in draft.iterdir():
+            if entry == checksum_stage:
+                staging_entries(
+                    entry, CHECKSUM_STAGE_MARKER, (CHECKSUM_NAME,), purpose="checksum"
+                )
+                continue
+            info = entry.lstat()
+            is_asset = entry.name.startswith("hoimin-") and entry.name.endswith(
+                (".whl", ".zip", ".tar.gz", ".cdx.json")
+            )
+            if not (
+                (is_asset or entry.name == CHECKSUM_NAME)
+                and stat.S_ISREG(info.st_mode)
+                and info.st_nlink == 1
+            ):
+                msg = f"unexpected release assembly staging entry at {entry}"
+                raise ValueError(msg)
+            names.append(entry.name)
+
+        if checksum_stage.is_dir():
+            with owned_stage(
+                checksum_stage,
+                CHECKSUM_STAGE_MARKER,
+                (CHECKSUM_NAME,),
+                purpose="checksum",
+            ):
+                pass
+        clear_staged_files(draft, tuple(names))
+        draft.rmdir()
+
+
+@contextmanager
+def release_assembly_draft(output: Path) -> Generator[Path]:
+    stage = directory_stage_path(output, ASSEMBLY_STAGE_PREFIX)
+    with artifact_directory_lock(output.parent, purpose="release assembly"):
+        discard_directory_stage(
+            stage,
+            marker_name=ASSEMBLY_STAGE_MARKER,
+            purpose="release assembly",
+            discard_draft=discard_assembly_draft,
+        )
+        require_unused_output(output)
+        stage.mkdir(mode=0o700)
+        try:
+            (stage / ASSEMBLY_STAGE_MARKER).touch(exist_ok=False)
+            draft = stage / DRAFT
+            draft.mkdir()
+            yield draft
+            install_new_directory(draft, output)
+        finally:
+            discard_directory_stage(
+                stage,
+                marker_name=ASSEMBLY_STAGE_MARKER,
+                purpose="release assembly",
+                discard_draft=discard_assembly_draft,
+            )
+
+
 def assemble_platform_artifacts(
     source: Path, output: Path, version: str, commit: str
 ) -> None:
     validate_version(version)
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
-    with artifact_directory_lock(output.parent, purpose="release assembly"):
-        if os.path.lexists(output):
-            msg = f"release assembly destination already exists: {output}"
-            raise FileExistsError(msg)
-        with TemporaryDirectory(
-            dir=output.parent, prefix=".release-assembly-"
-        ) as stage:
-            draft = Path(stage) / "dist"
-            draft.mkdir()
-            for target in RELEASE_PLATFORMS:
-                platform_dir = source / target.name
-                entries = list(platform_dir.iterdir())
-                actual = {entry.name for entry in entries}
-                packages = release_package_names(version, target, actual)
-                expected = set(packages.values()) | {
-                    sbom.filename(version, target.name, kind) for kind in sbom.KINDS
-                }
-                if actual != expected:
-                    msg = (
-                        f"unexpected release assets for {target.name}: "
-                        f"missing={expected - actual}, extra={actual - expected}"
-                    )
+    with release_assembly_draft(output) as draft:
+        for target in RELEASE_PLATFORMS:
+            platform_dir = source / target.name
+            entries = list(platform_dir.iterdir())
+            actual = {entry.name for entry in entries}
+            packages = release_package_names(version, target, actual)
+            expected = set(packages.values()) | {
+                sbom.filename(version, target.name, kind) for kind in sbom.KINDS
+            }
+            if actual != expected:
+                msg = (
+                    f"unexpected release assets for {target.name}: "
+                    f"missing={expected - actual}, extra={actual - expected}"
+                )
+                raise ValueError(msg)
+            for entry in entries:
+                if not stat.S_ISREG(entry.lstat().st_mode):
+                    msg = f"expected a regular release asset: {entry}"
                     raise ValueError(msg)
-                for entry in entries:
-                    if not stat.S_ISREG(entry.lstat().st_mode):
-                        msg = f"expected a regular release asset: {entry}"
-                        raise ValueError(msg)
-                    with (
-                        entry.open("rb") as asset,
-                        (draft / entry.name).open("xb") as out,
-                    ):
-                        shutil.copyfileobj(asset, out)
-            checksums(draft, version, commit)
-            draft.rename(output)
+                with (
+                    entry.open("rb") as asset,
+                    (draft / entry.name).open("xb") as out,
+                ):
+                    shutil.copyfileobj(asset, out)
+        checksums(draft, version, commit)
 
 
 def checksums_under_lock(

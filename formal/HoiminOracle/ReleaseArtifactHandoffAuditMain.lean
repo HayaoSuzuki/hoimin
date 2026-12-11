@@ -161,7 +161,27 @@ private def assemblyCorpus : String := String.join <| assemblyCases.map fun (id,
     ("flat_copy_would_pass", toJson (PlatformAssembly.legacyAssembles input))
   ]).compress ++ "\n"
 
-private def corpus : String := selectionCorpus ++ receiptCorpus ++ assemblyCorpus
+private def recoveryCuts : List (String × AssemblyRecovery.Cut) := [
+  ("before-marker", .beforeMarker), ("during-copy", .duringCopy), ("during-checksum", .duringChecksum),
+  ("before-install", .beforeInstall), ("after-install", .afterInstall), ("during-cleanup", .duringCleanup)
+]
+
+private def recoveryStage : AssemblyRecovery.Stage → String
+  | .absent => "absent" | .empty => "empty" | .marked => "marked" | .partialCopy => "partial"
+  | .checksumDraft => "checksum_draft" | .ready => "ready" | .foreign => "foreign"
+
+private def recoveryCorpus : String := String.join <| recoveryCuts.map fun (name, cut) =>
+  let exited := AssemblyRecovery.afterExit cut
+  let (decision, retried) := AssemblyRecovery.retry exited
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly-recovery"), ("id", .str name),
+    ("cut", .str name), ("stage_after_exit", .str (recoveryStage exited.stage)),
+    ("published_after_exit", toJson (exited.output == .installed)),
+    ("published_after_retry", toJson (retried.output == .installed)),
+    ("retry_allowed", toJson (decision == .assembled)), ("stage_reclaimed", toJson (retried.stage == .absent))
+  ]).compress ++ "\n"
+
+private def corpus : String := selectionCorpus ++ receiptCorpus ++ assemblyCorpus ++ recoveryCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -198,6 +218,16 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: overlays_platform_archives"
       return 2
     IO.println s!"overlays_platform_archives: {id}"
+    let some (cutName, _) := recoveryCuts.find? (fun (_, cut) =>
+        let exited := AssemblyRecovery.afterExit cut
+        cut = .duringCopy && exited.stage != (AssemblyRecovery.retry exited).2.stage) | do
+      IO.eprintln "missed release artifact handoff variant: leaves_abandoned_draft"
+      return 2
+    IO.println s!"leaves_abandoned_draft: {cutName}"
+    if AssemblyRecovery.offerPublication .contender == AssemblyRecovery.offerPublication .contender false then
+      IO.eprintln "missed release artifact handoff variant: replaces_late_destination"
+      return 2
+    IO.println "replaces_late_destination: empty_contender_before_install"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"
