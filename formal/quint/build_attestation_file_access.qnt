@@ -4,10 +4,12 @@ module BuildAttestationFileAccess {
   type Access = Read | Create | Inspect
   type Point = Download | SelectedBundle | VerifiedWheel | Sidecar | CopySource |
     DraftName | DraftDigest | DraftInventory | UploadSidecar | UploadWheel | UploadBundle
-  type Phase = Idle | Opening(Point) | Authenticating | ComparingDigests | Publishing | Done | Waiting
+  type Phase = Idle | Opening(Point) | Authenticating | SettingAttributes |
+    ComparingDigests | Publishing | Done | Waiting
   type Output = Absent | Existing | Approved
   type State = { phase: Phase, operation: Operation, before: Output, output: Output,
-    accepted: bool, verified: bool, peerChanged: bool, foreignPresent: bool, retained: bool }
+    accepted: bool, verified: bool, peerChanged: bool, foreignPresent: bool, retained: bool,
+    relinkedAfterCopy: bool }
 
   var s: State
 
@@ -26,7 +28,7 @@ module BuildAttestationFileAccess {
     | VerifiedWheel => Authenticating
     | Sidecar => Opening(CopySource)
     | CopySource => Opening(DraftName)
-    | DraftName => Opening(DraftDigest)
+    | DraftName => SettingAttributes
     | DraftDigest => ComparingDigests
     | DraftInventory => Publishing
     | UploadSidecar => Opening(UploadWheel)
@@ -41,11 +43,13 @@ module BuildAttestationFileAccess {
   }
 
   action init = s' = { phase: Idle, operation: Stage, before: Absent, output: Absent,
-    accepted: false, verified: false, peerChanged: false, foreignPresent: false, retained: false }
+    accepted: false, verified: false, peerChanged: false, foreignPresent: false, retained: false,
+    relinkedAfterCopy: false }
 
   action startStaging = all {
     s.phase.in(Set(Idle, Done)),
     s' = { ...s, operation: Stage, before: s.output, accepted: false, verified: false,
+      relinkedAfterCopy: false,
       phase: if (s.output == Absent and not(s.retained)) Opening(Download) else Done },
   }
 
@@ -64,8 +68,8 @@ module BuildAttestationFileAccess {
     exclusive: bool, checkLinks: bool, keepForeign: bool): bool = {
     val readsPipe = access(point) == Read and entry == Fifo
     val occupied = access(point) == Create and entry == Linked
-    val linkedAtInventory = point == DraftInventory and entry == Linked
-    val foreign = entry == Linked and point.in(Set(DraftName, DraftInventory))
+    val linkedAtInventory = point == DraftInventory and (entry == Linked or s.relinkedAfterCopy)
+    val foreign = (entry == Linked and point == DraftName) or linkedAtInventory
     all {
       s.phase == Opening(point),
       entry.in(allowed(point)),
@@ -86,9 +90,16 @@ module BuildAttestationFileAccess {
       phase: if (verified and s.operation == Stage) Opening(Sidecar) else Done },
   }
 
+  action setAttributes(relinked: bool, useDescriptor: bool): bool = all {
+    s.phase == SettingAttributes,
+    s' = { ...s, phase: Opening(DraftDigest), relinkedAfterCopy: relinked,
+      peerChanged: s.peerChanged or (relinked and not(useDescriptor)) },
+  }
+
   action compareDigests(matchApproved: bool): bool = all {
     s.phase == ComparingDigests,
-    s' = { ...s, phase: if (matchApproved) Opening(DraftInventory) else Done },
+    s' = if (matchApproved) { ...s, phase: Opening(DraftInventory) }
+      else { ...s, phase: Done, foreignPresent: s.relinkedAfterCopy, retained: s.relinkedAfterCopy },
   }
 
   action publish = all {
@@ -99,7 +110,7 @@ module BuildAttestationFileAccess {
   // Removing the unexpected entry is external to staging and to upload checks.
   action removeForeign = all {
     s.phase == Done and s.foreignPresent,
-    s' = { ...s, foreignPresent: false, retained: false },
+    s' = { ...s, foreignPresent: false, retained: false, relinkedAfterCopy: false },
   }
 
   action step = match s.phase {
@@ -111,6 +122,10 @@ module BuildAttestationFileAccess {
     | Authenticating => {
       nondet verified = Bool.oneOf()
       authenticate(verified)
+    }
+    | SettingAttributes => {
+      nondet relinked = Bool.oneOf()
+      setAttributes(relinked, true)
     }
     | ComparingDigests => {
       nondet matchApproved = Bool.oneOf()
@@ -131,6 +146,7 @@ module BuildAttestationFileAccess {
           nonblocking, exclusive, checkLinks, keepForeign)
       }
       | Authenticating => authenticate(true)
+      | SettingAttributes => setAttributes(false, true)
       | ComparingDigests => compareDigests(true)
       | Publishing => publish
       | Done => if (checkUpload and s.operation == Stage) startUploadCheck else s' = s
@@ -143,6 +159,10 @@ module BuildAttestationFileAccess {
   action truncatesOccupiedBundleStep = scenario(SelectedBundle, Linked, false, true, false, true, true)
   action skipsDraftLinkCheckStep = scenario(DraftInventory, Linked, false, true, true, false, true)
   action discardsForeignDraftStep = scenario(DraftName, Linked, false, true, true, true, false)
+  action relinksBeforeAttributesStep = if (s.phase == SettingAttributes)
+    setAttributes(true, true) else scenario(DraftInventory, Regular, false, true, true, true, true)
+  action updatesReplacementAttributesStep = if (s.phase == SettingAttributes)
+    setAttributes(true, false) else relinksBeforeAttributesStep
 
   val Safety = all {
     s.phase != Waiting,

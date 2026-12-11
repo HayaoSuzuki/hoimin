@@ -6,7 +6,7 @@ module BuildAttestationFileAccessTest {
   action toDraft = setup.then(authenticate(true))
     .then(useFile(Sidecar, Vacant)).then(useFile(CopySource, Regular))
   action copyOk = toDraft.then(useFile(DraftName, Vacant))
-    .then(useFile(DraftDigest, Regular)).then(compareDigests(true))
+    .then(setAttributes(false, true)).then(useFile(DraftDigest, Regular)).then(compareDigests(true))
   action staged = copyOk.then(useFile(DraftInventory, Regular)).then(publish)
   action upload = staged.then(startUploadCheck)
 
@@ -26,7 +26,7 @@ module BuildAttestationFileAccessTest {
     .expect(s.output == Approved and s.accepted and Safety)
 
   run changedDigestRefusesCommitTest = init.then(toDraft).then(useFile(DraftName, Vacant))
-    .then(useFile(DraftDigest, Regular)).then(compareDigests(false))
+    .then(setAttributes(false, true)).then(useFile(DraftDigest, Regular)).then(compareDigests(false))
     .expect(s.phase == Done and s.output == Absent and not(s.accepted) and Safety)
 
   run uploadFifoRefusesWithoutChangingOutputTest = init.then(upload)
@@ -55,4 +55,14 @@ module BuildAttestationFileAccessTest {
   run discardingAForeignDraftViolatesSafetyTest = init.then(toDraft)
     .then(useFileWithPolicy(DraftName, Linked, true, true, true, false))
     .expect(not(s.retained) and s.foreignPresent and not(Safety))
+
+  run descriptorAttributesAndInventoryProtectRelinkedPathTest = init.then(toDraft)
+    .then(useFile(DraftName, Vacant)).then(setAttributes(true, true))
+    .then(useFile(DraftDigest, Regular)).then(compareDigests(true))
+    .then(useFile(DraftInventory, Regular))
+    .expect(not(s.peerChanged) and s.retained and s.output == Absent and Safety)
+
+  run pathBasedAttributesViolateSafetyBeforeReadbackTest = init.then(toDraft)
+    .then(useFile(DraftName, Vacant)).then(setAttributes(true, false))
+    .expect(s.peerChanged and not(Safety))
 }

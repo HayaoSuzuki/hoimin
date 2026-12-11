@@ -7,6 +7,7 @@ import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -1058,6 +1059,8 @@ def test_attestation_file_access_matches_lean(
     event = str(case["id"])
     if event.endswith("_fifo") and not hasattr(os, "mkfifo"):
         pytest.skip("named pipes require mkfifo")
+    if event == "draft_relinked_before_attributes" and os.name == "nt":
+        pytest.skip("replacing the open draft requires POSIX file handles")
     script = """\
 import builtins
 import json
@@ -1086,6 +1089,7 @@ copy_source = None
 foreign = None
 swapped = {}
 copytree, read_file, path_open = shutil.copytree, builtins.open, Path.open
+copy_file_contents = shutil.copyfileobj
 prepare, sha256 = provenance.prepare_wheels, provenance.sha256
 layout, verify = provenance.check_upload_layout, provenance._verify_staged_build
 
@@ -1113,6 +1117,18 @@ def open_during_copy(file, mode="r", *args, **kwargs):
     ):
         replace_with_fifo(copy_source)
     return read_file(file, mode, *args, **kwargs)
+
+def copy_then_relink(source, target, *args, **kwargs):
+    global foreign
+    copy_file_contents(source, target, *args, **kwargs)
+    if (
+        event == "draft_relinked_before_attributes" and copy_source is not None
+        and Path(target.name) == draft / copy_source.name
+    ):
+        target.flush()
+        foreign = Path(target.name)
+        foreign.unlink()
+        os.link(peer, foreign)
 
 def open_selected_bundle(path, mode="r", *args, **kwargs):
     if (
@@ -1167,6 +1183,13 @@ with ExitStack() as fixture:
     original_gh = provenance.run_gh
     stage_arguments = "v1.2.3", "a" * 40, assets, state, output
     verify_arguments = "v1.2.3", "a" * 40, output
+    if event == "draft_relinked_before_attributes":
+        wheel = sorted(assets.glob("*.whl"))[0]
+        original_peer = wheel.read_bytes()
+        peer.write_bytes(original_peer)
+        peer.chmod(0o700)
+        os.utime(peer, ns=(1_000_000_000, 1_000_000_000))
+    original_peer_info = peer.stat()
     verifying = event.startswith("upload_")
     if verifying:
         provenance.stage(*stage_arguments)
@@ -1183,6 +1206,7 @@ with ExitStack() as fixture:
     with (
         patch.object(provenance, "run_gh", github_then_replace),
         patch.object(shutil, "copytree", copy_draft),
+        patch.object(shutil, "copyfileobj", copy_then_relink),
         patch.object(builtins, "open", open_during_copy),
         patch.object(Path, "open", open_selected_bundle),
         patch.object(provenance, "prepare_wheels", prepare_with_occupied_sidecar),
@@ -1199,7 +1223,7 @@ with ExitStack() as fixture:
             cause = error.__cause__ or error.__context__ or error
             if event.endswith("_fifo"):
                 assert isinstance(cause, NonRegularReleaseFileError), (error, cause)
-            elif event == "linked_draft_readback":
+            elif event in {"linked_draft_readback", "draft_relinked_before_attributes"}:
                 assert str(error).startswith("unexpected PyPI staging entry"), error
             else:
                 assert isinstance(cause, (FileExistsError, shutil.Error)), cause
@@ -1207,12 +1231,17 @@ with ExitStack() as fixture:
         else:
             accepted = True
 
+    peer_info = peer.stat()
     observation = {
         "accepted": accepted,
         "published": output.is_dir(),
         "stage_retained": stage.exists(),
         "waiting": False,
-        "peer_changed": peer.read_bytes() != original_peer,
+        "peer_changed": (
+            peer.read_bytes() != original_peer
+            or peer_info.st_mode != original_peer_info.st_mode
+            or peer_info.st_mtime_ns != original_peer_info.st_mtime_ns
+        ),
         "retry_needs_repair": False,
     }
     if verifying:
@@ -1260,19 +1289,48 @@ def mark_staging_destination(output: Path) -> None:
     (output / "other-owner").write_bytes(b"other run")
 
 
+@pytest.mark.skipif(os.name == "nt", reason="replacing an open input requires POSIX")
+def test_attested_copy_uses_open_source_attributes(tmp_path: Path) -> None:
+    source = tmp_path / "source.whl"
+    target = tmp_path / "target.whl"
+    source.write_bytes(b"original wheel")
+    source.chmod(0o640)
+    os.utime(source, ns=(1_000_000_000, 1_000_000_000))
+    expected = source.stat()
+    copy_file_contents = shutil.copyfileobj
+
+    def copy_then_replace(
+        incoming: io.BufferedReader, outgoing: io.BufferedWriter
+    ) -> None:
+        copy_file_contents(incoming, outgoing)
+        source.unlink()
+        source.write_bytes(b"another wheel")
+        source.chmod(0o700)
+
+    with patch.object(shutil, "copyfileobj", side_effect=copy_then_replace):
+        pypi_provenance._copy_attested_file(source, target)  # noqa: SLF001 -- Inject immediately before file metadata.
+
+    assert source.read_bytes() == b"another wheel"
+    assert target.read_bytes() == b"original wheel"
+    assert stat.S_IMODE(target.stat().st_mode) == stat.S_IMODE(expected.st_mode)
+    assert target.stat().st_mtime_ns == expected.st_mtime_ns
+
+
 def copy_staging_entry(
     src: str, dst: str, fault: object, copy_file: Callable[[str, str], None]
 ) -> None:
     if fault == "copied":
         copy_file(src, dst)
         return
+    msg = "fixture file copy"
     if fault == "failed_with_prefix":
         Path(dst).write_bytes(Path(src).read_bytes()[:1])
     elif fault == "failed_after_bytes":
-        copy_file(src, dst)
+        with patch.object(os, "fchmod", autospec=True, side_effect=OSError(msg)):
+            copy_file(src, dst)
+        return
     else:
         assert fault == "failed_before_write"
-    msg = "fixture file copy"
     raise OSError(msg)
 
 

@@ -36,6 +36,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -75,6 +76,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -114,6 +116,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -153,6 +156,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -189,6 +193,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -228,6 +233,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -267,6 +273,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -306,6 +313,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -313,6 +321,43 @@
     {
       "#meta": {
         "index": 8
+      },
+      "s": {
+        "accepted": false,
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreignPresent": false,
+        "operation": {
+          "tag": "Stage",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "SettingAttributes",
+          "value": {
+            "#tup": []
+          }
+        },
+        "relinkedAfterCopy": false,
+        "retained": false,
+        "verified": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
       },
       "s": {
         "accepted": false,
@@ -345,13 +390,14 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
     },
     {
       "#meta": {
-        "index": 9
+        "index": 10
       },
       "s": {
         "accepted": false,
@@ -381,13 +427,14 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
     },
     {
       "#meta": {
-        "index": 10
+        "index": 11
       },
       "s": {
         "accepted": false,
@@ -420,13 +467,14 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
     },
     {
       "#meta": {
-        "index": 11
+        "index": 12
       },
       "s": {
         "accepted": false,
@@ -456,13 +504,14 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
     },
     {
       "#meta": {
-        "index": 12
+        "index": 13
       },
       "s": {
         "accepted": true,
@@ -492,13 +541,14 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
     },
     {
       "#meta": {
-        "index": 13
+        "index": 14
       },
       "s": {
         "accepted": false,
@@ -531,13 +581,14 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
     },
     {
       "#meta": {
-        "index": 14
+        "index": 15
       },
       "s": {
         "accepted": false,
@@ -570,42 +621,7 @@
             }
           }
         },
-        "retained": false,
-        "verified": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 15
-      },
-      "s": {
-        "accepted": false,
-        "before": {
-          "tag": "Approved",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreignPresent": false,
-        "operation": {
-          "tag": "VerifyUpload",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
-          "tag": "Approved",
-          "value": {
-            "#tup": []
-          }
-        },
-        "peerChanged": false,
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -642,6 +658,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -678,6 +695,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -714,6 +732,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -750,6 +769,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -786,6 +806,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -822,6 +843,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -858,6 +880,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }

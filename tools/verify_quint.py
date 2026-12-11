@@ -2797,7 +2797,11 @@ MODELS = (
         "build_attestation_file_access.qnt",
         "BuildAttestationFileAccess",
         "build_attestation_file_access",
-        scenarios=("linkedReadbackStep", "uploadPipeStep"),
+        scenarios=(
+            "linkedReadbackStep",
+            "uploadPipeStep",
+            "relinksBeforeAttributesStep",
+        ),
         scenario_steps=22,
         simulation_mutant_step="blocksOnPipeStep",
         test_suite=(

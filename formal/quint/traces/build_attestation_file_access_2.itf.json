@@ -36,6 +36,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -75,6 +76,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -111,6 +113,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -150,6 +153,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -189,6 +193,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -228,6 +233,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -259,11 +265,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Authenticating",
           "value": {
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -297,14 +304,15 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "Download",
+            "tag": "Sidecar",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
-        "verified": false
+        "verified": true
       }
     },
     {
@@ -336,14 +344,15 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "SelectedBundle",
+            "tag": "CopySource",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
-        "verified": false
+        "verified": true
       }
     },
     {
@@ -378,8 +387,9 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
-        "verified": false
+        "verified": true
       }
     },
     {
@@ -417,6 +427,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -448,14 +459,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "SelectedBundle",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -489,12 +498,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "VerifiedWheel",
+            "tag": "Download",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -526,11 +536,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "SelectedBundle",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -562,14 +576,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "Download",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -603,12 +615,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "SelectedBundle",
+            "tag": "Download",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -640,11 +653,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "SelectedBundle",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -676,14 +693,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "Download",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -717,12 +732,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "SelectedBundle",
+            "tag": "Download",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -754,11 +770,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "SelectedBundle",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -790,14 +810,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "Download",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -831,12 +849,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "SelectedBundle",
+            "tag": "Download",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -870,12 +889,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "VerifiedWheel",
+            "tag": "SelectedBundle",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -907,11 +927,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Authenticating",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "VerifiedWheel",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -943,11 +967,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Authenticating",
           "value": {
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }

@@ -11,6 +11,7 @@ import logging
 import os
 import re
 import shutil
+import stat
 import subprocess
 import tempfile
 import time
@@ -25,7 +26,7 @@ from tools.ci_selection import object_mapping
 from tools.pypi_release import new_staging_output, prepare_wheels, sha256
 from tools.pypi_release_source import download_release_source
 from tools.pypi_staging import draft_entries, reclaim_staging_output
-from tools.release_file import copy_release_file, digest_release_file, open_release_file
+from tools.release_file import digest_release_file, open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -133,8 +134,18 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
 
 
 def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
-    copy_release_file(Path(source), Path(destination))
-    shutil.copystat(source, destination)
+    with (
+        open_release_file(Path(source)) as payload,
+        Path(destination).open("xb") as draft,
+    ):
+        shutil.copyfileobj(payload, draft)
+        draft.flush()
+        # The pathname can be replaced between the write and metadata updates.
+        attributes = os.fstat(payload.fileno())
+        fd = draft.fileno()
+        if os.utime in os.supports_fd:
+            os.utime(fd, ns=(attributes.st_atime_ns, attributes.st_mtime_ns))
+        os.fchmod(fd, stat.S_IMODE(attributes.st_mode))
 
 
 def _release_distribution(wheel: Path) -> Distribution:

@@ -20,6 +20,7 @@
 {"expected":{"accepted":false,"peer_changed":false,"published":false,"retry_needs_repair":false,"stage_retained":false,"waiting":false},"file_access":true,"id":"occupied_sidecar","mode":"internal-fixture","schema":1}
 {"expected":{"accepted":false,"peer_changed":false,"published":false,"retry_needs_repair":true,"stage_retained":true,"waiting":false},"file_access":true,"id":"occupied_draft","mode":"internal-fixture","schema":1}
 {"expected":{"accepted":false,"peer_changed":false,"published":false,"retry_needs_repair":true,"stage_retained":true,"waiting":false},"file_access":true,"id":"linked_draft_readback","mode":"internal-fixture","schema":1}
+{"expected":{"accepted":false,"peer_changed":false,"published":false,"retry_needs_repair":true,"stage_retained":true,"waiting":false},"file_access":true,"id":"draft_relinked_before_attributes","mode":"internal-fixture","schema":1}
 {"expected":{"accepted":true,"peer_changed":false,"published":true,"retry_needs_repair":false,"stage_retained":false,"waiting":false},"file_access":true,"id":"upload_clean","mode":"internal-fixture","schema":1}
 {"expected":{"accepted":false,"peer_changed":false,"published":true,"retry_needs_repair":false,"stage_retained":false,"waiting":false},"file_access":true,"id":"upload_sidecar_fifo","mode":"internal-fixture","schema":1}
 {"expected":{"accepted":false,"peer_changed":false,"published":true,"retry_needs_repair":false,"stage_retained":false,"waiting":false},"file_access":true,"id":"upload_wheel_fifo","mode":"internal-fixture","schema":1}

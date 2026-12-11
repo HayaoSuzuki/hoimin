@@ -1760,7 +1760,10 @@ pre-upload inspection. The staging process refuses FIFOs when it opens
 downloaded bundles and wheel payloads. It creates signature bundles, sidecars,
 and copied files exclusively. After checking the copied digests, it checks
 the draft again for hard links. A draft containing a foreign entry is retained
-and retries fail until that entry is removed. The pre-upload check refuses a
+and retries fail until that entry is removed. File mode and supported timestamp
+updates use the same open handles as the copy. Replacing the completed draft
+file with a hard link before those updates leaves the linked file's attributes
+intact and blocks publication. The pre-upload check refuses a
 FIFO substituted after the layout check and preserves the staged artifact.
 The Lean corpus drives these cases through the Python entry points with named
 pipes and hard links. Quint's negative tests cover waiting on a FIFO, truncating

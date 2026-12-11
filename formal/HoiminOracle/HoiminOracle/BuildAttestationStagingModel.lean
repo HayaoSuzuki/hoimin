@@ -260,7 +260,7 @@ theorem fresh_attempt_can_acknowledge_after_lost_reply (staged : Observation) (n
 inductive FileEntry | vacant | regular | fifo | linked
   deriving DecidableEq, Repr
 
-inductive FileOperation | read | create | inspectDraft
+inductive FileOperation | read | create | applyAttributes | inspectDraft
   deriving DecidableEq, Repr
 
 inductive FileAccess | advance | refuse | wait | overwrite
@@ -270,6 +270,7 @@ structure FilePolicy where
   nonblockingRead : Bool := true
   exclusiveCreate : Bool := true
   singleLinkDraft : Bool := true
+  attributesByDescriptor : Bool := true
 
 def guardedFiles : FilePolicy := {}
 
@@ -281,6 +282,8 @@ def fileAccess (policy : FilePolicy) : FileOperation → FileEntry → FileAcces
   | .create, .linked => if policy.exclusiveCreate then .refuse else .overwrite
   | .create, .fifo => if policy.exclusiveCreate then .refuse else .wait
   | .create, .regular => if policy.exclusiveCreate then .refuse else .advance
+  | .applyAttributes, .linked => if policy.attributesByDescriptor then .advance else .overwrite
+  | .applyAttributes, _ => .advance
   | .inspectDraft, .regular => .advance
   | .inspectDraft, .linked => if policy.singleLinkDraft then .refuse else .advance
   | .inspectDraft, .vacant | .inspectDraft, .fifo => .refuse
@@ -324,6 +327,12 @@ theorem guarded_create_requires_vacancy (entry : FileEntry) :
 
 theorem linked_draft_is_retained (remaining : List FileCheckpoint) (verified : Bool) :
     observeFiles guardedFiles false verified (⟨.inspectDraft, .linked, true⟩ :: remaining) =
+      { published := false, stageRetained := true } := rfl
+
+theorem relinking_before_attributes_preserves_peer (remaining : List FileCheckpoint)
+    (verified : Bool) :
+    observeFiles guardedFiles false verified
+      (⟨.applyAttributes, .linked, true⟩ :: ⟨.inspectDraft, .linked, true⟩ :: remaining) =
       { published := false, stageRetained := true } := rfl
 
 def retryFiles (observation : FileObservation) (removedForeignEntry : Bool)

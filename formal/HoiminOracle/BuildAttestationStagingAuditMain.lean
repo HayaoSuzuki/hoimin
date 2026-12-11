@@ -128,10 +128,13 @@ private structure FileFixture where
 private def stageChecks (download : FileEntry := .regular) (selected : FileEntry := .vacant)
     (verifiedWheel : FileEntry := .regular) (sidecar : FileEntry := .vacant)
     (copySource : FileEntry := .regular) (draftName : FileEntry := .vacant)
-    (draftReadback : FileEntry := .regular) : List FileCheckpoint :=
+    (draftReadback : FileEntry := .regular) (relinkedBeforeAttributes : Bool := false) :
+    List FileCheckpoint :=
+  let attributes := if relinkedBeforeAttributes then FileEntry.linked else .regular
+  let readback := if relinkedBeforeAttributes then FileEntry.linked else draftReadback
   [⟨.read, download, false⟩, ⟨.create, selected, false⟩, ⟨.read, verifiedWheel, false⟩,
    ⟨.create, sidecar, false⟩, ⟨.read, copySource, false⟩, ⟨.create, draftName, true⟩,
-   ⟨.read, draftReadback, false⟩, ⟨.inspectDraft, draftReadback, true⟩]
+   ⟨.applyAttributes, attributes, true⟩, ⟨.read, readback, false⟩, ⟨.inspectDraft, readback, true⟩]
 
 private def uploadChecks (sidecar : FileEntry := .regular) (wheel : FileEntry := .regular)
     (bundle : FileEntry := .vacant) : List FileCheckpoint :=
@@ -148,6 +151,7 @@ private def fileFixtures : List FileFixture := [
   ⟨"occupied_sidecar", false, stageChecks (sidecar := .linked)⟩,
   ⟨"occupied_draft", false, stageChecks (draftName := .linked)⟩,
   ⟨"linked_draft_readback", false, stageChecks (draftReadback := .linked)⟩,
+  ⟨"draft_relinked_before_attributes", false, stageChecks (relinkedBeforeAttributes := true)⟩,
   ⟨"upload_clean", true, uploadChecks⟩,
   ⟨"upload_sidecar_fifo", true, uploadChecks (sidecar := .fifo)⟩,
   ⟨"upload_wheel_fifo", true, uploadChecks (wheel := .fifo)⟩,
@@ -194,7 +198,8 @@ private def variants : List (String × (Attempt → Observation)) := [
 private def fileVariants : List (String × FilePolicy) := [
   ("wait_for_fifo_writer", { nonblockingRead := false }),
   ("truncate_occupied_file", { exclusiveCreate := false }),
-  ("publish_linked_draft", { singleLinkDraft := false })
+  ("publish_linked_draft", { singleLinkDraft := false }),
+  ("apply_attributes_to_replacement_path", { attributesByDescriptor := false })
 ]
 
 def main (args : List String) : IO UInt32 := do

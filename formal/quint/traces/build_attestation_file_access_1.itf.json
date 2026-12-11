@@ -36,6 +36,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -75,6 +76,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -114,6 +116,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -150,6 +153,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -189,6 +193,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -228,6 +233,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -267,6 +273,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -303,6 +310,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -342,6 +350,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -381,6 +390,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -420,6 +430,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -427,6 +438,43 @@
     {
       "#meta": {
         "index": 11
+      },
+      "s": {
+        "accepted": false,
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreignPresent": false,
+        "operation": {
+          "tag": "Stage",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "SettingAttributes",
+          "value": {
+            "#tup": []
+          }
+        },
+        "relinkedAfterCopy": false,
+        "retained": false,
+        "verified": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
       },
       "s": {
         "accepted": false,
@@ -459,42 +507,7 @@
             }
           }
         },
-        "retained": false,
-        "verified": true
-      }
-    },
-    {
-      "#meta": {
-        "index": 12
-      },
-      "s": {
-        "accepted": false,
-        "before": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreignPresent": false,
-        "operation": {
-          "tag": "Stage",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "peerChanged": false,
-        "phase": {
-          "tag": "ComparingDigests",
-          "value": {
-            "#tup": []
-          }
-        },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -526,14 +539,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "DraftInventory",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": true
       }
@@ -550,7 +561,7 @@
             "#tup": []
           }
         },
-        "foreignPresent": true,
+        "foreignPresent": false,
         "operation": {
           "tag": "Stage",
           "value": {
@@ -565,13 +576,17 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "Download",
+            "value": {
+              "#tup": []
+            }
           }
         },
-        "retained": true,
-        "verified": true
+        "relinkedAfterCopy": false,
+        "retained": false,
+        "verified": false
       }
     },
     {
@@ -586,7 +601,7 @@
             "#tup": []
           }
         },
-        "foreignPresent": true,
+        "foreignPresent": false,
         "operation": {
           "tag": "Stage",
           "value": {
@@ -606,7 +621,8 @@
             "#tup": []
           }
         },
-        "retained": true,
+        "relinkedAfterCopy": false,
+        "retained": false,
         "verified": false
       }
     },
@@ -637,11 +653,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "Download",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -675,12 +695,13 @@
         "phase": {
           "tag": "Opening",
           "value": {
-            "tag": "Download",
+            "tag": "SelectedBundle",
             "value": {
               "#tup": []
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -717,6 +738,7 @@
             "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -756,6 +778,7 @@
             }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -787,11 +810,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "SelectedBundle",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -823,14 +850,12 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Opening",
+          "tag": "Done",
           "value": {
-            "tag": "Download",
-            "value": {
-              "#tup": []
-            }
+            "#tup": []
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -862,11 +887,15 @@
         },
         "peerChanged": false,
         "phase": {
-          "tag": "Done",
+          "tag": "Opening",
           "value": {
-            "#tup": []
+            "tag": "Download",
+            "value": {
+              "#tup": []
+            }
           }
         },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
@@ -874,6 +903,43 @@
     {
       "#meta": {
         "index": 23
+      },
+      "s": {
+        "accepted": false,
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "foreignPresent": false,
+        "operation": {
+          "tag": "Stage",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "peerChanged": false,
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "relinkedAfterCopy": false,
+        "retained": false,
+        "verified": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
       },
       "s": {
         "accepted": false,
@@ -906,42 +972,7 @@
             }
           }
         },
-        "retained": false,
-        "verified": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 24
-      },
-      "s": {
-        "accepted": false,
-        "before": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "foreignPresent": false,
-        "operation": {
-          "tag": "Stage",
-          "value": {
-            "#tup": []
-          }
-        },
-        "output": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "peerChanged": false,
-        "phase": {
-          "tag": "Done",
-          "value": {
-            "#tup": []
-          }
-        },
+        "relinkedAfterCopy": false,
         "retained": false,
         "verified": false
       }
