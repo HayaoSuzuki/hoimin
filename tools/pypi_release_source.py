@@ -20,13 +20,43 @@ class Asset:
     digest: str | None
 
 
-def read_release(gh: str, endpoint: str) -> dict[str, object]:
+def read_github_object(gh: str, endpoint: str) -> dict[str, object]:
     response = subprocess.run(  # noqa: S603 -- resolved executable and validated endpoint
         [gh, "api", "--method", "GET", endpoint],
         capture_output=True,
         check=True,
+        timeout=120,
     )
     return object_mapping(json.loads(response.stdout))
+
+
+def check_tag_commit(gh: str, repository: str, tag: str, commit: str) -> None:
+    endpoint = f"repos/{repository}/git"
+    tag_ref = read_github_object(gh, f"{endpoint}/ref/tags/{tag}")
+    if tag_ref.get("ref") != f"refs/tags/{tag}":
+        msg = f"Unexpected GitHub tag ref for {tag}"
+        raise ValueError(msg)
+
+    target = object_mapping(tag_ref["object"])
+    seen: set[str] = set()
+    while target.get("type") == "tag":
+        tag_id = target.get("sha")
+        if (
+            not isinstance(tag_id, str)
+            or re.fullmatch(r"[a-f0-9]{40}", tag_id) is None
+            or tag_id in seen
+        ):
+            msg = f"Invalid GitHub annotated tag object ID for {tag}"
+            raise ValueError(msg)
+        seen.add(tag_id)
+        annotated = read_github_object(gh, f"{endpoint}/tags/{tag_id}")
+        if annotated.get("sha") != tag_id:
+            msg = f"Unexpected GitHub annotated tag object for {tag}"
+            raise ValueError(msg)
+        target = object_mapping(annotated["object"])
+    if target.get("type") != "commit" or target.get("sha") != commit:
+        msg = f"GitHub tag {tag} does not resolve to the checked-out release commit"
+        raise ValueError(msg)
 
 
 def snapshot_assets(release: dict[str, object], expected: set[str]) -> dict[str, Asset]:
@@ -93,7 +123,7 @@ def check_digest(name: str, asset: Asset, actual: str) -> None:
 
 
 def download_release_source(
-    repository: str, tag: str, directory: Path
+    repository: str, tag: str, commit: str, directory: Path
 ) -> tuple[Path, Path]:
     expected = release_wheel_names(tag) | {MANIFEST}
     gh = shutil.which("gh")
@@ -102,7 +132,7 @@ def download_release_source(
         raise FileNotFoundError(msg)
 
     endpoint = f"repos/{repository}/releases"
-    initial = read_release(gh, f"{endpoint}/tags/{tag}")
+    initial = read_github_object(gh, f"{endpoint}/tags/{tag}")
     release_id = initial.get("id")
     if type(release_id) is not int or release_id <= 0:
         msg = "Invalid GitHub release ID"
@@ -118,7 +148,7 @@ def download_release_source(
         check_digest(name, asset, actual)
         downloaded[name] = actual
 
-    final = read_release(gh, f"{endpoint}/{release_id}")
+    final = read_github_object(gh, f"{endpoint}/{release_id}")
     check_published_release(final, release_id, tag)
     current = snapshot_assets(final, expected)
     for name, asset in current.items():
@@ -127,6 +157,7 @@ def download_release_source(
             raise ValueError(msg)
         check_digest(name, asset, downloaded[name])
 
+    check_tag_commit(gh, repository, tag, commit)
     metadata = directory / "release.json"
     metadata.write_text(
         json.dumps(

@@ -63,14 +63,10 @@ def settle (state : State) (attempt : Nat) (accepted : Bool) : State :=
 inductive Preparation | unresolvedRevision | notReachable | admitted (commit : Nat)
   deriving DecidableEq, Repr
 
-/-- In the tag and branch namespaces, an unqualified name prefers the tag.
-With no matching tag the same-name branch remains eligible for resolution. -/
-def resolve (tag branch : Option Nat) : Option Nat := tag.orElse (fun _ => branch)
-
-/-- A child keeps the captured checkout on job reruns. Fetching current tags
-and branches supplies a separate revision for the `--is-ancestor` check. -/
-def prepare (run : Run) (revision : Option Nat) (ancestor : Nat → Nat → Bool) : Preparation :=
-  match revision with
+/-- The checkout's exact tag ref supplies a commit for the ancestry check
+against the captured checkout of the child run. -/
+def prepare (run : Run) (tagCommit : Option Nat) (ancestor : Nat → Nat → Bool) : Preparation :=
+  match tagCommit with
   | none => .unresolvedRevision
   | some commit => if ancestor commit run.checkout then .admitted commit else .notReachable
 
@@ -116,11 +112,11 @@ theorem settle_does_not_consume_a_later_dispatch (state : State) (source : Sourc
     omega
   simp [dispatch, settle, materialize, allowed, List.find?_append, noEarlier, List.append_assoc, Nat.add_assoc]
 
-theorem admitted_commit_is_ancestor_of_captured_checkout (run : Run) (resolved : Option Nat)
+theorem admitted_commit_is_ancestor_of_captured_checkout (run : Run) (tagCommit : Option Nat)
     (ancestor : Nat → Nat → Bool) (commit : Nat)
-    (admitted : prepare run resolved ancestor = .admitted commit) :
-    resolved = some commit ∧ ancestor commit run.checkout = true := by
-  cases resolved with
+    (admitted : prepare run tagCommit ancestor = .admitted commit) :
+    tagCommit = some commit ∧ ancestor commit run.checkout = true := by
+  cases tagCommit with
   | none => simp [prepare] at admitted
   | some revision =>
     by_cases reachable : ancestor revision run.checkout
@@ -129,12 +125,7 @@ theorem admitted_commit_is_ancestor_of_captured_checkout (run : Run) (resolved :
       simp [reachable]
     · simp [prepare, reachable] at admitted
 
-theorem tag_takes_priority (tagCommit : Nat) (branch : Option Nat) :
-    resolve (some tagCommit) branch = some tagCommit := rfl
-
-theorem branch_can_supply_revision_without_tag (run : Run) (branchCommit : Nat)
-    (ancestor : Nat → Nat → Bool) (reachable : ancestor branchCommit run.checkout = true) :
-    prepare run (resolve none (some branchCommit)) ancestor = .admitted branchCommit := by
-  simp [prepare, resolve, reachable]
+theorem preparation_requires_a_tag (run : Run) (ancestor : Nat → Nat → Bool) :
+    prepare run none ancestor = .unresolvedRevision := rfl
 
 end HoiminOracle.ReleaseDispatch

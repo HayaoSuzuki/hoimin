@@ -47,6 +47,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [],
           "releaseId": {
@@ -57,6 +63,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -104,6 +116,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -121,6 +139,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -168,6 +192,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -185,6 +215,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -236,6 +272,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -253,6 +295,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -307,6 +355,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -324,6 +378,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -385,6 +445,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -402,6 +468,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -463,6 +535,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -480,6 +558,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -541,6 +625,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -558,6 +648,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -619,6 +715,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
@@ -636,6 +738,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }

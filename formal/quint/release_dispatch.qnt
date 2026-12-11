@@ -62,9 +62,6 @@ module ReleaseDispatch {
     s' = if (accepted) addRun(settled, request) else settled,
   }
 
-  pure def resolve(tagPresent: bool, branchPresent: bool): int =
-    if (tagPresent) 1 else if (branchPresent) 2 else 0
-
   pure def ancestor(commit: int, revision: int): bool =
     (commit == 1 and revision.in(Set(1, 2))) or (commit == 2 and revision == 2)
 
@@ -82,8 +79,8 @@ module ReleaseDispatch {
       preparation: check(commit, revision), resolved: commit }) },
   }
 
-  action prepare(index: int, tagPresent: bool, branchPresent: bool): bool =
-    prepareAt(index, resolve(tagPresent, branchPresent), false)
+  action prepare(index: int, tagPresent: bool): bool =
+    prepareAt(index, if (tagPresent) releaseTag else 0, false)
 
   action step = any {
     {
@@ -107,8 +104,7 @@ module ReleaseDispatch {
     {
       nondet index = 0.to(2).oneOf()
       nondet tagPresent = Bool.oneOf()
-      nondet branchPresent = Bool.oneOf()
-      prepare(index, tagPresent, branchPresent)
+      prepare(index, tagPresent)
     },
   }
 
@@ -118,7 +114,7 @@ module ReleaseDispatch {
     else if (s.requests == 0) dispatch(AcceptedWithoutReply, true)
     else if (s.requests == 1 and s.main == 1) moveMain(2)
     else if (s.requests == 1) dispatch(Accepted, true)
-    else prepare(1, true, false)
+    else prepare(1, true)
 
   action lateDispatchStep =
     if (s.publication == Draft) publish(true)
@@ -126,21 +122,25 @@ module ReleaseDispatch {
     else if (s.requests == 1) dispatch(Accepted, true)
     else if (s.main == 1) moveMain(2)
     else if (s.waiting != Set()) settle({ attempt: 1, tag: releaseTag, production: true }, true)
-    else prepare(1, true, false)
+    else prepare(1, true)
 
   action pinnedCheckoutStep =
     if (s.publication == Draft) publish(true)
     else if (s.requests == 0) dispatch(Accepted, true)
     else if (s.main == 1) moveMain(3)
     else if (s.requests == 1) dispatch(Accepted, true)
-    else if (s.runs.nth(1).preparation == Unchecked) prepare(1, true, false)
-    else prepare(0, true, false)
+    else if (s.runs.nth(1).preparation == Unchecked) prepare(1, true)
+    else prepare(0, true)
 
-  action sameNameBranchStep =
+  action checkoutWithoutTag(useSameNameBranch: bool): bool =
     if (s.publication == Draft) publish(true)
     else if (s.main == 1) moveMain(2)
     else if (s.requests == 0) dispatch(Accepted, true)
-    else prepare(0, false, true)
+    else if (useSameNameBranch) prepareAt(0, 2, false)
+    else prepare(0, false)
+
+  action sameNameBranchStep = checkoutWithoutTag(false)
+  action resolvesSameNameBranchStep = checkoutWithoutTag(true)
 
   action trustsPublishedStateStep =
     if (s.publication == PublishedWithoutReceipt) submission(Accepted)
@@ -157,6 +157,7 @@ module ReleaseDispatch {
     s.runs.indices().forall(index => {
       val child = s.runs.nth(index)
       child.request.tag == releaseTag and child.request.production and
+        child.resolved.in(Set(0, releaseTag)) and
         not(s.waiting.contains(child.request)) and
         ((child.preparation != Unchecked) implies child.preparation == check(child.resolved, child.checkout))
     }),

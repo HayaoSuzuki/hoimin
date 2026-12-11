@@ -386,40 +386,60 @@ private def sourceSnapshot (scenario : String) : Option PyPISource.Snapshot :=
   | "no_digests" => some { current with assets := sourceAssets.map (fun row => { row with digest := none }) }
   | _ => some current
 
-private def pypiSourceCases : List (String × String × String × String) := [
-  ("same_snapshot_authorizes_pypi_source", "current", "current", "current"),
-  ("legacy_null_digests_keep_the_same_pinned_assets", "no_digests", "no_digests", "current"),
-  ("newly_reported_digests_match_the_downloads", "no_digests", "current", "current"),
-  ("prerelease_during_download_blocks_staging", "current", "prerelease", "current"),
-  ("draft_during_download_blocks_staging", "current", "draft", "current"),
-  ("tag_changed_during_download_blocks_staging", "current", "retagged", "current"),
-  ("other_release_id_blocks_staging", "current", "wrong_release", "current"),
-  ("asset_replaced_during_download_blocks_staging", "current", "different_asset", "current"),
-  ("asset_digest_changed_during_download_blocks_staging", "current", "different_digest", "current"),
-  ("asset_disappeared_during_download_blocks_staging", "current", "missing_asset", "current"),
-  ("final_read_failure_blocks_staging", "current", "unavailable", "current"),
-  ("corrupt_download_blocks_staging", "current", "current", "corrupt"),
-  ("prerelease_lookup_blocks_downloads", "prerelease", "current", "current"),
-  ("duplicate_asset_id_blocks_downloads", "duplicate_id", "current", "current")
+private structure SourceCase where
+  id : String
+  initial : String := "current"
+  final : String := "current"
+  transfer : String := "current"
+  remoteTag : String := "current"
+
+private def sourceCases : List SourceCase := [
+  { id := "same_snapshot_authorizes_pypi_source" },
+  { id := "legacy_null_digests_keep_the_same_pinned_assets", initial := "no_digests", final := "no_digests" },
+  { id := "newly_reported_digests_match_the_downloads", initial := "no_digests" },
+  { id := "prerelease_during_download_blocks_staging", final := "prerelease" },
+  { id := "draft_during_download_blocks_staging", final := "draft" },
+  { id := "tag_changed_during_download_blocks_staging", final := "retagged" },
+  { id := "other_release_id_blocks_staging", final := "wrong_release" },
+  { id := "asset_replaced_during_download_blocks_staging", final := "different_asset" },
+  { id := "asset_digest_changed_during_download_blocks_staging", final := "different_digest" },
+  { id := "asset_disappeared_during_download_blocks_staging", final := "missing_asset" },
+  { id := "final_read_failure_blocks_staging", final := "unavailable" },
+  { id := "corrupt_download_blocks_staging", transfer := "corrupt" },
+  { id := "prerelease_lookup_blocks_downloads", initial := "prerelease" },
+  { id := "duplicate_asset_id_blocks_downloads", initial := "duplicate_id" },
+  { id := "same_annotated_git_tag_authorizes_staging", remoteTag := "annotated" },
+  { id := "moved_git_tag_blocks_pypi_staging", remoteTag := "moved" },
+  { id := "unavailable_git_tag_blocks_pypi_staging", remoteTag := "unavailable" },
+  { id := "invalid_git_tag_reply_blocks_pypi_staging", remoteTag := "invalid" }
 ]
 
-private def pypiSourceCorpus : String := String.join <| pypiSourceCases.map fun (id, initial, final, transfer) =>
-  let start := (sourceSnapshot initial).getD { id := 0, tag := "", assets := [] }
+private def observedTagCommit (scenario : String) : Option Nat :=
+  match scenario with
+  | "current" | "annotated" => some 1
+  | "moved" => some 2
+  | _ => none
+
+private def pypiSourceCorpus : String := String.join <| sourceCases.map fun fixture =>
+  let start := (sourceSnapshot fixture.initial).getD { id := 0, tag := "", assets := [] }
   let needed := sourceAssets.map PyPISource.Asset.name
   let eligible := PyPISource.published "v1.2.3" start && PyPISource.scopedAssets needed start.assets &&
     needed.all (fun name => (PyPISource.namedAsset name start.assets).isSome)
   let received : List PyPISource.Download := sourceAssets.map fun asset =>
-    ⟨asset.name, asset.id, if transfer == "corrupt" && asset.id == 101 then 99 else
+    ⟨asset.name, asset.id, if fixture.transfer == "corrupt" && asset.id == 101 then 99 else
       asset.digest.getD 0⟩
   let finalRead := eligible && received.all (fun file =>
     (PyPISource.namedAsset file.name start.assets).any (fun asset =>
       PyPISource.agreesWithDigest asset.digest file.digest))
   let downloadedIds := if !eligible then [] else if finalRead then received.map PyPISource.Download.id else [101]
+  let sourceVerified := finalRead &&
+    PyPISource.authorized "v1.2.3" needed start (sourceSnapshot fixture.final) received
   (Lean.Json.mkObj [
-    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "pypi-source"), ("id", .str id),
-    ("initial", .str initial), ("final", .str final), ("transfer", .str transfer),
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "pypi-source"), ("id", .str fixture.id),
+    ("initial", .str fixture.initial), ("final", .str fixture.final), ("transfer", .str fixture.transfer),
+    ("remote_tag", .str fixture.remoteTag), ("read_tag", Lean.toJson sourceVerified),
     ("downloads", Lean.toJson downloadedIds), ("read_final", Lean.toJson finalRead),
-    ("succeeded", Lean.toJson (finalRead && PyPISource.authorized "v1.2.3" needed start (sourceSnapshot final) received))
+    ("succeeded", Lean.toJson (PyPISource.stagingAllowed sourceVerified 1 (observedTagCommit fixture.remoteTag)))
   ]).compress ++ "\n"
 
 private def corpus : String :=
@@ -496,6 +516,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI source variant: trusts_initial_release_status"
       return 2
     IO.println "trusts_initial_release_status: prerelease_during_download_blocks_staging"
+    let some moved := sourceCases.find? (fun fixture =>
+        let verified := PyPISource.authorized "v1.2.3" needed stable (sourceSnapshot fixture.final) downloaded
+        PyPISource.stagingAllowed verified 1 (observedTagCommit "current") &&
+          !(PyPISource.stagingAllowed verified 1 (observedTagCommit fixture.remoteTag))) | do
+      IO.eprintln "missed PyPI source variant: trusts_checkout_tag_without_rechecking"
+      return 2
+    IO.println s!"trusts_checkout_tag_without_rechecking: {moved.id}"
     let some staleInventory := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publishedStatus == .wrongTag && (reconciled fixture.initial job true false).succeeded &&
           !(reconciled fixture.initial job).succeeded) | do

@@ -16,6 +16,8 @@ from tools.pypi_release import sha256
 
 RELEASES = "repos/HayaoSuzuki/hoimin/releases"
 FIRST_ASSET_ID = 101
+TAG_OBJECT = "a" * 40
+GIT = "repos/HayaoSuzuki/hoimin/git"
 
 
 def signature_service(arguments: list[str], *, cwd: Path | None = None) -> None:
@@ -116,6 +118,39 @@ def github(arguments: list[str]) -> None:
             if final == "unavailable":
                 sys.exit(1)
             sys.stdout.write(json.dumps(snapshot(final)))
+        case ["api", "--method", "GET", endpoint] if (
+            endpoint == f"{GIT}/ref/tags/v1.2.3"
+        ):
+            remote_tag = fixture["remote_tag"]
+            if remote_tag == "unavailable":
+                sys.exit(1)
+            commit = {
+                "current": fixture["checkout_commit"],
+                "moved": fixture["other_commit"],
+                "annotated": TAG_OBJECT,
+                "invalid": None,
+            }[str(remote_tag)]
+            kind = "tag" if remote_tag == "annotated" else "commit"
+            sys.stdout.write(
+                json.dumps(
+                    {
+                        "ref": "refs/tags/v1.2.3",
+                        "object": {"type": kind, "sha": commit},
+                    }
+                )
+            )
+        case ["api", "--method", "GET", endpoint] if (
+            endpoint == f"{GIT}/tags/{TAG_OBJECT}"
+        ):
+            assert fixture["remote_tag"] == "annotated"
+            sys.stdout.write(
+                json.dumps(
+                    {
+                        "sha": TAG_OBJECT,
+                        "object": {"type": "commit", "sha": fixture["checkout_commit"]},
+                    }
+                )
+            )
         case [
             "api",
             "--method",

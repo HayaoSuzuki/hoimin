@@ -146,7 +146,7 @@ def preparation_result(
         assert not (repo / "release-assets").exists()
         if "+ git merge-base --is-ancestor " in result.stderr:
             return {"kind": "not_reachable"}
-        assert "+ git rev-parse 'v1.2.3^{commit}'" in result.stderr
+        assert "+ git rev-parse " in result.stderr
         return {"kind": "unresolved_revision"}
     outputs = dict(line.split("=", 1) for line in output.read_text().splitlines())
     sha = outputs["commit"]

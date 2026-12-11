@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 import pytest
 import yaml
+from pypi_release_source_fixture import GIT, TAG_OBJECT
 from test_pypi_release import PLATFORMS, write_checksums, write_wheel
 from test_release import command
 from test_release_dispatch_oracle import init_history
@@ -23,8 +24,10 @@ class Scenario(TypedDict):
     initial: str
     final: str
     transfer: str
+    remote_tag: str
     downloads: list[int]
     read_final: bool
+    read_tag: bool
     succeeded: bool
 
 
@@ -44,7 +47,6 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
     for platform in PLATFORMS:
         write_wheel(assets / f"hoimin-1.2.3-py3-none-{platform}.whl")
     write_checksums(assets)
-    (tmp_path / "release-case.json").write_text(json.dumps(case))
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     for executable in ("gh", "uv"):
@@ -78,7 +80,12 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         "GITHUB_RUN_ATTEMPT": "1",
     }
     with patch.dict(os.environ, environment):
-        init_history(tmp_path)
+        history = init_history(tmp_path)
+        (tmp_path / "release-case.json").write_text(
+            json.dumps(
+                {**case, "checkout_commit": history[1], "other_commit": history[2]}
+            )
+        )
         return command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
 
 
@@ -88,6 +95,7 @@ def test_pypi_source_and_downloads_match_lean(
     tmp_path: Path, scenario: Scenario
 ) -> None:
     result = run_prepare(tmp_path, scenario)
+    assert (result.returncode == 0) == scenario["succeeded"], result.stderr
 
     log = tmp_path / "github-calls.jsonl"
     calls = [json.loads(line) for line in log.read_text().splitlines()]
@@ -105,8 +113,11 @@ def test_pypi_source_and_downloads_match_lean(
     )
     if scenario["read_final"]:
         expected.append(["api", "--method", "GET", f"{RELEASES}/42"])
+    if scenario["read_tag"]:
+        expected.append(["api", "--method", "GET", f"{GIT}/ref/tags/v1.2.3"])
+        if scenario["remote_tag"] == "annotated":
+            expected.append(["api", "--method", "GET", f"{GIT}/tags/{TAG_OBJECT}"])
     assert calls == expected
-    assert (result.returncode == 0) == scenario["succeeded"], result.stderr
     dist = tmp_path / "dist"
     outputs = tmp_path / "job-outputs"
     if scenario["succeeded"]:

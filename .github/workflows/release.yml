@@ -959,7 +959,7 @@ jobs:
           set -euo pipefail
           tag="$MANUAL_TAG"
           [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
-          commit=$(git rev-parse "$tag^{commit}")
+          commit=$(git rev-parse "refs/tags/$tag^{commit}")
           git merge-base --is-ancestor "$commit" HEAD
           uv run --frozen --no-sync python -m tools.pypi_provenance stage-release \
             --tag "$tag" --commit "$commit" --output dist

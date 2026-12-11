@@ -882,6 +882,16 @@ def authorized (tag : String) (needed : List String) (initial : Snapshot)
       scopedAssets needed initial.assets && scopedAssets needed current.assets &&
       files.length == needed.length && needed.all (fun name => assetEvidence name initial.assets current.assets files)
 
+def stagingAllowed (sourceVerified : Bool) (checkedOutCommit : Nat)
+    (remoteTagCommit : Option Nat) : Bool :=
+  sourceVerified && remoteTagCommit == some checkedOutCommit
+
+theorem staging_requires_verified_source_and_current_tag (sourceVerified : Bool)
+    (checkedOutCommit : Nat) (remoteTagCommit : Option Nat)
+    (allowed : stagingAllowed sourceVerified checkedOutCommit remoteTagCommit = true) :
+    sourceVerified = true ∧ remoteTagCommit = some checkedOutCommit := by
+  simpa [stagingAllowed] using allowed
+
 theorem authorized_source_has_same_published_release (tag : String) (needed : List String)
     (initial final : Snapshot) (files : List Download)
     (allowed : authorized tag needed initial (some final) files = true) :

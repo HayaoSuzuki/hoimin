@@ -26,12 +26,16 @@ The previous `publish-pypi.yml` manual entry point is retired.
 3. The publication run resolves the tag once and downloads the wheels and
    `SHA256SUMS` by GitHub asset ID. Before staging, it rereads the same release
    by ID and requires the expected tag, published full-release status, and the
-   same required asset IDs. It checks any digests GitHub supplies, then checks
-   the manifest, wheel metadata, licenses and original build signatures.
+   same required asset IDs. It checks any digests GitHub supplies and resolves
+   the current Git tag, including any annotated tag objects, to the same commit
+   that the workflow selected from its checkout. It then checks the manifest,
+   wheel metadata, licenses and original build signatures.
    It converts the original bundles to PEP 740 without changing their signed
    statement bytes. The manifest and signature checks also cover older assets
    without a GitHub-reported digest.
-   [GitHub release asset downloads](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
+   [GitHub release asset downloads](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) ·
+   [Git references](https://docs.github.com/en/rest/git/refs#get-a-reference) ·
+   [Annotated Git tags](https://docs.github.com/en/rest/git/tags#get-a-tag).
 4. The protected `testpypi` job publishes the three wheels with SLSA and publish
    attestations. A separate read-only job downloads all three wheels and both
    attestations, verifies signatures and identities, pins the build source and

@@ -417,7 +417,9 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
 
 def stage_release(tag: str, commit: str, output: Path) -> None:
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-download-") as temporary:
-        assets, metadata = download_release_source(REPOSITORY, tag, Path(temporary))
+        assets, metadata = download_release_source(
+            REPOSITORY, tag, commit, Path(temporary)
+        )
         stage(tag, commit, assets, metadata, output)
 
 

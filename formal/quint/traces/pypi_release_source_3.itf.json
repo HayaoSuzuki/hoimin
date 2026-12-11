@@ -47,6 +47,12 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [],
           "releaseId": {
@@ -57,6 +63,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -79,7 +91,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Downloading",
           "value": {
             "#tup": []
           }
@@ -98,22 +110,41 @@
             "#bigint": "42"
           },
           "status": {
-            "tag": "Prerelease",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -136,7 +167,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -145,14 +176,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -161,16 +192,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -193,7 +243,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -202,14 +252,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -218,16 +268,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -250,7 +319,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -259,14 +328,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -275,16 +344,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -307,7 +395,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -316,14 +404,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -332,16 +420,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -364,7 +471,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -373,14 +480,14 @@
         "remote": {
           "assetIds": [
             {
-              "#bigint": "201"
+              "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
-            "#bigint": "99"
+            "#bigint": "42"
           },
           "status": {
             "tag": "FullRelease",
@@ -389,16 +496,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -421,7 +547,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -433,7 +559,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -446,16 +572,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -478,7 +623,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -490,7 +635,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -503,16 +648,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -535,7 +699,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -547,7 +711,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -560,16 +724,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -592,7 +775,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -604,7 +787,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -617,16 +800,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -649,7 +851,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -661,7 +863,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -674,16 +876,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -706,7 +927,7 @@
           }
         },
         "phase": {
-          "tag": "Idle",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -718,7 +939,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -731,16 +952,35 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
-          "assetIds": [],
+          "assetIds": [
+            {
+              "#bigint": "101"
+            },
+            {
+              "#bigint": "102"
+            }
+          ],
           "releaseId": {
-            "#bigint": "0"
+            "#bigint": "42"
           },
           "status": {
-            "tag": "Unavailable",
+            "tag": "FullRelease",
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -763,7 +1003,7 @@
           }
         },
         "phase": {
-          "tag": "Downloading",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -775,7 +1015,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -788,13 +1028,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -805,6 +1051,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -827,7 +1079,7 @@
           }
         },
         "phase": {
-          "tag": "Downloading",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
@@ -839,7 +1091,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -852,13 +1104,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -869,6 +1127,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -891,23 +1155,19 @@
           }
         },
         "phase": {
-          "tag": "Downloading",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -918,6 +1178,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
           }
         },
         "selected": {
@@ -926,7 +1192,7 @@
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -937,6 +1203,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -959,16 +1231,12 @@
           }
         },
         "phase": {
-          "tag": "Downloading",
+          "tag": "Failed",
           "value": {
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -988,13 +1256,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1005,6 +1279,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1032,11 +1312,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1056,13 +1332,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1073,6 +1355,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1100,11 +1388,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1124,13 +1408,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1141,6 +1431,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1168,11 +1464,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1192,13 +1484,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1209,6 +1507,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1236,11 +1540,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1260,13 +1560,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1277,6 +1583,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1304,11 +1616,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1328,13 +1636,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1345,6 +1659,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1372,11 +1692,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1396,13 +1712,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1413,6 +1735,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1440,11 +1768,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1464,13 +1788,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1481,6 +1811,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }
@@ -1508,11 +1844,7 @@
             "#tup": []
           }
         },
-        "received": [
-          {
-            "#bigint": "101"
-          }
-        ],
+        "received": [],
         "remote": {
           "assetIds": [
             {
@@ -1532,13 +1864,19 @@
             }
           }
         },
+        "remoteCommit": {
+          "tag": "CheckoutCommit",
+          "value": {
+            "#tup": []
+          }
+        },
         "selected": {
           "assetIds": [
             {
               "#bigint": "101"
             },
             {
-              "#bigint": "202"
+              "#bigint": "102"
             }
           ],
           "releaseId": {
@@ -1549,6 +1887,12 @@
             "value": {
               "#tup": []
             }
+          }
+        },
+        "tagObservation": {
+          "tag": "NoCommit",
+          "value": {
+            "#tup": []
           }
         }
       }

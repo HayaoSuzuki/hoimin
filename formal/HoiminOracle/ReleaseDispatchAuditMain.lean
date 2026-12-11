@@ -22,7 +22,7 @@ private def fixtures : List (String × List Action) := [
   ("tag_unavailable", [.send .accepted, .prepare 1 false]),
   ("remote_tracking_branch_does_not_supply_revision", [.send .accepted, .moveMain 2,
     .send .accepted, .prepare 2 false false true]),
-  ("same_name_branch_resolution", [.send .accepted, .moveMain 2, .send .accepted,
+  ("same_name_branch_cannot_supply_tag_commit", [.send .accepted, .moveMain 2, .send .accepted,
     .prepare 1 false true, .prepare 2 false true, .prepare 2 true true])
 ]
 
@@ -62,7 +62,8 @@ private def actionJson : Action → Lean.Json
       ("id", Lean.toJson id), ("tag_exists", Lean.toJson tagExists),
       ("branch_exists", Lean.toJson branchExists), ("remote_tracking", Lean.toJson remoteTracking)]
 
-private def execute (useLiveHead deduplicate : Bool) (state : State) (action : Action) : State × Lean.Json :=
+private def execute (useLiveHead deduplicate useSameNameBranch : Bool)
+    (state : State) (action : Action) : State × Lean.Json :=
   match action with
   | .send reply =>
     let original := dispatch state source reply
@@ -76,8 +77,8 @@ private def execute (useLiveHead deduplicate : Bool) (state : State) (action : A
     | none => (state, .null)
     | some child =>
       let checked := if useLiveHead then { child with checkout := state.main } else child
-      let revision := resolve (if tagExists then some 1 else none) (if branchExists then some 2 else none)
-      let result := prepare checked revision
+      let tagCommit := if tagExists then some 1 else if useSameNameBranch && branchExists then some 2 else none
+      let result := prepare checked tagCommit
         (fun commit checkout =>
           (commit == 1 && (checkout == 1 || checkout == 2)) || (commit == 2 && checkout == 2))
       (state, preparationJson result)
@@ -92,7 +93,7 @@ private def replay (simulate : State → Action → State × Lean.Json)
 
 private def corpus : String := String.join (fixtures.map fun (id, actions) => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
-  ("trace", .arr (replay (execute false false) ⟨1, 0, [], []⟩ actions).toArray)]).compress ++ "\n")
+  ("trace", .arr (replay (execute false false false) ⟨1, 0, [], []⟩ actions).toArray)]).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -105,10 +106,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale release dispatch corpus: {path}"
     return 1
   | ["--sensitivity"] =>
-    for (name, simulate) in [("read_live_checkout", execute true false),
-        ("deduplicate_accepted_dispatches", execute false true)] do
+    for (name, simulate) in [("read_live_checkout", execute true false false),
+        ("deduplicate_accepted_dispatches", execute false true false),
+        ("uses_same_name_branch_without_tag", execute false false true)] do
       if let some witness := fixtures.find? (fun (_, actions) =>
-          replay simulate ⟨1, 0, [], []⟩ actions != replay (execute false false) ⟨1, 0, [], []⟩ actions) then
+          replay simulate ⟨1, 0, [], []⟩ actions != replay (execute false false false) ⟨1, 0, [], []⟩ actions) then
         IO.println s!"{name}: {witness.1}"
       else
         IO.eprintln s!"missed release dispatch variant: {name}"

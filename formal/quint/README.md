@@ -1005,17 +1005,15 @@ run after the retry. These transport outcomes are inputs to the model.
 [Release workflow](../../.github/workflows/release.yml), [GitHub dispatch endpoint](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
 
 The child uses the `main` revision captured for its own event. A re-run of that
-child keeps the checkout SHA. Preparation separately resolves the release tag
-name and checks whether the resolved commit is an ancestor of that checkout.
+child keeps the checkout SHA. Preparation resolves the exact release tag ref
+and checks whether its commit is an ancestor of that checkout.
 A fast-forward of `main` can still admit the original tag, and a new dispatch after a divergent
 rewrite can fail the ancestry check even when an earlier child can stage it.
 [Workflow dispatch event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [GitHub rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
 
-With a tag and local branch of the same name, the unqualified Git revision
-resolves the tag first. With only the local branch, the ancestry check uses
-that branch's commit. The remote-tracking fixture requires `origin/v1.2.3`
-to select its branch. The local branch fixture adds that branch explicitly.
-GitHub Release lookup and provenance verification follow the ancestry check.
+Preparation stops when the checkout lacks `refs/tags/<tag>`, including when a
+local or remote-tracking branch has the same name. GitHub Release lookup and
+provenance verification follow the ancestry check.
 [Git revision syntax](https://git-scm.com/docs/gitrevisions).
 
 [Lean](../HoiminOracle/HoiminOracle/ReleaseDispatchModel.lean) connects the
@@ -1365,14 +1363,17 @@ bundle conversion with signature services substituted locally.
 The [release source model](pypi_release_source.qnt) pins the release found
 by tag and downloads its required assets by ID. Staging requires a fresh
 response for that same release with the expected tag, full-release status,
-and unchanged asset IDs. Lean proves agreement between the downloaded bytes'
-asset IDs and both snapshots, and checks their digest against every value
-GitHub reports. The manifest and signature checks still apply when a
-GitHub digest is absent. The local workflow replay exercises fourteen
-scenarios with GitHub and signature services doubled. It tests a release
-becoming a prerelease during download and checks the exact requested asset
-IDs. The final read and staging remain separate operations.
-[GitHub release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset).
+and unchanged asset IDs. A separate Git reference read must resolve the
+current tag to the checkout's commit. Lean proves that the download evidence
+agrees with both asset snapshots and that the staging gate requires a matching
+tag commit. Manifest and signature checks still apply when a GitHub digest
+is absent. The local workflow replay exercises eighteen scenarios with
+GitHub and signature services doubled, including an annotated tag, a
+prerelease transition, and a Git tag moving while the release ID and assets
+stay the same. The release and Git tag reads can observe different points
+in time, and each can change again before staging.
+[GitHub release assets](https://docs.github.com/en/rest/releases/assets#get-a-release-asset) ·
+[Git references](https://docs.github.com/en/rest/git/refs#get-a-reference).
 
 `BuildAttestationStaging` follows verification of the three wheel and
 attestation pairs, copying files, cleaning the private directory, writing job
