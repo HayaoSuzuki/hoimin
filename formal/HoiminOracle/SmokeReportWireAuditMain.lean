@@ -5,6 +5,7 @@ import Lean.Data.Json
 open HoiminOracle.SmokeReportWire
 open Lean (Json toJson)
 open HoiminOracle.ReportSequence (Status Outcome statusOfOutcome reportedStatusMatches inconclusiveCount)
+open HoiminOracle.ReportSequence (ArchiveEvent EventKind MutantId RunId archiveSequenceAccepted)
 
 private def member (key value : String) : String × String :=
   ((Json.str key).compress, value)
@@ -33,13 +34,40 @@ private def finishForStatuses (observed : List Status) (score : String) : String
 private def started := "{\"kind\":\"run_started\"}"
 private def ordinaryOutput := "{\"token\":\"spool\",\"retained\":1,\"observed\":2}"
 private def ordinaryElapsed := "{\"secs\":0,\"nanos\":1}"
-private def mutant := "{\"kind\":\"mutant_finished\",\"file\":\"ソース.py\",\"status\":\"killed\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
+private def baseline := objectJson [
+  member "kind" "\"baseline_finished\"", member "termination" "{\"Exit\":0}",
+  member "elapsed_ms" "1", member "resource_mode" "\"best_effort\"", member "output" ordinaryOutput]
+private def mutant := "{\"kind\":\"mutant_finished\",\"status\":\"killed\",\"outcome\":{\"executed\":{\"termination\":{\"Exit\":1},\"output_state\":\"complete\",\"output\":" ++
   ordinaryOutput ++ ",\"elapsed\":" ++ ordinaryElapsed ++ "}}}"
 private def finished := finishForStatuses [.killed] "1.0"
 private def incomplete := finished.replace "\"complete\":true" "\"complete\":false"
 
-private def runLines (newline : String) (last := finished) (terminated := true) : String :=
-  String.intercalate newline [started, mutant, last] ++ if terminated then newline else ""
+private def envelope (sequence : Nat) (row : String) (extraFields : List (String × String) := [])
+    (runId := "fixture-run") (schema := "10") (invalidSequenceToken : Option String := none) : String :=
+  let fields := [member "run_id" (Json.str runId).compress,
+    member "sequence" (invalidSequenceToken.getD (toString sequence)),
+    member "schema_version" schema] ++ extraFields
+  "{" ++ String.intercalate "," (fields.map fun (key, value) => key ++ ":" ++ value) ++
+    "," ++ (row.drop 1).toString
+
+private def mutationRows (index : Nat) (row : String) : List String :=
+  let candidate := s!"fixture-{index}"
+  let id := (Json.str candidate).compress
+  let sequence := toString (index + 1)
+  let started := objectJson [member "kind" "\"mutant_started\"", member "mutant_id" id,
+    member "mutant_sequence" sequence]
+  let identity := objectJson [member "id" id, member "sequence" sequence, member "path" "\"ソース.py\""]
+  [envelope (index * 2 + 3) started, envelope (index * 2 + 4) row [member "candidate" identity]]
+
+private def runRows (mutants := [mutant]) (last := finished) (header := started) : List String :=
+  [envelope 1 header, envelope 2 baseline] ++
+    (mutants.zipIdx.flatMap fun (row, index) => mutationRows index row) ++
+    [envelope (mutants.length * 2 + 3) last]
+
+private def runLines (newline : String) (last := finished) (terminated := true)
+    (header := started) : String :=
+  String.intercalate newline (runRows (last := last) (header := header)) ++
+    if terminated then newline else ""
 
 private inductive Encoding | complete | truncated | trailing | plain
   deriving DecidableEq
@@ -57,6 +85,7 @@ private structure Fixture where
   invalidEvidence : Bool := false
   invalidStatus : Bool := false
   invalidSummary : Bool := false
+  invalidLifecycle : Bool := false
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -74,11 +103,11 @@ private def endings : List (String × String) := [("lf", "\n"), ("crlf", "\r\n")
 
 private def recordFixtures : List Fixture := separators.flatMap fun (name, separator) =>
   let text := String.singleton separator
-  let mutantWithSeparator := mutant.replace "ソース.py" ("ソース" ++ text ++ "名.py")
+  let rowsWithSeparator := runRows.map fun row => row.replace "ソース.py" ("ソース" ++ text ++ "名.py")
   let misplaced := runLines text
   { id := s!"{name}_between_json_objects", stdout := misplaced, report := misplaced } ::
     endings.map fun (ending, newline) =>
-      let wire := String.intercalate newline [started, mutantWithSeparator, finished] ++ newline
+      let wire := String.intercalate newline rowsWithSeparator ++ newline
       { id := s!"{name}_inside_json_string_{ending}", stdout := wire, report := wire }
 
 private def blankFixtures : List Fixture :=
@@ -88,7 +117,8 @@ private def blankFixtures : List Fixture :=
   let blanks := ("ascii", " \t ") ::
     (otherBlanks.map fun (name, character) => (name, " " ++ String.singleton character ++ "\t"))
   blanks.flatMap fun (name, row) => endings.map fun (ending, newline) =>
-    let wire := String.intercalate newline [row, started, row, " \t" ++ mutant, finished, row] ++ newline
+    let rows := row :: runRows.flatMap (fun record => [" \t" ++ record, row])
+    let wire := String.intercalate newline rows ++ newline
     reportFixture s!"blank_record_{name}_{ending}" wire wire
 
 private def exitCodeJson : ExitCode → String
@@ -137,7 +167,7 @@ private def configFixture (name : String) (tokens : List ValueToken) (replaceExt
     Fixture :=
   let values := String.intercalate "," (tokens.map fun token => valueTokenJson token replaceExtensions)
   let runStart := "{\"kind\":\"run_started\",\"normalized_config\":{\"opaque\":{\"values\":[" ++ values ++ "]}}}"
-  let wire := String.intercalate "\n" [runStart, mutant, finished] ++ "\n"
+  let wire := runLines "\n" (header := runStart)
   reportFixture s!"config_value_{name}" wire wire
 
 private structure FieldFixture where
@@ -150,8 +180,8 @@ private def runWithMutant (row : String) (earlierMutant := false) (survived := f
   let counts := (if earlierMutant then [Status.killed] else []) ++
     [if survived then .survived else .killed]
   let score := if survived then (if earlierMutant then "0.5" else "0.0") else "1.0"
-  String.intercalate "\n" ([started] ++ (if earlierMutant then [mutant] else []) ++
-    [row, finishForStatuses counts score]) ++ "\n"
+  let mutants := (if earlierMutant then [mutant] else []) ++ [row]
+  String.intercalate "\n" (runRows mutants (finishForStatuses counts score)) ++ "\n"
 
 private def mutantWithOutcome (outcome : String) (status := Status.killed) : String :=
   objectJson [member "kind" "\"mutant_finished\"", member "outcome" outcome,
@@ -173,7 +203,7 @@ private def fieldFixtures : List FieldFixture :=
   let termination := member "termination" "{\"Exit\":1}"
   let conclusiveExecution := objectJson ([termination, outputComplete] ++ ordinaryEvidenceFields)
   let reused := objectJson [member "reused" "{\"status\":\"survived\"}"]
-  let withStart := fun row => String.intercalate "\n" [row, mutant, finished] ++ "\n"
+  let withStart := fun row => runLines "\n" (header := row)
   let withExecution := fun fields => runWithMutant (mutantWithOutcome (executed fields))
   [
     ⟨"initial_kind", .initialEvent, [startKind, startKind], withStart⟩,
@@ -357,8 +387,8 @@ private def statusFixture (name : String) (outcome : Outcome) (reported : Option
   let row := objectJson ([member "kind" "\"mutant_finished\"", member "outcome" (outcomeJson outcome)] ++ claimed)
   let observed := if status.conclusive then [status] else [.killed, status]
   let score := if status == .survived then "0.0" else "1.0"
-  let rows := [started] ++ (if status.conclusive then [] else [mutant]) ++
-    [row, finishForStatuses observed score]
+  let mutants := (if status.conclusive then [] else [mutant]) ++ [row]
+  let rows := runRows mutants (finishForStatuses observed score)
   let wire := String.intercalate "\n" rows ++ "\n"
   { id := s!"reported_status_{name}", stdout := wire, report := wire,
     invalidStatus := nonString || !reportedStatusMatches outcome reported,
@@ -392,10 +422,10 @@ private def summaryFixtures : List Fixture :=
     let wire := runLines "\n" last
     { id := s!"summary_evidence_{name}", stdout := wire, report := wire, invalidSummary := true : Fixture }
   let survived := mutantWithOutcome (outcomeJson (.reused .survived)) .survived
-  let fractionalRows := [started, mutant, survived, survived,
-    finishForStatuses [.killed, .survived, .survived] "0.3333333333333333"]
+  let fractionalRows := runRows [mutant, survived, survived]
+    (finishForStatuses [.killed, .survived, .survived] "0.3333333333333333")
   let fractionalWire := String.intercalate "\n" fractionalRows ++ "\n"
-  let zeroScore := String.intercalate "\n" [started, survived, finishForStatuses [.survived] "-0"] ++ "\n"
+  let zeroScore := String.intercalate "\n" (runRows [survived] (finishForStatuses [.survived] "-0")) ++ "\n"
   [
     reportFixture "summary_fractional_score" fractionalWire fractionalWire,
     reportFixture "summary_negative_zero_score" zeroScore zeroScore,
@@ -416,6 +446,97 @@ private def summaryFixtures : List Fixture :=
     badSummary ("null_score", finishWithCounts (objectJson (replaceScore "null")))
   ]
 
+private structure LifecycleRow where
+  archived : ArchiveEvent
+  schema : Nat := 10
+  invalidSequenceToken : Option String := none
+  unknownKind : Bool := false
+
+private def lifecycleRow (sequence : Nat) (kind : EventKind) (runId := RunId.first) : LifecycleRow :=
+  { archived := .report ⟨runId, sequence, kind⟩ }
+
+private def lifecycleBaseline (sequence : Nat) : LifecycleRow :=
+  { archived := .baseline .first sequence }
+
+private def mutantName (id : MutantId) : String :=
+  match id with | .alpha => "\"alpha\"" | .beta => "\"beta\""
+
+private def lifecycleRowJson (row : LifecycleRow) (last : String) : String :=
+  let event := row.archived.event
+  let body := if row.unknownKind then "{\"kind\":\"unknown\"}" else match event.kind with
+    | .runStarted => started
+    | .diagnostic => if row.archived.isBaseline then baseline
+        else "{\"kind\":\"diagnostic\",\"level\":\"info\",\"code\":\"fixture\",\"message\":\"fixture\"}"
+    | .runFinished => last
+    | .mutantStarted id sequence => objectJson [member "kind" "\"mutant_started\"",
+        member "mutant_id" (mutantName id), member "mutant_sequence" (toString sequence)]
+    | .mutantFinished id sequence outcome =>
+      let candidate := objectJson [member "id" (mutantName id), member "sequence" (toString sequence)]
+      objectJson [member "kind" "\"mutant_finished\"", member "candidate" candidate,
+        member "outcome" (outcomeJson outcome), member "status" (Json.str (statusName (statusOfOutcome outcome))).compress]
+  let runId := match event.runId with | .first => "fixture-run" | .second => "other-run"
+  envelope event.sequence body (runId := runId) (schema := toString row.schema)
+    (invalidSequenceToken := row.invalidSequenceToken)
+
+private def lifecycleCases : List (String × List LifecycleRow) :=
+  let header := lifecycleRow 1 .runStarted
+  let baselineRow := lifecycleBaseline 2
+  let startAlpha := lifecycleRow 3 (.mutantStarted .alpha 1)
+  let outcome := Outcome.executed .exitNonzero .complete
+  let finishAlpha := lifecycleRow 4 (.mutantFinished .alpha 1 outcome)
+  let finishRun := lifecycleRow 5 .runFinished
+  let finishedMutation := [header, baselineRow, startAlpha, finishAlpha]
+  [
+    ("matching", finishedMutation ++ [finishRun]),
+    ("sequence_gap", finishedMutation ++ [lifecycleRow 9 .runFinished]),
+    ("sequence_at_u64_max", finishedMutation ++ [lifecycleRow (2 ^ 64 - 1) .runFinished]),
+    ("interleaved_mutants", [header, baselineRow, startAlpha, lifecycleRow 4 (.mutantStarted .beta 2),
+      lifecycleRow 5 (.mutantFinished .beta 2 outcome), lifecycleRow 6 .diagnostic,
+      lifecycleRow 7 (.mutantFinished .alpha 1 outcome), lifecycleRow 8 .runFinished]),
+    ("repeat_sequence", finishedMutation ++ [lifecycleRow 4 .runFinished]),
+    ("decreasing_sequence", finishedMutation ++ [lifecycleRow 2 .runFinished]),
+    ("sequence_above_u64_max", finishedMutation ++ [lifecycleRow (2 ^ 64) .runFinished]),
+    ("fractional_sequence", finishedMutation ++ [{ finishRun with invalidSequenceToken := some "5.0" }]),
+    ("boolean_sequence", finishedMutation ++ [{ finishRun with invalidSequenceToken := some "true" }]),
+    ("negative_zero_sequence", finishedMutation ++ [{ finishRun with invalidSequenceToken := some "-0" }]),
+    ("wrong_schema", finishedMutation ++ [{ finishRun with schema := 9 }]),
+    ("foreign_run", finishedMutation ++ [lifecycleRow 5 .runFinished (runId := .second)]),
+    ("unknown_event_kind", finishedMutation ++ [{ lifecycleRow 5 .diagnostic with unknownKind := true },
+      lifecycleRow 6 .runFinished]),
+    ("second_run_started", finishedMutation ++ [lifecycleRow 5 .runStarted, lifecycleRow 6 .runFinished]),
+    ("events_after_finish", finishedMutation ++ [finishRun, lifecycleRow 6 .diagnostic, lifecycleRow 7 .runFinished]),
+    ("baseline_missing", [header, startAlpha, finishAlpha, finishRun]),
+    ("baseline_repeated", finishedMutation ++ [lifecycleBaseline 5, lifecycleRow 6 .runFinished]),
+    ("baseline_late", [header, lifecycleRow 2 (.mutantStarted .alpha 1), lifecycleBaseline 3,
+      finishAlpha, finishRun]),
+    ("mutant_start_missing", [header, baselineRow, finishAlpha, finishRun]),
+    ("mutant_start_id_mismatch", [header, baselineRow, lifecycleRow 3 (.mutantStarted .beta 1),
+      finishAlpha, finishRun]),
+    ("mutant_start_sequence_mismatch", [header, baselineRow, lifecycleRow 3 (.mutantStarted .alpha 2),
+      finishAlpha, finishRun]),
+    ("mutant_start_repeated", [header, baselineRow, startAlpha,
+      lifecycleRow 4 (.mutantStarted .alpha 1), lifecycleRow 5 (.mutantFinished .alpha 1 outcome),
+      lifecycleRow 6 .runFinished]),
+    ("mutant_reused_identity", finishedMutation ++ [lifecycleRow 5 (.mutantStarted .alpha 1),
+      lifecycleRow 6 (.mutantFinished .alpha 1 outcome), lifecycleRow 7 .runFinished]),
+    ("mutant_finish_repeated", finishedMutation ++ [lifecycleRow 5 (.mutantFinished .alpha 1 outcome),
+      lifecycleRow 6 .runFinished]),
+    ("active_mutants_at_finish", finishedMutation ++ [lifecycleRow 5 (.mutantStarted .beta 2),
+      lifecycleRow 6 .runFinished]),
+  ]
+
+private def lifecycleFixtures : List Fixture := lifecycleCases.map fun (name, rows) =>
+  let outcomes := rows.filterMap fun row => match row.archived.event.kind with
+    | .mutantFinished _ _ outcome => some outcome
+    | _ => none
+  let last := finishForStatuses (outcomes.map statusOfOutcome) "1.0"
+  let wire := String.intercalate "\n" (rows.map fun row => lifecycleRowJson row last) ++ "\n"
+  let validEnvelope := rows.all fun row =>
+    row.schema == 10 && decide (row.archived.event.sequence < 2 ^ 64) &&
+      row.invalidSequenceToken.isNone && !row.unknownKind
+  let valid := validEnvelope && archiveSequenceAccepted (rows.map (·.archived))
+  { id := s!"lifecycle_{name}", stdout := wire, report := wire, invalidLifecycle := !valid }
+
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
   reportFixture "identical_crlf_is_accepted" crlf crlf,
@@ -423,8 +544,8 @@ private def fixtures : List Fixture := [
   reportFixture "lf_stdout_does_not_match_crlf_report" lf crlf,
   reportFixture "identical_cr_is_accepted" cr cr,
   reportFixture "cr_stdout_does_not_match_lf_report" cr lf,
-  reportFixture "equal_mixed_newlines_are_accepted" (started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n")
-      (started ++ "\r\n" ++ mutant ++ "\r" ++ finished ++ "\n"),
+  (let wire := envelope 1 started ++ "\r\n" ++ String.intercalate "\r" runRows.tail ++ "\n"
+   reportFixture "equal_mixed_newlines_are_accepted" wire wire),
   reportFixture "missing_final_newline_is_a_byte_mismatch" lf (runLines "\n" finished false),
   reportFixture "truncated_frame_is_rejected" crlf crlf .truncated,
   reportFixture "trailing_frame_is_rejected" lf lf .trailing,
@@ -465,7 +586,8 @@ private def legacyMutantExit : ExitCode → Bool
 
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
-    (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false) : Bool :=
+    (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false)
+    (ignoreLifecycle := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
@@ -474,7 +596,8 @@ private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := fal
     (allowDuplicates || !fixture.duplicateCheckedField) &&
     (allowInvalidVariant || !fixture.invalidVariant) &&
     (ignoreEvidence || !fixture.invalidEvidence) &&
-    (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary))
+    (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary)) &&
+    (ignoreLifecycle || !fixture.invalidLifecycle)
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -488,11 +611,12 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (if fixture.invalidVariant then [("invalid_variant", toJson true)] else []) ++
     (if fixture.invalidEvidence then [("invalid_evidence", toJson true)] else []) ++
     (if fixture.invalidStatus then [("invalid_status", toJson true)] else []) ++
-    (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []))
+    (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []) ++
+    (if fixture.invalidLifecycle then [("invalid_lifecycle", toJson true)] else []))
 
 private def corpus (fields : List Fixture) : String :=
-  String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures).map fun fixture =>
-    (fixtureJson fixture).compress ++ "\n")
+  String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
+    lifecycleFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -513,6 +637,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in lifecycleFixtures.filter (·.invalidLifecycle) do
+      unless observe fixture (ignoreLifecycle := true) && !observe fixture do
+        IO.eprintln s!"ignoring lifecycle checks did not accept an invalid fixture: {fixture.id}"
+        return 2
+      IO.println s!"unchecked_report_lifecycle: {fixture.id}"
     for fixture in (statusFixtures ++ summaryFixtures).filter (fun fixture =>
         fixture.invalidStatus || fixture.invalidSummary) do
       unless observe fixture (ignoreResult := true) && !observe fixture do

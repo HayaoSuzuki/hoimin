@@ -265,6 +265,108 @@ def _reject_report_constant(spelling: str) -> NoReturn:
     raise json.JSONDecodeError(msg, spelling, 0)
 
 
+_REPORT_EVENT_KINDS = (
+    "run_started",
+    "baseline_finished",
+    "mutant_started",
+    "mutant_finished",
+    "diagnostic",
+    "run_finished",
+)
+
+
+def _report_mutant_identity(
+    fields: _ReportObject, id_field: str, sequence_field: str
+) -> tuple[str, int]:
+    fields.require_unique(id_field, sequence_field)
+    mutant_id = fields.get(id_field)
+    sequence = fields.get(sequence_field)
+    assert isinstance(mutant_id, str), (
+        "smoke report lifecycle requires a string mutant ID"
+    )
+    invalid_sequence = "smoke report lifecycle requires a u64 mutant sequence"
+    assert type(sequence) is int, invalid_sequence
+    assert 0 <= sequence < 2**64, invalid_sequence
+    return mutant_id, sequence
+
+
+def _assert_report_lifecycle(events: list[_ReportObject]) -> None:
+    schema_path = (
+        REPOSITORY_ROOT / "docs/user/reference/json-schema/run-event.schema.json"
+    )
+    schema = json.loads(schema_path.read_text(encoding="utf-8"))
+    expected_version = schema["$defs"]["schemaVersion"]["const"]
+    run_id = events[0].get("run_id")
+    assert isinstance(run_id, str), "smoke report lifecycle requires a string run ID"
+    previous_sequence = -1
+    baseline_seen = False
+    seen: dict[str, int] = {}
+    active: set[str] = set()
+    for index, event in enumerate(events):
+        event.require_unique("run_id", "schema_version", "sequence")
+        assert event.get("run_id") == run_id, (
+            "smoke report lifecycle contains a different run ID"
+        )
+        schema_version = event.get("schema_version")
+        invalid_version = (
+            f"smoke report lifecycle requires schema version {expected_version}"
+        )
+        assert type(schema_version) is int, invalid_version
+        assert schema_version == expected_version, invalid_version
+        sequence = event.get("sequence")
+        invalid_sequence = "smoke report lifecycle requires a u64 event sequence"
+        assert type(sequence) is int, invalid_sequence
+        assert 0 <= sequence < 2**64, invalid_sequence
+        assert sequence > previous_sequence, (
+            "smoke report lifecycle sequence must strictly increase"
+        )
+        previous_sequence = sequence
+        kind = event.get("kind")
+        assert kind in _REPORT_EVENT_KINDS, (
+            f"smoke report lifecycle has an unknown event kind: {kind!r}"
+        )
+        if kind == "run_started":
+            assert index == 0, "smoke report lifecycle contains repeated run_started"
+        elif kind == "baseline_finished":
+            assert not baseline_seen, (
+                "smoke report lifecycle contains a second baseline"
+            )
+            baseline_seen = True
+        elif kind == "mutant_started":
+            assert baseline_seen, (
+                "smoke report lifecycle requires a baseline before mutants"
+            )
+            mutant_id, mutant_sequence = _report_mutant_identity(
+                event, "mutant_id", "mutant_sequence"
+            )
+            assert mutant_id not in seen, (
+                "smoke report lifecycle repeats a mutant start"
+            )
+            seen[mutant_id] = mutant_sequence
+            active.add(mutant_id)
+        elif kind == "mutant_finished":
+            event.require_unique("candidate")
+            candidate = event.get("candidate")
+            assert isinstance(candidate, _ReportObject), (
+                "smoke report lifecycle requires a candidate object"
+            )
+            mutant_id, mutant_sequence = _report_mutant_identity(
+                candidate, "id", "sequence"
+            )
+            assert mutant_id in active, (
+                "smoke report lifecycle finishes a mutant without an active start"
+            )
+            assert seen[mutant_id] == mutant_sequence, (
+                "smoke report lifecycle changes a mutant sequence"
+            )
+            active.remove(mutant_id)
+        elif kind == "run_finished":
+            assert index == len(events) - 1, (
+                "smoke report lifecycle contains events after run_finished"
+            )
+            assert not active, "smoke report lifecycle ends with active mutants"
+
+
 def assert_mutation_result(output: str) -> None:
     # Split only physical record endings so Unicode separators inside JSON stay intact.
     # Only spaces and tabs can fill an otherwise blank record.
@@ -289,6 +391,7 @@ def assert_mutation_result(output: str) -> None:
     assert summary.get("kind") == "run_finished", (
         "mutation run requires a final run_finished event"
     )
+    _assert_report_lifecycle(events)
     summary.require_unique("complete", "exit_code")
     assert summary.get("complete") is True, (
         f"mutation run did not complete successfully: {summary!r}"

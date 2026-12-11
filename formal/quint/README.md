@@ -424,6 +424,12 @@ summary must match the counts derived from those outcomes. The score
 is the killed count divided by the total killed and survived count.
 A completed run contains zero inconclusive mutants.
 
+The event stream uses the published schema version and one run ID.
+Unsigned 64-bit event sequences strictly increase and may contain gaps.
+The run has one header, one baseline before mutant starts, and a final
+summary. Each mutant finishes once with the same ID and mutant sequence
+as its start. All starts must have a matching finish before the summary.
+
 Lean proves that, given a complete run and a decoded frame, acceptance
 requires exact byte equality. Lean also proves the accepted exit-code forms
 and the integer bounds, and proves that blank filtering retains a record
@@ -437,16 +443,18 @@ both objects and that integer members obey their exact bounds. The
 Lean JSON parser checks the rendered fixtures and decodes the member
 names. The report sequence model proves that the reported status agrees
 with the outcome and that the conclusive and inconclusive counts
-partition the results.
+partition the results. Its archive model requires a preceding baseline
+before a mutant starts and rejects a repeated baseline.
 Quint checks representative records, line endings, and values near the
 integer bounds. Its variants reproduce the CRLF byte mismatch, Unicode
 record splitting, general whitespace filtering, acceptance of bare
 constants, acceptance of numeric values with the wrong JSON type or
 range, keeping the last duplicate field, and partial matching of
-tagged objects, ignoring execution evidence, and ignoring the reported
-status or summary counts. The 167 Lean-generated
+tagged objects, ignoring execution evidence, ignoring the reported
+status or summary counts, and ignoring event order or identity. The 192 Lean-generated
 cases run an actual subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
+[Lean report sequence model](../HoiminOracle/HoiminOracle/ReportSequenceModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
 

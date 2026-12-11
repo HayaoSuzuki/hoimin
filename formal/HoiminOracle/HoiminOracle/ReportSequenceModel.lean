@@ -216,4 +216,47 @@ def run : State → List Event → State
   | state, [] => state
   | state, event :: rest => run (step state event).state rest
 
+-- The archive reader treats baseline as an ordinary lifecycle event and
+-- additionally requires it once, before any mutant starts.
+inductive ArchiveEvent where
+  | report (event : Event)
+  | baseline (runId : RunId) (sequence : Nat)
+
+def ArchiveEvent.event : ArchiveEvent → Event
+  | .report event => event
+  | .baseline runId sequence => ⟨runId, sequence, .diagnostic⟩
+
+def ArchiveEvent.isBaseline : ArchiveEvent → Bool
+  | .report _ => false
+  | .baseline .. => true
+
+structure ArchiveState where
+  sequence : State := initial
+  baselineSeen : Bool := false
+
+def baselineOrderAllows (state : ArchiveState) : ArchiveEvent → Bool
+  | .baseline .. => !state.baselineSeen
+  | .report ⟨_, _, .mutantStarted ..⟩ => state.baselineSeen
+  | .report _ => true
+
+def archiveStep (state : ArchiveState) (event : ArchiveEvent) : Option ArchiveState :=
+  let verdict := step state.sequence event.event
+  if baselineOrderAllows state event && verdict.rejection.isNone then
+    some { sequence := verdict.state, baselineSeen := state.baselineSeen || event.isBaseline }
+  else none
+
+def archiveSequenceAccepted (events : List ArchiveEvent) : Bool :=
+  (events.foldlM archiveStep ({} : ArchiveState)).any (·.sequence.finished)
+
+theorem accepted_archive_mutant_start_requires_baseline (state : ArchiveState)
+    (runId : RunId) (sequence candidateSequence : Nat) (id : MutantId) (next : ArchiveState)
+    (accepted : archiveStep state (.report ⟨runId, sequence, .mutantStarted id candidateSequence⟩) =
+      some next) : state.baselineSeen = true := by
+  cases baseline : state.baselineSeen <;> simp [archiveStep, baselineOrderAllows, baseline] at *
+
+theorem duplicate_baseline_cannot_advance_archive (state : ArchiveState) (runId : RunId) (sequence : Nat)
+    (seen : state.baselineSeen = true) :
+    archiveStep state (.baseline runId sequence) = none := by
+  simp [archiveStep, baselineOrderAllows, seen]
+
 end HoiminOracle.ReportSequence

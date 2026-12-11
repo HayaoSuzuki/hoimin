@@ -37,20 +37,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }
@@ -107,20 +101,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }
@@ -183,20 +171,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }
@@ -253,20 +235,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }
@@ -358,20 +334,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }
@@ -428,20 +398,14 @@
             "value": {
               "names": [
                 {
-                  "tag": "ExecutedField",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                {
-                  "tag": "ReusedField",
+                  "tag": "ExitField",
                   "value": {
                     "#tup": []
                   }
                 }
               ],
               "site": {
-                "tag": "OutcomeFields",
+                "tag": "TerminationFields",
                 "value": {
                   "#tup": []
                 }

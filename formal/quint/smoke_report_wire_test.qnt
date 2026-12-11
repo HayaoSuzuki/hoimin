@@ -151,4 +151,16 @@ module SmokeReportWireTest {
   run ignoringResultConsistencyViolatesSafetyTest =
     init.then(acceptsUncheckedResultStep).then(acceptsUncheckedResultStep)
       .then(acceptsUncheckedResultStep).expect(s.phase == Accepted and not(Safety))
+
+  run increasingSequencesMayHaveGapsTest =
+    init.then(equalReportStep(sequenceGapReport)).then(equalReportStep(sequenceGapReport))
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run finishingWithoutStartingIsRejectedTest =
+    init.then(equalReportStep(missingStartReport)).then(equalReportStep(missingStartReport))
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run ignoringEventLifecycleViolatesSafetyTest =
+    init.then(acceptsUncheckedLifecycleStep).then(acceptsUncheckedLifecycleStep)
+      .then(acceptsUncheckedLifecycleStep).expect(s.phase == Accepted and not(Safety))
 }

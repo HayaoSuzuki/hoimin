@@ -35,38 +35,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -78,6 +54,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -92,38 +74,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -135,6 +93,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -155,38 +119,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -198,6 +138,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -212,38 +158,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -255,6 +177,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -268,36 +196,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Space",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -316,9 +214,163 @@
               }
             },
             {
-              "tag": "CR",
+              "tag": "LF",
               "value": {
                 "#tup": []
+              }
+            },
+            {
+              "tag": "ReportResult",
+              "value": {
+                "outcomes": [
+                  {
+                    "tag": "ExitNonzero",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ReusedSurvived",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ExitZero",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "reported": [
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "KilledResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  },
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "SurvivedResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  },
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "SurvivedResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  }
+                ],
+                "tally": {
+                  "tag": "TallyObject",
+                  "value": {
+                    "counts": {
+                      "#map": [
+                        [
+                          {
+                            "tag": "ErrorResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "KilledResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "1"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "NotRunResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "OutOfMemoryResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "ProcessLimitResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "SurvivedResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "2"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "TimeoutResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    "inconclusive": {
+                      "#bigint": "0"
+                    },
+                    "score": {
+                      "tag": "ScoreRatio",
+                      "value": {
+                        "denominator": {
+                          "#bigint": "2"
+                        },
+                        "numerator": {
+                          "#bigint": "1"
+                        }
+                      }
+                    }
+                  }
+                }
               }
             },
             {
@@ -340,38 +392,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -383,6 +411,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -397,38 +431,14 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "NonzeroInteger",
+              "tag": "FalseValue",
               "value": {
                 "#tup": []
               }
             }
           },
           {
-            "tag": "CR",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringOpen",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Nel",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "StringClose",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "CR",
+            "tag": "LF",
             "value": {
               "#tup": []
             }
@@ -440,6 +450,12 @@
               "value": {
                 "#tup": []
               }
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
             }
           }
         ],
@@ -453,36 +469,6 @@
                 "value": {
                   "#tup": []
                 }
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "LF",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Space",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "Tab",
-              "value": {
-                "#tup": []
-              }
-            },
-            {
-              "tag": "CR",
-              "value": {
-                "#tup": []
               }
             },
             {
@@ -501,9 +487,163 @@
               }
             },
             {
-              "tag": "CR",
+              "tag": "LF",
               "value": {
                 "#tup": []
+              }
+            },
+            {
+              "tag": "ReportResult",
+              "value": {
+                "outcomes": [
+                  {
+                    "tag": "ExitNonzero",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ReusedSurvived",
+                    "value": {
+                      "#tup": []
+                    }
+                  },
+                  {
+                    "tag": "ExitZero",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                ],
+                "reported": [
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "KilledResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  },
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "SurvivedResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  },
+                  {
+                    "tag": "NamedStatus",
+                    "value": {
+                      "tag": "SurvivedResult",
+                      "value": {
+                        "#tup": []
+                      }
+                    }
+                  }
+                ],
+                "tally": {
+                  "tag": "TallyObject",
+                  "value": {
+                    "counts": {
+                      "#map": [
+                        [
+                          {
+                            "tag": "ErrorResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "KilledResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "1"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "NotRunResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "OutOfMemoryResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "ProcessLimitResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "SurvivedResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "2"
+                          }
+                        ],
+                        [
+                          {
+                            "tag": "TimeoutResult",
+                            "value": {
+                              "#tup": []
+                            }
+                          },
+                          {
+                            "#bigint": "0"
+                          }
+                        ]
+                      ]
+                    },
+                    "inconclusive": {
+                      "#bigint": "0"
+                    },
+                    "score": {
+                      "tag": "ScoreRatio",
+                      "value": {
+                        "denominator": {
+                          "#bigint": "2"
+                        },
+                        "numerator": {
+                          "#bigint": "1"
+                        }
+                      }
+                    }
+                  }
+                }
               }
             },
             {

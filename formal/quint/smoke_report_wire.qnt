@@ -25,14 +25,27 @@ module SmokeReportWire {
   type Tally = { counts: ResultStatus -> int, inconclusive: int, score: Score }
   type ReportedTally = TallyObject(Tally) | MissingTally
   type ResultEvidence = { outcomes: List[OutcomeEvidence], reported: List[ReportedStatus], tally: ReportedTally }
+  type MutantId = AlphaId | BetaId
+  type Identity = { id: MutantId, sequence: int }
+  type ReportKind = ReportStart | ReportBaseline | MutationStart(Identity)
+    | MutationFinish(Identity) | ReportDiagnostic | ReportEnd | UnknownEvent
+  type ReportRun = PrimaryRun | ForeignRun
+  // Small integers and offsets from 2^64 retain order without large TLC literals.
+  type EventSequence = IntegerSequence(int) | SequenceLimitOffset(int) | InvalidSequence
+  type Envelope = { role: ReportKind, runId: ReportRun, sequence: EventSequence, currentSchema: bool }
+  type Replay = {
+    started: bool, baseline: bool, finished: bool, previous: EventSequence,
+    seen: Set[MutantId], active: Set[Identity], valid: bool,
+  }
   type ObjectNames = { site: ReportObject, names: List[FieldName] }
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
     | VerticalTab | FormFeed | RunConfig(List[ConfigValue]) | FieldNames(ObjectNames) | MutantEvidence(ExecutionEvidence)
-    | ReportResult(ResultEvidence)
+    | ReportResult(ResultEvidence) | ReportLifecycle(List[Envelope])
   type ParserPolicy = {
     unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
-    lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool, ignoresResult: bool,
+    lastDuplicateWins: bool, partialVariantMatch: bool, ignoresExecutionEvidence: bool,
+    ignoresResult: bool, ignoresLifecycle: bool,
   }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
@@ -44,7 +57,8 @@ module SmokeReportWire {
   var s: State
   pure val strictPolicy: ParserPolicy = {
     unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
-    lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false, ignoresResult: false,
+    lastDuplicateWins: false, partialVariantMatch: false, ignoresExecutionEvidence: false,
+    ignoresResult: false, ignoresLifecycle: false,
   }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
@@ -182,6 +196,62 @@ module SmokeReportWire {
       resultTally(1, 0, 1, 1, scoreRatio(1, 1))),
   )
 
+  // Preserve event order and identity in the lifecycle projection. The outer
+  // byte comparison still treats this projection as part of the saved report.
+  pure def wireWithLifecycle(events: List[Envelope]): Wire =
+    [mutant, LF, summary, LF, ReportLifecycle(events), LF]
+  pure def reportEvent(sequence: int, role: ReportKind): Envelope = {
+    role: role, runId: PrimaryRun, sequence: IntegerSequence(sequence), currentSchema: true,
+  }
+  pure val alphaIdentity: Identity = { id: AlphaId, sequence: 1 }
+  pure val betaIdentity: Identity = { id: BetaId, sequence: 2 }
+  pure val reportHeader = reportEvent(1, ReportStart)
+  pure val reportBaseline = reportEvent(2, ReportBaseline)
+  pure val startAlpha = reportEvent(3, MutationStart(alphaIdentity))
+  pure val finishAlpha = reportEvent(4, MutationFinish(alphaIdentity))
+  pure val reportEnd = reportEvent(5, ReportEnd)
+  pure val finishedMutation = [reportHeader, reportBaseline, startAlpha, finishAlpha]
+  pure val missingStartReport = wireWithLifecycle([reportHeader, reportBaseline, finishAlpha, reportEnd])
+  pure val sequenceGapReport = wireWithLifecycle(finishedMutation.append(reportEvent(9, ReportEnd)))
+  pure val validLifecycleWires = Set(
+    wireWithLifecycle(finishedMutation.append(reportEnd)), sequenceGapReport,
+    wireWithLifecycle(finishedMutation.concat([
+      { ...reportEvent(5, ReportDiagnostic), sequence: SequenceLimitOffset(-2) },
+      { ...reportEnd, sequence: SequenceLimitOffset(-1) },
+    ])),
+    wireWithLifecycle([reportHeader, reportBaseline, startAlpha, reportEvent(4, MutationStart(betaIdentity)),
+      reportEvent(5, MutationFinish(betaIdentity)), reportEvent(6, ReportDiagnostic),
+      reportEvent(7, MutationFinish(alphaIdentity)), reportEvent(8, ReportEnd)]),
+  )
+  pure val invalidLifecycleWires = Set(
+    missingStartReport,
+    wireWithLifecycle(finishedMutation.append(reportEvent(4, ReportEnd))),
+    wireWithLifecycle(finishedMutation.append(reportEvent(2, ReportEnd))),
+    wireWithLifecycle(finishedMutation.append({ ...reportEnd, sequence: SequenceLimitOffset(0) })),
+    wireWithLifecycle(finishedMutation.concat([
+      { ...reportEvent(5, ReportDiagnostic), sequence: SequenceLimitOffset(-1) }, reportEvent(6, ReportEnd),
+    ])),
+    wireWithLifecycle(finishedMutation.append({ ...reportEnd, sequence: InvalidSequence })),
+    wireWithLifecycle(finishedMutation.append({ ...reportEnd, runId: ForeignRun })),
+    wireWithLifecycle(finishedMutation.append({ ...reportEnd, currentSchema: false })),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, UnknownEvent), reportEvent(6, ReportEnd)])),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, ReportStart), reportEvent(6, ReportEnd)])),
+    wireWithLifecycle(finishedMutation.concat([reportEnd, reportEvent(6, ReportDiagnostic), reportEvent(7, ReportEnd)])),
+    wireWithLifecycle([reportHeader, startAlpha, finishAlpha, reportEnd]),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, ReportBaseline), reportEvent(6, ReportEnd)])),
+    wireWithLifecycle([reportHeader, reportEvent(2, MutationStart(alphaIdentity)),
+      reportEvent(3, ReportBaseline), finishAlpha, reportEnd]),
+    wireWithLifecycle([reportHeader, reportBaseline, reportEvent(3, MutationStart(betaIdentity)), finishAlpha, reportEnd]),
+    wireWithLifecycle([reportHeader, reportBaseline, reportEvent(3, MutationStart({ ...alphaIdentity, sequence: 2 })),
+      finishAlpha, reportEnd]),
+    wireWithLifecycle([reportHeader, reportBaseline, startAlpha, reportEvent(4, MutationStart(alphaIdentity)),
+      reportEvent(5, MutationFinish(alphaIdentity)), reportEvent(6, ReportEnd)]),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, MutationStart(alphaIdentity)),
+      reportEvent(6, MutationFinish(alphaIdentity)), reportEvent(7, ReportEnd)])),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, MutationFinish(alphaIdentity)), reportEvent(6, ReportEnd)])),
+    wireWithLifecycle(finishedMutation.concat([reportEvent(5, MutationStart(betaIdentity)), reportEvent(6, ReportEnd)])),
+  )
+
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
   pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
@@ -198,13 +268,14 @@ module SmokeReportWire {
     .union(standardConfigExamples.map(configValueWire))
     .union(Set(uniqueSummary, duplicateOpaque, executedOnly,
       wireWithMembers(OutcomeFields, [ReusedField]), wireWithMembers(TerminationFields, [ExitField])))
-    .union(validEvidenceWires).union(validResultWires)
+    .union(validEvidenceWires).union(validResultWires).union(validLifecycleWires)
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
     .union(configExamples.map(configValueWire))
     .union(duplicateFieldWires).union(malformedVariantWires).union(invalidEvidenceWires).union(invalidResultWires)
+    .union(invalidLifecycleWires)
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -308,6 +379,54 @@ module SmokeReportWire {
       }
   }
 
+  pure def sequenceIncreases(previous: EventSequence, current: EventSequence): bool = match current {
+    | IntegerSequence(value) => value >= 0 and match previous {
+        | IntegerSequence(prior) => value > prior
+        | _ => false
+      }
+    | SequenceLimitOffset(offset) => offset < 0 and match previous {
+        | SequenceLimitOffset(prior) => offset > prior
+        | IntegerSequence(_) => true
+        | InvalidSequence => false
+      }
+    | InvalidSequence => false
+  }
+
+  pure def replayEvent(prior: Replay, event: Envelope, runId: ReportRun): Replay = {
+    if (not(prior.valid) or prior.finished or not(event.currentSchema) or event.runId != runId
+        or not(sequenceIncreases(prior.previous, event.sequence)))
+      { ...prior, valid: false }
+    else {
+      val state = { ...prior, previous: event.sequence }
+      if (not(state.started)) { ...state, started: true, valid: event.role == ReportStart }
+      else match event.role {
+        | ReportBaseline => { ...state, baseline: true, valid: not(state.baseline) }
+        | MutationStart(identity) => {
+            ...state, active: state.active.union(Set(identity)), seen: state.seen.union(Set(identity.id)),
+            valid: state.baseline and not(identity.id.in(state.seen)),
+          }
+        | MutationFinish(identity) => {
+            ...state, active: state.active.exclude(Set(identity)), valid: identity.in(state.active),
+          }
+        | ReportDiagnostic => state
+        | ReportEnd => { ...state, finished: true, valid: state.active == Set() }
+        | _ => { ...state, valid: false }
+      }
+    }
+  }
+
+  pure def validLifecycle(events: List[Envelope]): bool =
+    if (events == []) false
+    else {
+      val runId = events.nth(0).runId
+      val empty: Replay = {
+        started: false, baseline: false, finished: false, previous: IntegerSequence(-1),
+        seen: Set(), active: Set(), valid: true,
+      }
+      val replay = events.foldl(empty, (prior, event) => replayEvent(prior, event, runId))
+      replay.valid and replay.finished
+    }
+
   pure def parsesProjectedRecord(row: Wire, policy: ParserPolicy): bool =
     if (row.length() != 1) false
     else match row.nth(0) {
@@ -319,6 +438,7 @@ module SmokeReportWire {
           and (policy.ignoresExecutionEvidence or completeOutcomeFields(objectNames))
       | MutantEvidence(evidence) => policy.ignoresExecutionEvidence or validEvidence(evidence)
       | ReportResult(result) => policy.ignoresResult or validResult(result)
+      | ReportLifecycle(events) => policy.ignoresLifecycle or validLifecycle(events)
       | _ => false
     }
 
@@ -451,6 +571,10 @@ module SmokeReportWire {
   action fractionalResultStep = equalReportStep(fractionalResultReport)
   action acceptsUncheckedResultStep =
     if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresResult: true }) else wrongStatusStep
+
+  action acceptsUncheckedLifecycleStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, ignoresLifecycle: true })
+    else equalReportStep(missingStartReport)
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

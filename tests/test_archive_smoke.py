@@ -44,11 +44,17 @@ def run_smoke_commands(
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
         assert kwargs["text"] is False
         output = (
-            b'{"kind":"run_started"}\n'
-            b'{"kind":"mutant_finished","outcome":{"executed":{"termination":{"Exit":1},'
+            b'{"kind":"run_started","run_id":"fixture","schema_version":10,"sequence":1}\n'
+            b'{"kind":"baseline_finished","run_id":"fixture","schema_version":10,"sequence":2}\n'
+            b'{"kind":"mutant_started","run_id":"fixture","schema_version":10,"sequence":3,'
+            b'"mutant_id":"fixture-mutant","mutant_sequence":1}\n'
+            b'{"kind":"mutant_finished","run_id":"fixture","schema_version":10,"sequence":4,'
+            b'"candidate":{"id":"fixture-mutant","sequence":1},'
+            b'"outcome":{"executed":{"termination":{"Exit":1},'
             b'"output_state":"complete","output":{"token":"spool","retained":0,"observed":0},'
             b'"elapsed":{"secs":0,"nanos":1}}},"status":"killed"}\n'
-            b'{"kind":"run_finished","complete":true,"exit_code":0,'
+            b'{"kind":"run_finished","run_id":"fixture","schema_version":10,"sequence":5,'
+            b'"complete":true,"exit_code":0,'
             b'"counts":{"killed":1,"survived":0,"timeout":0,"out_of_memory":0,'
             b'"process_limit":0,"error":0,"not_run":0,"inconclusive":0,"score":1.0}}\n'
         )

@@ -784,9 +784,27 @@ def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
         for status in statuses
     }
     decidable = counts["killed"] + counts["survived"]
-    events = [
+    events: list[dict[str, object]] = [
         {"kind": "run_started"},
-        *[{"kind": "mutant_finished", **mutant} for mutant in mutants],
+        {"kind": "baseline_finished"},
+    ]
+    for sequence, mutant in enumerate(mutants, start=1):
+        mutant_id = f"fixture-{sequence}"
+        events.extend(
+            [
+                {
+                    "kind": "mutant_started",
+                    "mutant_id": mutant_id,
+                    "mutant_sequence": sequence,
+                },
+                {
+                    "kind": "mutant_finished",
+                    "candidate": {"id": mutant_id, "sequence": sequence},
+                    **mutant,
+                },
+            ]
+        )
+    events.append(
         {
             "kind": "run_finished",
             "complete": True,
@@ -796,9 +814,42 @@ def mutation_jsonl_output(mutants: list[dict[str, object]]) -> str:
                 "inconclusive": len(mutants) - decidable,
                 "score": counts["killed"] / decidable if decidable else None,
             },
-        },
+        }
+    )
+    return (
+        "\n".join(
+            json.dumps(
+                {
+                    **event,
+                    "run_id": "fixture-run",
+                    "schema_version": 10,
+                    "sequence": sequence,
+                }
+            )
+            for sequence, event in enumerate(events, start=1)
+        )
+        + "\n"
+    )
+
+
+@pytest.mark.parametrize(
+    "problem", ["wrong_run", "duplicate_sequence", "missing_start"]
+)
+def test_mutation_result_rejects_mismatched_lifecycle(problem: str) -> None:
+    records = [
+        json.loads(line)
+        for line in mutation_jsonl_output(
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
+        ).splitlines()
     ]
-    return "\n".join(json.dumps(event) for event in events) + "\n"
+    if problem == "wrong_run":
+        records[-1]["run_id"] = "different-run"
+    elif problem == "duplicate_sequence":
+        records[-1]["sequence"] = records[-2]["sequence"]
+    else:
+        del records[2]
+    with pytest.raises(AssertionError, match="smoke report lifecycle"):
+        assert_mutation_result("\n".join(json.dumps(event) for event in records))
 
 
 def test_mutation_result_accepts_default_jsonl_output() -> None:
@@ -806,6 +857,16 @@ def test_mutation_result_accepts_default_jsonl_output() -> None:
     observed_result = assert_mutation_result(output)
 
     assert observed_result is None
+
+
+def test_mutation_result_rejects_duplicate_candidate_object() -> None:
+    output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    duplicate = output.replace('"candidate": {', '"candidate": null, "candidate": {', 1)
+
+    with pytest.raises(
+        AssertionError, match="duplicate field in smoke report: 'candidate'"
+    ):
+        assert_mutation_result(duplicate)
 
 
 @given(payload=st.binary(max_size=8192))
