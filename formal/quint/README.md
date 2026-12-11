@@ -593,6 +593,12 @@ complete archive. The TAR growth case can retain the previously sampled
 prefix because those are the bytes in the baseline. Replacement checks
 assume an ordinary process-level filesystem rename.
 
+The archive writer uses a marked stage reserved for the output name, under
+the same artifact-directory lock as checksum assembly. If the process exits,
+rebuilding the same archive removes its abandoned draft before writing a new
+one. The process-exit replays stop before and after replacement, then rebuild
+the archive and regenerate the checksums against the complete inventory.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_archive_installation_test.qnt \
   --main=ReleaseArchiveInstallationTest --backend=typescript --seed=1172

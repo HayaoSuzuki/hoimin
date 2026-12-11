@@ -7,8 +7,12 @@ import hashlib
 import tarfile
 import zipfile
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, Protocol
+
+if TYPE_CHECKING or bool(__package__):
+    from .release_staging import artifact_directory_lock, owned_stage
+else:
+    from release_staging import artifact_directory_lock, owned_stage
 
 if TYPE_CHECKING:
     from collections.abc import Sequence
@@ -101,8 +105,17 @@ def install_archive(output: Path, files: dict[str, Path], *, windows: bool) -> N
     if expected["hoimin.exe" if windows else "hoimin"][0] == 0:
         msg = "empty executable"
         raise ValueError(msg)
-    with TemporaryDirectory(prefix=".release-archive-", dir=output.parent) as temporary:
-        candidate = Path(temporary) / output.name
+    name_digest = hashlib.sha256(output.name.encode("utf-8")).hexdigest()
+    with (
+        artifact_directory_lock(output.parent, purpose="archive"),
+        owned_stage(
+            output.parent / f".release-archive-{name_digest}",
+            ".hoimin-release-archive",
+            (output.name,),
+            purpose="archive",
+        ) as stage,
+    ):
+        candidate = stage / output.name
         write_archive(candidate, files, windows=windows)
         verify_archive(candidate, expected, windows=windows)
         candidate.replace(output)

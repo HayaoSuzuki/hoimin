@@ -12,22 +12,21 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from tempfile import TemporaryDirectory, gettempdir
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 import deal
-from filelock import FileLock, Timeout
 from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
-    from .release_staging import owned_stage, staging_entries
+    from .release_staging import artifact_directory_lock, owned_stage, staging_entries
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
-    from release_staging import owned_stage, staging_entries
+    from release_staging import artifact_directory_lock, owned_stage, staging_entries
     from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -260,17 +259,7 @@ def checksums(
     directory: Path, version: str, commit: str = "", *, verify: bool = False
 ) -> bytes:
     validate_version(version)
-    # Lock the artifact directory's identity from outside the public inventory.
-    identity = directory.stat()
-    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
-    lease = Path(gettempdir()) / lease_name
-    lock = FileLock(lease, mode=0o600, blocking=False, preserve_lock_file=True)
-    try:
-        acquired = lock.acquire()
-    except Timeout as error:
-        msg = f"checksum operation already running in {directory}"
-        raise BlockingIOError(msg) from error
-    with acquired:
+    with artifact_directory_lock(directory, purpose="checksum"):
         return checksums_under_lock(directory, version, commit, verify=verify)
 
 

@@ -5,11 +5,34 @@ from __future__ import annotations
 import os
 import stat
 from contextlib import contextmanager
+from pathlib import Path
+from tempfile import gettempdir
 from typing import TYPE_CHECKING
+
+from filelock import FileLock, Timeout
 
 if TYPE_CHECKING:
     from collections.abc import Generator
-    from pathlib import Path
+
+
+@contextmanager
+def artifact_directory_lock(directory: Path, *, purpose: str) -> Generator[None]:
+    # Keep the lease outside the public inventory and share it across aliases.
+    identity = directory.stat()
+    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
+    lock = FileLock(
+        Path(gettempdir()) / lease_name,
+        mode=0o600,
+        blocking=False,
+        preserve_lock_file=True,
+    )
+    try:
+        acquired = lock.acquire()
+    except Timeout as error:
+        msg = f"{purpose} operation already running in {directory}"
+        raise BlockingIOError(msg) from error
+    with acquired:
+        yield
 
 
 def staging_entries(

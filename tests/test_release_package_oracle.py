@@ -21,7 +21,8 @@ from unittest.mock import patch
 
 import pytest
 from archive_smoke import extract_binary
-from sbom_fixtures import COMMIT
+from sbom_fixtures import COMMIT, attach_sboms
+from test_release import command
 from test_release import release as run_release
 from test_release_checksum_oracle import release_files
 
@@ -113,6 +114,63 @@ class InterruptedInput(io.BufferedReader):
 def package_rows() -> list[Fixture]:
     path = ROOT / "formal/HoiminOracle/corpus/release-package.jsonl"
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+
+
+@pytest.mark.parametrize("cut", ["before-replace", "after-replace"])
+def test_archive_retry_restores_inventory_after_process_exit(
+    tmp_path: Path, cut: str
+) -> None:
+    directory = tmp_path / "assets"
+    files = release_files(directory)
+    binary = tmp_path / "hoimin"
+    binary.write_bytes(b"new executable")
+    archive = directory / f"hoimin-v{VERSION}-linux-x86_64.tar.gz"
+    previous = archive.read_bytes()
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+root, binary, version, directory, cut = sys.argv[1:]
+replace = Path.replace
+
+def replace_or_exit(candidate, destination):
+    if cut == "after-replace":
+        replace(candidate, destination)
+    os._exit(74)
+
+with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+    release.package(Path(root), Path(binary), "linux-x86_64", version, Path(directory))
+""",
+        str(ROOT),
+        str(binary),
+        VERSION,
+        str(directory),
+        cut,
+        cwd=ROOT,
+    )
+
+    assert crashed.returncode == 74, crashed.stderr
+    if cut == "before-replace":
+        assert archive.read_bytes() == previous
+    else:
+        with tarfile.open(archive, "r:gz") as published:
+            executable = published.extractfile("hoimin")
+            assert executable is not None
+            assert executable.read() == binary.read_bytes()
+
+    release.package(ROOT, binary, "linux-x86_64", VERSION, directory)
+    attach_sboms([path for path in files if not path.name.endswith(".cdx.json")])
+    manifest = release.checksums(directory, VERSION, COMMIT)
+
+    assert (directory / "SHA256SUMS").read_bytes() == manifest
+    assert set(directory.iterdir()) == {*files, directory / "SHA256SUMS"}
 
 
 def prepare_source(path: Path, kind: str, *, root: Path, payload: bytes) -> None:
