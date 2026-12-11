@@ -3,6 +3,16 @@ namespace HoiminOracle.PyPIIndexVerification
 inductive Digest | original | updated
   deriving DecidableEq, Repr
 
+/-- An attempt can record the local digest once. Later attempts reuse it. -/
+def captureDigest (captured : Option Digest) (staged : Digest) : Option Digest :=
+  captured.orElse (fun _ => some staged)
+
+theorem retries_keep_first_capture (initial : Digest) (later : List Digest) :
+    later.foldl captureDigest (some initial) = some initial := by
+  induction later with
+  | nil => rfl
+  | cons next rest ih => simpa [List.foldl, captureDigest] using ih
+
 /-- The index has one metadata row per expected wheel, with valid names and
     both expected statements. Signature, identity, and transport checks pass
     except for a possible mismatch with the downloaded distribution. -/
@@ -66,8 +76,11 @@ def checkWheels (wheels : List Wheel) (index : Nat) (pin : Bool) : Observation :
       { later with events := observed.events ++ later.events }
     else observed
 
+def localDigestReads (count : Nat) : List (Operation × Nat) :=
+  (List.range count).map (fun index => (.localDigest, index))
+
 def verify (wheels : List Wheel) (pin : Bool := true) : Observation :=
-  let inventory := (.releaseMetadata, 0) :: (List.range wheels.length).map (fun index => (.localDigest, index))
+  let inventory := localDigestReads wheels.length ++ [(.releaseMetadata, 0)]
   if wheels.all (fun wheel => wheel.reported == wheel.atInventory) then
     let observed := checkWheels wheels 0 pin
     { observed with events := inventory ++ observed.events }

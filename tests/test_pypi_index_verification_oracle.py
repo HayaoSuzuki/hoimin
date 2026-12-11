@@ -290,8 +290,8 @@ def test_propagation_retry_keeps_first_inventory_digest(tmp_path: Path) -> None:
         )
     wait.assert_called_once()
     assert replay.events == [
-        ["release_metadata", 0],
         *[["local_digest", index] for index in range(len(NAMES))],
+        ["release_metadata", 0],
         ["download", 0],
         ["downloaded_digest", 0],
         ["provenance", 0],

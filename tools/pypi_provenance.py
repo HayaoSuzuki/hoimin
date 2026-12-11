@@ -222,6 +222,14 @@ def fetch_json(url: str) -> dict[str, object]:
         return object_mapping(json.load(response))
 
 
+def _staged_wheel_digests(directory: Path) -> dict[str, str]:
+    wheels = sorted(directory.glob("*.whl"))
+    if len(wheels) != len(RELEASE_PLATFORMS):
+        msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
+        raise ValueError(msg)
+    return {wheel.name: sha256(wheel) for wheel in wheels}
+
+
 def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
     index: str,
     tag: str,
@@ -235,21 +243,19 @@ def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
         msg = "Expected stable release tag"
         raise ValueError(msg)
     base = INDEXES[index]
+    if expected_digests is None:
+        expected_digests = {}
+    if not allow_missing and not expected_digests:
+        # A metadata 404 must leave the first attempt's digests available for retries.
+        expected_digests.update(_staged_wheel_digests(directory))
     try:
         data = fetch_json(f"{base}/pypi/hoimin/{tag[1:]}/json")
     except urllib.error.HTTPError as error:
         if allow_missing and error.code == http.HTTPStatus.NOT_FOUND:
             return False
         raise
-    if expected_digests is None:
-        expected_digests = {}
     if not expected_digests:
-        wheels = sorted(directory.glob("*.whl"))
-        if len(wheels) != len(RELEASE_PLATFORMS):
-            msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
-            raise ValueError(msg)
-        # Bind every index read, including a retry, to the same staged wheels.
-        expected_digests.update({wheel.name: sha256(wheel) for wheel in wheels})
+        expected_digests.update(_staged_wheel_digests(directory))
     check_inventory(data, expected_digests)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-verify-") as temporary:
         root = Path(temporary)

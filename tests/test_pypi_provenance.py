@@ -688,6 +688,8 @@ def test_inspection_propagates_http_errors(
 def test_required_index_propagates_http_errors(
     tmp_path: Path, unavailable_index: Callable[[int], None], status: int
 ) -> None:
+    for index, _ in enumerate(PLATFORMS):
+        (tmp_path / f"package-{index}.whl").write_bytes(b"wheel")
     unavailable_index(status)
 
     with pytest.raises(urllib.error.HTTPError):
@@ -1528,13 +1530,14 @@ def test_index_requires_stable_tag_and_complete_staging(
     original_fetch_json_spec = fetch_json_spec
     with pytest.raises(ValueError, match="stable release tag"):
         pypi_provenance.verify_index("pypi", "main", "a" * 40, tmp_path)
-    mocker.patch.object(
+    fetch = mocker.patch.object(
         pypi_provenance,
         "fetch_json",
         create_autospec(original_fetch_json_spec, side_effect=lambda _: {}),
     )
     with pytest.raises(ValueError, match="staged wheels"):
         pypi_provenance.verify_index("pypi", "v1.2.3", "a" * 40, tmp_path)
+    fetch.assert_not_called()
 
 
 def test_fetch_json_reads_index_response(mocker: MockerFixture) -> None:

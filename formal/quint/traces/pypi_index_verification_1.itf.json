@@ -28,7 +28,7 @@
           }
         },
         "phase": {
-          "tag": "Metadata",
+          "tag": "Capturing",
           "value": {
             "#tup": []
           }
@@ -86,13 +86,13 @@
           }
         },
         "phase": {
-          "tag": "Download",
+          "tag": "Metadata",
           "value": {
             "#tup": []
           }
         },
         "reported": {
-          "tag": "Original",
+          "tag": "Unobserved",
           "value": {
             "#tup": []
           }
@@ -126,7 +126,7 @@
       },
       "s": {
         "body": {
-          "tag": "Original",
+          "tag": "Unobserved",
           "value": {
             "#tup": []
           }
@@ -144,13 +144,13 @@
           }
         },
         "phase": {
-          "tag": "Provenance",
+          "tag": "Metadata",
           "value": {
             "#tup": []
           }
         },
         "reported": {
-          "tag": "Original",
+          "tag": "Unobserved",
           "value": {
             "#tup": []
           }
@@ -162,7 +162,7 @@
           }
         },
         "retries": {
-          "#bigint": "0"
+          "#bigint": "1"
         },
         "staged": {
           "tag": "Original",
@@ -223,7 +223,7 @@
           "#bigint": "1"
         },
         "staged": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
@@ -281,7 +281,7 @@
           "#bigint": "2"
         },
         "staged": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
@@ -297,6 +297,64 @@
     {
       "#meta": {
         "index": 5
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Metadata",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
       },
       "s": {
         "body": {
@@ -354,7 +412,7 @@
     },
     {
       "#meta": {
-        "index": 6
+        "index": 7
       },
       "s": {
         "body": {
@@ -412,7 +470,65 @@
     },
     {
       "#meta": {
-        "index": 7
+        "index": 8
+      },
+      "s": {
+        "body": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Provenance",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
       },
       "s": {
         "body": {
@@ -446,7 +562,7 @@
           }
         },
         "result": {
-          "tag": "Verified",
+          "tag": "SubjectMismatch",
           "value": {
             "#tup": []
           }
@@ -455,13 +571,13 @@
           "#bigint": "2"
         },
         "staged": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
         },
         "subject": {
-          "tag": "Original",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }

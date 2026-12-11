@@ -1060,7 +1060,7 @@ to upload.
 
 Lean proves the attempt bound, the clipped backoff, and the deadline check
 on the observed retry admission time. Once admitted, a verification can be
-scheduled or finish after the deadline. The 13 generated replays join the
+scheduled or finish after the deadline. The 16 generated replays join the
 propagation state machine to the index-verification operations below. With a
 simulated clock and local service replies, they run the actual inspection and
 verification entry points. A late 404 on the second wheel causes a retry to
@@ -1080,11 +1080,12 @@ uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_p
 
 ### PyPI index wheel observations
 
-When release metadata first becomes available, the verifier hashes all staged
-wheels. The index inventory, downloaded bytes and attestation subjects must
-all match those digests. A retry checks the index again against the same
-snapshot. `Attestation.verify` also checks the subject digest against the
-downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
+Post-upload verification hashes all staged wheels before its first metadata
+request. The index inventory, downloaded bytes and attestation subjects must
+all match those digests, including when a version-level 404 delays the first
+successful metadata response. Inspection hashes the wheels after finding
+release metadata. `Attestation.verify` also checks the subject digest against the
+downloaded bytes. [Index verification](../../tools/pypi_provenance.py).
 
 Lean proves that successful verification binds the metadata, download and
 attestation subject to the same digest for every wheel, even if the staged
@@ -1092,7 +1093,8 @@ files change during verification. The model retains the historical
 counterexample in which rereading the staged file allowed a replacement
 download and attestation to pass against the original metadata. Quint
 checks the digest invariant for a representative wheel and detects a
-variant that accepts a replacement by rehashing after a retry.
+variant that accepts a replacement by taking the digest snapshot after a
+version-level 404.
 [Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean) ·
 [Quint model](pypi_index_verification.qnt).
 
@@ -1101,7 +1103,11 @@ across three wheels. They use real bytes and the distribution digest checks
 in `Attestation.verify`, with substitutes for external signature and build
 verification services. A separate replay replaces a wheel and its index
 metadata after a provenance 404 and asserts that the next attempt rejects
-the replacement before downloading it. [Replays](../../tests/test_pypi_index_verification_oracle.py).
+the replacement before downloading it. The propagation replays also replace
+local bytes during the first metadata request or its retry wait. The verifier
+rejects the replacement inventory and still accepts a publication that matches
+the initial digests. [Index replays](../../tests/test_pypi_index_verification_oracle.py) ·
+[Propagation replays](../../tests/test_pypi_propagation_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_index_verification_test.qnt \

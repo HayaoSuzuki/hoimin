@@ -136,8 +136,10 @@ Before each upload, the index is inspected. On a version-level HTTP 404,
 inspection verifies the three staged wheels and their original SLSA build
 attestations. Each attestation must match its wheel's filename and digest,
 the expected GitHub workflow, and the source and signer commit. Upload
-starts only after all three pass. After upload, verification retries HTTP
-404 responses with exponential backoff
+starts only after all three pass. After upload, verification hashes the three
+staged wheels before the first index request and uses those digests for every
+attempt. A missing or unreadable staged wheel fails verification before that
+request. Verification retries HTTP 404 responses with exponential backoff
 (10, 20, 40 seconds, then capped at 60 seconds) for a
 600-second propagation budget, with at most 61 attempts. Request and verification
 time count against that budget; an in-flight request can finish after it expires.

@@ -2566,7 +2566,11 @@ MODELS = (
         "pypi_index_verification.qnt",
         "PyPIIndexVerification",
         "pypi_index_verification",
-        scenarios=("replaceDuringDownloadStep", "retryAfterReplacementStep"),
+        scenarios=(
+            "replaceDuringDownloadStep",
+            "retryAfterReplacementStep",
+            "rejectsReplacementAfterMissingMetadataStep",
+        ),
         scenario_steps=8,
         simulation_mutant_step="rehashesAfterRetryStep",
         test_suite=("pypi_index_verification_test.qnt", "PyPIIndexVerificationTest"),

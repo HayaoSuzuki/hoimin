@@ -7,7 +7,7 @@ from contextlib import contextmanager
 from email.message import Message
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Literal, NoReturn, TypedDict, override
+from typing import Literal, NoReturn, NotRequired, TypedDict, override
 from unittest.mock import patch
 from urllib.error import HTTPError
 
@@ -19,6 +19,7 @@ from test_pypi_index_verification_oracle import (
     IndexName,
     IndexReplay,
     Wheel,
+    record,
 )
 
 from tools import pypi_provenance
@@ -39,6 +40,8 @@ class Attempt(TypedDict):
     duration: int
     oversleep: int
     start_lag: int
+    replace_at_metadata: NotRequired[bool]
+    replace_during_sleep: NotRequired[bool]
 
 
 class Fixture(TypedDict):
@@ -78,6 +81,12 @@ class PropagationReplay(IndexReplay):
     def sleep(self, seconds: float) -> None:
         self.sleeps.append(seconds)
         self.now += seconds + self.current_attempt["oversleep"]
+        if self.current_attempt.get("replace_during_sleep") is True:
+            self.replace_staged_wheel()
+
+    def replace_staged_wheel(self) -> None:
+        name = NAMES[0]
+        (self.directory / name).write_bytes(self.contents[name]["updated"])
 
     def fail(self, url: str, status: int) -> NoReturn:
         self.now += self.current_attempt["duration"]
@@ -92,6 +101,21 @@ class PropagationReplay(IndexReplay):
             self.now += self.attempts[len(self.starts)]["start_lag"]
             self.starts.append(self.now)
             response = self.current_attempt["response"]
+            if self.current_attempt.get("replace_at_metadata") is True:
+                self.replace_staged_wheel()
+            if response == "replacement_inventory":
+                name = NAMES[0]
+                self.wheels[name] = {
+                    "reported": "updated",
+                    "at_inventory": "updated",
+                    "downloaded": "updated",
+                    "at_download_check": "updated",
+                    "statement": "updated",
+                    "at_statement_check": "updated",
+                }
+                self.records[-1] = record(
+                    name, self.digest(name, "updated"), self.packages
+                )
             if response in {"metadata_404", "http_503"}:
                 self.events.append(["release_metadata", 0])
                 self.fail(url, 404 if response == "metadata_404" else 503)

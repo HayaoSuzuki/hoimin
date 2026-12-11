@@ -28,7 +28,7 @@
           }
         },
         "phase": {
-          "tag": "Metadata",
+          "tag": "Capturing",
           "value": {
             "#tup": []
           }
@@ -74,13 +74,13 @@
           }
         },
         "expected": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "firstRead": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -107,7 +107,7 @@
           "#bigint": "0"
         },
         "staged": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -132,13 +132,13 @@
           }
         },
         "expected": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "firstRead": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -165,7 +165,7 @@
           "#bigint": "1"
         },
         "staged": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -190,25 +190,25 @@
           }
         },
         "expected": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "firstRead": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "phase": {
-          "tag": "Metadata",
+          "tag": "Download",
           "value": {
             "#tup": []
           }
         },
         "reported": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -220,10 +220,10 @@
           }
         },
         "retries": {
-          "#bigint": "2"
+          "#bigint": "1"
         },
         "staged": {
-          "tag": "Replacement",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -248,13 +248,13 @@
           }
         },
         "expected": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "firstRead": {
-          "tag": "Unobserved",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -416,7 +416,65 @@
       },
       "s": {
         "body": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Provenance",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
           "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "body": {
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -446,7 +504,7 @@
           }
         },
         "result": {
-          "tag": "DownloadMismatch",
+          "tag": "SubjectMismatch",
           "value": {
             "#tup": []
           }
@@ -461,7 +519,7 @@
           }
         },
         "subject": {
-          "tag": "Unobserved",
+          "tag": "Replacement",
           "value": {
             "#tup": []
           }
