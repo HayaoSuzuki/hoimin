@@ -15,7 +15,7 @@ from typing import Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
-from test_release import command
+from test_release import command, git
 from test_release import release as run_release
 
 from tools import release, release_version
@@ -204,6 +204,24 @@ def test_version_cli_updates_toml_fields_and_preserves_examples(tmp_path: Path) 
     (wheel,) = (package for package in python_packages if package["name"] == "hoimin")
     assert cli["version"] == "1.2.3-dev.7"
     assert wheel["version"] == "1.2.3.dev7"
+
+
+def test_release_checkout_keeps_lf_with_git_autocrlf(tmp_path: Path) -> None:
+    copy_repository_version_files(tmp_path)
+    shutil.copyfile(ROOT / ".gitattributes", tmp_path / ".gitattributes")
+    git(tmp_path, "init", "--quiet")
+    git(tmp_path, "config", "core.autocrlf", "true")
+    git(tmp_path, "config", "core.safecrlf", "false")
+    git(tmp_path, "add", "--", ".gitattributes", *FILES)
+    for filename in FILES:
+        (tmp_path / filename).unlink()
+    git(tmp_path, "checkout-index", "--", *FILES)
+
+    result = run_release(tmp_path, "set-version", "1.2.3-dev.7")
+
+    assert result.returncode == 0, result.stderr
+    for filename in FILES:
+        assert b"\r\n" not in (tmp_path / filename).read_bytes(), filename
 
 
 @pytest.mark.parametrize("layout", ["crlf", "mixed_without_final_newline"])
