@@ -56,11 +56,11 @@ module SmokeReportWireTest {
 
   run coercionAcceptsFalseSummaryTest =
     init.then(booleanSummaryExitStep).then(booleanSummaryExitStep)
-      .then(verifyWithPolicy(false, true, false)).expect(s.phase == Accepted and not(Safety))
+      .then(verifyWithPolicy({ ...strictPolicy, uncheckedExits: true })).expect(s.phase == Accepted and not(Safety))
 
   run uncheckedMutantExitAcceptsAboveI32Test =
     init.then(mutantExitAboveI32Step).then(mutantExitAboveI32Step)
-      .then(verifyWithPolicy(false, true, false)).expect(s.phase == Accepted and not(Safety))
+      .then(verifyWithPolicy({ ...strictPolicy, uncheckedExits: true })).expect(s.phase == Accepted and not(Safety))
 
   run asciiBlankRecordIsAllowedTest =
     init.then(asciiBlankReportStep).then(asciiBlankReportStep)
@@ -77,4 +77,22 @@ module SmokeReportWireTest {
   run generalWhitespaceFilteringSkipsInvalidRecordTest =
     init.then(skipsInvalidBlankRecordStep).then(skipsInvalidBlankRecordStep)
       .then(skipsInvalidBlankRecordStep).expect(s.phase == Accepted and not(Safety))
+
+  run bareConstantInIgnoredConfigurationIsRejectedTest =
+    init.then(bareConstantReportStep).then(bareConstantReportStep)
+      .then(verify).expect(s.phase == Rejected and Safety)
+
+  run quotedConstantsRemainStringsTest =
+    init.then(quotedConstantsReportStep).then(quotedConstantsReportStep)
+      .then(verify).expect(s.phase == Accepted and Safety)
+
+  run validExponentGrammarIsAcceptedTest = {
+    val wire = configValueWire([LargeExponent, NegativeLargeExponent])
+    init.then(capture(wire, false)).then(decode(Complete(wire), true))
+      .then(verify).expect(s.phase == Accepted and Safety)
+  }
+
+  run treatingBareConstantsAsNumbersViolatesSafetyTest =
+    init.then(acceptsBareConstantStep).then(acceptsBareConstantStep)
+      .then(acceptsBareConstantStep).expect(s.phase == Accepted and not(Safety))
 }

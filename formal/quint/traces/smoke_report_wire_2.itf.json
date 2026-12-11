@@ -35,9 +35,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -50,9 +50,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -74,9 +74,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -89,9 +89,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -119,9 +119,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -134,9 +134,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -158,9 +158,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -173,9 +173,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -190,9 +190,9 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "RunSummary",
+              "tag": "MutantTermination",
               "value": {
-                "tag": "IntegerZero",
+                "tag": "ExponentZero",
                 "value": {
                   "#tup": []
                 }
@@ -205,9 +205,9 @@
               }
             },
             {
-              "tag": "MutantTermination",
+              "tag": "RunSummary",
               "value": {
-                "tag": "NonzeroInteger",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }
@@ -232,9 +232,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -247,9 +247,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -271,9 +271,9 @@
           {
             "tag": "MutantTermination",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "NonzeroInteger",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
             }
           },
@@ -286,9 +286,9 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "IntegerZero",
+              "tag": "UpperEdge",
               "value": {
-                "#tup": []
+                "#bigint": "1"
               }
             }
           },
@@ -303,9 +303,9 @@
           "tag": "Complete",
           "value": [
             {
-              "tag": "RunSummary",
+              "tag": "MutantTermination",
               "value": {
-                "tag": "IntegerZero",
+                "tag": "ExponentZero",
                 "value": {
                   "#tup": []
                 }
@@ -318,9 +318,9 @@
               }
             },
             {
-              "tag": "MutantTermination",
+              "tag": "RunSummary",
               "value": {
-                "tag": "NonzeroInteger",
+                "tag": "IntegerZero",
                 "value": {
                   "#tup": []
                 }

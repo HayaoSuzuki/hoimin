@@ -4,9 +4,14 @@ module SmokeReportWire {
   // Offsets model values adjacent to i32::MIN and i32::MAX.
   type ExitCode = IntegerZero | NonzeroInteger | LowerEdge(int) | UpperEdge(int)
     | NegativeZero | DecimalZero | ExponentZero | FalseValue | NullValue
+  type ConfigValue = BareNaN | BareInfinity | BareNegativeInfinity
+    | QuotedNaN | QuotedInfinity | QuotedNegativeInfinity | LargeExponent | NegativeLargeExponent | JsonNull
   type Token = RunSummary(ExitCode) | MutantTermination(ExitCode) | CR | LF | StringOpen | StringClose
     | Nel | LineSeparator | ParagraphSeparator | Space | Tab | NoBreakSpace | FileSeparator
-    | VerticalTab | FormFeed
+    | VerticalTab | FormFeed | RunConfig(List[ConfigValue])
+  type ParserPolicy = {
+    unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool, nonstandardNumbers: bool,
+  }
   type Wire = List[Token]
   type Saved = Complete(Wire) | Truncated | Trailing | Invalid
   type Phase = WaitingForStdout | WaitingForReport | Comparing | Accepted | Rejected
@@ -15,6 +20,9 @@ module SmokeReportWire {
   }
 
   var s: State
+  pure val strictPolicy: ParserPolicy = {
+    unicodeLines: false, uncheckedExits: false, unicodeBlank: false, nonstandardNumbers: false,
+  }
   pure val summary = RunSummary(IntegerZero)
   pure val mutant = MutantTermination(NonzeroInteger)
   pure val crlf = [mutant, CR, LF, summary, CR, LF]
@@ -32,6 +40,13 @@ module SmokeReportWire {
   pure def wireWithBlankRow(row: Wire, ending: Wire): Wire =
     [mutant].concat(ending).concat(row).concat(ending).append(summary).concat(ending)
 
+  pure val bareConstants = Set(BareNaN, BareInfinity, BareNegativeInfinity)
+  pure val standardConfigExamples = Set([QuotedNaN, QuotedInfinity, QuotedNegativeInfinity],
+    [LargeExponent, NegativeLargeExponent], [JsonNull])
+  pure val configExamples = standardConfigExamples.union(bareConstants.map(value => [value]))
+    .union(Set([QuotedNaN, BareNaN, JsonNull]))
+  pure def configValueWire(values: List[ConfigValue]): Wire = [RunConfig(values), LF, mutant, LF, summary, LF]
+
   pure val i32Examples = Set(IntegerZero, NonzeroInteger, LowerEdge(0), LowerEdge(1),
     UpperEdge(-1), UpperEdge(0))
   pure val otherExitCodes = Set(LowerEdge(-1), UpperEdge(1), NegativeZero, DecimalZero,
@@ -45,10 +60,12 @@ module SmokeReportWire {
       wires.union(endings.map(ending => unicodeInString(separator, ending)))))
     .union(i32Examples.map(mutantExitWire))
     .union(endings.map(ending => wireWithBlankRow([Space, Tab], ending)))
+    .union(standardConfigExamples.map(configValueWire))
   pure val possibleWires = acceptedWires.union(unicodeSeparators.map(unicodeBetweenObjects))
     .union(exitCodes.map(summaryExitWire)).union(exitCodes.map(mutantExitWire))
     .union(additionalBlankCharacters.fold(Set(), (wires, token) =>
       wires.union(endings.map(ending => wireWithBlankRow([Space, token, Tab], ending)))))
+    .union(configExamples.map(configValueWire))
 
   pure def records(wire: Wire, unicodeLines: bool): List[Wire] = {
     val result = wire.foldl({ rows: [], row: [] }, (prior, token) =>
@@ -66,9 +83,18 @@ module SmokeReportWire {
     row.foldl(true, (blank, token) => blank and
       (token.in(blankCharacters) or (unicodeBlank and token.in(additionalBlankCharacters))))
 
-  pure def parsesRecords(wire: Wire, unicodeLines: bool, unicodeBlank: bool): bool =
-    records(wire, unicodeLines).foldl(true, (valid, row) =>
-      valid and (row.in(jsonRecords) or isBlankRecord(row, unicodeBlank)))
+  pure def parsesConfig(row: Wire, allowNonstandardNumbers: bool): bool =
+    if (row.length() != 1) false
+    else match row.nth(0) {
+      | RunConfig(values) => values.foldl(true, (valid, value) =>
+          valid and (allowNonstandardNumbers or not(value.in(bareConstants))))
+      | _ => false
+    }
+
+  pure def parsesRecords(wire: Wire, policy: ParserPolicy): bool =
+    records(wire, policy.unicodeLines).foldl(true, (valid, row) =>
+      valid and (row.in(jsonRecords) or isBlankRecord(row, policy.unicodeBlank)
+        or parsesConfig(row, policy.nonstandardNumbers)))
 
   pure def summaryExitSucceeds(code: ExitCode, uncheckedExits: bool): bool =
     code == IntegerZero or (uncheckedExits and code.in(Set(NegativeZero, DecimalZero, ExponentZero, FalseValue)))
@@ -115,15 +141,15 @@ module SmokeReportWire {
     s' = { ...s, phase: Comparing, saved: saved, completedRun: completedRun },
   }
 
-  action verifyWithPolicy(unicodeLines: bool, uncheckedExits: bool, unicodeBlank: bool): bool = all {
+  action verifyWithPolicy(policy: ParserPolicy): bool = all {
     s.phase == Comparing,
     val accepted = s.completedRun and s.saved == Complete(s.captured)
-      and parsesRecords(s.captured, unicodeLines, unicodeBlank) and checksExitCodes(s.captured, uncheckedExits)
+      and parsesRecords(s.captured, policy) and checksExitCodes(s.captured, policy.uncheckedExits)
     s' = { ...s, phase: if (accepted) Accepted else Rejected },
   }
 
-  action verifyWithLinePolicy(unicodeLines: bool): bool = verifyWithPolicy(unicodeLines, false, false)
-  action verify = verifyWithPolicy(false, false, false)
+  action verifyWithLinePolicy(unicodeLines: bool): bool = verifyWithPolicy({ ...strictPolicy, unicodeLines: unicodeLines })
+  action verify = verifyWithPolicy(strictPolicy)
 
   action step = any {
     {
@@ -166,7 +192,12 @@ module SmokeReportWire {
   action asciiBlankReportStep = equalReportStep(asciiBlankReport)
   action unicodeBlankReportStep = equalReportStep(unicodeBlankReport)
   action skipsInvalidBlankRecordStep =
-    if (s.phase == Comparing) verifyWithPolicy(false, false, true) else unicodeBlankReportStep
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, unicodeBlank: true }) else unicodeBlankReportStep
+
+  action bareConstantReportStep = equalReportStep(configValueWire([QuotedNaN, BareNaN, JsonNull]))
+  action quotedConstantsReportStep = equalReportStep(configValueWire([QuotedNaN, QuotedInfinity, QuotedNegativeInfinity]))
+  action acceptsBareConstantStep =
+    if (s.phase == Comparing) verifyWithPolicy({ ...strictPolicy, nonstandardNumbers: true }) else bareConstantReportStep
 
   val Safety = s.phase.in(Set(Accepted, Rejected)) implies
     ((s.phase == Accepted) ==

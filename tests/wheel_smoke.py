@@ -17,7 +17,7 @@ from compression import zstd
 from dataclasses import dataclass
 from email.parser import Parser
 from pathlib import Path
-from typing import BinaryIO, Literal, cast, overload
+from typing import BinaryIO, Literal, NoReturn, cast, overload
 
 from packaging.tags import Tag, sys_tags
 from packaging.utils import (
@@ -126,11 +126,20 @@ def _parse_report_integer(spelling: str) -> int | float:
     return -0.0 if spelling == "-0" else int(spelling)
 
 
+def _reject_report_constant(spelling: str) -> NoReturn:
+    msg = f"invalid JSON constant {spelling}"
+    raise json.JSONDecodeError(msg, spelling, 0)
+
+
 def assert_mutation_result(output: str) -> None:
     # Split only physical record endings so Unicode separators inside JSON stay intact.
     # Only spaces and tabs can fill an otherwise blank record.
     events = [
-        json.loads(line, parse_int=_parse_report_integer)
+        json.loads(
+            line,
+            parse_int=_parse_report_integer,
+            parse_constant=_reject_report_constant,
+        )
         for line in re.split(r"[\r\n]", output)
         if line.strip(" \t")
     ]

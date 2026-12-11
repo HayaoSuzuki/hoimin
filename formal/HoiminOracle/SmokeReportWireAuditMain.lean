@@ -79,6 +79,30 @@ private def exitFixtures : List Fixture :=
     [{ id := s!"summary_exit_{name}", stdout := summaryWire, report := summaryWire, summaryExit := code },
      { id := s!"mutant_exit_{name}", stdout := mutantWire, report := mutantWire, mutantExit := code }]
 
+private def valueTokenJson (token : ValueToken) (replaceExtensions := false) : String :=
+  match token with
+  | .text value => (Json.str value).compress
+  | .exponentNumber negative coefficient exponent =>
+    (if negative then "-" else "") ++ s!"{coefficient}e{exponent}"
+  | .nullValue => "null"
+  | .nonstandard constant => if replaceExtensions then "0" else constant.spelling
+
+private def configFixtures : List (String × List ValueToken) := [
+  ("bare_nan", [.nonstandard .nan]),
+  ("bare_infinity", [.nonstandard .infinity]),
+  ("bare_negative_infinity", [.nonstandard .negativeInfinity]),
+  ("mixed_with_bare_constant", [.text "NaN", .nonstandard .nan, .nullValue]),
+  ("quoted_constants", [.text "NaN", .text "Infinity", .text "-Infinity"]),
+  ("large_exponents", [.exponentNumber false 1 400, .exponentNumber true 1 400]),
+  ("null_value", [.nullValue])]
+
+private def configFixture (name : String) (tokens : List ValueToken) (replaceExtensions := false) :
+    Fixture :=
+  let values := String.intercalate "," (tokens.map fun token => valueTokenJson token replaceExtensions)
+  let runStart := "{\"kind\":\"run_started\",\"normalized_config\":{\"opaque\":{\"values\":[" ++ values ++ "]}}}"
+  let wire := String.intercalate "\n" [runStart, mutant, finished] ++ "\n"
+  reportFixture s!"config_value_{name}" wire wire
+
 private def fixtures : List Fixture := [
   reportFixture "identical_lf_is_accepted" lf lf,
   reportFixture "identical_crlf_is_accepted" crlf crlf,
@@ -94,7 +118,8 @@ private def fixtures : List Fixture := [
   reportFixture "plain_report_is_rejected" lf lf .plain,
   reportFixture "matching_bytes_still_require_completed_run" (runLines "\r\n" incomplete)
       (runLines "\r\n" incomplete) .complete false
-] ++ recordFixtures ++ blankFixtures ++ exitFixtures
+] ++ recordFixtures ++ blankFixtures ++ exitFixtures ++
+  (configFixtures.map fun (name, values) => configFixture name values)
 
 private def frame (fixture : Fixture) : Frame :=
   match fixture.encoding with
@@ -146,6 +171,10 @@ private def corpus : String :=
   String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
+  for (name, values) in configFixtures do
+    if observe (configFixture name values) != standardValues values then
+      IO.eprintln s!"value-token classification disagrees with the JSON parser: {name}"
+      return 2
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
   | ["--output", path] => IO.FS.writeFile path corpus; return 0
@@ -170,6 +199,16 @@ def main (args : List String) : IO UInt32 := do
         observe fixture (unicodeBlank := true) && !observe fixture) | do
       IO.eprintln "Unicode blank filtering did not skip an invalid record"
       return 2
+    for (name, values) in configFixtures.filter (fun fixture => !standardValues fixture.2) do
+      -- Substitute only the explicitly marked tokens for the legacy syntax check.
+      -- The bytes checked against the report still contain the original tokens.
+      let original := configFixture name values
+      let syntaxWitness := configFixture name values true
+      unless accepts original.stdout.toUTF8.data.toList (frame original) original.completedRun &&
+          parsesRecords syntaxWitness.stdout && !observe original do
+        IO.eprintln s!"permissive JSON parsing did not admit a bare constant: {name}"
+        return 2
+      IO.println s!"permissive_json_accepts_bare_constant: {name}"
     let oldAccepts := fun fixture => observe fixture false false true && !observe fixture
     let some coercedSummary := exitFixtures.find? (fun fixture => oldAccepts fixture &&
         !successfulExitCode fixture.summaryExit) | do

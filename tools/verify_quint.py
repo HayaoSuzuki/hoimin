@@ -2281,6 +2281,8 @@ MODELS = (
             "mutantExitAboveI32Step",
             "asciiBlankReportStep",
             "unicodeBlankReportStep",
+            "bareConstantReportStep",
+            "quotedConstantsReportStep",
         ),
         scenario_steps=6,
         simulation_mutant_step="normalizesStdoutStep",

@@ -75,6 +75,49 @@ theorem nonblank_record_survives_filtering (row rest : List Char) (ending : Char
   rw [physical_ending_separates_records row rest ending noEnding isEnding]
   simp [nonblank]
 
+inductive NonstandardConstant
+  | nan
+  | infinity
+  | negativeInfinity
+
+def NonstandardConstant.spelling : NonstandardConstant → String
+  | .nan => "NaN"
+  | .infinity => "Infinity"
+  | .negativeInfinity => "-Infinity"
+
+-- This projection tracks value tokens inside a JSON record, including inside
+-- fields the smoke test never inspects.
+inductive ValueToken
+  | text (value : String)
+  | exponentNumber (negative : Bool) (coefficient exponent : Nat)
+  | nullValue
+  | nonstandard (constant : NonstandardConstant)
+
+def ValueToken.hasStandardSyntax : ValueToken → Bool
+  | .nonstandard _ => false
+  | _ => true
+
+def standardValues (tokens : List ValueToken) : Bool :=
+  tokens.all ValueToken.hasStandardSyntax
+
+theorem standard_values_iff_no_bare_constant (tokens : List ValueToken) :
+    standardValues tokens = true ↔ ∀ constant, ValueToken.nonstandard constant ∉ tokens := by
+  simp only [standardValues, List.all_eq_true]
+  constructor
+  · intro standard constant present
+    have checked := standard _ present
+    simp [ValueToken.hasStandardSyntax] at checked
+  · intro absent token present
+    cases token with
+    | nonstandard constant => exact False.elim (absent constant present)
+    | text | exponentNumber | nullValue => rfl
+
+theorem quoting_a_constant_preserves_standard_values (constant : NonstandardConstant)
+    (before after : List ValueToken) :
+    standardValues (before ++ ValueToken.text constant.spelling :: after) =
+      (standardValues before && standardValues after) := by
+  simp [standardValues, List.all_append, ValueToken.hasStandardSyntax]
+
 -- Keep JSON number spellings that have the same numeric value distinct.
 inductive ExitCode
   | integer (value : Int)

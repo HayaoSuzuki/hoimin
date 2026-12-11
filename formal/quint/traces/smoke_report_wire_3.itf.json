@@ -42,6 +42,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -50,10 +86,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -81,6 +123,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -89,10 +167,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -126,6 +210,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -134,10 +254,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -147,7 +273,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Comparing",
           "value": {
@@ -165,6 +291,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -173,10 +335,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -217,7 +385,7 @@
               }
             },
             {
-              "tag": "NoBreakSpace",
+              "tag": "LineSeparator",
               "value": {
                 "#tup": []
               }
@@ -281,6 +449,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -289,10 +493,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -302,7 +512,7 @@
             }
           }
         ],
-        "completedRun": false,
+        "completedRun": true,
         "phase": {
           "tag": "Rejected",
           "value": {
@@ -320,6 +530,42 @@
             }
           },
           {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "LF",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Space",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Nel",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Tab",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
             "tag": "LF",
             "value": {
               "#tup": []
@@ -328,10 +574,16 @@
           {
             "tag": "RunSummary",
             "value": {
-              "tag": "LowerEdge",
+              "tag": "IntegerZero",
               "value": {
-                "#bigint": "1"
+                "#tup": []
               }
+            }
+          },
+          {
+            "tag": "CR",
+            "value": {
+              "#tup": []
             }
           },
           {
@@ -372,7 +624,7 @@
               }
             },
             {
-              "tag": "NoBreakSpace",
+              "tag": "LineSeparator",
               "value": {
                 "#tup": []
               }

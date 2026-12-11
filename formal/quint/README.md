@@ -391,6 +391,11 @@ records at CR and LF. Unicode separators inside JSON strings, such as
 filenames containing U+2028, stay in the record. Only empty records and
 records consisting of ASCII spaces and tabs can be skipped. Their bytes
 still participate in the comparison of stdout and the saved frame.
+A record containing a bare `NaN`, `Infinity`, or `-Infinity` fails JSON
+decoding, even in an opaque configuration field. Quoted spellings and
+valid exponent notation continue through the ordinary JSON decoder.
+[JSON number grammar](https://www.rfc-editor.org/rfc/rfc8259.html#section-6).
+
 A successful summary requires the JSON integer `0`. An executed mutant
 contributes a conclusive result only if its output is complete and its
 exit code is a signed 32-bit integer. The JSON token `-0` is treated as
@@ -400,12 +405,15 @@ floating-point, as in the Rust reader.
 Lean proves that, given a complete run and a decoded frame, acceptance
 requires exact byte equality. Lean also proves the accepted exit-code forms
 and the integer bounds, and proves that blank filtering retains a record
-containing any character other than space or tab. Quint checks representative
-records, line endings, and values near the integer bounds. Its variants
-reproduce the CRLF byte mismatch, Unicode record splitting, general
-whitespace filtering, and acceptance of numeric values with the wrong JSON
-type or range. Seventy Lean-generated cases run an actual subprocess that
-emits JSONL and saves Zstandard data.
+containing any character other than space or tab. Its value-token model
+checks for bare constants anywhere among the tokens and distinguishes
+their quoted forms. The Lean JSON parser checks the rendered fixtures.
+Quint checks representative records, line endings, and values near the
+integer bounds. Its variants reproduce the CRLF byte mismatch, Unicode
+record splitting, general whitespace filtering, acceptance of bare
+constants, and acceptance of numeric values with the wrong JSON type or
+range. The 77 Lean-generated cases run an actual subprocess that emits
+JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
