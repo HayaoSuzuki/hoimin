@@ -124,7 +124,44 @@ private def receiptCorpus : String := String.join <| receiptCases.map fun (id, r
     ("checksums_only", .str (observationName (ValidatedArchive.check receipt downloaded false)))
   ]).compress ++ "\n"
 
-private def corpus : String := selectionCorpus ++ receiptCorpus
+private def assemblyCases : List (String × PlatformAssembly.Transfers) :=
+  let windows := PlatformAssembly.inventory .windows
+  let linux := PlatformAssembly.inventory .linux
+  [
+    ("all_platforms_own_four_files", {}),
+    ("swap_windows_and_linux_archives", PlatformAssembly.swapped),
+    ("windows_archive_overlaps_linux_archive", { windows := ⟨windows ++ linux.take 1, .matching⟩ }),
+    ("same_member_occurs_twice_in_one_archive", { windows := ⟨windows ++ windows.take 1, .matching⟩ }),
+    ("windows_missing_one_file", { windows := ⟨windows.drop 1, .matching⟩ }),
+    ("missing_windows_digest", { windows := ⟨windows, .missing⟩ }),
+    ("wrong_windows_digest", { windows := ⟨windows, .mismatching⟩ }),
+    ("verified_archives_with_invalid_sbom_binding", { checksumsValid := false })
+  ]
+
+private def entryKey : PlatformAssembly.Entry → String
+  | (producer, kind) => jobName producer ++ ":" ++ match kind with
+    | .standalone => "standalone" | .wheel => "wheel"
+    | .standaloneSbom => "standalone-sbom" | .wheelSbom => "wheel-sbom"
+
+private def platformArchiveJson (archive : PlatformAssembly.Archive) : Json :=
+  let digest := match archive.digest with
+    | .matching => "match" | .mismatching => "mismatch" | .missing => "missing"
+  Json.mkObj [("files", toJson (archive.entries.map entryKey)), ("digest", .str digest)]
+
+private def assemblyCorpus : String := String.join <| assemblyCases.map fun (id, input) =>
+  let status := match PlatformAssembly.assembled input with
+    | .assembled => "assembled" | .rejectedZip => "rejected_zip" | .rejectedInventory => "rejected_inventory"
+    | .rejectedChecksums => "rejected_checksums"
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "platform-assembly"), ("id", .str id),
+    ("archives", Json.mkObj [
+      ("windows-wheel", platformArchiveJson input.windows), ("linux-wheel", platformArchiveJson input.linux),
+      ("macos-wheel", platformArchiveJson input.macos)]),
+    ("checksums_valid", toJson input.checksumsValid), ("expected", .str status),
+    ("flat_copy_would_pass", toJson (PlatformAssembly.legacyAssembles input))
+  ]).compress ++ "\n"
+
+private def corpus : String := selectionCorpus ++ receiptCorpus ++ assemblyCorpus
 
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
@@ -155,6 +192,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed release artifact handoff variant: trusts_embedded_manifest_alone"
       return 2
     IO.println s!"trusts_embedded_manifest_alone: {id}"
+    let some (id, _) := assemblyCases.find? (fun (_, input) =>
+        PlatformAssembly.assembled input = .rejectedInventory &&
+          PlatformAssembly.legacyAssembles input) | do
+      IO.eprintln "missed release artifact handoff variant: overlays_platform_archives"
+      return 2
+    IO.println s!"overlays_platform_archives: {id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"

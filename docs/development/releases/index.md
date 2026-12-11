@@ -178,6 +178,11 @@ initial hosted verification, enablement and partial-publication recovery.
 
 ## GitHub build provenance
 
+The validation job checks each platform artifact's SHA-256 before extracting
+it into a separate directory. Each platform provides its standalone archive,
+wheel, and both SBOMs. Validation assembles the release and writes
+`SHA256SUMS` after checking the inventories and SBOMs.
+
 New merged-PR releases attest all thirteen validated files: three standalone
 archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and
 publication jobs download the `verified-release-<attempt>` artifact using the

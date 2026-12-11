@@ -639,7 +639,8 @@ def assert_github_release(workflow: str) -> None:
         assert job["needs"] == "prepare"
         assert job["runs-on"] == runner
         assert job["outputs"] == {
-            "artifact-id": "${{ steps.upload.outputs.artifact-id }}"
+            "artifact-id": "${{ steps.upload.outputs.artifact-id }}",
+            "artifact-digest": "${{ steps.upload.outputs.artifact-digest }}",
         }
         steps = job_steps(job)
         assert_standalone_build(job, target, platform)
@@ -1173,9 +1174,14 @@ def test_provenance_evidence_is_not_collected_as_a_platform_build() -> None:
             "artifact-ids": (
                 f"${{{{ needs.{job}.outputs.artifact-id || 'missing-artifact-id' }}}}"
             ),
-            "path": "dist",
+            "path": f"release-archives/{platform}",
+            "skip-decompress": True,
         }
-        for job in ("windows-wheel", "linux-wheel", "macos-wheel")
+        for job, platform in (
+            ("windows-wheel", "windows-x86_64"),
+            ("linux-wheel", "linux-x86_64"),
+            ("macos-wheel", "macos-aarch64"),
+        )
     ]
 
 

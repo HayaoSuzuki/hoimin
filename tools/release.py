@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import os
 import re
 import shutil
 import stat
@@ -12,6 +13,7 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 import deal
@@ -19,12 +21,22 @@ from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
-    from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from .release_policy import (
+        PLATFORM_NAMES,
+        RELEASE_PLATFORMS,
+        SEMVER,
+        ReleasePlatform,
+    )
     from .release_staging import artifact_directory_lock, owned_stage, staging_entries
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
-    from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from release_policy import (
+        PLATFORM_NAMES,
+        RELEASE_PLATFORMS,
+        SEMVER,
+        ReleasePlatform,
+    )
     from release_staging import artifact_directory_lock, owned_stage, staging_entries
     from release_version import update_version_files
 
@@ -278,36 +290,80 @@ def checksum_asset_names(directory: Path) -> set[str]:
     return names
 
 
+def release_package_names(
+    version: str, target: ReleasePlatform, names: set[str]
+) -> dict[str, str]:
+    python_version = re.escape(version.replace("-dev.", ".dev"))
+    pattern = (
+        rf"hoimin-{python_version}-[^-]+-[^-]+-{target.release_wheel_pattern}\.whl"
+    )
+    wheels = sorted(name for name in names if re.fullmatch(pattern, name))
+    if len(wheels) != 1:
+        msg = f"expected exactly one wheel for {target.name}, got {wheels}"
+        raise ValueError(msg)
+    suffix = "zip" if target.name.startswith("windows") else "tar.gz"
+    return {
+        "standalone": f"hoimin-v{version}-{target.name}.{suffix}",
+        "wheel": wheels[0],
+    }
+
+
+def assemble_platform_artifacts(
+    source: Path, output: Path, version: str, commit: str
+) -> None:
+    validate_version(version)
+    sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
+    with artifact_directory_lock(output.parent, purpose="release assembly"):
+        if os.path.lexists(output):
+            msg = f"release assembly destination already exists: {output}"
+            raise FileExistsError(msg)
+        with TemporaryDirectory(
+            dir=output.parent, prefix=".release-assembly-"
+        ) as stage:
+            draft = Path(stage) / "dist"
+            draft.mkdir()
+            for target in RELEASE_PLATFORMS:
+                platform_dir = source / target.name
+                entries = list(platform_dir.iterdir())
+                actual = {entry.name for entry in entries}
+                packages = release_package_names(version, target, actual)
+                expected = set(packages.values()) | {
+                    sbom.filename(version, target.name, kind) for kind in sbom.KINDS
+                }
+                if actual != expected:
+                    msg = (
+                        f"unexpected release assets for {target.name}: "
+                        f"missing={expected - actual}, extra={actual - expected}"
+                    )
+                    raise ValueError(msg)
+                for entry in entries:
+                    if not stat.S_ISREG(entry.lstat().st_mode):
+                        msg = f"expected a regular release asset: {entry}"
+                        raise ValueError(msg)
+                    with (
+                        entry.open("rb") as asset,
+                        (draft / entry.name).open("xb") as out,
+                    ):
+                        shutil.copyfileobj(asset, out)
+            checksums(draft, version, commit)
+            draft.rename(output)
+
+
 def checksums_under_lock(
     directory: Path, version: str, commit: str, *, verify: bool
 ) -> bytes:
-    expected = {
-        f"hoimin-v{version}-{platform}."
-        + ("zip" if platform.startswith("windows") else "tar.gz")
-        for platform in PLATFORMS
-    }
     sbom = importlib.import_module("tools.sbom" if bool(__package__) else "sbom")
+    names = {path.name for path in directory.iterdir()}
+    packages = {
+        target.name: release_package_names(version, target, names)
+        for target in RELEASE_PLATFORMS
+    }
+    expected = {name for files in packages.values() for name in files.values()}
     expected.update(
         sbom.filename(version, platform, kind)
         for platform in PLATFORMS
         for kind in sbom.KINDS
     )
-    wheels = {}
-    python_version = re.escape(version.replace("-dev.", ".dev"))
-    for target in RELEASE_PLATFORMS:
-        platform = target.name
-        wheel_platform = target.release_wheel_pattern
-        pattern = rf"hoimin-{python_version}-[^-]+-[^-]+-{wheel_platform}\.whl"
-        matches = [
-            path.name
-            for path in directory.iterdir()
-            if re.fullmatch(pattern, path.name)
-        ]
-        if len(matches) != 1:
-            msg = f"expected exactly one wheel for {platform}, got {matches}"
-            raise ValueError(msg)
-        expected.update(matches)
-        wheels[platform] = matches[0]
     actual = checksum_asset_names(directory)
     if actual != expected:
         msg = (
@@ -318,14 +374,9 @@ def checksums_under_lock(
     lock_digests = set()
     approved = {}
     for platform in PLATFORMS:
-        suffix = "zip" if platform.startswith("windows") else "tar.gz"
         for kind in sbom.KINDS:
             path = directory / sbom.filename(version, platform, kind)
-            asset = directory / (
-                wheels[platform]
-                if kind == "wheel"
-                else f"hoimin-v{version}-{platform}.{suffix}"
-            )
+            asset = directory / packages[platform][kind]
             validated = sbom.validate(path, asset, platform, kind, version, commit)
             lock_digests.add(validated.lock_digest)
             approved[path.name] = validated.report_digest
@@ -421,6 +472,11 @@ def main() -> None:
     archive.add_argument("--platform", choices=PLATFORMS, required=True)
     archive.add_argument("--version", required=True)
     archive.add_argument("--directory", type=Path, required=True)
+    assembly = commands.add_parser("assemble")
+    assembly.add_argument("--platform-artifacts", type=Path, required=True)
+    assembly.add_argument("--directory", type=Path, required=True)
+    assembly.add_argument("--version", required=True)
+    assembly.add_argument("--commit", required=True)
     sums = commands.add_parser("checksums")
     sums.add_argument("--directory", type=Path, required=True)
     sums.add_argument("--version", required=True)
@@ -446,6 +502,10 @@ def main() -> None:
     elif args.command == "package":
         package(args.root, args.binary, args.platform, args.version, args.directory)
         stage_wheels(args.root / "target/wheels", args.directory)
+    elif args.command == "assemble":
+        assemble_platform_artifacts(
+            args.platform_artifacts, args.directory, args.version, args.commit
+        )
     else:
         if args.print_manifest and not args.verify:
             sums.error("--print-manifest requires --verify")

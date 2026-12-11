@@ -295,6 +295,17 @@ builders and detects a variant that accepts a partial batch.
 [Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean) ·
 [Workflow replay](../../tests/test_release_artifact_handoff_oracle.py).
 
+Validation checks each builder's SHA-256 before extracting its ZIP into a
+separate directory. Each directory must contain the standalone archive,
+wheel, and both SBOMs for that builder's platform. Assembly writes the joined
+inventory and `SHA256SUMS` into a draft and installs the directory after the
+SBOM and checksum checks pass. The
+[platform assembly model](platform_artifact_assembly.qnt) exercises receipt
+and inventory errors. Its negative control accepts swapped Windows and Linux
+archives because their combined filenames still match the release. Eight
+Lean-generated cases replay the real workflow and compare its result with
+the previous shared destination.
+
 The smoke, attestation, and publication jobs verify the SHA-256 output of the
 validation job before extracting its ZIP. They also verify the asset inventory
 and embedded checksum manifest after extraction. The
@@ -309,6 +320,8 @@ formal/quint/node_modules/.bin/quint test formal/quint/release_artifact_handoff_
   --main=ReleaseArtifactHandoffTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/validated_release_archive_test.qnt \
   --main=ValidatedReleaseArchiveTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/platform_artifact_assembly_test.qnt \
+  --main=PlatformArtifactAssemblyTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py

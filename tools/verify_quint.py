@@ -2850,6 +2850,18 @@ MODELS = (
             "ValidatedReleaseArchiveTest",
         ),
     ),
+    Model(
+        "platform_artifact_assembly.qnt",
+        "PlatformArtifactAssembly",
+        "platform_artifact_assembly",
+        scenarios=("refusesSwappedArchivesStep",),
+        scenario_steps=8,
+        simulation_mutant_step="overlaysPlatformArchivesStep",
+        test_suite=(
+            "platform_artifact_assembly_test.qnt",
+            "PlatformArtifactAssemblyTest",
+        ),
+    ),
 )
 
 

@@ -171,6 +171,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -265,6 +266,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -374,6 +376,7 @@ jobs:
     timeout-minutes: 45
     outputs:
       artifact-id: ${{ steps.upload.outputs.artifact-id }}
+      artifact-digest: ${{ steps.upload.outputs.artifact-digest }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -484,22 +487,84 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.windows-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/windows-x86_64
+          skip-decompress: true
+      - name: Verify and unpack windows-x86_64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.windows-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/windows-x86_64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/windows-x86_64
+        run: &verify-release-archive |
+          "${ARTIFACT_PYTHON:-python3}" -I - <<'PYVERIFY'
+          import hashlib
+          import os
+          import re
+          from pathlib import Path
+          from tempfile import TemporaryFile
+          from zipfile import ZipFile
+
+          # The download action's catalogue digest is optional.
+          source = Path(os.environ.get("ARTIFACT_ARCHIVE_DIR", "release-archive"))
+          entries = list(source.iterdir())
+          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
+              raise SystemExit("Expected exactly one regular release artifact archive")
+
+          digest = hashlib.sha256()
+          with entries[0].open("rb") as archive, TemporaryFile() as payload:
+              # Extract the same bytes we hashed without keeping the ZIP in memory.
+              while chunk := archive.read(1024 * 1024):
+                  digest.update(chunk)
+                  payload.write(chunk)
+              if digest.hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
+                  raise SystemExit("Release artifact digest differs from the upload receipt")
+
+              payload.seek(0)
+              with ZipFile(payload) as bundle:
+                  names = bundle.namelist()
+                  if len({name.casefold() for name in names}) != len(names):
+                      raise SystemExit("Duplicate filenames in release artifact archive")
+                  if any(
+                      not re.fullmatch(r"[A-Za-z0-9_.-]+", name) or name in {".", ".."}
+                      for name in names
+                  ):
+                      raise SystemExit("Expected release artifact files at the archive root")
+
+                  destination = Path(os.environ.get("ARTIFACT_OUTPUT_DIR", "dist"))
+                  destination.mkdir(parents=True)
+                  bundle.extractall(destination)
+          PYVERIFY
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.linux-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/linux-x86_64
+          skip-decompress: true
+      - name: Verify and unpack linux-x86_64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.linux-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/linux-x86_64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/linux-x86_64
+        run: *verify-release-archive
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           artifact-ids: ${{ needs.macos-wheel.outputs.artifact-id || 'missing-artifact-id' }}
-          path: dist
+          path: release-archives/macos-aarch64
+          skip-decompress: true
+      - name: Verify and unpack macos-aarch64 artifact
+        env:
+          ARTIFACT_PYTHON: python
+          ARTIFACT_DIGEST: ${{ needs.macos-wheel.outputs.artifact-digest }}
+          ARTIFACT_ARCHIVE_DIR: release-archives/macos-aarch64
+          ARTIFACT_OUTPUT_DIR: platform-artifacts/macos-aarch64
+        run: *verify-release-archive
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Require all platforms and write checksums
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT"
+        run: uv run --frozen --no-sync python tools/release.py assemble --platform-artifacts platform-artifacts --directory dist --version "$VERSION" --commit "$COMMIT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         id: upload
         with:
@@ -547,34 +612,7 @@ jobs:
         env: &validated-archive-receipt
           ARTIFACT_PYTHON: python
           ARTIFACT_DIGEST: ${{ needs.validate.outputs.artifact-digest }}
-        run: &verify-release-archive |
-          "${ARTIFACT_PYTHON:-python3}" -I - <<'PYVERIFY'
-          import hashlib
-          import os
-          from pathlib import Path
-          from tempfile import TemporaryFile
-          from zipfile import ZipFile
-
-          # The download action's catalogue digest is optional.
-          entries = list(Path("release-archive").iterdir())
-          if len(entries) != 1 or entries[0].is_symlink() or not entries[0].is_file():
-              raise SystemExit("Expected exactly one regular release artifact archive")
-
-          digest = hashlib.sha256()
-          with entries[0].open("rb") as archive, TemporaryFile() as payload:
-              # Extract the same bytes we hashed without keeping the ZIP in memory.
-              while chunk := archive.read(1024 * 1024):
-                  digest.update(chunk)
-                  payload.write(chunk)
-              if digest.hexdigest() != os.environ.get("ARTIFACT_DIGEST", ""):
-                  raise SystemExit("Release artifact digest differs from the upload receipt")
-
-              payload.seek(0)
-              with ZipFile(payload) as bundle:
-                  destination = Path("dist")
-                  destination.mkdir()
-                  bundle.extractall(destination)
-          PYVERIFY
+        run: *verify-release-archive
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
         shell: bash

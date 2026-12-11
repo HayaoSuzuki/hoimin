@@ -193,4 +193,77 @@ theorem matching_embedded_manifest_does_not_bind_archive_to_validation :
 
 end ValidatedArchive
 
+namespace PlatformAssembly
+
+inductive Kind | standalone | wheel | standaloneSbom | wheelSbom
+  deriving DecidableEq, Repr
+
+abbrev Entry := Producer × Kind
+
+inductive Digest | matching | mismatching | missing
+  deriving DecidableEq, Repr
+
+structure Archive where
+  entries : List Entry
+  digest : Digest := .matching
+  deriving DecidableEq, Repr
+
+def inventory (producer : Producer) : List Entry :=
+  [.standalone, .wheel, .standaloneSbom, .wheelSbom].map (producer, ·)
+
+def sameNames (expected received : List Entry) : Bool :=
+  expected.all received.contains && received.all expected.contains
+
+def verified (archive : Archive) : Bool :=
+  archive.digest == .matching && archive.entries.eraseDups.length == archive.entries.length
+
+def owns (producer : Producer) (archive : Archive) : Bool :=
+  sameNames (inventory producer) archive.entries
+
+structure Transfers where
+  windows : Archive := ⟨inventory .windows, .matching⟩
+  linux : Archive := ⟨inventory .linux, .matching⟩
+  macos : Archive := ⟨inventory .macos, .matching⟩
+  checksumsValid : Bool := true
+
+inductive Outcome | rejectedZip | rejectedInventory | rejectedChecksums | assembled
+  deriving DecidableEq, Repr
+
+def assembled (input : Transfers) : Outcome :=
+  if verified input.windows && verified input.linux && verified input.macos then
+    if owns .windows input.windows && owns .linux input.linux && owns .macos input.macos
+    then if input.checksumsValid then .assembled else .rejectedChecksums
+    else .rejectedInventory
+  else .rejectedZip
+
+def legacyAssembles (input : Transfers) : Bool :=
+  input.checksumsValid && sameNames (inventory .windows ++ inventory .linux ++ inventory .macos)
+    (input.windows.entries ++ input.linux.entries ++ input.macos.entries)
+
+theorem assemblies_require_all_receipts_and_inventories (input : Transfers)
+    (success : assembled input = .assembled) :
+    (verified input.windows && verified input.linux && verified input.macos) = true ∧
+      (owns .windows input.windows && owns .linux input.linux && owns .macos input.macos) = true ∧
+      input.checksumsValid = true := by
+  by_cases receiptCheck : (verified input.windows && verified input.linux && verified input.macos) = true
+  · by_cases inventoryCheck :
+        (owns .windows input.windows && owns .linux input.linux && owns .macos input.macos) = true
+    · exact ⟨receiptCheck, inventoryCheck, by simpa [assembled, receiptCheck, inventoryCheck] using success⟩
+    · simp [assembled, receiptCheck, inventoryCheck] at success
+  · simp [assembled, receiptCheck] at success
+
+theorem admitted_entries_belong_to_producer (producer : Producer) (archive : Archive)
+    (owner : owns producer archive = true) (entry : Entry) (observed : entry ∈ archive.entries) :
+    entry ∈ inventory producer := by
+  simp [owns, sameNames, Bool.and_eq_true] at owner
+  exact owner.2 entry.1 entry.2 observed
+
+def swapped : Transfers :=
+  { windows := ⟨inventory .linux, .matching⟩, linux := ⟨inventory .windows, .matching⟩ }
+
+theorem flat_copy_can_hide_swapped_producers :
+    legacyAssembles swapped = true ∧ assembled swapped = .rejectedInventory := by decide
+
+end PlatformAssembly
+
 end HoiminOracle.ReleaseArtifactHandoff

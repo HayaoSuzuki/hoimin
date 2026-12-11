@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import re
+import shlex
 import sys
 import zipfile
 from collections.abc import Callable
@@ -17,11 +18,15 @@ from test_pypi_artifact_handoff_oracle import UPSTREAM_SOURCES
 from test_release import command, release_assets
 
 from tools.release import checksums
+from tools.sbom import filename as sbom_filename
 
 ROOT = Path(__file__).resolve().parents[1]
 WORKFLOW = ROOT / ".github/workflows/release.yml"
 BUILDERS = ("windows-wheel", "linux-wheel", "macos-wheel")
 CONSUMERS = ("archive-smoke", "linux-abi", "attest", "publish")
+PLATFORMS = dict(
+    zip(BUILDERS, ("windows-x86_64", "linux-x86_64", "macos-aarch64"), strict=True)
+)
 SLOTS = {producer: slot for slot, producer in enumerate((*BUILDERS, "validate"), 1)}
 UPLOAD = "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
 DOWNLOAD = "actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333"
@@ -41,20 +46,25 @@ def downloads(job: dict[str, Any]) -> list[dict[str, Any]]:
     return [step["with"] for step in job["steps"] if step.get("uses") == DOWNLOAD]
 
 
-def producers(job: dict[str, Any], *, raw: bool = False) -> list[str]:
-    settings = (
-        {"path": "release-archive", "skip-decompress": True}
-        if raw
-        else {"path": "dist"}
-    )
+def producers(job: dict[str, Any]) -> list[str]:
     result: list[str] = []
     for inputs in downloads(job):
         expression = inputs["artifact-ids"]
-        assert inputs == {"artifact-ids": expression, **settings}
         assert isinstance(expression, str)
         match = INPUT.fullmatch(expression)
         assert match is not None
-        result.append(match[1])
+        producer = match[1]
+        path = (
+            f"release-archives/{PLATFORMS[producer]}"
+            if producer in PLATFORMS
+            else "release-archive"
+        )
+        assert inputs == {
+            "artifact-ids": expression,
+            "path": path,
+            "skip-decompress": True,
+        }
+        result.append(producer)
     return result
 
 
@@ -70,13 +80,32 @@ def test_release_jobs_download_artifacts_from_exact_producer_outputs(
         assert (
             job["outputs"]["artifact-id"] == "${{ steps.upload.outputs.artifact-id }}"
         )
+    for name, platform in PLATFORMS.items():
+        assert release_jobs[name]["outputs"]["artifact-digest"] == (
+            "${{ steps.upload.outputs.artifact-digest }}"
+        )
+        steps = release_jobs["validate"]["steps"]
+        download = next(
+            i
+            for i, step in enumerate(steps)
+            if step.get("with", {}).get("path") == f"release-archives/{platform}"
+        )
+        assert steps[download]["with"]["skip-decompress"] is True
+        verify = steps[download + 1]
+        assert verify["env"] == {
+            "ARTIFACT_PYTHON": "python",
+            "ARTIFACT_DIGEST": f"${{{{ needs.{name}.outputs.artifact-digest }}}}",
+            "ARTIFACT_ARCHIVE_DIR": f"release-archives/{platform}",
+            "ARTIFACT_OUTPUT_DIR": f"platform-artifacts/{platform}",
+        }
+        assert verify["run"] == release_jobs["pypi-publish"]["steps"][1]["run"]
     assert producers(release_jobs["validate"]) == list(BUILDERS)
     assert release_jobs["validate"]["outputs"]["artifact-digest"] == (
         "${{ steps.upload.outputs.artifact-digest }}"
     )
     for name in CONSUMERS:
         job = release_jobs[name]
-        assert producers(job, raw=True) == ["validate"]
+        assert producers(job) == ["validate"]
         steps = job["steps"]
         download = next(
             i for i, step in enumerate(steps) if step.get("uses") == DOWNLOAD
@@ -144,7 +173,7 @@ def replay(
         else:
             assert event["event"] == "download"
             job = jobs[event["job"]]
-            needed = producers(job, raw=event["job"] != "validate")
+            needed = producers(job)
             assert set(needed) <= set(job["needs"])
             if not all(receipts[producer][0] for producer in needed):
                 observations.append(None)
@@ -287,7 +316,7 @@ def pypi_reads(
             (index + "-publish", "after", "publication"),
             (index, "after", "publication"),
         ):
-            assert producers(release_jobs[job], raw=True) == ["pypi-prepare"]
+            assert producers(release_jobs[job]) == ["pypi-prepare"]
             (inputs,) = downloads(release_jobs[job])
             value = case["receipt"]
             resolved = {
@@ -426,3 +455,143 @@ def test_release_archive_digest_and_checksums_match_lean(
                 "missing_archive": "Expected exactly one regular release artifact",
             }[case["expected"]]
             assert diagnostic in result.stderr
+
+
+class PlatformArchive(TypedDict):
+    files: list[str]
+    digest: str
+
+
+class AssemblyCase(TypedDict):
+    archives: dict[str, PlatformArchive]
+    checksums_valid: bool
+    expected: str
+    flat_copy_would_pass: bool
+
+
+@pytest.fixture
+def platform_files(tmp_path: Path) -> dict[str, Path]:
+    source = tmp_path / "fixture-assets"
+    source.mkdir()
+    assets = release_assets(source)
+    attach_sboms(assets)
+    files = {}
+    for index, (producer, platform) in enumerate(PLATFORMS.items()):
+        files[f"{producer}:standalone"] = assets[index]
+        files[f"{producer}:wheel"] = assets[index + len(PLATFORMS)]
+        for kind in ("standalone", "wheel"):
+            files[f"{producer}:{kind}-sbom"] = source / sbom_filename(
+                "1.2.3", platform, kind
+            )
+    return files
+
+
+def stage_platform_archive(
+    raw: Path, observed: PlatformArchive, files: dict[str, Path]
+) -> str:
+    raw.parent.mkdir(parents=True)
+    with zipfile.ZipFile(raw, "w") as bundle:
+        for reference in observed["files"]:
+            path = files[reference]
+            if path.name in bundle.namelist():
+                with pytest.warns(UserWarning, match="Duplicate name"):
+                    bundle.write(path, path.name)
+            else:
+                bundle.write(path, path.name)
+    return {
+        "match": hashlib.sha256(raw.read_bytes()).hexdigest(),
+        "mismatch": "0" * 64,
+        "missing": "",
+    }[observed["digest"]]
+
+
+@pytest.mark.parametrize("case", cases("platform-assembly"))
+def test_platform_artifacts_assemble_only_after_all_checks(
+    case: AssemblyCase,
+    release_jobs: dict[str, Any],
+    tmp_path: Path,
+    platform_files: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    version, commit = "1.2.3", "a" * 40
+    if not case["checksums_valid"]:
+        platform_files["windows-wheel:standalone"].write_bytes(
+            b"changed after SBOM generation"
+        )
+
+    steps = release_jobs["validate"]["steps"]
+    flat = tmp_path / "old-shared-dist"
+    verification = []
+    for producer in producers(release_jobs["validate"]):
+        platform = PLATFORMS[producer]
+        step = next(
+            step
+            for step in steps
+            if step.get("name") == f"Verify and unpack {platform} artifact"
+        )
+        raw = tmp_path / step["env"]["ARTIFACT_ARCHIVE_DIR"] / "artifact"
+        digest = stage_platform_archive(raw, case["archives"][producer], platform_files)
+        with zipfile.ZipFile(raw) as bundle:
+            bundle.extractall(flat)
+        verification.append((step, digest))
+
+    if case["flat_copy_would_pass"]:
+        checksums(flat, version, commit)
+    else:
+        with pytest.raises(
+            ValueError,
+            match=r"unexpected release assets|SBOM metadata/artifact mismatch",
+        ):
+            checksums(flat, version, commit)
+
+    destination = tmp_path / "dist"
+    for step, digest in verification:
+        for name, value in step["env"].items():
+            monkeypatch.setenv(
+                name,
+                {"ARTIFACT_PYTHON": sys.executable, "ARTIFACT_DIGEST": digest}.get(
+                    name, value
+                ),
+            )
+        result = command("bash", "-e", "-c", step["run"], cwd=tmp_path)
+        if result.returncode != 0:
+            assert case["expected"] == "rejected_zip"
+            assert not destination.exists()
+            return
+
+    assembly = next(
+        step
+        for step in steps
+        if step.get("name") == "Require all platforms and write checksums"
+    )
+    args = shlex.split(assembly["run"])
+    assert args[:7] == [
+        "uv",
+        "run",
+        "--frozen",
+        "--no-sync",
+        "python",
+        "tools/release.py",
+        "assemble",
+    ]
+    values = {"$VERSION": version, "$COMMIT": commit}
+    result = command(
+        sys.executable,
+        str(ROOT / args[5]),
+        *[values.get(arg, arg) for arg in args[6:]],
+        cwd=tmp_path,
+    )
+    if case["expected"] == "assembled":
+        assert result.returncode == 0, result.stderr
+        checksums(destination, version, commit, verify=True)
+    else:
+        assert result.returncode != 0
+        assert case["expected"] in {"rejected_inventory", "rejected_checksums"}
+        assert not destination.exists()
+        if case["expected"] == "rejected_checksums":
+            assert "SBOM metadata/artifact mismatch" in result.stderr
+        else:
+            assert "expected exactly one wheel" in result.stderr or (
+                "unexpected release assets for" in result.stderr
+            )
+    assert not list(tmp_path.glob(".release-assembly-*"))
