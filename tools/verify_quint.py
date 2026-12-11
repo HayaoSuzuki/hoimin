@@ -2602,6 +2602,15 @@ MODELS = (
         test_suite=("pypi_artifact_inspection_test.qnt", "PyPIArtifactInspectionTest"),
     ),
     Model(
+        "release_attestation.qnt",
+        "ReleaseAttestation",
+        "release_attestation",
+        scenarios=("changedArchiveStep", "removedWheelStep"),
+        scenario_steps=10,
+        simulation_mutant_step="rehashesArchiveStep",
+        test_suite=("release_attestation_test.qnt", "ReleaseAttestationTest"),
+    ),
+    Model(
         "build_attestation_staging.qnt",
         "BuildAttestationStaging",
         "build_attestation_staging",

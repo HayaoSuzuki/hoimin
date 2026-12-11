@@ -1,0 +1,2876 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "aggregate": {
+          "tag": "NotSigned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "aggregate": {
+          "tag": "NotSigned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Captured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "aggregate": {
+          "tag": "NotSigned",
+          "value": {
+            "#tup": []
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Captured",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "SigningWheels",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "SigningWheels",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "SigningWheels",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "SigningWheels",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MacOSWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MacOSWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MacOSWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MacOSWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "aggregate": {
+          "tag": "Signed",
+          "value": {
+            "#map": [
+              [
+                {
+                  "tag": "Archive",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Archive",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "LinuxWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "MacOSWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "Manifest",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ],
+              [
+                {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                {
+                  "tag": "Original",
+                  "value": {
+                    "tag": "WindowsWheel",
+                    "value": {
+                      "#tup": []
+                    }
+                  }
+                }
+              ]
+            ]
+          }
+        },
+        "individual": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "localBytes": {
+          "#map": [
+            [
+              {
+                "tag": "Archive",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Changed",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "LinuxWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "LinuxWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "MacOSWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "MacOSWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manifest",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "Manifest",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ],
+            [
+              {
+                "tag": "WindowsWheel",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Original",
+                "value": {
+                  "tag": "WindowsWheel",
+                  "value": {
+                    "#tup": []
+                  }
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Failed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "signedWheels": {
+          "#set": [
+            {
+              "tag": "LinuxWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "MacOSWheel",
+              "value": {
+                "#tup": []
+              }
+            },
+            {
+              "tag": "WindowsWheel",
+              "value": {
+                "#tup": []
+              }
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

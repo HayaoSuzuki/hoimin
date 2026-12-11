@@ -84,6 +84,7 @@ import HoiminOracle.ReleaseDispatchModel
 import HoiminOracle.ReleaseChecksumModel
 import HoiminOracle.WheelValidationModel
 import HoiminOracle.ReleaseAdmissionModel
+import HoiminOracle.ReleaseAttestationModel
 import HoiminOracle.SbomGraphModel
 import HoiminOracle.SbomCaptureModel
 import HoiminOracle.SbomFinalizeModel

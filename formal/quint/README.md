@@ -1356,6 +1356,41 @@ uv run --frozen --no-sync pytest tests/test_pypi_wheel_preparation_oracle.py
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py -k stage_checks_copied_wheel_against_available_attestation
 ```
 
+### Build attestation subjects
+
+The release workflow emits the names and digests returned by checksum
+verification as step outputs. The aggregate attestation uses all thirteen
+entries, including the SHA-256 of `SHA256SUMS` itself. Each PyPI build
+attestation uses the name and digest of its corresponding wheel. Before
+checking the aggregate signature and identity, the verification step
+requires every approved name to match its own digest.
+[Release workflow](../../.github/workflows/release.yml).
+
+Lean proves that the signing inputs are independent of later file
+observations and that verification requires each approved name and
+digest. Quint allows edits before checksum verification and between
+signing and verification. For a given name, the model represents four
+possibilities for its file contents: absent, the approved digest for that
+name, a digest approved for another name, and an unapproved digest.
+Its counterexamples cover rereading bytes to choose subjects, ignoring a
+missing file, and accepting swapped filenames
+because both digests appear somewhere in the signed statement. Eleven
+Lean-generated cases replay the actual workflow commands, using a local
+stand-in for cryptographic verification and the pinned action's subject
+selection rules. They compare the aggregate and individual subject sets
+against the hashes of all original fixture files.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseAttestationModel.lean) ·
+[Replays](../../tests/test_release_attestation_oracle.py) ·
+[Pinned subject selection](https://github.com/actions/attest/blob/1e69f48acb82d1966a394da916b4c1698aa569d6/src/subject.ts).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_attestation_test.qnt \
+  --main=ReleaseAttestationTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_attestation -- --check corpus/release-attestation.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_attestation -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_attestation_oracle.py
+```
+
 ### Original build attestation selection
 
 [The Lean chooser](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean)

@@ -123,6 +123,10 @@ name = "generate_release_ancestry"
 root = "ReleaseAncestryAuditMain"
 
 [[lean_exe]]
+name = "generate_release_attestation"
+root = "ReleaseAttestationAuditMain"
+
+[[lean_exe]]
 name = "generate_build_attestation_staging"
 root = "BuildAttestationStagingAuditMain"
 

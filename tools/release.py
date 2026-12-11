@@ -23,6 +23,7 @@ if TYPE_CHECKING:
 
 if TYPE_CHECKING or bool(__package__):
     from .release_archive import fingerprint_file, install_archive
+    from .release_draft import verified_digests
     from .release_policy import (
         PLATFORM_NAMES,
         RELEASE_PLATFORMS,
@@ -43,6 +44,7 @@ if TYPE_CHECKING or bool(__package__):
     from .release_version import update_version_files
 else:
     from release_archive import fingerprint_file, install_archive
+    from release_draft import verified_digests
     from release_policy import (
         PLATFORM_NAMES,
         RELEASE_PLATFORMS,
@@ -332,6 +334,24 @@ def release_package_names(
     }
 
 
+def attestation_inputs(manifest: bytes, version: str) -> str:
+    approved = verified_digests(manifest)
+    outputs = [
+        "subject-checksums<<SUBJECTS\n",
+        *(
+            f"{digest.removeprefix('sha256:')}  {name}\n"
+            for name, digest in approved.items()
+        ),
+        "SUBJECTS\n",
+    ]
+    names = set(approved)
+    for target in RELEASE_PLATFORMS:
+        wheel = release_package_names(version, target, names)["wheel"]
+        outputs.append(f"{target.name}-name={wheel}\n")
+        outputs.append(f"{target.name}-digest={approved[wheel]}\n")
+    return "".join(outputs)
+
+
 def discard_assembly_draft(draft: Path) -> None:
     if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
         msg = f"expected a regular release assembly draft directory at {draft}"
@@ -562,10 +582,16 @@ def main() -> None:
     sums.add_argument("--version", required=True)
     sums.add_argument("--commit", required=True)
     sums.add_argument("--verify", action="store_true", help="Verify without rewriting")
-    sums.add_argument(
+    output = sums.add_mutually_exclusive_group()
+    output.add_argument(
         "--print-manifest",
         action="store_true",
         help="Write verified manifest to stdout",
+    )
+    output.add_argument(
+        "--print-attestation-inputs",
+        action="store_true",
+        help="Write GitHub Actions outputs from the verified manifest",
     )
     args = parser.parse_args()
     if args.command == "tag":
@@ -589,11 +615,15 @@ def main() -> None:
     else:
         if args.print_manifest and not args.verify:
             sums.error("--print-manifest requires --verify")
+        if args.print_attestation_inputs and not args.verify:
+            sums.error("--print-attestation-inputs requires --verify")
         content = checksums(
             args.directory, args.version, args.commit, verify=args.verify
         )
         if args.print_manifest:
             sys.stdout.buffer.write(content)
+        elif args.print_attestation_inputs:
+            sys.stdout.write(attestation_inputs(content, args.version))
 
 
 if __name__ == "__main__":

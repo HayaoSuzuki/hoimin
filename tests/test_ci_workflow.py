@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import re
@@ -113,6 +114,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_tag_timeout": "corpus/release-tag-timeout.jsonl",
     "generate_release_tag_snapshot": "corpus/release-tag-snapshot.jsonl",
     "generate_release_ancestry": "corpus/release-ancestry.jsonl",
+    "generate_release_attestation": "corpus/release-attestation.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
@@ -846,7 +848,10 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         check = named_step(job, "Verify unchanged release assets")
         commit_check = '--commit "$COMMIT" --verify'
         if job is attest:
-            assert string(check["run"]).endswith(commit_check)
+            assert check["id"] == "verified_assets"
+            assert string(check["run"]).endswith(
+                f'{commit_check} --print-attestation-inputs >> "$GITHUB_OUTPUT"'
+            )
         else:
             assert string(check["run"]).endswith(
                 f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
@@ -888,10 +893,27 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         < publish.index("if ! verify_publication; then")
         < publish.rindex("confirm_published_assets")
     )
-    action = next(
-        step for step in job_steps(attest) if step.get("uses") == "actions/attest"
-    )
-    assert action["with"] == {"subject-path": "dist/*"}
+    assert_attestation_subjects(attest)
+
+
+def assert_attestation_subjects(attest: dict[str, object]) -> None:
+    signing_steps = [
+        step["with"]
+        for step in job_steps(attest)
+        if step.get("uses") == "actions/attest"
+    ]
+    outputs = "steps.verified_assets.outputs"
+    subject_checksums = f"${{{{ {outputs}.subject-checksums }}}}"
+    assert signing_steps == [
+        {"subject-checksums": subject_checksums},
+        *(
+            {
+                "subject-name": f"${{{{ {outputs}.{platform}-name }}}}",
+                "subject-digest": f"${{{{ {outputs}.{platform}-digest }}}}",
+            }
+            for platform in ("windows-x86_64", "linux-x86_64", "macos-aarch64")
+        ),
+    ]
     identity = string(
         named_step(attest, "Record source and workflow identities")["run"]
     )
@@ -899,7 +921,8 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     assert 'test "$SOURCE_SHA" = "$COMMIT"' in identity
     verification = named_step(attest, "Verify provenance and rejection policies")
     command = string(verification["run"])
-    assert "for asset in dist/*; do" in command
+    assert 'sha256sum -c - <<< "$SUBJECT_CHECKSUMS"' in command
+    assert 'done <<< "$SUBJECT_CHECKSUMS"' in command
     for flag in (
         "--repo",
         "--signer-workflow",
@@ -913,6 +936,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         "GH_TOKEN": "${{ github.token }}",
         "GH_REPO": "${{ github.repository }}",
         "BUNDLE": "${{ steps.provenance.outputs.bundle-path }}",
+        "SUBJECT_CHECKSUMS": subject_checksums,
         "SOURCE_SHA": "${{ github.sha }}",
         "WORKFLOW_SHA": "${{ github.workflow_sha }}",
     }
@@ -1136,6 +1160,10 @@ def run_provenance_verification(
         {
             "BUNDLE": git_bash_path(tmp_path / "bundle.json"),
             "RUNNER_TEMP": git_bash_path(tmp_path),
+            "SUBJECT_CHECKSUMS": "\n".join(
+                f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {path.name}"
+                for path in sorted(dist.iterdir())
+            ),
             "GH_REPO": "HayaoSuzuki/hoimin",
             "SOURCE_SHA": "a" * 40,
             "WORKFLOW_SHA": "b" * 40,

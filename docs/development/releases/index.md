@@ -217,6 +217,13 @@ validation job's artifact ID. The smoke, attestation, and publication jobs
 compare the ZIP with the SHA-256 emitted by validation before extracting it.
 They revalidate the asset inventory, SBOM metadata and digests, and exact
 checksum bytes without rewriting the extracted files.
+The attestation job supplies the action with the names and digests from that
+verified manifest, including a digest of the manifest itself. It uses the
+same values for the aggregate statement and the individual wheel
+statements required by PyPI. Before verifying the aggregate signature and
+build identity, the job checks each required pathname against the approved
+digests. [Pinned attestation subject inputs](https://github.com/actions/attest/blob/1e69f48acb82d1966a394da916b4c1698aa569d6/action.yml#L6-L35).
+
 GitHub stores the signed provenance separately; no new Release attachment is
 added, and attestation does not change the distribution format or version floor.
 Older releases made before this workflow change do not acquire provenance.

@@ -730,10 +730,11 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
+        id: verified_assets
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-attestation-inputs >> "$GITHUB_OUTPUT"
       - name: Record source and workflow identities
         env:
           COMMIT: ${{ needs.prepare.outputs.commit }}
@@ -755,35 +756,42 @@ jobs:
         id: provenance
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*
+          subject-checksums: ${{ steps.verified_assets.outputs.subject-checksums }}
       # PyPI requires one independently signed statement per wheel.
       - name: Attest Windows wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-win_amd64.whl
+          subject-name: ${{ steps.verified_assets.outputs.windows-x86_64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.windows-x86_64-digest }}
       - name: Attest Linux wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-manylinux_2_17_x86_64.manylinux2014_x86_64.whl
+          subject-name: ${{ steps.verified_assets.outputs.linux-x86_64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.linux-x86_64-digest }}
       - name: Attest macOS wheel for PyPI
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
         with:
-          subject-path: dist/*-macosx_11_0_arm64.whl
+          subject-name: ${{ steps.verified_assets.outputs.macos-aarch64-name }}
+          subject-digest: ${{ steps.verified_assets.outputs.macos-aarch64-digest }}
       - name: Verify provenance and rejection policies
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+          SUBJECT_CHECKSUMS: ${{ steps.verified_assets.outputs.subject-checksums }}
           SOURCE_SHA: ${{ github.sha }}
           WORKFLOW_SHA: ${{ github.workflow_sha }}
         run: |
+          : "${SUBJECT_CHECKSUMS:?Missing verified attestation subjects}"
           cp "$BUNDLE" provenance/bundle.json
-          for asset in dist/*; do
+          (cd dist && sha256sum -c - <<< "$SUBJECT_CHECKSUMS")
+          while read -r _ name; do
+            asset="dist/$name"
             gh attestation verify "$asset" --bundle "$BUNDLE" --repo "$GH_REPO" \
               --signer-workflow "$GH_REPO/.github/workflows/release.yml" \
               --source-digest "$SOURCE_SHA" --signer-digest "$WORKFLOW_SHA" \
               --deny-self-hosted-runners --format json > "provenance/$(basename "$asset").json"
-          done
+          done <<< "$SUBJECT_CHECKSUMS"
           cp dist/SHA256SUMS "$RUNNER_TEMP/modified-checksums"
           printf '\nmodified\n' >> "$RUNNER_TEMP/modified-checksums"
           if gh attestation verify "$RUNNER_TEMP/modified-checksums" --bundle "$BUNDLE" --repo "$GH_REPO"; then
