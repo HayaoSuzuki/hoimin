@@ -1157,6 +1157,8 @@ jobs:
           done
           run_guard check-release-manifest-recovery \
             lake exe generate_release_manifest_write -- --check-recovery corpus/release-manifest-recovery.jsonl
+          run_guard check-release-wheel-recovery \
+            lake exe generate_release_wheel_stage -- --check-recovery corpus/release-wheel-recovery.jsonl
           run_guard check-process-output-drain \
             lake exe generate_process_output -- --check-drain corpus/process-output-drain.jsonl
           run_guard check-process-output-resume \

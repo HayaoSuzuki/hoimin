@@ -645,10 +645,24 @@ companion reports to checksum assembly. They cover duplicate and stale
 wheel names, an occupied wheel directory, and successful repair.
 [Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
 
+The wheel loop reuses one marked stage under the artifact-directory lock.
+After a successful archive build, a retry reclaims the owned draft before
+enumerating the wheels, including when the retry has no matches. The
+[Quint recovery model](release_wheel_recovery.qnt) detects a retry that skips
+cleanup when a wheel disappears. Lean proves that a process exit before
+replacement preserves the prior public wheel and that a successful retry
+publishes the new input bytes or preserves the public wheel if it is unlisted.
+Six Lean-generated subprocess cases stop during a copy or on either side of
+replacement. The replay checks the public wheel, the stage, and checksum
+assembly after a fresh invocation of `package`.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \
   --main=ReleaseWheelStageTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_recovery_test.qnt \
+  --main=ReleaseWheelRecoveryTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --check corpus/release-wheel-stage.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --check-recovery corpus/release-wheel-recovery.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_wheel_stage -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py
 uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py \

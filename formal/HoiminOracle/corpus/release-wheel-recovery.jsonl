@@ -1,0 +1,6 @@
+{"after_exit":{"published":"prior","stage":{"complete":false,"count":17,"kind":"draft"}},"after_retry":{"published":"prior","stage":{"kind":"absent"}},"copy_count":17,"cut":"during-copy","id":"during-copy-dropped","retry_selected":false,"schema":1}
+{"after_exit":{"published":"prior","stage":{"complete":false,"count":17,"kind":"draft"}},"after_retry":{"published":"retry","stage":{"kind":"absent"}},"copy_count":17,"cut":"during-copy","id":"during-copy-rebuilt","retry_selected":true,"schema":1}
+{"after_exit":{"published":"prior","stage":{"complete":true,"kind":"draft"}},"after_retry":{"published":"prior","stage":{"kind":"absent"}},"cut":"before-replace","id":"before-replace-dropped","retry_selected":false,"schema":1}
+{"after_exit":{"published":"prior","stage":{"complete":true,"kind":"draft"}},"after_retry":{"published":"retry","stage":{"kind":"absent"}},"cut":"before-replace","id":"before-replace-rebuilt","retry_selected":true,"schema":1}
+{"after_exit":{"published":"first","stage":{"kind":"marked"}},"after_retry":{"published":"first","stage":{"kind":"absent"}},"cut":"after-replace","id":"after-replace-dropped","retry_selected":false,"schema":1}
+{"after_exit":{"published":"first","stage":{"kind":"marked"}},"after_retry":{"published":"retry","stage":{"kind":"absent"}},"cut":"after-replace","id":"after-replace-rebuilt","retry_selected":true,"schema":1}

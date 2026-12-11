@@ -315,6 +315,37 @@ private def assemblyVariants : List (String × (CommandResult → ReleaseStagedA
     ReleaseStagedAssembly.checksums "1.2.3" releaseName packaged replacement)
 ]
 
+private def firstWheel := (List.replicate 64 (1 : UInt8))
+private def retryWheel := File.bytes (List.replicate 64 2)
+private def priorWheel := File.bytes (List.replicate 64 0)
+
+private def recoveryCuts : List (String × ExitPoint) :=
+  [("during-copy", .duringCopy 17), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
+
+private def recoveryStateJson (state : RecoveryState) : Json :=
+  let published := if state.published = retryWheel then "retry"
+    else if state.published = priorWheel then "prior" else "first"
+  let draft := match state.stage with
+    | .draft (.bytes bytes) => Json.mkObj (("kind", .str "draft") ::
+        if bytes = firstWheel then [("complete", toJson true)]
+        else [("complete", toJson false), ("count", toJson bytes.length)])
+    | .draft _ => Json.mkObj [("kind", .str "invalid")]
+    | .marked => Json.mkObj [("kind", .str "marked")]
+    | .absent => Json.mkObj [("kind", .str "absent")]
+  Json.mkObj [("published", .str published), ("stage", draft)]
+
+private def recoveryCorpus := String.join (recoveryCuts.flatMap fun (label, cut) =>
+  [false, true].map fun selected =>
+  let stopped := exitWheel priorWheel firstWheel cut
+  let retry := recoverWheel stopped (if selected then some retryWheel else none)
+  let input := match cut with
+    | .duringCopy count => [("copy_count", toJson count)]
+    | _ => []
+  (Json.mkObj ([("schema", toJson (1 : Nat)),
+    ("id", .str s!"{label}-{if selected then "rebuilt" else "dropped"}"),
+    ("cut", .str label), ("retry_selected", toJson selected),
+    ("after_exit", recoveryStateJson stopped), ("after_retry", recoveryStateJson retry)] ++ input)).compress ++ "\n")
+
 def main (args : List String) : IO UInt32 := do
   let args := match args with | "--" :: rest => rest | _ => args
   match args with
@@ -324,6 +355,13 @@ def main (args : List String) : IO UInt32 := do
   | ["--check", path] =>
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release wheel staging corpus: {path}"
+    return 1
+  | ["--output-recovery", path] =>
+    IO.FS.writeFile path recoveryCorpus
+    return 0
+  | ["--check-recovery", path] =>
+    if (← IO.FS.readFile path) == recoveryCorpus then return 0
+    IO.eprintln s!"stale release wheel recovery corpus: {path}"
     return 1
   | ["--sensitivity"] =>
     let mut stagedWitnesses := 0
@@ -379,7 +417,13 @@ def main (args : List String) : IO UInt32 := do
       else
         IO.eprintln s!"missed release wheel assembly variant: {label}"
         return 2
+    let some (label, _) := recoveryCuts.find? (fun (_, cut) =>
+      let stopped := exitWheel priorWheel firstWheel cut
+      stopped != recoverWheel stopped none) | do
+      IO.eprintln "missed release wheel recovery variant: skip_reclaim_when_no_wheel_selected"
+      return 2
+    IO.println s!"skip_reclaim_when_no_wheel_selected: {label}"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_release_wheel_stage --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_release_wheel_stage --output PATH | --check PATH | --output-recovery PATH | --check-recovery PATH | --sensitivity"
     return 2

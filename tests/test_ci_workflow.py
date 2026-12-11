@@ -1822,16 +1822,13 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
             for selected in (executable,)
             if selected in LEAN_SENSITIVITY_EXECUTABLES
         )
-    manifest_recovery = "corpus/release-manifest-recovery.jsonl"
-    expected_remaining.append(
-        [
-            "lake",
-            "exe",
-            "generate_release_manifest_write",
-            "--",
-            "--check-recovery",
-            manifest_recovery,
-        ]
+    recovery_corpora = {
+        "generate_release_manifest_write": "corpus/release-manifest-recovery.jsonl",
+        "generate_release_wheel_stage": "corpus/release-wheel-recovery.jsonl",
+    }
+    expected_remaining.extend(
+        ["lake", "exe", executable, "--", "--check-recovery", corpus]
+        for executable, corpus in recovery_corpora.items()
     )
     process_companions = {
         "--check-drain": "corpus/process-output-drain.jsonl",
@@ -2141,7 +2138,7 @@ def test_bounded_audit_covers_every_module_and_generator(tmp_path: Path) -> None
     assert guarded_commands[module_count:] == expected_remaining
     assert (
         set(LEAN_CORPUS_BY_EXECUTABLE.values())
-        | {manifest_recovery}
+        | set(recovery_corpora.values())
         | set(process_companions.values())
         | set(disk_companions.values())
         | set(session_companions.values())

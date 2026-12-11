@@ -12,7 +12,6 @@ import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import TYPE_CHECKING, cast
 
 import deal
@@ -38,6 +37,9 @@ EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 CHECKSUM_NAME = "SHA256SUMS"
 CHECKSUM_STAGE = ".checksums-stage"
 CHECKSUM_STAGE_MARKER = ".hoimin-sha256sums"
+WHEEL_STAGE = ".release-wheel-stage"
+WHEEL_STAGE_MARKER = ".hoimin-release-wheels"
+WHEEL_DRAFT = "wheel.whl"
 
 type VersionTuple = tuple[int, int, int]
 
@@ -382,18 +384,28 @@ def verify_checksum_file(path: Path, content: bytes) -> None:
         raise ValueError(msg)
 
 
-def stage_wheel(source: Path, destination: Path) -> None:
+def stage_wheel(source: Path, destination: Path, candidate: Path) -> None:
     if stat.S_ISFIFO(source.stat().st_mode):
         msg = f"wheel source is a named pipe: {source}"
         raise shutil.SpecialFileError(msg)
     expected = fingerprint_file(source)
-    with TemporaryDirectory(prefix=".wheel-", dir=destination.parent) as staging:
-        candidate = Path(staging) / destination.name
-        shutil.copyfile(source, candidate)
-        if fingerprint_file(candidate) != expected:
-            msg = f"wheel content changed during staging: {source.name}"
-            raise ValueError(msg)
-        candidate.replace(destination)
+    shutil.copyfile(source, candidate)
+    if fingerprint_file(candidate) != expected:
+        msg = f"wheel content changed during staging: {source.name}"
+        raise ValueError(msg)
+    candidate.replace(destination)
+
+
+def stage_wheels(wheels: Path, directory: Path) -> None:
+    with (
+        artifact_directory_lock(directory, purpose="wheel staging"),
+        owned_stage(
+            directory / WHEEL_STAGE, WHEEL_STAGE_MARKER, (WHEEL_DRAFT,), purpose="wheel"
+        ) as stage,
+    ):
+        candidate = stage / WHEEL_DRAFT
+        for wheel in wheels.glob("*.whl"):
+            stage_wheel(wheel, directory / wheel.name, candidate)
 
 
 def main() -> None:
@@ -433,8 +445,7 @@ def main() -> None:
         set_version(args.root, args.version)
     elif args.command == "package":
         package(args.root, args.binary, args.platform, args.version, args.directory)
-        for wheel in (args.root / "target/wheels").glob("*.whl"):
-            stage_wheel(wheel, args.directory / wheel.name)
+        stage_wheels(args.root / "target/wheels", args.directory)
     else:
         if args.print_manifest and not args.verify:
             sums.error("--print-manifest requires --verify")

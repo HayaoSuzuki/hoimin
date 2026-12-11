@@ -107,6 +107,46 @@ def retryStaged (previous : CommandResult) (archive : Attempt) (order : List Whe
     (sources : Files) (failAfter : Wheel → Option Nat) : CommandResult :=
   runStaged { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
 
+inductive ExitPoint | duringCopy (count : Nat) | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+inductive RecoveryStage | absent | marked | draft (file : File)
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  published : File
+  stage : RecoveryStage
+  deriving DecidableEq, Repr
+
+/-- The lock is released when the process exits. The after-replace cut
+    presumes that the replacement succeeded. -/
+def exitWheel (prior : File) (source : List UInt8) (cut : ExitPoint) : RecoveryState :=
+  match cut with
+  | .duringCopy count => ⟨prior, .draft (.bytes (source.take count))⟩
+  | .beforeReplace => ⟨prior, .draft (.bytes source)⟩
+  | .afterReplace => ⟨.bytes source, .marked⟩
+
+/-- After the archive succeeds, wheel staging reclaims its owned draft even
+    when this enumeration selects no wheel. A selected source is copied afresh. -/
+def recoverWheel (stopped : RecoveryState) (selected : Option File) : RecoveryState :=
+  let published := match selected with
+    | some source => (verifyTransfer (fun _ => source) .alpha source stopped.published none).file
+    | none => stopped.published
+  ⟨published, .absent⟩
+
+theorem exit_before_replace_keeps_public_wheel (prior : File) (source : List UInt8)
+    (cut : ExitPoint) (notReplaced : cut ≠ .afterReplace) :
+    (exitWheel prior source cut).published = prior := by
+  cases cut <;> simp_all [exitWheel]
+
+theorem retry_without_selection_clears_only_the_stage (stopped : RecoveryState) :
+    recoverWheel stopped none = ⟨stopped.published, .absent⟩ := rfl
+
+theorem retry_copies_fresh_bytes (stopped : RecoveryState) (fresh : List UInt8)
+    (regularDestination : stopped.published ≠ .directory) :
+    recoverWheel stopped (some (.bytes fresh)) = ⟨.bytes fresh, .absent⟩ := by
+  simp [recoverWheel, verifyTransfer, copy, verifyCopy, regularDestination]
+
 theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
     (failed : (ReleasePackage.package archive).outcome = .failed issue) :

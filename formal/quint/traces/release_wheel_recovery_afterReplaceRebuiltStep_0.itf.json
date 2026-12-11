@@ -1,0 +1,492 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Partial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "PartialDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "CompleteDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Stopped",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Partial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "PartialDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "CompleteDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Rebuilt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Rebuilt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Rebuilt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "firstExit": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Rebuilt",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Rebuild",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

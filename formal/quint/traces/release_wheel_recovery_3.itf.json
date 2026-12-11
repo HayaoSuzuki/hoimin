@@ -1,0 +1,936 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Partial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "PartialDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "CompleteDraft",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Marked",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 14
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 17
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 18
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 19
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 20
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 21
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 22
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 23
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 24
+      },
+      "s": {
+        "firstExit": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "published": {
+          "tag": "First",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selection": {
+          "tag": "Initial",
+          "value": {
+            "#tup": []
+          }
+        },
+        "stage": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

@@ -12,13 +12,14 @@ from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import BinaryIO, NotRequired, TypedDict
+from typing import BinaryIO, Literal, NotRequired, TypedDict
 from unittest.mock import patch
 
 import pytest
 from sbom_fixtures import COMMIT, attach_sboms, capture_file, source_tree
 from test_pypi_release import write_wheel
 from test_release import command, release_assets
+from test_release import release as run_release
 from wheel_smoke import wheel_metadata
 
 from tools import release, sbom
@@ -85,6 +86,14 @@ class Fixture(CopyPlan):
     retry: NotRequired[Retry]
     validation: NotRequired[Validation]
     staged_copy: NotRequired[StagedCopy]
+
+
+class RecoveryFixture(TypedDict):
+    cut: Literal["during-copy", "before-replace", "after-replace"]
+    copy_count: NotRequired[int]
+    retry_selected: bool
+    after_exit: dict[str, object]
+    after_retry: dict[str, object]
 
 
 class TransferError(OSError):
@@ -237,17 +246,16 @@ class StageReplay:
             # The order is a fixture input because the filesystem does not promise one.
             return iter(matched[name] for name in self.plan["order"])
 
-        def stage_wheel(source: Path, target: Path) -> None:
+        def stage_wheel(source: Path, target: Path, candidate: Path) -> None:
             assert self.scanned
             assert source.parent == self.wheels
             self.attempted.append(source.name)
             if self.plan["sources"][source.name]["kind"] == "absent":
                 source.unlink()
-            stage(source, target)
+            stage(source, target, candidate)
 
         def copy_wheel(source: Path, target: Path) -> Path:
-            assert target.name == source.name
-            assert target.parent.parent.resolve() == self.directory.resolve()
+            assert target == self.directory / release.WHEEL_STAGE / release.WHEEL_DRAFT
             changes = self.plan.get("copy_changes", {})
             if source.name in changes:
                 source.write_bytes(bytes(changes[source.name]))
@@ -620,7 +628,129 @@ def test_wheel_staging_rejects_a_pipe_before_fingerprinting(tmp_path: Path) -> N
         patch.object(release, "fingerprint_file", autospec=True) as fingerprint,
         pytest.raises(shutil.SpecialFileError, match="named pipe"),
     ):
-        release.stage_wheel(source, destination)
+        release.stage_wheel(source, destination, tmp_path / "draft.whl")
 
     fingerprint.assert_not_called()
     assert destination.read_bytes() == b"previous wheel"
+
+
+def recovery_rows() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-wheel-recovery.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows]
+
+
+def observe_wheel_recovery(
+    published: Path, payloads: dict[str, bytes]
+) -> dict[str, object]:
+    actual = published.read_bytes()
+    observed = next(label for label, payload in payloads.items() if actual == payload)
+    directory = published.parent / release.WHEEL_STAGE
+    stage: dict[str, object] = {"kind": "absent"}
+    if directory.exists():
+        marker = directory / release.WHEEL_STAGE_MARKER
+        candidate = directory / release.WHEEL_DRAFT
+        assert marker.read_bytes() == b""
+        if candidate.exists():
+            assert set(directory.iterdir()) == {marker, candidate}
+            data = candidate.read_bytes()
+            first = payloads["first"]
+            assert data == first[: len(data)]
+            stage = {"kind": "draft", "complete": data == first}
+            if data != first:
+                stage["count"] = len(data)
+        else:
+            assert set(directory.iterdir()) == {marker}
+            stage = {"kind": "marked"}
+    return {"published": observed, "stage": stage}
+
+
+@pytest.mark.parametrize("fixture", recovery_rows())
+def test_package_wheel_process_exit_matches_lean(
+    tmp_path: Path, fixture: RecoveryFixture
+) -> None:
+    root = tmp_path / "checkout"
+    for name in INVENTORY:
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(name.encode())
+    directory = tmp_path / "dist"
+    directory.mkdir()
+    assets = release_assets(directory)
+    published = assets[4]
+    write_wheel(published)
+    source = root / "target/wheels" / published.name
+    source.parent.mkdir(parents=True)
+    shutil.copyfile(published, source)
+    with zipfile.ZipFile(source, "a") as wheel:
+        wheel.comment = b"first build"
+    payloads = {"prior": published.read_bytes(), "first": source.read_bytes()}
+    arguments = (
+        "package",
+        "--binary",
+        str(root / "hoimin"),
+        "--platform",
+        "linux-x86_64",
+        "--version",
+        VERSION,
+        "--directory",
+        str(directory),
+    )
+    crashed = command(
+        sys.executable,
+        "-c",
+        """\
+import os
+import shutil
+import sys
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import release
+
+cut, count, *arguments = sys.argv[1:]
+copyfile = shutil.copyfile
+replace = Path.replace
+
+def copy_or_exit(source, target):
+    if cut == "during-copy":
+        target.write_bytes(source.read_bytes()[:int(count)])
+        os._exit(74)
+    return copyfile(source, target)
+
+def replace_or_exit(draft, target):
+    if target.suffix != ".whl":
+        return replace(draft, target)
+    if cut == "after-replace":
+        replace(draft, target)
+    os._exit(74)
+
+sys.argv[1:] = arguments
+with patch.object(shutil, "copyfile", side_effect=copy_or_exit):
+    with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+        release.main()
+""",
+        fixture["cut"],
+        str(fixture.get("copy_count", 0)),
+        "--root",
+        str(root),
+        *arguments,
+        cwd=ROOT,
+    )
+    assert crashed.returncode == 74, crashed.stderr
+    assert observe_wheel_recovery(published, payloads) == fixture["after_exit"]
+
+    if fixture["retry_selected"]:
+        with zipfile.ZipFile(source, "a") as wheel:
+            wheel.comment = b"retry build"
+        payloads["retry"] = source.read_bytes()
+    else:
+        source.unlink()
+    retried = run_release(root, *arguments)
+    assert retried.returncode == 0, retried.stderr
+    assets += attach_sboms(assets)
+    manifest = release.checksums(directory, VERSION, COMMIT)
+
+    assert observe_wheel_recovery(published, payloads) == fixture["after_retry"]
+    assert (directory / "SHA256SUMS").read_bytes() == manifest
+    assert set(directory.iterdir()) == {*assets, directory / "SHA256SUMS"}

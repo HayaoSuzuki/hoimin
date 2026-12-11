@@ -2747,6 +2747,15 @@ MODELS = (
             "ReleaseManifestRecoveryTest",
         ),
     ),
+    Model(
+        "release_wheel_recovery.qnt",
+        "ReleaseWheelRecovery",
+        "release_wheel_recovery",
+        scenarios=("duringCopyDroppedStep", "afterReplaceRebuiltStep"),
+        scenario_steps=12,
+        simulation_mutant_step="skipsReclaimStep",
+        test_suite=("release_wheel_recovery_test.qnt", "ReleaseWheelRecoveryTest"),
+    ),
 )
 
 
