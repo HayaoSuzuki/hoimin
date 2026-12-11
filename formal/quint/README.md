@@ -807,14 +807,28 @@ of a directory, and compare the manifest after writes, verification, and
 retries. The close fault is reported after the stream closes successfully.
 The historical direct-write expectations remain in the corpus to show the
 original failure. [Write replay](../../tests/test_release_manifest_write_oracle.py).
-Separate process-exit tests stop immediately before or after replacement,
-then run a fresh write to the same inventory. Other tests reject an occupied
-unmarked stage and a same-length candidate with changed bytes.
+The [Quint recovery model](release_manifest_recovery.qnt) tracks the public
+manifest and the ownership marker through process exit and retry. Its
+negative control leaves an unmarked draft that blocks the retry. The Lean
+recovery model proves that interruption before replacement preserves the
+public file, interruption after replacement leaves verifiable bytes, and
+read-only verification preserves the stage. A successful retry clears the
+recognized draft and publishes canonical bytes.
+
+Six Lean-generated cases terminate a real subprocess after creating the
+marker, immediately before replacement, or immediately after replacement.
+Each cut is exercised with both an absent and a previous manifest. The
+replay compares the public path and stage after exit, read-only verification,
+and a new write. This covers process exit on a running host. The recovery
+model assumes stable assets and a shared temporary lock directory.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \
   --main=ReleaseManifestWriteTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_recovery_test.qnt \
+  --main=ReleaseManifestRecoveryTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_manifest_write -- --check corpus/release-manifest-write.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_manifest_write -- --check-recovery corpus/release-manifest-recovery.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_manifest_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_manifest_write_oracle.py
 ```

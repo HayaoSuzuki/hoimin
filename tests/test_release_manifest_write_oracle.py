@@ -51,6 +51,20 @@ class Fixture(TypedDict):
     atomic_retry: NotRequired[Observed]
 
 
+class RecoveryState(TypedDict):
+    file: Manifest
+    stage: Literal["absent", "marked", "draft"]
+
+
+class RecoveryFixture(TypedDict):
+    cut: Literal["after-marker", "before-replace", "after-replace"]
+    before: Manifest
+    after_exit: RecoveryState
+    verified: bool
+    after_verify: RecoveryState
+    after_retry: RecoveryState
+
+
 class ManifestOpenError(OSError):
     """The write open failed before changing the destination."""
 
@@ -95,8 +109,8 @@ class ManifestWriter:
         return self.stream.write(data)
 
 
-def cases() -> list[object]:
-    corpus = ROOT / "formal/HoiminOracle/corpus/release-manifest-write.jsonl"
+def cases(name: str = "release-manifest-write") -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus" / f"{name}.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
     return [pytest.param(row, id=row["id"]) for row in rows]
 
@@ -279,17 +293,35 @@ def test_release_manifest_write_matches_lean(tmp_path: Path, fixture: Fixture) -
     assert set(directory.iterdir()) - {manifest} == set(files)
 
 
-@pytest.mark.parametrize(
-    "installed", [False, True], ids=["before-replace", "after-replace"]
-)
-def test_checksum_write_can_retry_after_process_exit(
-    tmp_path: Path, *, installed: bool
+def observe_recovery(manifest: Path, canonical: bytes) -> RecoveryState:
+    stage = manifest.parent / release.CHECKSUM_STAGE
+    state: RecoveryState = {
+        "file": observe_manifest(manifest, canonical),
+        "stage": "absent",
+    }
+    if stage.exists():
+        candidate = stage / manifest.name
+        marker = stage / release.CHECKSUM_STAGE_MARKER
+        assert marker.read_bytes() == b""
+        if candidate.exists():
+            assert candidate.read_bytes() == canonical
+            assert set(stage.iterdir()) == {marker, candidate}
+            state["stage"] = "draft"
+        else:
+            assert set(stage.iterdir()) == {marker}
+            state["stage"] = "marked"
+    return state
+
+
+@pytest.mark.parametrize("fixture", cases("release-manifest-recovery"))
+def test_checksum_process_exit_matches_lean(
+    tmp_path: Path, fixture: RecoveryFixture
 ) -> None:
     directory = tmp_path / "assets"
     files = release_files(directory)
     canonical = manifest_bytes({asset: asset.read_bytes() for asset in files})
-    manifest = directory / "SHA256SUMS"
-    manifest.write_bytes(PREVIOUS)
+    manifest = directory / release.CHECKSUM_NAME
+    materialize_manifest(manifest, fixture["before"], canonical)
 
     crashed = command(
         sys.executable,
@@ -302,33 +334,44 @@ from unittest.mock import patch
 
 from tools import release
 
-directory, version, commit, installed = sys.argv[1:]
+directory, version, commit, cut = sys.argv[1:]
+candidate = Path(directory) / release.CHECKSUM_STAGE / release.CHECKSUM_NAME
 replace = Path.replace
 
+def exit_before_write(draft, _data):
+    assert draft == candidate
+    os._exit(74)
+
 def replace_or_exit(draft, target):
-    if installed == "yes":
+    assert draft == candidate
+    if cut == "after-replace":
         replace(draft, target)
     os._exit(74)
 
-with patch.object(Path, "replace", autospec=True, side_effect=replace_or_exit):
+if cut == "after-marker":
+    method, fault = "write_bytes", exit_before_write
+else:
+    method, fault = "replace", replace_or_exit
+with patch.object(Path, method, autospec=True, side_effect=fault):
     release.checksums(Path(directory), version, commit)
 """,
         str(directory),
         VERSION,
         COMMIT,
-        "yes" if installed else "no",
+        fixture["cut"],
         cwd=ROOT,
     )
 
     assert crashed.returncode == 74, crashed.stderr
-    assert manifest.read_bytes() == (canonical if installed else PREVIOUS)
-    stage = directory / release.CHECKSUM_STAGE
-    assert (stage / release.CHECKSUM_STAGE_MARKER).is_file()
-    if installed:
+    assert observe_recovery(manifest, canonical) == fixture["after_exit"]
+    if fixture["verified"]:
         assert release.checksums(directory, VERSION, COMMIT, verify=True) == canonical
-        assert stage.is_dir()
+    else:
+        with pytest.raises(ValueError, match="SHA256SUMS does not match"):
+            release.checksums(directory, VERSION, COMMIT, verify=True)
+    assert observe_recovery(manifest, canonical) == fixture["after_verify"]
     assert release.checksums(directory, VERSION, COMMIT) == canonical
-    assert manifest.read_bytes() == canonical
+    assert observe_recovery(manifest, canonical) == fixture["after_retry"]
     assert set(directory.iterdir()) - {manifest} == set(files)
 
 

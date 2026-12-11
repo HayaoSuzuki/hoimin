@@ -137,4 +137,49 @@ theorem late_close_error_can_leave_verifiable_manifest (payload old : Bytes) :
     failed.outcome = .closeFailed ∧ (finish payload failed.file (.verify true)).outcome = .verified := by
   simp [finish]
 
+inductive RecoveryCut | afterMarker | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+inductive RecoveryStage | absent | marked | draft | foreign
+  deriving DecidableEq, Repr
+
+structure RecoveryState where
+  file : File
+  stage : RecoveryStage
+  deriving DecidableEq, Repr
+
+/-- A process exits while the checksum lock is held. The next process can take
+    the lock. The after-replace cut presumes a successful replacement. -/
+def interruptedState (payload : Bytes) (before : File) (cut : RecoveryCut) : RecoveryState :=
+  match cut with
+  | .afterMarker => ⟨before, .marked⟩
+  | .beforeReplace => ⟨before, .draft⟩
+  | .afterReplace => ⟨.bytes payload, .marked⟩
+
+def verifyRecovery (payload : Bytes) (state : RecoveryState) : Option Outcome × RecoveryState :=
+  (if state.stage == .foreign then none else some (finish payload state.file (.verify true)).outcome, state)
+
+def retryRecovery (payload : Bytes) (state : RecoveryState) : RecoveryState :=
+  if state.stage == .foreign || state.file == .directory then state else ⟨.bytes payload, .absent⟩
+
+theorem interruption_before_replace_preserves_public_bytes (payload : Bytes) (before : File)
+    (cut : RecoveryCut) (notReplaced : cut ≠ .afterReplace) :
+    (interruptedState payload before cut).file = before := by
+  cases cut <;> simp_all [interruptedState]
+
+theorem interruption_after_replace_leaves_verifiable_bytes (payload : Bytes) (before : File) :
+    (verifyRecovery payload (interruptedState payload before .afterReplace)).1 = some .verified := by
+  simp [verifyRecovery, interruptedState, finish]
+
+theorem verification_preserves_recovery_stage (payload : Bytes) (state : RecoveryState) :
+    (verifyRecovery payload state).2 = state := rfl
+
+theorem successful_retry_reclaims_interrupted_stage (payload freshPayload : Bytes) (before : File)
+    (cut : RecoveryCut) (regularDestination : before ≠ .directory) :
+    retryRecovery freshPayload (interruptedState payload before cut) = ⟨.bytes freshPayload, .absent⟩ := by
+  cases cut <;> simp [retryRecovery, interruptedState, regularDestination]
+
+theorem foreign_stage_is_preserved (payload : Bytes) (before : File) :
+    retryRecovery payload ⟨before, .foreign⟩ = ⟨before, .foreign⟩ := rfl
+
 end HoiminOracle.ReleaseManifestWrite

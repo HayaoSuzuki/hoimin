@@ -2735,6 +2735,18 @@ MODELS = (
         scenario_steps=14,
         test_suite=("report_export_test.qnt", "ReportExportTest"),
     ),
+    Model(
+        "release_manifest_recovery.qnt",
+        "ReleaseManifestRecovery",
+        "release_manifest_recovery",
+        scenarios=("beforeReplaceStep", "afterReplaceStep"),
+        scenario_steps=12,
+        simulation_mutant_step="losesStageMarkerStep",
+        test_suite=(
+            "release_manifest_recovery_test.qnt",
+            "ReleaseManifestRecoveryTest",
+        ),
+    ),
 )
 
 

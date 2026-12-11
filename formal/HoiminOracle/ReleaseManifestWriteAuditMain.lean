@@ -109,6 +109,26 @@ private def fixtureJson (fixture : Fixture) : Json :=
 
 private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
 
+private def recoveryCuts : List (String × RecoveryCut) :=
+  [("after-marker", .afterMarker), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
+
+private def recoveryCases : List (File × (String × RecoveryCut)) :=
+  [File.absent, .bytes previous].flatMap fun before => recoveryCuts.map (before, ·)
+
+private def stageName : RecoveryStage → String
+  | .absent => "absent" | .marked => "marked" | .draft => "draft" | .foreign => "foreign"
+
+private def recoveryStateJson (state : RecoveryState) : Json :=
+  Json.mkObj [("file", fileJson state.file), ("stage", .str (stageName state.stage))]
+
+private def recoveryCorpus := String.join (recoveryCases.map fun (before, name, cut) =>
+  let stopped := interruptedState canonical before cut
+  let (verified, afterVerify) := verifyRecovery canonical stopped
+  (Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str s!"{name}-{if before = .absent then "missing" else "existing"}"),
+    ("cut", .str name), ("before", fileJson before), ("after_exit", recoveryStateJson stopped),
+    ("verified", toJson (decide (verified = some .verified))), ("after_verify", recoveryStateJson afterVerify),
+    ("after_retry", recoveryStateJson (retryRecovery canonical stopped))]).compress ++ "\n")
+
 private def variants : List (String × (Fixture → Observation)) := [
   ("roll_back_interrupted_manifest", fun fixture =>
     let observed := evaluate fixture
@@ -142,6 +162,13 @@ def main (args : List String) : IO UInt32 := do
     if (← IO.FS.readFile path) == corpus then return 0
     IO.eprintln s!"stale release manifest write corpus: {path}"
     return 1
+  | ["--output-recovery", path] =>
+    IO.FS.writeFile path recoveryCorpus
+    return 0
+  | ["--check-recovery", path] =>
+    if (← IO.FS.readFile path) == recoveryCorpus then return 0
+    IO.eprintln s!"stale release manifest recovery corpus: {path}"
+    return 1
   | ["--sensitivity"] =>
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => mutant f != evaluate f) then
@@ -158,7 +185,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed atomic manifest variant: replace_after_a_short_write"
       return 2
     IO.println s!"replace_after_a_short_write: {witness.id}"
+    let some (_, name, _) := recoveryCases.find? (fun (before, _, cut) =>
+      let stopped := interruptedState canonical before cut
+      retryRecovery canonical { stopped with stage := .foreign } != retryRecovery canonical stopped) | do
+      IO.eprintln "missed manifest recovery variant: lose_stage_marker"
+      return 2
+    IO.println s!"lose_stage_marker: {name}"
     return 0
   | _ =>
-    IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --sensitivity"
+    IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --output-recovery PATH | --check-recovery PATH | --sensitivity"
     return 2
