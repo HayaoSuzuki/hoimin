@@ -59,7 +59,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -99,7 +99,7 @@
           "#bigint": "0"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -146,7 +146,7 @@
           "#bigint": "1"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -193,7 +193,7 @@
           "#bigint": "1"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -240,7 +240,7 @@
           "#bigint": "2"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -287,7 +287,7 @@
           "#bigint": "2"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -334,7 +334,7 @@
           "#bigint": "3"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -381,7 +381,7 @@
           "#bigint": "3"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -428,7 +428,7 @@
           "#bigint": "4"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -475,7 +475,7 @@
           "#bigint": "4"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -522,7 +522,7 @@
           "#bigint": "5"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -569,7 +569,7 @@
           "#bigint": "5"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -616,7 +616,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -663,7 +663,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -710,7 +710,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -757,7 +757,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -804,7 +804,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -851,7 +851,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -898,7 +898,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -945,7 +945,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -992,7 +992,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -1039,7 +1039,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -1086,7 +1086,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }
@@ -1133,7 +1133,7 @@
           "#bigint": "6"
         },
         "input": {
-          "tag": "EmptyAfterProbe",
+          "tag": "DifferentMalformed",
           "value": {
             "#tup": []
           }

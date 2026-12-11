@@ -11,22 +11,17 @@ import tarfile
 import tomllib
 import zipfile
 from collections.abc import Callable
-from contextlib import chdir
 from pathlib import Path
-from typing import Any, NamedTuple
+from typing import Any, Literal, NamedTuple, TypedDict
 from unittest.mock import create_autospec, patch
 
 import pytest
 import yaml
-from github_release_draft_guard import (
-    DraftAsset,
-    draft_matches_verified_assets,
-    verified_digests,
-)
 from pytest_mock import MockerFixture
 from sbom_fixtures import attach_sboms
 
 from tools import release as automation
+from tools.release_draft import release_matches_verified_assets, verified_digests
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "tools/release.py"
@@ -90,7 +85,7 @@ def repository(tmp_path: Path, mocker: MockerFixture) -> Path:
     git(root, "init", "--initial-branch=main")
     git(root, "config", "user.name", "Release test")
     git(root, "config", "user.email", "release@example.invalid")
-    git(root, "add", ".")
+    git(root, "add", "--", *VERSION_FILES)
     git(root, "commit", "-m", "initial")
     remote = tmp_path / "remote.git"
     git(tmp_path, "init", "--bare", str(remote))
@@ -334,6 +329,82 @@ def test_rejected_state_update_does_not_leave_a_version_tag(repository: Path) ->
     assert release_state == ({}, "")
 
 
+class TagSnapshotExpectation(TypedDict):
+    reads: int
+    outcome: Literal["reserved", "reused", "superseded", "exhausted"]
+    tag: str | None
+
+
+class TagSnapshot(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    completes: bool
+    prior_tag: bool
+    target_prior: bool
+    expected: TagSnapshotExpectation
+
+
+def tag_snapshot_cases() -> list[TagSnapshot]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-snapshot.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", tag_snapshot_cases(), ids=lambda case: case["id"])
+def test_reservation_matches_lean_for_partial_ref_listings(
+    repository: Path, mocker: MockerFixture, case: TagSnapshot
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    prior = git(repository, "rev-parse", "HEAD")
+    if case["prior_tag"]:
+        git(repository, "push", "origin", f"{prior}:refs/tags/v1.0.0")
+    automation.set_version(repository, "2.0.0")
+    git(repository, "commit", "-am", "older floor")
+    older = git(repository, "rev-parse", "HEAD")
+    automation.set_version(repository, "1.0.0")
+    git(repository, "commit", "-am", "newer floor")
+    newer = git(repository, "rev-parse", "HEAD")
+    target = prior if case["target_prior"] else newer
+    # Expose the two refs in separate Git operations to control the point at
+    # which ls-remote observes the first half of the older transaction.
+    git(repository, "push", "origin", f"{older}:{automation.RELEASE_STATE_REF}")
+    original_git = automation.git
+    remote_reads = 0
+    pushes: list[str] = []
+
+    def read_remote(
+        root: Path, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        nonlocal remote_reads
+        result = original_git(root, *args, check=check)
+        if args[0] == "ls-remote":
+            remote_reads += 1
+            if remote_reads == 1 and case["completes"]:
+                git(repository, "push", "origin", f"{older}:refs/tags/v2.0.0")
+        if args[0] == "push":
+            pushes.append(args[-2])
+        return result
+
+    mocker.patch.object(automation, "TAG_ATTEMPTS", 2)
+    mocker.patch.object(automation, "git", side_effect=read_remote)
+
+    expected = case["expected"]
+    if expected["outcome"] == "exhausted":
+        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+            automation.reserve_tag(repository, target)
+    else:
+        assert automation.reserve_tag(repository, target) == expected["tag"]
+    assert remote_reads == expected["reads"]
+    assert pushes == (
+        [f"{target}:refs/tags/{expected['tag']}"]
+        if expected["outcome"] == "reserved"
+        else []
+    )
+
+
 def test_divergent_history_cannot_get_newer_stable_tag(repository: Path) -> None:
     base = git(repository, "rev-parse", "HEAD")
     git(repository, "commit", "--allow-empty", "-m", "released")
@@ -445,6 +516,89 @@ def test_shallow_checkout_is_deepened_before_ancestry_check(
     assert next_tag == "v0.1.1"
     assert shallow_before == "true"
     assert shallow_after == "false"
+
+
+def test_shallow_origin_cannot_turn_unknown_ancestry_into_skip(
+    repository: Path, tmp_path: Path
+) -> None:
+    released = git(repository, "rev-parse", "HEAD")
+    git(repository, "commit", "--allow-empty", "-m", "missing parent")
+    git(repository, "commit", "--allow-empty", "-m", "release candidate")
+    candidate = git(repository, "rev-parse", "HEAD")
+    assert git(repository, "merge-base", "--is-ancestor", released, candidate) == ""
+    origin = tmp_path / "shallow-origin.git"
+    git(tmp_path, "clone", "--bare", "--depth=1", repository.as_uri(), str(origin))
+    git(origin, "fetch", repository.as_uri(), f"{released}:refs/tags/v0.1.0")
+    checkout = tmp_path / "candidate"
+    git(tmp_path, "clone", origin.as_uri(), str(checkout))
+
+    with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
+        automation.reserve_tag(checkout, candidate)
+
+    assert automation.remote_release_state(checkout) == ({"v0.1.0": released}, "")
+
+
+class AncestryCase(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    parents: list[list[int]]
+    candidate: int
+    released: int
+    cuts: list[int]
+    full_ancestor: bool
+    visible_ancestor: bool
+    reachable_cuts: list[int]
+    verdict: Literal["eligible", "skipped", "incomplete"]
+
+
+def release_ancestry_cases() -> list[AncestryCase]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-ancestry.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", release_ancestry_cases(), ids=lambda case: case["id"])
+def test_release_ancestry_matches_lean_on_git_histories(
+    repository: Path, tmp_path: Path, case: AncestryCase
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    commits = [git(repository, "rev-parse", "HEAD")]
+    tree = git(repository, "rev-parse", "HEAD^{tree}")
+    assert case["parents"][0] == []
+    for index, parents in enumerate(case["parents"][1:], 1):
+        links = [arg for parent in parents for arg in ("-p", commits[parent])]
+        oid = git(repository, "commit-tree", tree, *links, "-m", str(index))
+        commits.append(oid)
+        git(repository, "update-ref", f"refs/heads/history-{index}", oid)
+
+    candidate, released = commits[case["candidate"]], commits[case["released"]]
+    comparison = ("git", "merge-base", "--is-ancestor", released, candidate)
+    assert command(*comparison, cwd=repository).returncode == int(
+        not case["full_ancestor"]
+    )
+    origin = tmp_path / "history.git"
+    git(tmp_path, "clone", "--bare", repository.as_uri(), str(origin))
+    for cut in case["cuts"]:
+        git(origin, "fetch", "--depth=1", repository.as_uri(), commits[cut])
+    checkout = tmp_path / "candidate"
+    git(tmp_path, "clone", origin.as_uri(), str(checkout))
+
+    if case["verdict"] == "incomplete":
+        with pytest.raises(RuntimeError, match=r"release ancestry.*shallow"):
+            automation.follows_commit(checkout, candidate, released)
+    else:
+        assert automation.follows_commit(checkout, candidate, released) == (
+            case["verdict"] == "eligible"
+        )
+
+    visible = command(*comparison, cwd=checkout)
+    assert visible.returncode == int(not case["visible_ancestor"])
+    roots = git(checkout, "rev-list", "--max-parents=0", candidate, "--").splitlines()
+    reachable_cuts = [cut for cut in case["cuts"] if commits[cut] in roots]
+    assert reachable_cuts == case["reachable_cuts"]
 
 
 @pytest.fixture
@@ -622,6 +776,78 @@ def test_tag_push_with_lost_response_is_recovered(
 
     assert tag == "v0.1.0"
     assert tags == {"v0.1.0": commit}
+
+
+class TimeoutExpectation(TypedDict):
+    result: Literal["reserved", "exhausted", "read_failed"]
+    commands: list[str]
+    installed: bool
+
+
+class TagPushTimeout(TypedDict):
+    schema: int
+    mode: str
+    id: str
+    attempts: int
+    applied: bool
+    readable: bool
+    expected: TimeoutExpectation
+
+
+def tag_push_timeout_cases() -> list[TagPushTimeout]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/release-tag-timeout.jsonl"
+    return [
+        json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
+    ]
+
+
+@pytest.mark.parametrize("case", tag_push_timeout_cases(), ids=lambda case: case["id"])
+def test_tag_push_timeout_reconciles_remote_state_from_lean(
+    repository: Path, mocker: MockerFixture, case: TagPushTimeout
+) -> None:
+    assert case["schema"] == 1
+    assert case["mode"] == "internal-fixture"
+    commit = git(repository, "rev-parse", "HEAD")
+    original_git = automation.git
+    commands: list[str] = []
+
+    def timeout_command(
+        root: Path, *args: str, check: bool = True
+    ) -> subprocess.CompletedProcess[str]:
+        commands.append(args[0])
+        if args[0] == "push" and commands.count("push") == 1:
+            if case["applied"]:
+                original_git(root, *args)
+            raise subprocess.TimeoutExpired(args, 120)
+        if (
+            not case["readable"]
+            and args[0] == "ls-remote"
+            and commands.count("ls-remote") == 2
+        ):
+            raise subprocess.TimeoutExpired(args, 120)
+        return original_git(root, *args, check=check)
+
+    mocker.patch.object(automation, "TAG_ATTEMPTS", case["attempts"])
+    mocker.patch.object(automation, "git", side_effect=timeout_command)
+
+    expected = case["expected"]
+    if expected["result"] == "exhausted":
+        with pytest.raises(RuntimeError, match="could not reserve a release tag"):
+            automation.reserve_tag(repository, commit)
+    elif expected["result"] == "read_failed":
+        with pytest.raises(subprocess.TimeoutExpired) as error:
+            automation.reserve_tag(repository, commit)
+        assert error.value.cmd[0] == "ls-remote"
+    else:
+        assert automation.reserve_tag(repository, commit) == "v0.1.0"
+
+    assert [name for name in commands if name in {"ls-remote", "push"}] == expected[
+        "commands"
+    ]
+    tags, frontier = automation.remote_release_state(repository)
+    assert (tags, frontier) == (
+        ({"v0.1.0": commit}, commit) if expected["installed"] else ({}, "")
+    )
 
 
 @pytest.mark.parametrize("version", ["0.2.0", "1.0.0"])
@@ -919,6 +1145,24 @@ def test_incomplete_or_mixed_assets_cannot_be_published(
     assert not (tmp_path / "SHA256SUMS").exists()
 
 
+def stage_publish_script_inputs(directory: Path) -> None:
+    (directory / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
+    dist = directory / "dist"
+    dist.mkdir()
+    payload = dist / "payload.zip"
+    payload.write_bytes(b"archive")
+    manifest = f"{hashlib.sha256(payload.read_bytes()).hexdigest()}  {payload.name}\n"
+    (dist / "SHA256SUMS").write_bytes(manifest.encode())
+    (directory / "verified-release.SHA256SUMS").write_bytes(manifest.encode())
+    listing = [
+        [
+            {"name": name, "state": "uploaded", "digest": digest}
+            for name, digest in verified_digests(manifest.encode()).items()
+        ]
+    ]
+    (directory / "fixture-asset-listing.json").write_text(json.dumps(listing))
+
+
 @pytest.fixture
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
@@ -936,12 +1180,25 @@ def publication(
         "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
         "    stream.write(json.dumps(args) + '\\n')\n"
         "state = os.environ['RELEASE_TEST_STATE']\n"
-        "if args[:2] == ['release', 'view']:\n"
-        "    if state == 'missing' and 'databaseId' not in args: sys.exit(1)\n"
-        "    if 'databaseId' in args: print(42)\n"
-        "    else: print(json.dumps({'isDraft': state != 'published'}))\n"
-        "if args[:2] == ['release', 'upload'] and state == 'upload-fails':\n"
-        "    sys.exit(1)\n"
+        "if args[-1].endswith('/releases?per_page=100'):\n"
+        "    row = {'id': 42, 'tag_name': 'v1.2.3'}\n"
+        "    if state != 'missing-status': row['draft'] = state != 'published'\n"
+        "    if state == 'inventory-unavailable':\n"
+        "        print('[[]]')\n"
+        "        sys.exit(1)\n"
+        "    if state == 'no-pages': print('[]')\n"
+        "    elif state == 'missing' and not pathlib.Path('created').exists():\n"
+        "        print('[[]]')\n"
+        "    else: print(json.dumps([[row]]))\n"
+        "elif args[:2] == ['release', 'create']:\n"
+        "    pathlib.Path('created').touch()\n"
+        "if args[:2] == ['release', 'upload']:\n"
+        "    if state == 'upload-fails': sys.exit(1)\n"
+        "    pathlib.Path('uploaded').touch()\n"
+        "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
+        "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
+        "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "    else: print('[]')\n"
     )
     gh.chmod(0o755)
     mocker.patch.dict(
@@ -950,9 +1207,7 @@ def publication(
     mocker.patch.dict(os.environ, {"RELEASE_TEST_STATE": state})
     mocker.patch.dict(os.environ, {"TAG": "v1.2.3"})
     mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
-    dist = tmp_path / "dist"
-    dist.mkdir()
-    (dist / "payload.zip").write_bytes(b"archive")
+    stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     step = next(
         step
@@ -974,7 +1229,32 @@ def test_published_release_preserves_assets(
     result, calls = publication
 
     assert result.returncode == 0, result.stderr
-    assert [args[1] for args in calls] == ["view"]
+    assert calls == [
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases/42/assets"],
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["missing-status"], indirect=True)
+def test_unrecognized_release_status_stops_before_upload(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+    assert result.returncode != 0
+    assert [args[:2] for args in calls] == [["api", "--paginate"]]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", ["inventory-unavailable", "no-pages"], indirect=True
+)
+def test_invalid_release_inventory_stops_before_create(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+    assert result.returncode != 0
+    assert [args[:2] for args in calls] == [["api", "--paginate"]]
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -985,7 +1265,12 @@ def test_failed_upload_leaves_release_unpublished(
     result, calls = publication
 
     assert result.returncode != 0
-    assert [args[1] for args in calls] == ["view", "upload"]
+    assert [args[1] for args in calls] == [
+        "--paginate",
+        "--paginate",
+        "upload",
+        "--paginate",
+    ]
 
 
 def publication_cases() -> list[object]:
@@ -1012,36 +1297,18 @@ def publication_steps() -> tuple[list[str], str]:
         "tools/release.py",
     ]
     inputs = {"$VERSION": "1.2.3", "$COMMIT": "a" * 40}
-    verification_args = [inputs.get(argument, argument) for argument in args[6:]]
-    assert verification_args[-1] == "--verify"
+    assert args[-4:] == [
+        "--verify",
+        "--print-manifest",
+        ">",
+        "verified-release.SHA256SUMS",
+    ]
+    verification_args = [inputs.get(argument, argument) for argument in args[6:-2]]
     assert publish["name"] == "Publish complete release"
     assert "if" not in publish
     script = publish["run"]
     assert isinstance(script, str)
     return verification_args, script
-
-
-def verified_release_receipt(arguments: list[str], root: Path) -> dict[str, str]:
-    verify = automation.verify_checksum_file
-    receipt: dict[str, str] | None = None
-
-    def record_verified_manifest(path: Path, content: bytes) -> None:
-        nonlocal receipt
-        verify(path, content)
-        receipt = verified_digests(path.name, content)
-
-    with (
-        chdir(root),
-        patch.object(sys, "argv", [str(SCRIPT), *arguments]),
-        patch.object(
-            automation,
-            "verify_checksum_file",
-            create_autospec(verify, side_effect=record_verified_manifest),
-        ),
-    ):
-        automation.main()
-    assert receipt is not None
-    return receipt
 
 
 @pytest.mark.parametrize(
@@ -1057,20 +1324,16 @@ def verified_release_receipt(arguments: list[str], root: Path) -> dict[str, str]
         ),
     ],
 )
-def test_draft_asset_check_requires_a_complete_digest(page: list[DraftAsset]) -> None:
-    assert not draft_matches_verified_assets({"archive.zip": "sha256:fixture"}, [page])
+def test_draft_asset_check_requires_a_complete_digest(page: object) -> None:
+    assert not release_matches_verified_assets(
+        {"archive.zip": "sha256:fixture"}, [page]
+    )
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
 @pytest.mark.parametrize("case", publication_cases())
-@pytest.mark.parametrize(
-    "check_draft_assets", [False, True], ids=["current", "draft-check"]
-)
 def test_publish_script_matches_draft_publication_model(
-    tmp_path: Path,
-    case: dict[str, Any],
-    *,
-    check_draft_assets: bool,
+    tmp_path: Path, case: dict[str, Any]
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
@@ -1097,7 +1360,7 @@ def test_publish_script_matches_draft_publication_model(
     attach_sboms(all_assets)
 
     verification_args, script = publication_steps()
-    generated = release(tmp_path, *verification_args[:-1])
+    generated = release(tmp_path, *verification_args[:-2])
     assert generated.returncode == 0, generated.stderr
     # The model projects two standalone archives and the manifest.
     tracked = [*all_assets[:2], dist / "SHA256SUMS"]
@@ -1105,26 +1368,24 @@ def test_publish_script_matches_draft_publication_model(
         "\n".join(path.name for path in tracked)
     )
     original = [path.read_bytes() for path in tracked]
+    (tmp_path / "tools").symlink_to(ROOT / "tools", target_is_directory=True)
     observations = case["expected"]
-    if check_draft_assets:
-        marker = 'gh api --method PATCH "repos/$GH_REPO/releases/$release_id"'
-        guard = shlex.quote(str(ROOT / "tests/github_release_draft_guard.py"))
-        assert script.count(marker) == 1
-        script = script.replace(
-            marker,
-            'gh api --paginate --slurp "repos/$GH_REPO/releases/$release_id/assets" '
-            "> draft-assets.json\n"
-            f"python {guard} verified-digests.json draft-assets.json\n" + marker,
-        )
-        observations = case["with_draft_asset_check"]
     log = tmp_path / "calls.jsonl"
     for job, expected in zip(case["jobs"], observations, strict=True):
         for path, prior in zip(tracked, original, strict=True):
             path.write_bytes(prior)
-        verified = verified_release_receipt(verification_args, tmp_path)
-        (tmp_path / "verified-digests.json").write_text(json.dumps(verified))
+        verified = release(tmp_path, *verification_args)
+        assert verified.returncode == 0, verified.stderr
+        content = verified.stdout.encode()
+        assert content == (dist / "SHA256SUMS").read_bytes()
+        (tmp_path / "verified-release.SHA256SUMS").write_bytes(content)
+        (tmp_path / "verified-digests.json").write_text(
+            json.dumps(verified_digests(content))
+        )
         for index in job["changed_assets"]:
             tracked[index].write_bytes(original[index] + b"changed after verification")
+        if job["unverified_local_asset"]:
+            (dist / "unverified.zip").write_bytes(b"not in the verified inventory")
         log.write_text("")
         (tmp_path / "job.json").write_text(json.dumps(job))
         with patch.dict(os.environ, environment):
@@ -1137,6 +1398,7 @@ def test_publish_script_matches_draft_publication_model(
         if job["changed_assets"]:
             recheck = release(tmp_path, *verification_args)
             assert recheck.returncode != 0
+            assert recheck.stdout == ""
             assert (
                 "SBOM metadata/artifact mismatch" in recheck.stderr
                 or "SHA256SUMS does not match" in recheck.stderr
@@ -1147,8 +1409,12 @@ def test_publish_script_matches_draft_publication_model(
 @pytest.mark.parametrize(
     ("publication", "expected_operations", "expected_create_flags"),
     [
-        ("missing", ["view", "create", "upload", "view", "api"], [(True, True)]),
-        ("draft", ["view", "upload", "view", "api"], []),
+        (
+            "missing",
+            ["api", "create", "api", "api", "upload", "api", "api"],
+            [(True, True)],
+        ),
+        ("draft", ["api", "api", "upload", "api", "api"], []),
     ],
     indirect=["publication"],
 )
@@ -1197,10 +1463,13 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "tag = os.environ['TAG']\n"
         "path = pathlib.Path('server.json')\n"
         "state = json.loads(path.read_text())\n"
-        "if args[:2] == ['release', 'view']:\n"
-        "    if 'databaseId' in args: print(int(tag.rsplit('.', 1)[1]))\n"
-        "    else: print(json.dumps({'isDraft': tag not in state['published']}))\n"
-        "elif args[:2] == ['release', 'edit'] or args[0] == 'api':\n"
+        "if args[-1].endswith('/releases?per_page=100'):\n"
+        "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
+        "           'draft': tag not in state['published']}\n"
+        "    print(json.dumps([[row]]))\n"
+        "elif args[:2] == ['api', '--paginate']:\n"
+        "    print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
+        "elif args[:2] == ['api', '--method']:\n"
         "    state['published'].append(tag)\n"
         "    if 'make_latest=legacy' in args:\n"
         "        state['latest'] = max(state['published'],\n"
@@ -1214,8 +1483,7 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
     )
     mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
     (tmp_path / "server.json").write_text('{"published": [], "latest": null}')
-    (tmp_path / "dist").mkdir()
-    (tmp_path / "dist/payload.zip").write_bytes(b"archive")
+    stage_publish_script_inputs(tmp_path)
     workflow = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())
     step = next(
         step

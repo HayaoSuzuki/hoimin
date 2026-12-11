@@ -9,6 +9,8 @@ import re
 import shutil
 import tomllib
 import zipfile
+from collections.abc import Generator
+from contextlib import contextmanager
 from email.parser import Parser
 from pathlib import Path
 
@@ -23,6 +25,11 @@ LICENSE_FILES = (
     "vendor/ruff_python_parser/LICENSE",
     "licenses/zstandard.txt",
 )
+
+
+def _wheel_digest(wheel: Path) -> str:
+    with wheel.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def validate_wheel(wheel: Path, version: str) -> None:
@@ -71,6 +78,16 @@ def validate_wheel(wheel: Path, version: str) -> None:
                 raise ValueError(msg)
 
 
+@contextmanager
+def new_staging_output(output: Path) -> Generator[None]:
+    output.mkdir(parents=True, exist_ok=False)
+    try:
+        yield
+    except BaseException:
+        shutil.rmtree(output)
+        raise
+
+
 def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> None:
     if re.fullmatch("v" + SEMVER, tag) is None:
         msg = f"expected stable vMAJOR.MINOR.PATCH tag, got {tag!r}"
@@ -111,16 +128,28 @@ def prepare_wheels(tag: str, release_json: Path, assets: Path, output: Path) -> 
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
         raise ValueError(msg)
     for wheel in wheels:
-        with wheel.open("rb") as stream:
-            digest = hashlib.file_digest(stream, "sha256").hexdigest()
-        if checksums[wheel.name] != digest:
+        if checksums[wheel.name] != _wheel_digest(wheel):
             msg = f"checksum mismatch: {wheel.name}"
             raise ValueError(msg)
         validate_wheel(wheel, version)
     # Stage nothing until every wheel passes; reject a reused output directory.
-    output.mkdir(parents=True, exist_ok=False)
-    for wheel in wheels:
-        shutil.copyfile(wheel, output / wheel.name)
+    with new_staging_output(output):
+        for wheel in wheels:
+            shutil.copyfile(wheel, output / wheel.name)
+        _verify_copied_wheels(
+            output, [wheel.name for wheel in wheels], checksums, version
+        )
+
+
+def _verify_copied_wheels(
+    output: Path, names: list[str], approved: dict[str, str], version: str
+) -> None:
+    for name in names:
+        copied = output / name
+        if _wheel_digest(copied) != approved[name]:
+            msg = f"staged wheel checksum mismatch: {name}"
+            raise ValueError(msg)
+        validate_wheel(copied, version)
 
 
 def main() -> None:

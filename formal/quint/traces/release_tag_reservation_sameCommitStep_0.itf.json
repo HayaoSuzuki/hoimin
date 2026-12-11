@@ -12,6 +12,15 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -141,6 +150,15 @@
       },
       "s": {
         "frontier": {
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
           "#bigint": "0"
         },
         "tags": {
@@ -274,6 +292,15 @@
         "frontier": {
           "#bigint": "1"
         },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -404,6 +431,15 @@
       "s": {
         "frontier": {
           "#bigint": "1"
+        },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [

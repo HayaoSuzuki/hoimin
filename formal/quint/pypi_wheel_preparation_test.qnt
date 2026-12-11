@@ -6,6 +6,7 @@ module PypiWheelPreparationTest {
   action failOnSecond = begin(PartialSecond).then(openStage).then(copyNext).then(copyNext)
 
   run copiesVerifiedWheelsInFilenameOrderTest = init.then(begin(Canonical)).then(openStage).then(copyAll)
+    .then(checkCopies(false))
     .expect(s.result == Prepared and s.attempted == inventory and s.directory == Claimed and Safety)
 
   run refusesPreviouslyOwnedDirectoryTest = init.then(begin(Occupied)).then(openStage)
@@ -20,24 +21,34 @@ module PypiWheelPreparationTest {
   run failedCreateNeverCopiesTest = init.then(begin(RefusedClaim)).then(openStage)
     .expect(s.result == CreateFailed and s.directory == Absent and s.attempted == [] and Safety)
 
-  run vanishedSourceLeavesClaimedDirectoryEmptyTest = init.then(begin(MissingFirst)).then(openStage).then(copyNext)
-    .expect(s.result == SourceMissing and s.directory == Claimed and s.files == empty
+  run vanishedSourceReleasesClaimedDirectoryTest = init.then(begin(MissingFirst)).then(openStage).then(copyNext)
+    .expect(s.result == SourceMissing and s.directory == Absent and s.files == empty
       and s.attempted == [Macos] and Safety)
 
-  run interruptedFirstCopyCanLeaveEmptyWheelTest = init.then(begin(EmptyFirst)).then(openStage).then(copyNext)
-    .expect(s.result == CopyFailed and s.files.get(Macos) == Prefix(0)
-      and s.files.get(Manylinux) == Missing and Safety)
+  run interruptedFirstCopyRemovesEmptyWheelTest = init.then(begin(EmptyFirst)).then(openStage).then(copyNext)
+    .expect(s.result == CopyFailed and s.directory == Absent and s.files == empty and Safety)
 
-  run interruptedSecondCopyKeepsItsPrefixAndFirstWheelTest = init.then(failOnSecond)
+  run interruptedSecondCopyRemovesTheClaimTest = init.then(failOnSecond)
     .expect(s.result == CopyFailed and s.attempted == [Macos, Manylinux] and s.completed == [Macos]
-      and s.files.get(Macos) == Complete and s.files.get(Manylinux) == Prefix(17)
-      and s.files.get(Windows) == Missing and Safety)
+      and s.directory == Absent and s.files == empty and Safety)
 
-  run sameDirectoryRetryRefusesEvenWithValidSourcesTest = init.then(failOnSecond).then(retry).then(openStage)
-    .expect(s.result == Exists and s.directory == Claimed and s.attempted == []
-      and s.files.get(Manylinux) == Prefix(17) and Safety)
+  run sameDirectoryRetryCanRecopyAllWheelsTest = init.then(failOnSecond).then(retry).then(openStage)
+    .then(copyAll).then(checkCopies(false))
+    .expect(s.result == Prepared and s.directory == Claimed and s.completed == inventory and Safety)
 
-  run allBytesCanBePresentWhenLastCopyFailsTest = init.then(begin(ErrorAfterFullLast)).then(openStage).then(copyAll)
+  run lastCopyFailureRemovesEvenCompleteBytesTest = init.then(begin(ErrorAfterFullLast)).then(openStage).then(copyAll)
     .expect(s.result == CopyFailed and s.completed == [Macos, Manylinux]
-      and s.files.get(Windows) == Complete and Safety)
+      and s.directory == Absent and s.files == empty and Safety)
+
+  run retainingFailedDestinationViolatesSafetyTest = init.then(begin(PartialSecond))
+    .then(openStage).then(copyNext).then(copyNextWith(false))
+    .expect(s.files.get(Manylinux) == Prefix(17) and not(Safety))
+
+  run sourceChangeIsRejectedAfterCopyTest = init.then(begin(ChangedAfterValidation)).then(openStage).then(copyAll)
+    .expect(s.phase == Checking and s.files.get(Windows) == Changed)
+    .then(checkCopies(false))
+    .expect(s.result == CopyDigestFailed and s.directory == Absent and s.files == empty and Safety)
+
+  run reusingOccupiedOutputViolatesSafetyTest = init.then(begin(Occupied)).then(validate).then(claim(true))
+    .expect(not(Safety))
 }

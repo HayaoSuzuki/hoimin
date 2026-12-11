@@ -92,14 +92,20 @@ Cargo metadata without compiling Rust.
 
 Before reserving a new tag, CI checks ancestry against the highest stable
 tag's commit and the release-state branch, when present. It fetches complete
-history when needed. A delayed run for an older or divergent commit is skipped
+history when needed. If a negative ancestry comparison still reaches a shallow
+boundary, the reservation fails with an incomplete-history error. A delayed run
+for an older or divergent commit with a conclusive ancestry check is skipped
 without a tag, build, or release. A reservation creates the version tag and advances
 `hoimin-release-state` in one atomic push when the branch needs to move.
 The lease protects that branch update against a change since the remote
 read. Git can omit the update when the branch already points to the requested
 commit. The workflow serializes runs for the same main-push SHA, including
 their reservations. Discovery of an existing tag lets a retry reuse it
-even after a later commit has been released.
+even after a later commit has been released. If the release-state branch is
+visible before its stable tag, the reservation reads again before choosing a new
+version. It fails if the retry budget runs out before it can recover or reserve
+a tag. After an uncertain push, including a timeout, it checks for the tag even
+on the final attempt.
 [Reservation model and overlap witness](../../../formal/quint/README.md#release-tag-reservation).
 
 The workflow creates `hoimin-release-state` on the first new reservation. Reserve
@@ -131,10 +137,29 @@ gh workflow run release.yml --ref <BRANCH>
 ```
 
 If CI or release fails on `main`, rerun the failed jobs of that **Build and
-release** run. The release reuses the tag for the same commit, resumes a draft
-release, and leaves an already published release
-unchanged. All three builds and wheel smoke tests must succeed before
-publication. Manually pushing a tag does not trigger this workflow.
+release** run. The release reuses the tag for the same commit and resumes a
+draft release. It reads all pages of the release inventory and requires an
+unambiguous result for the reserved tag before creating or resuming a draft.
+After a create request, a fresh inventory read can confirm the draft even if
+the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
+
+The job checks the draft assets, keeps matching files, and
+uploads only missing or mismatching files. After an upload attempt, it verifies
+the complete inventory even if the upload command reports an error. For an
+already published release, the job verifies its required
+assets against the run's checksum manifest and leaves those assets untouched.
+If the publish request returns an error, the job reads the same release by ID
+and succeeds only after confirming that it is published and its assets match.
+All three builds and wheel smoke tests must succeed before publication.
+Manually pushing a tag does not trigger this workflow.
+
+Build archives, the verified archive, and evidence artifacts include the
+producing attempt number in their names. Validation downloads the three
+individual artifact IDs emitted by the build jobs. A partial rerun can use
+successful builds from a previous attempt through their retained job outputs.
+If a required ID or archive is missing, the download step fails.
+[Workflow reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
 Publication explicitly uses GitHub's `make_latest=legacy` selection by version
 and date, so a delayed older release does not become `Latest` merely by finishing
 last. There is no separate client-side read/compare/update of `Latest` that could
@@ -155,9 +180,10 @@ initial hosted verification, enablement and partial-publication recovery.
 
 New merged-PR releases attest all thirteen validated files: three standalone
 archives, three wheels, six SBOMs, and `SHA256SUMS` itself. The attestation and
-publication jobs download the same immutable `verified-release` artifact from
-the current run. Both revalidate the asset inventory, SBOM metadata and digests,
-and exact checksum bytes without rewriting the downloaded files.
+publication jobs download the same immutable `verified-release-<attempt>`
+artifact by the ID emitted by validation. Both revalidate the asset inventory,
+SBOM metadata and digests, and exact checksum bytes without rewriting the
+downloaded files.
 GitHub stores the signed provenance separately; no new Release attachment is
 added, and attestation does not change the distribution format or version floor.
 Older releases made before this workflow change do not acquire provenance.
@@ -226,7 +252,7 @@ The unchanged file must also fail with `--repo actions/attest`, or with
 The publishing workflow runs these three checks against its newly generated
 bundle before permitting publication, avoiding dependence on attestation API
 indexing delays. It preserves the bundle, per-file verified JSON and identities
-in the `provenance-evidence` Actions artifact, including partial results if
+in the `provenance-evidence-<attempt>` Actions artifact, including partial results if
 verification fails after generation. These files are diagnostic evidence, not
 an additional trusted authority; verification must still enforce the policy.
 
@@ -243,10 +269,11 @@ already public Release with them. Verify the actually downloaded public bytes;
 do not assume the newest run's artifact matches an older publication.
 
 For the first release after changing this workflow,
-inspect `provenance-evidence/identity.txt` and the thirteen verification results,
-then download that public Release and verify every file with the trusted SHAs.
-Compare its files byte-for-byte with that attempt's `verified-release`, and
-confirm the six SBOM artifact hashes match their associated archives/wheels.
+inspect `identity.txt` and the thirteen verification results in
+`provenance-evidence-<attempt>`. Download that public Release and verify every
+file with the trusted SHAs. Compare its files byte-for-byte with the verified
+artifact selected by that attempt and confirm the six SBOM artifact hashes
+match their associated archives and wheels.
 Local tests cover the Python validator and workflow control flow; they do not
 issue a GitHub OIDC certificate or establish the observed identity of the
 new `main` push release. Record those actual results before claiming hosted
@@ -278,7 +305,7 @@ Every standalone archive and wheel has a separate CycloneDX 1.5 JSON SBOM:
 `hoimin-v<VERSION>-<PLATFORM>-<KIND>.cdx.json`. `<PLATFORM>` is
 `windows-x86_64`, `linux-x86_64`, or `macos-aarch64`; `<KIND>` is
 `standalone` or `wheel`. All six documents are GitHub Release assets covered
-by `SHA256SUMS`. The aggregate `verified-release` Actions artifact also
+by `SHA256SUMS`. The aggregate `verified-release-<attempt>` Actions artifact also
 contains all twelve assets and their checksums on selected PR previews and manual runs.
 
 Download and verify a release (substitute the actual version):

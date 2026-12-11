@@ -8,40 +8,44 @@ private structure Fixture where
   frontier : Option Nat
   tags : List (Nat × Nat)
   request : Request
-  intervening : Option Request := none
+  intervening : List Request := []
 
 private def fixtures : List Fixture := [
-  ⟨"send_both", some 1, [], ⟨some 1, 2, 1⟩, none⟩,
-  ⟨"create_both_from_empty", none, [], ⟨none, 1, 1⟩, none⟩,
-  ⟨"same_target_before_receive", some 1, [], ⟨some 1, 2, 1⟩, some ⟨some 1, 2, 2⟩⟩,
-  ⟨"omitted_frontier_advances", some 2, [], ⟨some 1, 2, 1⟩, some ⟨some 2, 3, 2⟩⟩,
-  ⟨"same_tag_created_before_receive", some 2, [], ⟨some 1, 2, 1⟩, some ⟨some 2, 2, 1⟩⟩,
-  ⟨"tag_conflict_blocks_frontier", some 1, [], ⟨some 1, 2, 1⟩, some ⟨some 1, 1, 1⟩⟩,
-  ⟨"unrelated_tag_is_preserved", some 1, [], ⟨some 1, 2, 1⟩, some ⟨some 1, 1, 2⟩⟩,
-  ⟨"stale_at_advertisement", some 2, [], ⟨some 1, 3, 1⟩, none⟩,
-  ⟨"conflict_at_advertisement", some 1, [(1, 1)], ⟨some 1, 2, 1⟩, none⟩,
-  ⟨"omit_both", some 2, [(1, 2)], ⟨some 1, 2, 1⟩, none⟩,
-  ⟨"omit_existing_tag_only", some 1, [(1, 2)], ⟨some 1, 2, 1⟩, none⟩,
+  ⟨"send_both", some 1, [], ⟨some 1, 2, 1⟩, []⟩,
+  ⟨"create_both_from_empty", none, [], ⟨none, 1, 1⟩, []⟩,
+  ⟨"same_target_before_receive", some 1, [], ⟨some 1, 2, 1⟩, [⟨some 1, 2, 2⟩]⟩,
+  ⟨"omitted_frontier_advances", some 2, [], ⟨some 1, 2, 1⟩, [⟨some 2, 3, 2⟩]⟩,
+  ⟨"same_tag_created_before_receive", some 2, [], ⟨some 1, 2, 1⟩, [⟨some 2, 2, 1⟩]⟩,
+  ⟨"tag_conflict_blocks_frontier", some 1, [], ⟨some 1, 2, 1⟩, [⟨some 1, 1, 1⟩]⟩,
+  ⟨"unrelated_tag_is_preserved", some 1, [], ⟨some 1, 2, 1⟩, [⟨some 1, 1, 2⟩]⟩,
+  ⟨"stale_at_advertisement", some 2, [], ⟨some 1, 3, 1⟩, []⟩,
+  ⟨"conflict_at_advertisement", some 1, [(1, 1)], ⟨some 1, 2, 1⟩, []⟩,
+  ⟨"omit_both", some 2, [(1, 2)], ⟨some 1, 2, 1⟩, []⟩,
+  ⟨"omit_existing_tag_only", some 1, [(1, 2)], ⟨some 1, 2, 1⟩, []⟩,
   ⟨"omitted_tag_does_not_hide_frontier_conflict", some 1, [(1, 2)], ⟨some 1, 2, 1⟩,
-    some ⟨some 1, 3, 2⟩⟩
+    [⟨some 1, 3, 2⟩]⟩,
+  ⟨"retry_installs_same_proposal_before_late_receive", none, [], ⟨none, 2, 1⟩,
+    [⟨none, 2, 1⟩]⟩,
+  ⟨"older_release_and_new_version_retry_precede_late_receive", none, [], ⟨none, 2, 1⟩,
+    [⟨none, 1, 2⟩, ⟨some 1, 2, 3⟩]⟩
 ]
 
 private def Fixture.advertised (fixture : Fixture) : Remote :=
   ⟨fixture.frontier, fun version => (fixture.tags.find? (·.1 == version)).map Prod.snd⟩
 
+private def Fixture.afterIntervening (fixture : Fixture) : Option Remote :=
+  fixture.intervening.foldlM push fixture.advertised
+
 private def Fixture.current (fixture : Fixture) : Remote :=
-  (fixture.intervening.bind (push fixture.advertised)).getD fixture.advertised
+  fixture.afterIntervening.getD fixture.advertised
 
 private def Fixture.versions (fixture : Fixture) : List Nat :=
   (fixture.request.version ::
-    ((fixture.intervening.map Request.version).toList ++ fixture.tags.map Prod.fst)).eraseDups
+    (fixture.intervening.map Request.version ++ fixture.tags.map Prod.fst)).eraseDups
 
 private def valid (fixture : Fixture) : Bool :=
-  match fixture.intervening with
-  | none => true
-  | some competitor =>
-    (push fixture.advertised competitor).isSome &&
-      ((select fixture.advertised fixture.request).map (fun c => c.updateFrontier || c.createTag)).getD false
+  fixture.intervening.isEmpty || (fixture.afterIntervening.isSome &&
+    ((select fixture.advertised fixture.request).map (fun c => c.updateFrontier || c.createTag)).getD false)
 
 private def requestJson (request : Request) : Lean.Json :=
   Lean.Json.mkObj [
@@ -75,11 +79,11 @@ private def expected (fixture : Fixture) : Lean.Json :=
 
 private def Fixture.json (fixture : Fixture) : Lean.Json :=
   Lean.Json.mkObj [
-    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
+    ("schema", Lean.toJson (2 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("advertised", Lean.Json.mkObj [
       ("frontier", Lean.toJson fixture.frontier), ("tags", tagsJson fixture.tags)]),
     ("request", requestJson fixture.request),
-    ("intervening", (fixture.intervening.map requestJson).getD .null),
+    ("intervening", .arr (fixture.intervening.map requestJson).toArray),
     ("sent", .arr (refUpdates (select fixture.advertised fixture.request)).toArray),
     ("expected", expected fixture)]
 
@@ -126,7 +130,7 @@ def main (args : List String) : IO UInt32 := do
         return 2
     return 0
   | ["--stats"] =>
-    IO.println s!"cases={fixtures.length} interleavings={(fixtures.filter (·.intervening.isSome)).length}"
+    IO.println s!"cases={fixtures.length} interleavings={(fixtures.filter (!·.intervening.isEmpty)).length}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_tag_push --output PATH | --check PATH | --sensitivity | --stats"

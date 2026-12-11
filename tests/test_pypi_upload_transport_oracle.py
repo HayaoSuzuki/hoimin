@@ -23,6 +23,7 @@ import yaml
 from test_pypi_artifact_handoff_oracle import inspect_download
 from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexReplay, record
 from test_pypi_propagation_oracle import NORMAL
+from test_pypi_provenance import build_attestation_bytes
 from test_pypi_publication_oracle import invoke_release_cli, upload_eligible
 from test_pypi_release import write_wheel
 
@@ -35,7 +36,6 @@ TWINE_VERSION = "7.0.0"
 PINNED_PUBLISHER = (
     "pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086"
 )
-BUILD_ATTESTATION = {"fixture": "original build"}
 PUBLISH_ATTESTATION = {"fixture": "publish"}
 
 
@@ -100,6 +100,7 @@ def test_transport_replay_matches_release_publisher_pin() -> None:
             if step.get("uses", "").startswith("pypa/gh-action-pypi-publish@")
         )
         assert publish["uses"] == PINNED_PUBLISHER
+        assert publish["continue-on-error"] is True
         inputs = publish["with"]
         assert (
             str(inputs.get("skip-existing", inputs.get("skip_existing", False))).lower()
@@ -166,7 +167,9 @@ class RepositoryReplay:
         proofs = json.loads(parts["attestations"].get_content())
         expected_proofs = [PUBLISH_ATTESTATION]
         if filename != NAMES[-1] or self.final_input != "publish_only":
-            expected_proofs.append(BUILD_ATTESTATION)
+            expected_proofs.append(
+                json.loads(build_attestation_bytes(filename, payload))
+            )
         assert proofs == expected_proofs
         status, reason, signal = self.accept(filename, payload)
         self.requests.append([NAMES.index(filename), signal])
@@ -201,9 +204,11 @@ def write_wheel_input(path: Path, layout: str) -> None:
     if layout not in {"no_attestations", "publish_only"}:
         sidecar = path.with_suffix(".whl.slsa.attestation")
         data = (
-            "{" if layout == "malformed_attestation" else json.dumps(BUILD_ATTESTATION)
+            b"{"
+            if layout == "malformed_attestation"
+            else build_attestation_bytes(path.name, path.read_bytes())
         )
-        sidecar.write_text(data, encoding="utf-8")
+        sidecar.write_bytes(data)
 
 
 def add_publish_attestations(paths: dict[str, Path], final_input: str) -> None:
@@ -304,8 +309,8 @@ def prepare_upload_files(fixture: Fixture, directory: Path) -> dict[str, Path]:
             fixture["final_input"] if name == NAMES[-1] else "complete",
         )
     if fixture["last_wheel"] == "orphan_attestation":
-        (directory / (NAMES[-1] + ".slsa.attestation")).write_text(
-            json.dumps(BUILD_ATTESTATION), encoding="utf-8"
+        (directory / (NAMES[-1] + ".slsa.attestation")).write_bytes(
+            build_attestation_bytes(NAMES[-1], b"")
         )
     return {name: directory / name for name in names}
 
@@ -370,9 +375,10 @@ def test_pinned_twine_batch_matches_lean(fixture: Fixture, tmp_path: Path) -> No
             packaged.extractall(dist)
         paths = {name: dist / name for name in paths}
         assert inspect_download(dist, tmp_path, visible=False, index="testpypi") == (
-            "absent",
-            True,
+            "invalid_upload_layout",
+            False,
         )
+        # Exercise Twine independently to retain the transport counterexample.
     replay = RepositoryReplay(paths, fixture)
     preparation, result = run_pinned_batch(dist, tmp_path / "pypirc", replay)
     expected = fixture["expected"]
@@ -387,11 +393,18 @@ def test_pinned_twine_batch_matches_lean(fixture: Fixture, tmp_path: Path) -> No
 
 
 @pytest.mark.parametrize("second_visible", [False, True], ids=["stale-404", "visible"])
+@pytest.mark.parametrize(
+    "first_case",
+    [
+        "all_wheels_accepted",
+        "final_connection_error_after_store_leaves_all_wheels",
+    ],
+)
 def test_serial_dispatches_share_retained_wheels(
-    tmp_path: Path, *, second_visible: bool
+    tmp_path: Path, first_case: str, *, second_visible: bool
 ) -> None:
     fixtures = {fixture["id"]: fixture for fixture in transport_fixtures()}
-    initial = fixtures["all_wheels_accepted"]
+    initial = fixtures[first_case]
     duplicate = fixtures["existing_complete_release_stops_at_first_duplicate"]
     jobs = yaml.safe_load(
         (ROOT / ".github/workflows/release.yml").read_text(encoding="utf-8")
@@ -441,6 +454,7 @@ def test_serial_dispatches_share_retained_wheels(
     expected = initial["expected"]
     assert initial_result == (expected["preparation"], expected["result"])
     assert repository.requests == expected["requests"]
+    assert publisher["steps"][-1]["continue-on-error"] is True
     assert run_index(first, "verify", metadata_visible=True) == ""
 
     published = run_index(second, "inspect", metadata_visible=second_visible)
@@ -456,8 +470,8 @@ def test_serial_dispatches_share_retained_wheels(
     else:
         assert second_visible
         assert published == "published=true\n"
-        assert run_index(second, "verify", metadata_visible=True) == ""
         assert repository.requests == initial["expected"]["requests"]
+    assert run_index(second, "verify", metadata_visible=True) == ""
     assert repository.retained == contents
 
 
@@ -478,15 +492,20 @@ def missing_after_verifying_existing(dist: Path) -> list[str]:
     if not listed:
         msg = "Unexpected file in the index inventory"
         raise ValueError(msg)
-    existing = [wheel for name, wheel in sorted(wheels.items()) if name in listed]
+    existing = {
+        name: pypi_provenance.sha256(wheel)
+        for name, wheel in sorted(wheels.items())
+        if name in listed
+    }
     pypi_provenance.check_inventory(metadata, existing)
     with TemporaryDirectory() as temporary:
-        for wheel in existing:
+        for name, digest in existing.items():
             pypi_provenance.verify_index_wheel(
-                f"{base}/integrity/hoimin/{TAG[1:]}/{wheel.name}/provenance",
+                f"{base}/integrity/hoimin/{TAG[1:]}/{name}/provenance",
                 COMMIT,
-                wheel,
+                name,
                 metadata,
+                digest=digest,
                 root=Path(temporary),
             )
     return sorted(wheels.keys() - listed)

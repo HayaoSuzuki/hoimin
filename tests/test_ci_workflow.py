@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tomllib
-from fnmatch import fnmatchcase
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -30,6 +29,12 @@ NON_LINUX_CI_WORKFLOW = ROOT / ".github" / "workflows" / "non-linux-ci.yml"
 RELEASE_WORKFLOW = ROOT / ".github" / "workflows" / "release.yml"
 DEVELOPMENT_GUIDE = ROOT / "docs" / "development" / "guides" / "contributing.md"
 CARGO_MANIFEST = ROOT / "Cargo.toml"
+VERIFIED_RELEASE_DOWNLOAD = {
+    "artifact-ids": (
+        "${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}"
+    ),
+    "path": "dist",
+}
 RUST_TOOLCHAIN = ROOT / "rust-toolchain.toml"
 LEAN_ORACLE = ROOT / "formal" / "HoiminOracle"
 LEAN_LAKEFILE = LEAN_ORACLE / "lakefile.toml"
@@ -104,6 +109,9 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
+    "generate_release_tag_timeout": "corpus/release-tag-timeout.jsonl",
+    "generate_release_tag_snapshot": "corpus/release-tag-snapshot.jsonl",
+    "generate_release_ancestry": "corpus/release-ancestry.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
@@ -112,6 +120,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_pypi_artifact_handoff": "corpus/pypi-artifact-handoff.jsonl",
     "generate_pypi_artifact_producer": "corpus/pypi-artifact-producer.jsonl",
     "generate_github_release_publication": "corpus/github-release-publication.jsonl",
+    "generate_release_artifact_handoff": "corpus/release-artifact-handoff.jsonl",
     "generate_release_dispatch": "corpus/release-dispatch.jsonl",
     "generate_release_checksum": "corpus/release-checksum.jsonl",
     "generate_wheel_validation": "corpus/wheel-validation.jsonl",
@@ -620,6 +629,7 @@ def assert_github_release(workflow: str) -> None:
             "runs-on",
             "timeout-minutes",
             "steps",
+            "outputs",
         }
         assert job["if"] == (
             "!cancelled() && needs.prepare.result == 'success' && "
@@ -627,6 +637,9 @@ def assert_github_release(workflow: str) -> None:
         )
         assert job["needs"] == "prepare"
         assert job["runs-on"] == runner
+        assert job["outputs"] == {
+            "artifact-id": "${{ steps.upload.outputs.artifact-id }}"
+        }
         steps = job_steps(job)
         assert_standalone_build(job, target, platform)
         assert [step["uses"] for step in steps if "uses" in step] == [
@@ -654,8 +667,9 @@ def assert_github_release(workflow: str) -> None:
         assert steps.index(build) < steps.index(smoke) < len(steps) - 1
         assert steps[-1] == {
             "uses": UPLOAD_ARTIFACT_ACTION,
+            "id": "upload",
             "with": {
-                "name": "release-" + platform,
+                "name": "release-" + platform + "-${{ github.run_attempt }}",
                 "path": "dist/*",
                 "if-no-files-found": "error",
             },
@@ -773,7 +787,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
             for step in job_steps(smoke_job)
             if step.get("uses") == "actions/download-artifact"
         )
-        assert download["with"] == {"name": "verified-release", "path": "dist"}
+        assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(smoke_job, "Verify unchanged release assets")
         assert " --verify" in string(check["run"])
     attest = jobs["attest"]
@@ -802,9 +816,38 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
             for step in job_steps(job)
             if step.get("uses") == "actions/download-artifact"
         )
-        assert download["with"] == {"name": "verified-release", "path": "dist"}
+        assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
         check = named_step(job, "Verify unchanged release assets")
-        assert string(check["run"]).endswith('--commit "$COMMIT" --verify')
+        commit_check = '--commit "$COMMIT" --verify'
+        if job is attest:
+            assert string(check["run"]).endswith(commit_check)
+        else:
+            assert string(check["run"]).endswith(
+                f"{commit_check} --print-manifest > verified-release.SHA256SUMS"
+            )
+    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    select_uploads = (
+        "python tools/release_draft.py verified-release.SHA256SUMS"
+        " --list-pending release-assets.json"
+    )
+    upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
+    list_assets = 'gh api --paginate --slurp "$1/assets"'
+    check_remote_assets = (
+        "python tools/release_draft.py verified-release.SHA256SUMS"
+        " --listing release-assets.json"
+    )
+    verify_remote_assets = 'verify_remote_assets "$release_endpoint"'
+    read_remote_assets = 'read_remote_assets "$release_endpoint"'
+    publish_draft = 'gh api --method PATCH "$release_endpoint"'
+    confirm_publish = """gh api "$release_endpoint" --jq '.draft == false'"""
+    assert publish.index(list_assets) < publish.index(check_remote_assets)
+    assert publish.index(read_remote_assets) < publish.index(select_uploads)
+    assert publish.index(select_uploads) < publish.index(upload)
+    assert publish.index(verify_remote_assets, publish.index(upload)) < publish.index(
+        publish_draft
+    )
+    assert publish.index(publish_draft) < publish.index(confirm_publish)
+    assert publish.index(confirm_publish) < publish.rindex(verify_remote_assets)
     action = next(
         step for step in job_steps(attest) if step.get("uses") == "actions/attest"
     )
@@ -834,6 +877,19 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         "WORKFLOW_SHA": "${{ github.workflow_sha }}",
     }
     assert "unexpectedly accepted" in command
+
+
+def test_release_rechecks_inventory_after_create_before_inspecting_assets() -> None:
+    jobs = workflow_jobs(
+        workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
+    )
+    publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
+    find_release = "state=$(find_release)"
+    create_draft = 'gh release create "$TAG" --verify-tag --draft'
+    read_remote_assets = 'read_remote_assets "$release_endpoint"'
+    assert publish.index(find_release) < publish.index(create_draft)
+    assert publish.index(create_draft) < publish.rindex(find_release)
+    assert publish.rindex(find_release) < publish.index(read_remote_assets)
 
 
 def test_release_provenance_rejects_preview_write() -> None:
@@ -1107,21 +1163,19 @@ def test_provenance_shell_rejects_unexpected_acceptance(
 def test_provenance_evidence_is_not_collected_as_a_platform_build() -> None:
     document = workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
     jobs = workflow_jobs(document)
-    download = next(
-        step
+    assert [
+        step["with"]
         for step in job_steps(jobs["validate"])
         if step.get("uses") == "actions/download-artifact"
-    )
-    evidence = next(
-        step
-        for step in job_steps(jobs["attest"])
-        if step.get("uses") == UPLOAD_ARTIFACT_ACTION
-    )
-    # Artifacts from the previous attempt can still exist when jobs are rerun.
-    pattern = string(mapping(download["with"])["pattern"])
-    name = string(mapping(evidence["with"])["name"])
-
-    assert not fnmatchcase(name, pattern)
+    ] == [
+        {
+            "artifact-ids": (
+                f"${{{{ needs.{job}.outputs.artifact-id || 'missing-artifact-id' }}}}"
+            ),
+            "path": "dist",
+        }
+        for job in ("windows-wheel", "linux-wheel", "macos-wheel")
+    ]
 
 
 def workflow_paths() -> list[Path]:
@@ -1462,6 +1516,7 @@ def test_release_artifact_replays_run_without_formal_changes(path: Path) -> None
         "tests/test_pypi_upload_transport_oracle.py",
         "tests/test_pypi_artifact_handoff_oracle.py",
         "tests/test_pypi_artifact_producer_oracle.py",
+        "tests/test_release_artifact_handoff_oracle.py",
         "tests/test_release_version_write_oracle.py",
     } <= set(shlex.split(string(step["run"])))
 
@@ -3065,10 +3120,7 @@ def test_release_uses_event_commit_for_preview_and_publication() -> None:
     )
     # No other run or repository can supply the release artifacts.
 
-    assert download["with"] == {
-        "name": "verified-release",
-        "path": "dist",
-    }
+    assert download["with"] == VERIFIED_RELEASE_DOWNLOAD
 
 
 def hostile_release_workflows() -> dict[str, str]:

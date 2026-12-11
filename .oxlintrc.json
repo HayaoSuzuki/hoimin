@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "categories": {
+    "correctness": "error",
+    "nursery": "error",
+    "pedantic": "error",
+    "perf": "error",
+    "restriction": "error",
+    "style": "error",
+    "suspicious": "error"
+  },
+  "ignorePatterns": ["*.js", "*.cjs", "*.mjs"],
+  "options": {
+    "reportUnusedDisableDirectives": "error",
+    "typeAware": true,
+    "typeCheck": true
+  },
+  "plugins": ["eslint", "import", "node", "oxc", "promise", "typescript", "unicorn"],
+  "rules": {
+    "eslint/func-style": ["error", "declaration"],
+    "eslint/one-var": ["error", "never"],
+    "import/no-nodejs-modules": "off",
+    "node/no-top-level-await": "off",
+    "oxc/no-async-await": "off"
+  }
+}

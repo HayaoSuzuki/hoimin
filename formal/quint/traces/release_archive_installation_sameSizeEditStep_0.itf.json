@@ -1,0 +1,451 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Idle",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "candidate": {
+          "tag": "SameSizeEdit",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "VerificationFailed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "Edited",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Writing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "candidate": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Verifying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "candidate": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Replacing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "candidate": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "output": {
+          "tag": "Approved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "prior": {
+          "tag": "Prior",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Installed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "Exact",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

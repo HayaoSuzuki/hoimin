@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -74,6 +80,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -118,6 +130,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -170,6 +188,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -178,21 +202,21 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Preparing",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "ValidationFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -218,6 +242,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -226,7 +256,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -240,7 +270,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -266,6 +296,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -274,7 +310,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -288,7 +324,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -314,6 +350,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -322,7 +364,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -336,7 +378,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -362,6 +404,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -370,7 +418,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -384,7 +432,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -410,6 +458,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -418,7 +472,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -432,7 +486,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -458,6 +512,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -466,7 +526,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -480,7 +540,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -506,6 +566,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -514,7 +580,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -528,7 +594,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -554,6 +620,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -562,7 +634,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -576,7 +648,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -602,6 +674,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -610,7 +688,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -624,7 +702,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -650,6 +728,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -658,7 +742,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -672,7 +756,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -698,6 +782,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -706,7 +796,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -720,7 +810,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -746,6 +836,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -754,7 +850,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -768,7 +864,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -794,6 +890,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -802,7 +904,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -816,7 +918,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -842,6 +944,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -850,7 +958,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -864,7 +972,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -890,6 +998,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -898,7 +1012,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -912,7 +1026,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -938,6 +1052,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -946,7 +1066,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -960,7 +1080,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -986,6 +1106,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -994,7 +1120,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1008,7 +1134,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -1034,6 +1160,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -1042,7 +1174,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1056,7 +1188,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -1082,6 +1214,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -1090,7 +1228,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1104,7 +1242,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -1130,6 +1268,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -1138,7 +1282,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1152,7 +1296,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {
@@ -1178,6 +1322,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -1186,7 +1336,7 @@
         },
         "mode": {
           "tag": "Verify",
-          "value": false
+          "value": true
         },
         "phase": {
           "tag": "Done",
@@ -1200,7 +1350,7 @@
             "#tup": []
           }
         },
-        "retried": false,
+        "retried": true,
         "scenario": {
           "tag": "InvalidBeforeRead",
           "value": {

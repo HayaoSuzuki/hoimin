@@ -718,7 +718,7 @@
           }
         ],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -733,7 +733,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -747,9 +747,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -843,7 +843,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -851,7 +851,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -866,7 +866,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -880,9 +880,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -918,7 +918,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -932,9 +932,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -976,7 +976,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -984,7 +984,7 @@
         "claimAttempted": false,
         "completed": [],
         "directory": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -999,7 +999,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1013,9 +1013,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1051,7 +1051,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1065,9 +1065,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1109,7 +1109,7 @@
       "s": {
         "attempted": [],
         "before": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
@@ -1132,7 +1132,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1146,9 +1146,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1169,7 +1169,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -1184,7 +1184,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1198,9 +1198,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1221,7 +1221,7 @@
           ]
         },
         "result": {
-          "tag": "Exists",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -1240,15 +1240,29 @@
         "index": 9
       },
       "s": {
-        "attempted": [],
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
         "before": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "claimAttempted": true,
-        "completed": [],
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
         "directory": {
           "tag": "Claimed",
           "value": {
@@ -1279,9 +1293,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1302,7 +1316,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -1317,7 +1331,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1331,9 +1345,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1354,7 +1368,7 @@
           ]
         },
         "result": {
-          "tag": "Exists",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -1373,15 +1387,41 @@
         "index": 10
       },
       "s": {
-        "attempted": [],
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
         "before": {
-          "tag": "Claimed",
+          "tag": "Absent",
           "value": {
             "#tup": []
           }
         },
         "claimAttempted": true,
-        "completed": [],
+        "completed": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          },
+          {
+            "tag": "Manylinux",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
         "directory": {
           "tag": "Claimed",
           "value": {
@@ -1412,9 +1452,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Complete",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1435,7 +1475,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -1450,7 +1490,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1464,9 +1504,9 @@
                 }
               },
               {
-                "tag": "Prefix",
+                "tag": "Missing",
                 "value": {
-                  "#bigint": "17"
+                  "#tup": []
                 }
               }
             ],
@@ -1487,7 +1527,7 @@
           ]
         },
         "result": {
-          "tag": "Exists",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }

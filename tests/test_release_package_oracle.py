@@ -16,7 +16,6 @@ from os.path import relpath
 from pathlib import Path
 from stat import S_ISREG
 from struct import Struct
-from tempfile import TemporaryDirectory
 from typing import IO, Any, Literal, NotRequired, TypedDict, override
 from unittest.mock import patch
 
@@ -26,7 +25,7 @@ from sbom_fixtures import COMMIT
 from test_release import release as run_release
 from test_release_checksum_oracle import release_files
 
-from tools import release
+from tools import release, release_archive
 
 ROOT = Path(__file__).resolve().parents[1]
 MEMBERS = (
@@ -73,6 +72,7 @@ class Fixture(TypedDict):
     attempt: Attempt
     expected: dict[str, object]
     retry_expected: dict[str, object] | None
+    installation: dict[str, object]
 
 
 class PackageCloseError(OSError):
@@ -421,14 +421,24 @@ class PackageReplay:
             else path.read_bytes()
         )
 
-    def package(self, directory: Path | None = None) -> None:
+    def package(self) -> None:
         release.package(
             self.root,
             self.sources["hoimin"],
             self.attempt["platform"],
             self.version,
-            self.directory if directory is None else directory,
+            self.directory,
         )
+
+    def write_unverified_archive(self) -> None:
+        output, files = release.standalone_package_inputs(
+            self.root,
+            self.sources["hoimin"],
+            self.attempt["platform"],
+            self.version,
+            self.directory,
+        )
+        release_archive.write_archive(output, files, windows=self.format == "zip")
 
     def classify_io_error(self, error: OSError) -> str:
         if isinstance(error, (PackageCloseError, GzipCloseError)):
@@ -474,7 +484,7 @@ class PackageReplay:
         with ExitStack() as mocks:
             self.instrument(mocks)
             try:
-                self.package()
+                self.write_unverified_archive()
             except OSError as error:
                 return self.classify_io_error(error)
             except ValueError as error:
@@ -663,7 +673,9 @@ def tar_mode(info: tarfile.TarInfo, source: Path) -> int:
 @pytest.mark.parametrize(
     "fixture", [pytest.param(row, id=row["id"]) for row in package_rows()]
 )
-def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
+def test_unverified_archive_writer_matches_lean(
+    tmp_path: Path, fixture: Fixture
+) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     replay = PackageReplay(tmp_path, fixture["attempt"])
@@ -704,7 +716,7 @@ def test_release_package_matches_lean(tmp_path: Path, fixture: Fixture) -> None:
         )
     ],
 )
-def test_release_checks_accept_the_zip_after_a_short_notice_read(
+def test_checksum_gate_binds_unverified_zip_with_a_short_notice(
     tmp_path: Path, fixture: Fixture
 ) -> None:
     replay = PackageReplay(tmp_path, fixture["attempt"])
@@ -735,34 +747,6 @@ def test_release_checks_accept_the_zip_after_a_short_notice_read(
     assert binary.read_bytes() == replay.sources["hoimin"].read_bytes()
 
 
-def install_checked_zip(replay: PackageReplay, *, check_contents: bool = False) -> None:
-    names = ("hoimin.exe", *MEMBERS[1:])
-    inputs = dict(zip(names, replay.sources.values(), strict=True))
-    expected = [(name, source.stat().st_size) for name, source in inputs.items()]
-    digests = {}
-    if check_contents:
-        for name, source in inputs.items():
-            with source.open("rb") as stream:
-                digests[name] = hashlib.file_digest(stream, "sha256").digest()
-    with TemporaryDirectory(dir=replay.directory) as temporary:
-        stage = Path(temporary) / replay.output.name
-        replay.package(stage.parent)
-        with zipfile.ZipFile(stage) as archive:
-            sizes = [(info.filename, info.file_size) for info in archive.infolist()]
-            if sizes != expected:
-                msg = "standalone ZIP member sizes changed during packaging"
-                raise ValueError(msg)
-            for name, digest in digests.items():
-                packaged = hashlib.sha256()
-                with archive.open(name) as stream:
-                    while chunk := stream.read(64 * 1024):
-                        packaged.update(chunk)
-                if packaged.digest() != digest:
-                    msg = f"standalone ZIP member content changed: {name}"
-                    raise ValueError(msg)
-        stage.replace(replay.output)
-
-
 @pytest.mark.parametrize(
     "fixture",
     [
@@ -775,10 +759,12 @@ def install_checked_zip(replay: PackageReplay, *, check_contents: bool = False) 
             "zip_reads_appended_bytes_beyond_sampled_size",
             "zip_reads_growth_from_sampled_empty_file",
             "zip_close_error_after_complete_archive",
+            "tar_close_error_after_complete_archive",
+            "tar_gzip_close_error_after_complete_archive",
         }
     ],
 )
-def test_size_checked_zip_keeps_the_previous_archive_until_successful_retry(
+def test_archive_candidate_failure_preserves_the_previous_archive(
     tmp_path: Path, fixture: Fixture
 ) -> None:
     replay = PackageReplay(tmp_path, fixture["attempt"])
@@ -794,40 +780,75 @@ def test_size_checked_zip_keeps_the_previous_archive_until_successful_retry(
         replay.prepare_sized_input(role, growth["sampled"])
     sources = {role: path.read_bytes() for role, path in replay.sources.items()}
 
-    with ExitStack() as mocks:
-        if fixture["attempt"]["close_ok"]:
-            replay.instrument_reads(mocks, faults, growing)
-            error, message = ValueError, "standalone ZIP member sizes changed"
-        else:
-            inject_close_failure(mocks)
-            error, message = PackageCloseError, "archive close reported a late failure"
-        with pytest.raises(error, match=message):
-            install_checked_zip(replay)
+    write_archive = release_archive.write_archive
 
+    def write_with_fault(
+        output: Path, files: dict[str, Path], *, windows: bool
+    ) -> None:
+        with ExitStack() as mocks:
+            if not fixture["attempt"]["close_ok"]:
+                inject_close_failure(mocks)
+            if not fixture["attempt"]["gzip_close_ok"]:
+                inject_gzip_close_failure(mocks)
+            if faults or growing:
+                replay.instrument_reads(mocks, faults, growing)
+            write_archive(output, files, windows=windows)
+
+    errors = {
+        "close_failed": (PackageCloseError, "archive close reported a late failure"),
+        "gzip_close_failed": (GzipCloseError, "gzip close reported a late failure"),
+        "candidate_mismatch": (ValueError, "standalone archive member content changed"),
+    }
+    result = fixture["installation"]["result"]
+    assert isinstance(result, str)
+    error, message = errors[result]
+    with (
+        patch.object(
+            release_archive,
+            "write_archive",
+            autospec=True,
+            side_effect=write_with_fault,
+        ),
+        pytest.raises(error, match=message),
+    ):
+        replay.package()
+
+    assert fixture["installation"]["output"] == {"kind": "previous"}
     assert replay.output.read_bytes() == previous
     assert list(replay.directory.iterdir()) == [replay.output]
 
     for role, source in replay.sources.items():
         source.write_bytes(sources[role])
-    install_checked_zip(replay)
+    replay.package()
 
     assert list(replay.directory.iterdir()) == [replay.output]
-    with zipfile.ZipFile(replay.output) as archive:
-        assert archive.namelist() == ["hoimin.exe", *MEMBERS[1:]]
-        assert archive.read("hoimin.exe") == sources["hoimin"]
-        for role in MEMBERS[1:]:
-            assert archive.read(role) == sources[role]
+    assert_archive_payloads(replay, sources)
+
+
+def assert_archive_payloads(replay: PackageReplay, sources: dict[str, bytes]) -> None:
+    if replay.format == "zip":
+        with zipfile.ZipFile(replay.output) as archive:
+            assert archive.namelist() == ["hoimin.exe", *MEMBERS[1:]]
+            assert archive.read("hoimin.exe") == sources["hoimin"]
+            for role in MEMBERS[1:]:
+                assert archive.read(role) == sources[role]
+    else:
+        with tarfile.open(replay.output) as tar_archive:
+            assert tar_archive.getnames() == list(MEMBERS)
+            for role in MEMBERS:
+                stream = tar_archive.extractfile(role)
+                assert stream is not None
+                with stream:
+                    assert stream.read() == sources[role]
 
 
 @pytest.mark.parametrize(
-    "check_contents", [False, True], ids=["sizes-only", "sizes-and-digests"]
+    "fixture_id", ["windows_normal_inventory", "linux_normal_inventory"]
 )
-def test_zip_member_check_after_same_size_notice_edit(
-    tmp_path: Path, *, check_contents: bool
+def test_archive_rejects_a_same_size_notice_edit(
+    tmp_path: Path, fixture_id: str
 ) -> None:
-    fixture = next(
-        row for row in package_rows() if row["id"] == "windows_normal_inventory"
-    )
+    fixture = next(row for row in package_rows() if row["id"] == fixture_id)
     replay = PackageReplay(tmp_path, fixture["attempt"])
     replay.package()
     previous = replay.output.read_bytes()
@@ -835,37 +856,68 @@ def test_zip_member_check_after_same_size_notice_edit(
     original = notice.read_bytes()
     updated = original[::-1]
     assert original != updated
-    write = zipfile.ZipFile.write
+    write = release_archive.write_archive
 
     def write_after_edit(
-        archive: zipfile.ZipFile,
-        filename: Path,
-        arcname: str,
-        compress_type: int | None = None,
-        compresslevel: int | None = None,
+        output: Path, files: dict[str, Path], *, windows: bool
     ) -> None:
-        if filename == notice:
-            assert notice.read_bytes() == original
-            notice.write_bytes(updated)
-        write(archive, filename, arcname, compress_type, compresslevel)
+        assert notice.read_bytes() == original
+        notice.write_bytes(updated)
+        write(output, files, windows=windows)
 
-    with patch.object(
-        zipfile.ZipFile, "write", autospec=True, side_effect=write_after_edit
+    with (
+        patch.object(
+            release_archive,
+            "write_archive",
+            autospec=True,
+            side_effect=write_after_edit,
+        ),
+        pytest.raises(
+            ValueError, match="standalone archive member content changed: LICENSE"
+        ),
     ):
-        if check_contents:
-            with pytest.raises(
-                ValueError, match="standalone ZIP member content changed: LICENSE"
-            ):
-                install_checked_zip(replay, check_contents=True)
-        else:
-            install_checked_zip(replay)
+        replay.package()
 
     assert notice.read_bytes() == updated
     assert list(replay.directory.iterdir()) == [replay.output]
-    if check_contents:
-        assert replay.output.read_bytes() == previous
-        install_checked_zip(replay, check_contents=True)
+    assert replay.output.read_bytes() == previous
+    replay.package()
 
-    with zipfile.ZipFile(replay.output) as archive:
-        assert archive.getinfo("LICENSE").file_size == len(original)
-        assert archive.read("LICENSE") == updated
+    assert_archive_payloads(
+        replay, {role: path.read_bytes() for role, path in replay.sources.items()}
+    )
+
+
+def test_failed_archive_replacement_preserves_verified_destination(
+    tmp_path: Path,
+) -> None:
+    fixture = next(
+        row for row in package_rows() if row["id"] == "windows_normal_inventory"
+    )
+    replay = PackageReplay(tmp_path, fixture["attempt"])
+    replay.package()
+    previous = replay.output.read_bytes()
+    replay.sources["hoimin"].write_bytes(b"replacement executable")
+    replace = Path.replace
+
+    def refuse_archive(source: Path, target: Path) -> Path:
+        if target == replay.output:
+            assert source.parent.parent == target.parent
+            with zipfile.ZipFile(source) as candidate:
+                assert candidate.read("hoimin.exe") == b"replacement executable"
+            msg = "archive replacement refused"
+            raise PermissionError(msg)
+        return replace(source, target)
+
+    with (
+        patch.object(Path, "replace", autospec=True, side_effect=refuse_archive),
+        pytest.raises(PermissionError, match="archive replacement refused"),
+    ):
+        replay.package()
+
+    assert replay.output.read_bytes() == previous
+    assert list(replay.directory.iterdir()) == [replay.output]
+    replay.package()
+    assert_archive_payloads(
+        replay, {role: path.read_bytes() for role, path in replay.sources.items()}
+    )

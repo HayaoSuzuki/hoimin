@@ -87,6 +87,22 @@ theorem reported_atomic_success_matches_canonical_bytes (payload : Bytes) (befor
   all_goals split <;> simp_all
   all_goals split <;> simp_all
 
+/-- Failed attempts against the same prepared payload preserve the destination
+    at every retry boundary, including when it was absent or a directory. -/
+theorem failed_atomic_retries_preserve_manifest (payload : Bytes) (before : File)
+    (attempts : List (Write × Bool))
+    (failed : ∀ (attempt : Write × Bool), attempt ∈ attempts →
+      (finishAtomic payload before (.write attempt.1) attempt.2).outcome ≠ .written) :
+    attempts.foldl (fun file attempt =>
+      (finishAtomic payload file (.write attempt.1) attempt.2).file) before = before := by
+  induction attempts with
+  | nil => rfl
+  | cons attempt rest ih =>
+    have preserved := failed_atomic_write_preserves_the_manifest payload before attempt.1 attempt.2
+      (failed attempt (by simp))
+    rw [List.foldl_cons, preserved]
+    exact ih (fun next member => failed next (by simp [member]))
+
 theorem validation_failure_does_not_access_manifest (pairs : List SbomAssembly.Pair)
     (assets : List ReleaseChecksum.Entry) (before : File) (mode : Mode) (error : SbomAssembly.Error)
     (failed : SbomAssembly.assemble pairs = .error error) :

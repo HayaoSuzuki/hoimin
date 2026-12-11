@@ -1,16 +1,16 @@
 // The private staging directory contains one wheel and attestation per platform.
 // Copying it to dist and reporting a successful preparation are separate steps.
 module BuildAttestationStaging {
-  type Phase = Initial | Validating | Claiming | Copying | Cleaning |
+  type Phase = Initial | Validating | Claiming | Copying | Discarding | Cleaning |
     PreparingOutputs | AwaitingUpload | ReadyForIndex | Failed
   type Target = Absent | Foreign | Owned
   type Contents = Unvisited | Missing | Prefix | Complete
   type Transfer = Copied | FailedBeforeWrite | FailedWithPrefix | FailedAfterBytes
   type UploadReply = Accepted | Refused | StoredWithoutReply
   type Failure = NoFailure | AlreadyExists | ValidationFailed | ClaimFailed |
-    CopyFailed | CleanupFailed | OutputFailed | ArtifactConflict | UploadFailed
+    CopyFailed | DiscardFailed | CleanupFailed | OutputFailed | ArtifactConflict | UploadFailed
   type State = { phase: Phase, target: Target, verified: Set[int], entries: int -> Contents,
-    copyFault: bool, stageOK: bool, outputsOK: bool, stored: bool, failure: Failure }
+    copyFault: bool, stageOK: bool, outputsOK: bool, stored: bool, rerun: bool, failure: Failure }
 
   var s: State
 
@@ -18,7 +18,7 @@ module BuildAttestationStaging {
   pure val files = 1.to(6)
   pure val initial: State = { phase: Initial, target: Absent, verified: Set(),
     entries: files.mapBy(_ => Unvisited), copyFault: false, stageOK: false,
-    outputsOK: false, stored: false, failure: NoFailure }
+    outputsOK: false, stored: false, rerun: false, failure: NoFailure }
 
   action init = s' = initial
 
@@ -28,12 +28,13 @@ module BuildAttestationStaging {
       else { ...s, phase: Failed, failure: AlreadyExists },
   }
 
-  // A rerun starts with a clean checkout. The artifact name survives while
-  // the run ID and the stored artifact do. A fresh dispatch has a new run ID.
-  action retryJob(sameRun: bool): bool = all {
+  // Stored refers to the name selected for the current run and attempt.
+  // A rerun selects a new name even when the workflow run ID stays the same.
+  action retryWithName(reusesName: bool): bool = all {
     s.phase == Failed,
-    s' = { ...initial, phase: Validating, stored: sameRun and s.stored },
+    s' = { ...initial, phase: Validating, rerun: true, stored: reusesName and s.stored },
   }
+  action retryJob = retryWithName(false)
 
   action contend = all {
     s.phase.in(Set(Initial, Validating, Claiming)) and s.target == Absent,
@@ -73,19 +74,26 @@ module BuildAttestationStaging {
 
   action finishCopy(directoryAttributesOK: bool): bool = all {
     s.phase == Copying and unvisited == Set(),
-    s' = { ...s, phase: Cleaning, copyFault: s.copyFault or not(directoryAttributesOK) },
+    val failed = s.copyFault or not(directoryAttributesOK)
+    s' = { ...s, phase: if (failed) Discarding else Cleaning, copyFault: failed },
   }
 
   action interruptCopy = all {
     s.phase == Copying,
-    s' = { ...s, phase: Cleaning, copyFault: true },
+    s' = { ...s, phase: Discarding, copyFault: true },
+  }
+
+  action discard(succeeded: bool): bool = all {
+    s.phase == Discarding,
+    s' = if (succeeded) { ...s, phase: Cleaning, target: Absent,
+        entries: initial.entries, failure: CopyFailed }
+      else { ...s, phase: Cleaning, failure: DiscardFailed },
   }
 
   action cleanup(succeeded: bool): bool = all {
     s.phase == Cleaning,
     s' = if (not(succeeded)) { ...s, phase: Failed, failure: CleanupFailed }
       else if (s.failure != NoFailure) { ...s, phase: Failed }
-      else if (s.copyFault) { ...s, phase: Failed, failure: CopyFailed }
       else { ...s, phase: PreparingOutputs, stageOK: true },
   }
 
@@ -104,12 +112,14 @@ module BuildAttestationStaging {
 
   action step = any {
     all { s.phase == Initial, start },
+    all { s.phase == Failed and s.failure == CopyFailed and s.target == Absent, start },
+    retryJob,
     contend,
     interruptCopy,
     {
       nondet succeeded = Bool.oneOf()
-      any { retryJob(succeeded), claim(succeeded), finishCopy(succeeded),
-        cleanup(succeeded), writeOutputs(succeeded) }
+      any { claim(succeeded), finishCopy(succeeded),
+        discard(succeeded), cleanup(succeeded), writeOutputs(succeeded) }
     },
     {
       nondet wheel = wheels.oneOf()
@@ -138,6 +148,7 @@ module BuildAttestationStaging {
           val file = files.size() - unvisited.size() + 1
           copy(file, if (file == 1) first else Copied)
         }
+      | Discarding => discard(true)
       | Cleaning => cleanup(cleanOK)
       | PreparingOutputs => writeOutputs(true)
       | _ => upload(reply)
@@ -147,12 +158,12 @@ module BuildAttestationStaging {
   action metadataFailureStep = copyScenario(Copied, false, true, Accepted)
   action lostArtifactReplyStep = copyScenario(Copied, true, true, StoredWithoutReply)
   action completedPreparationStep = copyScenario(Copied, true, true, Accepted)
-  action sameRunArtifactConflictStep =
-    if (s.phase == Failed and s.failure == UploadFailed and s.stored) retryJob(true)
-    else lostArtifactReplyStep
+  action rerunAfterLostArtifactReplyStep =
+    if (s.phase == Failed and s.failure == UploadFailed and s.stored) retryJob
+    else if (s.rerun) completedPreparationStep else lostArtifactReplyStep
 
   action trustsCopiedBytesStep =
-    if (s.phase == Failed and fullBytes)
+    if (s.phase == Discarding and fullBytes)
       s' = { ...s, phase: ReadyForIndex, failure: NoFailure, stored: true }
     else metadataFailureStep
 
@@ -160,7 +171,10 @@ module BuildAttestationStaging {
     s.verified.subseteq(wheels),
     (s.target == Owned) implies s.verified == wheels,
     (s.target != Owned) implies unvisited == files,
+    (s.failure == CopyFailed) implies s.target == Absent,
+    (s.failure == DiscardFailed) implies s.target == Owned and s.copyFault,
     s.stageOK implies (s.target == Owned and fullBytes and not(s.copyFault)),
+    (s.rerun and not(s.outputsOK)) implies not(s.stored),
     s.outputsOK implies s.stageOK,
     indexEligible implies (s.outputsOK and s.stored and s.failure == NoFailure),
     (s.failure == ArtifactConflict) implies (s.outputsOK and s.stored),

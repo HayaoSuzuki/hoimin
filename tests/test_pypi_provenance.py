@@ -19,7 +19,7 @@ from operator import setitem
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Literal
-from unittest.mock import create_autospec, patch
+from unittest.mock import DEFAULT, create_autospec, patch
 
 import pytest
 import yaml
@@ -266,7 +266,12 @@ def test_inspection_remains_immediate_for_missing_release() -> None:
 
     assert result is False
     verify.assert_called_once_with(
-        "pypi", "v0.4.2", "a" * 40, Path("dist"), allow_missing=True
+        "pypi",
+        "v0.4.2",
+        "a" * 40,
+        Path("dist"),
+        allow_missing=True,
+        expected_digests={},
     )
     sleep.assert_not_called()
 
@@ -294,6 +299,18 @@ def attestation(predicate: str, name: str, digest: str) -> dict[str, object]:
         },
         "verification_material": {},
     }
+
+
+def build_attestation_bytes(
+    name: str, payload: bytes, *, predicate: str = pypi_provenance.SLSA
+) -> bytes:
+    """Build a typed fixture envelope; callers substitute signature services."""
+    value = Attestation.from_bundle(Bundle.from_json(json.dumps(recorded_bundle())))
+    data = value.model_dump(mode="json")
+    data["envelope"] = attestation(
+        predicate, name, hashlib.sha256(payload).hexdigest()
+    )["envelope"]
+    return json.dumps(data).encode()
 
 
 def test_accepts_one_build_and_one_publish_statement() -> None:
@@ -377,13 +394,12 @@ def test_rejects_invalid_index_statement_sets(
     ids=["missing", "duplicate", "yanked", "digest-mismatch"],
 )
 def test_index_inventory_rejects_partial_or_changed_publication(
-    tmp_path: Path, records: list[str]
+    records: list[str],
 ) -> None:
-    wheel = tmp_path / "a.whl"
-    wheel.write_bytes(b"wheel")
+    digest = hashlib.sha256(b"wheel").hexdigest()
     record = {
         "filename": "a.whl",
-        "digests": {"sha256": hashlib.sha256(b"wheel").hexdigest()},
+        "digests": {"sha256": digest},
         "yanked": False,
     }
     variants = {
@@ -394,19 +410,18 @@ def test_index_inventory_rejects_partial_or_changed_publication(
     inventory: dict[str, object] = {"urls": [variants[name] for name in records]}
 
     with pytest.raises(ValueError, match="index"):
-        pypi_provenance.check_inventory(inventory, [wheel])
+        pypi_provenance.check_inventory(inventory, {"a.whl": digest})
 
 
-def test_index_inventory_accepts_matching_publication(tmp_path: Path) -> None:
-    wheel = tmp_path / "a.whl"
-    wheel.write_bytes(b"wheel")
+def test_index_inventory_accepts_matching_publication() -> None:
+    digest = hashlib.sha256(b"wheel").hexdigest()
     record = {
         "filename": "a.whl",
-        "digests": {"sha256": hashlib.sha256(b"wheel").hexdigest()},
+        "digests": {"sha256": digest},
         "yanked": False,
     }
 
-    pypi_provenance.check_inventory({"urls": [record]}, [wheel])
+    pypi_provenance.check_inventory({"urls": [record]}, {"a.whl": digest})
 
 
 def test_release_automates_test_index_before_production_with_opt_in() -> None:
@@ -922,69 +937,13 @@ def test_stage_verification_failure_leaves_destination_absent(
     assert not output.exists()
 
 
-@contextmanager
-def check_private_copy_against_approved_manifest() -> Generator[None]:
-    prepare = pypi_provenance.prepare_wheels
-    read_text = Path.read_text
-
-    def prepare_checked(
-        tag: str, release_json: Path, assets: Path, output: Path
-    ) -> None:
-        manifest_text: str | None = None
-
-        def capture_manifest(
-            path: Path,
-            encoding: str | None = None,
-            errors: str | None = None,
-            newline: str | None = None,
-        ) -> str:
-            nonlocal manifest_text
-            text = read_text(path, encoding=encoding, errors=errors, newline=newline)
-            if path == assets / "SHA256SUMS":
-                assert manifest_text is None
-                manifest_text = text
-            return text
-
-        with patch.object(
-            Path, "read_text", autospec=True, side_effect=capture_manifest
-        ):
-            prepare(tag, release_json, assets, output)
-        assert manifest_text is not None
-        for digest, name in (row.split("  ", 1) for row in manifest_text.splitlines()):
-            if (
-                name.endswith(".whl")
-                and pypi_provenance.sha256(output / name) != digest
-            ):
-                msg = f"staged wheel checksum mismatch: {name}"
-                raise ValueError(msg)
-
-    with patch.object(
-        pypi_provenance,
-        "prepare_wheels",
-        create_autospec(prepare, side_effect=prepare_checked),
-    ):
-        yield
-
-
 @pytest.mark.parametrize(
-    ("stage_environment", "mutation", "recheck", "expected_error"),
+    ("stage_environment", "mutation"),
     [
-        pytest.param(
-            "original-digest", "wheel", False, "attestation", id="original-attestation"
-        ),
-        pytest.param("valid", "wheel", False, None, id="attestation-for-replacement"),
-        pytest.param(
-            "valid", "wheel_and_manifest", False, None, id="matching-new-manifest"
-        ),
-        pytest.param("valid", "none", True, None, id="unchanged-wheel-passes-recheck"),
-        pytest.param("valid", "wheel", True, "checksum", id="recheck-rejects-wheel"),
-        pytest.param(
-            "valid",
-            "wheel_and_manifest",
-            True,
-            "checksum",
-            id="recheck-rejects-updated-manifest",
-        ),
+        pytest.param("valid", "none", id="unchanged-wheel"),
+        pytest.param("original-digest", "wheel", id="original-attestation"),
+        pytest.param("valid", "wheel", id="replacement-attestation"),
+        pytest.param("valid", "wheel_and_manifest", id="replacement-manifest"),
     ],
     indirect=["stage_environment"],
 )
@@ -993,8 +952,6 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     stage_environment: tuple[Path, Path, dict[str, bytes]],
     *,
     mutation: Literal["none", "wheel", "wheel_and_manifest"],
-    recheck: bool,
-    expected_error: Literal["attestation", "checksum"] | None,
 ) -> None:
     assets, release_json, statements = stage_environment
     wheels = sorted(assets.glob("*.whl"))
@@ -1014,17 +971,14 @@ def test_stage_checks_copied_wheel_against_available_attestation(
         return copyfile(source, destination)
 
     copy = SimpleNamespace(
-        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel)
+        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel),
+        rmtree=shutil.rmtree,
     )
-    diagnostics = {
-        "attestation": r"^Missing original single-wheel build attestation$",
-        "checksum": r"^staged wheel checksum mismatch:",
-    }
+    changed_source = mutation != "none"
     with (
         patch.object(pypi_release, "shutil", copy),
-        check_private_copy_against_approved_manifest() if recheck else nullcontext(),
-        pytest.raises(ValueError, match=diagnostics[expected_error])
-        if expected_error
+        pytest.raises(ValueError, match=r"^staged wheel checksum mismatch:")
+        if changed_source
         else nullcontext(),
     ):
         pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
@@ -1040,9 +994,9 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     else:
         assert present_manifest == original_manifest
     assert set(statements) == (
-        set() if expected_error == "checksum" else {wheel.name for wheel in wheels}
+        set() if changed_source else {wheel.name for wheel in wheels}
     )
-    if expected_error:
+    if changed_source:
         assert not output.exists()
         return
 
@@ -1101,13 +1055,19 @@ def install_staging_copy_faults(
     source: dict[str, bytes] = {}
     transfers = case["transfers"]
     assert isinstance(transfers, list)
-    copytree, copystat, make_directories = shutil.copytree, shutil.copystat, os.makedirs
+    copytree, copystat, make_directory = shutil.copytree, shutil.copystat, Path.mkdir
 
-    def mkdir(path: str, mode: int = 0o777, *, exist_ok: bool = False) -> None:
-        if Path(path) == output and case["claim"] == "denied":
-            msg = "fixture destination denied"
-            raise PermissionError(msg)
-        make_directories(path, mode, exist_ok=exist_ok)
+    def mkdir(
+        path: Path, mode: int = 0o777, *, parents: bool = False, exist_ok: bool = False
+    ) -> None:
+        if path == output and case["verified"]:
+            if case["claim"] == "denied":
+                msg = "fixture destination denied"
+                raise PermissionError(msg)
+            if case["claim"] == "occupied" and not path.exists():
+                make_directory(path)
+                (path / "other-owner").write_bytes(b"other run")
+        make_directory(path, mode, parents=parents, exist_ok=exist_ok)
 
     def attributes(
         src: str | Path, dst: str | Path, *, follow_symlinks: bool = True
@@ -1123,18 +1083,30 @@ def install_staging_copy_faults(
         source[entry.name] = entry.read_bytes()
         return copy_staging_entry(src, dst, fault)
 
-    def copy_out(src: Path, dst: Path) -> Path:
+    def copy_out(src: Path, dst: Path, *, dirs_exist_ok: bool) -> Path:
         assert dst == output
-        if case["claim"] == "occupied":
-            mark_staging_destination(output)
-        return copytree(src, dst, copy_function=copy_entry)
+        assert dst.is_dir()
+        return copytree(src, dst, copy_function=copy_entry, dirs_exist_ok=dirs_exist_ok)
 
     if case["occupied_at_check"]:
         mark_staging_destination(output)
-    mocker.patch.object(os, "makedirs", autospec=True, side_effect=mkdir)
+    mocker.patch.object(Path, "mkdir", autospec=True, side_effect=mkdir)
     mocker.patch.object(shutil, "copystat", autospec=True, side_effect=attributes)
     mocker.patch.object(shutil, "copytree", autospec=True, side_effect=copy_out)
     return source
+
+
+def install_staging_discard_fault(output: Path, mocker: MockerFixture) -> None:
+    def route_discard(path: str | Path, **_options: object) -> object:
+        # tempfile also calls rmtree; only the newly claimed output is refused.
+        if Path(path) == output:
+            msg = "fixture output cleanup denied"
+            raise PermissionError(msg)
+        return DEFAULT
+
+    mocker.patch.object(
+        shutil, "rmtree", wraps=shutil.rmtree, side_effect=route_discard
+    )
 
 
 def install_staging_cleanup_fault(mocker: MockerFixture) -> None:
@@ -1168,6 +1140,8 @@ def test_stage_output_after_filesystem_faults(
     assets, release_json, _ = stage_environment
     output = tmp_path / "dist"
     source = install_staging_copy_faults(output, case, mocker)
+    if not case["discard_ok"]:
+        install_staging_discard_fault(output, mocker)
     if not case["cleanup_ok"]:
         install_staging_cleanup_fault(mocker)
     expected = object_mapping(case["expected"])
@@ -1180,6 +1154,7 @@ def test_stage_output_after_filesystem_faults(
         if case["claim"] == "denied"
         else (FileExistsError, "exists"),
         "copy_failed": (shutil.Error, "fixture (file copy|directory attributes)"),
+        "discard_failed": (PermissionError, "fixture output cleanup denied"),
         "cleanup_failed": (OSError, "fixture cleanup failed"),
         "staged": None,
     }[str(expected["result"])]
@@ -1205,9 +1180,41 @@ def test_stage_output_after_filesystem_faults(
         assert {
             entry.name: entry.read_bytes() for entry in output.iterdir()
         } == expected_bytes
-        if expected["result"] == "copy_failed":
+        if expected["result"] == "discard_failed":
             with pytest.raises(ValueError, match="Output already exists"):
                 pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+
+@pytest.mark.parametrize("stage_environment", ["valid"], indirect=True)
+def test_stage_can_retry_the_same_path_after_interrupted_copy(
+    tmp_path: Path,
+    stage_environment: tuple[Path, Path, dict[str, bytes]],
+    mocker: MockerFixture,
+) -> None:
+    assets, release_json, _ = stage_environment
+    output = tmp_path / "dist"
+
+    def fail_after_first_file(src: Path, dst: Path, *, dirs_exist_ok: bool) -> Path:
+        assert dirs_exist_ok
+        wheel = next(src.glob("*.whl"))
+        shutil.copyfile(wheel, dst / wheel.name)
+        msg = "fixture transfer stopped"
+        raise OSError(msg)
+
+    fault = mocker.patch.object(
+        shutil, "copytree", autospec=True, side_effect=fail_after_first_file
+    )
+    with pytest.raises(OSError, match="fixture transfer stopped"):
+        pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+    assert not output.exists()
+    mocker.stop(fault)
+
+    pypi_provenance.stage("v1.2.3", "a" * 40, assets, release_json, output)
+
+    pypi_provenance.check_upload_layout("v1.2.3", output)
+    assert {wheel.name: wheel.read_bytes() for wheel in output.glob("*.whl")} == {
+        wheel.name: wheel.read_bytes() for wheel in assets.glob("*.whl")
+    }
 
 
 @pytest.mark.parametrize(
@@ -1425,7 +1432,7 @@ def test_statement_requires_predicate_type() -> None:
 
 def test_inventory_requires_file_list() -> None:
     with pytest.raises(TypeError, match="Missing index file inventory"):
-        pypi_provenance.check_inventory({}, [])
+        pypi_provenance.check_inventory({}, {})
 
 
 def test_stage_refuses_existing_output(tmp_path: Path) -> None:

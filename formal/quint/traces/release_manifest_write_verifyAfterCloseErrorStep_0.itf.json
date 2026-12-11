@@ -21,6 +21,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -70,6 +76,12 @@
         },
         "before": {
           "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -127,6 +139,12 @@
             "#tup": []
           }
         },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
         "file": {
           "tag": "Previous",
           "value": {
@@ -180,10 +198,16 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "0"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -233,10 +257,16 @@
             "#tup": []
           }
         },
-        "file": {
+        "candidate": {
           "tag": "Prefix",
           "value": {
             "#bigint": "1316"
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -286,10 +316,16 @@
             "#tup": []
           }
         },
-        "file": {
-          "tag": "Prefix",
+        "candidate": {
+          "tag": "Missing",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
           }
         },
         "mode": {
@@ -334,15 +370,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
           }
         },
         "mode": {
@@ -382,15 +424,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
           }
         },
         "mode": {
@@ -430,15 +478,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
           }
         },
         "mode": {
@@ -452,7 +506,7 @@
           }
         },
         "result": {
-          "tag": "Verified",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
@@ -478,15 +532,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
           }
         },
         "mode": {
@@ -500,7 +560,7 @@
           }
         },
         "result": {
-          "tag": "Verified",
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }
@@ -526,15 +586,21 @@
           }
         },
         "before": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
           }
         },
         "file": {
-          "tag": "Prefix",
+          "tag": "Previous",
           "value": {
-            "#bigint": "1316"
+            "#tup": []
           }
         },
         "mode": {
@@ -548,7 +614,169 @@
           }
         },
         "result": {
-          "tag": "Verified",
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 11
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": true,
+        "scenario": {
+          "tag": "AllBytesWithCloseError",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "access": {
+          "tag": "ReadAccess",
+          "value": {
+            "#tup": []
+          }
+        },
+        "before": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "candidate": {
+          "tag": "Missing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "file": {
+          "tag": "Previous",
+          "value": {
+            "#tup": []
+          }
+        },
+        "mode": {
+          "tag": "Verify",
+          "value": true
+        },
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Mismatch",
           "value": {
             "#tup": []
           }

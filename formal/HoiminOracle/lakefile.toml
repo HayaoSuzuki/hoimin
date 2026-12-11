@@ -111,6 +111,18 @@ name = "generate_release_tag_push"
 root = "ReleaseTagPushAuditMain"
 
 [[lean_exe]]
+name = "generate_release_tag_timeout"
+root = "ReleaseTagTimeoutAuditMain"
+
+[[lean_exe]]
+name = "generate_release_tag_snapshot"
+root = "ReleaseTagSnapshotAuditMain"
+
+[[lean_exe]]
+name = "generate_release_ancestry"
+root = "ReleaseAncestryAuditMain"
+
+[[lean_exe]]
 name = "generate_build_attestation_staging"
 root = "BuildAttestationStagingAuditMain"
 
@@ -141,6 +153,10 @@ root = "PyPIArtifactProducerAuditMain"
 [[lean_exe]]
 name = "generate_github_release_publication"
 root = "GitHubReleasePublicationAuditMain"
+
+[[lean_exe]]
+name = "generate_release_artifact_handoff"
+root = "ReleaseArtifactHandoffAuditMain"
 
 [[lean_exe]]
 name = "generate_release_dispatch"

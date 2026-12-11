@@ -12,8 +12,9 @@ from urllib.error import HTTPError
 
 import pytest
 import yaml
-from test_pypi_index_verification_oracle import COMMIT, TAG, IndexName
+from test_pypi_index_verification_oracle import COMMIT, NAMES, TAG, IndexName
 from test_pypi_propagation_oracle import Attempt, PropagationReplay
+from test_pypi_provenance import build_attestation_bytes
 
 from tools import pypi_provenance
 
@@ -26,6 +27,7 @@ class IndexPlan(TypedDict):
     inspection: IndexReply
     output_ok: bool
     publisher: JobResult
+    upload_reply: Literal["accepted", "duplicate", "error"]
     verification: IndexReply
 
 
@@ -62,7 +64,7 @@ def upload_eligible(
     download, upload = upload_steps
     assert str(download["uses"]).startswith("actions/download-artifact@")
     assert str(upload["uses"]).startswith("pypa/gh-action-pypi-publish@")
-    assert not any(step.get("continue-on-error", False) for step in upload_steps)
+    assert not download.get("continue-on-error", False)
     assert all(
         step["if"] == f"needs.{inspect}.outputs.published == 'false'"
         for step in upload_steps
@@ -126,6 +128,11 @@ def run_command(  # noqa: PLR0913 -- Keep workflow inputs explicit.
         "start_lag": 0,
     }
     replay = PropagationReplay(directory, [attempt], index)
+    for name in NAMES:
+        wheel = directory / name
+        wheel.with_suffix(".whl.slsa.attestation").write_bytes(
+            build_attestation_bytes(name, wheel.read_bytes())
+        )
     status: JobResult = "success"
     try:
         # The index instrumentation compares the relative CLI path with this directory.
@@ -252,11 +259,13 @@ class WorkflowReplay:
             eligible = upload_eligible(
                 inspect, self.jobs[publish]["steps"], observed["published"]
             )
-            self.results[publish] = observed["publisher"] = plan["publisher"]
-            observed["upload_attempted"] = eligible and plan["publisher"] in {
-                "success",
-                "failure",
-            }
+            publisher = plan["publisher"]
+            observed["upload_attempted"] = eligible and publisher == "success"
+            if observed["upload_attempted"] and plan["upload_reply"] != "accepted":
+                upload = self.jobs[publish]["steps"][-1]
+                if not upload.get("continue-on-error", False):
+                    publisher = "failure"
+            self.results[publish] = observed["publisher"] = publisher
 
         if self.ready(index):
             observed["verification"], outputs = self.command(

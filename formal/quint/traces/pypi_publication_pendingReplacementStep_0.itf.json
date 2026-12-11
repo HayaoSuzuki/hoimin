@@ -92,7 +92,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -128,7 +134,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -164,7 +176,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -259,7 +277,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -295,7 +319,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -331,7 +361,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -426,7 +462,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -462,7 +504,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -498,7 +546,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -593,7 +647,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -629,7 +689,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -665,7 +731,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -760,7 +832,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -796,7 +874,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -832,7 +916,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -927,7 +1017,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -963,7 +1059,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -999,7 +1101,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -1094,7 +1202,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1130,7 +1244,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1166,7 +1286,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -1261,7 +1387,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1297,7 +1429,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1333,7 +1471,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -1428,7 +1572,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1464,7 +1614,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1500,7 +1656,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -1595,7 +1757,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1631,7 +1799,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1667,7 +1841,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]
@@ -1762,7 +1942,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1786,7 +1972,7 @@
                   "#bigint": "1"
                 },
                 "observation": {
-                  "tag": "MetadataAbsent",
+                  "tag": "Unobserved",
                   "value": {
                     "#tup": []
                   }
@@ -1798,7 +1984,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ],
             [
@@ -1834,7 +2026,13 @@
                   }
                 },
                 "productionRequested": false,
-                "testVerified": false
+                "testVerified": false,
+                "uploadResult": {
+                  "tag": "NoUpload",
+                  "value": {
+                    "#tup": []
+                  }
+                }
               }
             ]
           ]

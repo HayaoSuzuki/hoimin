@@ -22,7 +22,7 @@ from pypi_attestations import Attestation, Distribution, GitHubPublisher
 from sigstore.models import Bundle
 
 from tools.ci_selection import object_mapping
-from tools.pypi_release import prepare_wheels
+from tools.pypi_release import new_staging_output, prepare_wheels
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -72,12 +72,11 @@ def statement_types(
     return set(types)
 
 
-def check_inventory(data: dict[str, object], wheels: list[Path]) -> None:
+def check_inventory(data: dict[str, object], expected: dict[str, str]) -> None:
     records = data.get("urls")
     if not isinstance(records, list):
         msg = "Missing index file inventory"
         raise TypeError(msg)
-    expected = {wheel.name: sha256(wheel) for wheel in wheels}
     actual: dict[str, object] = {}
     for value in records:
         record = object_mapping(value)
@@ -193,7 +192,8 @@ def stage(
             wheel.with_suffix(".whl.slsa.attestation").write_text(
                 selected.model_dump_json(), encoding="utf-8"
             )
-        shutil.copytree(staged, output)
+        with new_staging_output(output):
+            shutil.copytree(staged, output, dirs_exist_ok=True)
 
 
 def fetch_json(url: str) -> dict[str, object]:
@@ -202,8 +202,14 @@ def fetch_json(url: str) -> dict[str, object]:
         return object_mapping(json.load(response))
 
 
-def verify_index(
-    index: str, tag: str, commit: str, directory: Path, *, allow_missing: bool = False
+def verify_index(  # noqa: PLR0913 -- retry caller owns the digest snapshot
+    index: str,
+    tag: str,
+    commit: str,
+    directory: Path,
+    *,
+    allow_missing: bool = False,
+    expected_digests: dict[str, str] | None = None,
 ) -> bool:
     if re.fullmatch("v" + SEMVER, tag) is None:
         msg = "Expected stable release tag"
@@ -215,30 +221,37 @@ def verify_index(
         if allow_missing and error.code == http.HTTPStatus.NOT_FOUND:
             return False
         raise
-    wheels = sorted(directory.glob("*.whl"))
-    if len(wheels) != len(RELEASE_PLATFORMS):
-        msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
-        raise ValueError(msg)
-    check_inventory(data, wheels)
+    if expected_digests is None:
+        expected_digests = {}
+    if not expected_digests:
+        wheels = sorted(directory.glob("*.whl"))
+        if len(wheels) != len(RELEASE_PLATFORMS):
+            msg = f"Expected {len(RELEASE_PLATFORMS)} staged wheels"
+            raise ValueError(msg)
+        # Bind every index read, including a retry, to the same staged wheels.
+        expected_digests.update({wheel.name: sha256(wheel) for wheel in wheels})
+    check_inventory(data, expected_digests)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-verify-") as temporary:
         root = Path(temporary)
-        for wheel in wheels:
+        for name, digest in expected_digests.items():
             verify_index_wheel(
-                f"{base}/integrity/hoimin/{tag[1:]}/{wheel.name}/provenance",
+                f"{base}/integrity/hoimin/{tag[1:]}/{name}/provenance",
                 commit,
-                wheel,
+                name,
                 data,
+                digest=digest,
                 root=root,
             )
     return True
 
 
-def verify_index_wheel(
+def verify_index_wheel(  # noqa: PLR0913 -- index response and expected digest are independent
     provenance_url: str,
     commit: str,
-    wheel: Path,
+    name: str,
     data: dict[str, object],
     *,
+    digest: str,
     root: Path,
 ) -> None:
     records = data["urls"]
@@ -246,7 +259,7 @@ def verify_index_wheel(
     record = next(
         object_mapping(item)
         for item in records
-        if object_mapping(item)["filename"] == wheel.name
+        if object_mapping(item)["filename"] == name
     )
     url = record["url"]
     host = (
@@ -257,13 +270,13 @@ def verify_index_wheel(
     if not isinstance(url, str) or not url.startswith(f"https://{host}/packages/"):
         msg = "Unexpected index download host"
         raise ValueError(msg)
-    downloaded = root / wheel.name
+    downloaded = root / name
     with (
         urllib.request.urlopen(url, timeout=120) as response,  # noqa: S310 -- validated HTTPS index host
         downloaded.open("wb") as target,
     ):
         shutil.copyfileobj(response, target)
-    if sha256(downloaded) != sha256(wheel):
+    if sha256(downloaded) != digest:
         msg = "Downloaded index wheel differs from GitHub wheel"
         raise ValueError(msg)
     provenance = fetch_json(provenance_url)
@@ -286,7 +299,7 @@ def verify_index_wheel(
         msg = "Missing attestations"
         raise TypeError(msg)
     statements = [object_mapping(value) for value in values]
-    statement_types(statements, wheel.name, sha256(wheel))
+    statement_types(statements, name, digest)
     for value in statements:
         attestation = Attestation.model_validate(value)
         predicate, _ = attestation.verify(publisher, Distribution.from_file(downloaded))
@@ -302,11 +315,17 @@ def verify_with_propagation(
     """Wait only for post-upload 404s; retain every publication verification."""
     deadline = time.monotonic() + PROPAGATION_SECONDS
     attempt = 0
+    expected_digests: dict[str, str] = {}
     while True:
         attempt += 1
         try:
             return verify_index(
-                index, tag, commit, directory, allow_missing=allow_missing
+                index,
+                tag,
+                commit,
+                directory,
+                allow_missing=allow_missing,
+                expected_digests=expected_digests,
             )
         except urllib.error.HTTPError as error:
             remaining = deadline - time.monotonic()
@@ -337,6 +356,59 @@ def verify_with_propagation(
                 raise
 
 
+def check_upload_layout(tag: str, directory: Path) -> list[Path]:
+    wheels = {
+        f"hoimin-{tag[1:]}-py3-none-{target.published_wheel_tag}.whl"
+        for target in RELEASE_PLATFORMS
+    }
+    expected = wheels | {name + ".slsa.attestation" for name in wheels}
+    paths = list(directory.iterdir())
+    if {path.name for path in paths} != expected or any(
+        path.is_symlink() or not path.is_file() for path in paths
+    ):
+        msg = "Invalid wheel and attestation inventory"
+        raise ValueError(msg)
+    return [directory / name for name in sorted(wheels)]
+
+
+def _verify_staged_build(
+    wheel: Path, bundle: Path, commit: str, publisher: GitHubPublisher
+) -> None:
+    sidecar = wheel.with_suffix(".whl.slsa.attestation")
+    attestation = Attestation.model_validate_json(sidecar.read_bytes())
+    statement = statement_of(attestation.model_dump(mode="json"))
+    if statement.get("predicateType") != SLSA:
+        msg = "Expected an original SLSA build attestation"
+        raise ValueError(msg)
+    distribution = Distribution.from_file(wheel)
+    if statement.get("subject") != [
+        {"name": wheel.name, "digest": {"sha256": distribution.digest}}
+    ]:
+        msg = "Expected exactly one matching wheel subject"
+        raise ValueError(msg)
+    bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+    verify_build(wheel, bundle, commit)
+    attestation.verify(publisher, distribution)
+
+
+def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
+    wheels = check_upload_layout(tag, directory)
+    publisher = GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW)
+    with tempfile.TemporaryDirectory(prefix="hoimin-pypi-upload-check-") as temporary:
+        bundle = Path(temporary) / "original-build.json"
+        for wheel in wheels:
+            try:
+                _verify_staged_build(wheel, bundle, commit, publisher)
+            except (
+                KeyError,
+                TypeError,
+                ValueError,
+                subprocess.CalledProcessError,
+            ) as error:
+                msg = f"Invalid staged build attestation for {wheel.name}"
+                raise ValueError(msg) from error
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=["stage", "inspect", "verify"])
@@ -362,6 +434,8 @@ def main() -> None:
             allow_missing=args.mode == "inspect",
         )
         if args.mode == "inspect":
+            if not published:
+                verify_upload_artifact(args.tag, args.commit, args.directory)
             with Path(os.environ["GITHUB_OUTPUT"]).open(
                 "a", encoding="utf-8"
             ) as output:

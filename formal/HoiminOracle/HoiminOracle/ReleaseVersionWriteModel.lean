@@ -319,6 +319,148 @@ def stagedReplacementError (attempt : Attempt) (file : File) (installed : Bool) 
 def stagedProcessExit (attempt : Attempt) (completed : Nat) : Observation × List File :=
   (stamp attempt (files.take completed), files.drop completed)
 
+namespace Staged
+
+/-- The parser has already identified the semantic version fields. A quoted
+    example has no editable field, regardless of its spelling or adjacency. -/
+def stampSemanticRow (edit : Edit) (version : String) (row : Row) : Row :=
+  if row.target == edit && !row.inLiteral then { row with version } else row
+
+theorem semantic_edit_preserves_example (edit : Edit) (version : String) (row : Row)
+    (quoted : row.inLiteral = true) :
+    stampSemanticRow edit version row = row := by
+  simp [stampSemanticRow, quoted]
+
+theorem semantic_edit_is_idempotent (edit : Edit) (version : String) (row : Row) :
+    stampSemanticRow edit version (stampSemanticRow edit version row) =
+      stampSemanticRow edit version row := by
+  by_cases selected : (row.target == edit && !row.inLiteral) = true <;>
+    simp [stampSemanticRow, selected]
+
+/-- Once preparation and transfer have succeeded, replacing a prefix installs
+    whole drafts by pathname, even when the original paths shared an inode. -/
+def installPrefix (original draft : File → α) (completed : Nat) : File → α :=
+  fun file => if file ∈ files.take completed then draft file else original file
+
+theorem uninstalled_path_keeps_original (original draft : File → α) (completed : Nat)
+    (file : File) (uninstalled : file ∉ files.take completed) :
+    installPrefix original draft completed file = original file := by
+  simp [installPrefix, uninstalled]
+
+/-- Each file's semantic version edit is idempotent for the same request. -/
+theorem retry_after_any_prefix (original : File → α) (stampFile : File → α → α)
+    (idempotent : ∀ file value, stampFile file (stampFile file value) = stampFile file value)
+    (completed : Nat) (file : File) :
+    stampFile file (installPrefix original (fun key => stampFile key (original key)) completed file) =
+      stampFile file (original file) := by
+  unfold installPrefix
+  split <;> simp [idempotent]
+
+inductive Admission | acquired | busy
+  deriving DecidableEq
+
+structure Checkout where
+  owner : Option Request
+  disk : Disk
+
+def acquire (checkout : Checkout) (request : Request) : Admission × Checkout :=
+  if checkout.owner.isSome then (.busy, checkout)
+  else (.acquired, { checkout with owner := some request })
+
+def install (checkout : Checkout) (prepared : Disk) (completed : Nat) : Checkout :=
+  { checkout with disk := installPrefix checkout.disk prepared completed }
+
+def release (checkout : Checkout) : Checkout := { checkout with owner := none }
+
+theorem competitor_cannot_change_a_locked_prefix (checkout : Checkout) (request retry : Request)
+    (prepared : Disk) (completed : Nat) (held : checkout.owner = some request) :
+    acquire (install checkout prepared completed) retry = (.busy, install checkout prepared completed) := by
+  simp [acquire, install, held]
+
+theorem later_request_can_acquire_after_release (checkout : Checkout) (request : Request) :
+    acquire (release checkout) request = (.acquired, { checkout with owner := some request }) := rfl
+
+inductive Stage where
+  | missing | empty | marked (drafts : List File) | occupied
+  deriving DecidableEq
+
+/-- An occupied directory has unrecognized content or an invalid ownership
+    marker. Only drafts in a recognized directory are eligible for removal. -/
+def openStage : Stage → Option Stage
+  | .occupied => none
+  | .missing | .empty | .marked _ => some (.marked [])
+
+def discardPrefix (drafts : List File) (count : Nat) : Stage := .marked (drafts.drop count)
+
+def closeStage : Stage → Stage
+  | .marked _ => .missing
+  | other => other
+
+theorem occupied_stage_is_refused : openStage .occupied = none := rfl
+
+theorem retry_discards_every_draft_even_after_interrupted_cleanup (drafts : List File) (count : Nat) :
+    openStage (discardPrefix drafts count) = some (.marked []) := rfl
+
+theorem successful_stage_has_no_directory (prior : Stage) (opened : Stage)
+    (approved : openStage prior = some opened) (newDrafts : List File) :
+    opened = .marked [] ∧ closeStage (.marked newDrafts) = .missing := by
+  cases prior <;> simp_all [openStage, closeStage]
+
+end Staged
+
+namespace Formatted
+
+inductive Terminator | lf | crlf | eof
+  deriving DecidableEq, Repr
+
+def Terminator.render : Terminator → String
+  | .lf => "\n"
+  | .crlf => "\r\n"
+  | .eof => ""
+
+/-- TOML parsing has already located editable version tokens. The surrounding
+    text includes quotes, whitespace, comments, and unbound example lines. -/
+structure Line where
+  leading : String
+  field : Option (Edit × String) := none
+  trailing : String := ""
+  terminator : Terminator := .lf
+
+def Line.render (line : Line) : String :=
+  line.leading ++ (line.field.map Prod.snd).getD "" ++ line.trailing ++ line.terminator.render
+
+def updateLine (request : Request) (line : Line) : Line :=
+  { line with field := line.field.map fun (edit, _) => (edit, request.render edit) }
+
+def renderDocument (lines : List Line) : String := String.join (lines.map Line.render)
+
+def updateDocument (request : Request) (lines : List Line) : List Line :=
+  lines.map (updateLine request)
+
+theorem unbound_line_is_preserved (request : Request) (line : Line) (unbound : line.field = none) :
+    updateLine request line = line := by
+  cases line
+  simp_all [updateLine]
+
+theorem surrounding_text_is_preserved (request : Request) (line : Line) :
+    let updated := updateLine request line
+    (updated.leading, updated.trailing) = (line.leading, line.trailing) := rfl
+
+theorem update_preserves_line_terminators (request : Request) (lines : List Line) :
+    (updateDocument request lines).map Line.terminator = lines.map Line.terminator := by
+  simp only [updateDocument, List.map_map] <;> rfl
+
+theorem repeated_update_preserves_the_serialized_document (request : Request) (lines : List Line) :
+    renderDocument (updateDocument request (updateDocument request lines)) =
+      renderDocument (updateDocument request lines) := by
+  have idempotent (line : Line) : updateLine request (updateLine request line) = updateLine request line := by
+    cases line with
+    | mk leading field trailing terminator =>
+      cases field <;> simp [updateLine]
+  simp [updateDocument, List.map_map, Function.comp_def, idempotent]
+
+end Formatted
+
 theorem complete_staged_prefix_can_retry_same_version (completed : Nat) (file : File) :
     let attempt := { regular with request := .dev }
     let stopped := (stagedProcessExit attempt completed).1

@@ -48,6 +48,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run check:ts
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
@@ -99,6 +104,7 @@ jobs:
           tests/test_pypi_upload_transport_oracle.py
           tests/test_pypi_artifact_handoff_oracle.py
           tests/test_pypi_artifact_producer_oracle.py
+          tests/test_release_artifact_handoff_oracle.py
           tests/test_release_version_write_oracle.py
       - name: Check release model correspondence
         if: needs.changes.outputs.formal == 'true'
@@ -467,6 +473,7 @@ jobs:
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
             HoiminOracle.ReleaseTagPushModel
+            HoiminOracle.ReleaseAncestryModel
             HoiminOracle.PyPIPropagationModel
             HoiminOracle.PyPIIndexVerificationModel
             HoiminOracle.PyPIPublicationModel
@@ -475,6 +482,7 @@ jobs:
             HoiminOracle.BuildAttestationChoiceModel
             HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.GitHubReleasePublicationModel
+            HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseDispatchModel
             HoiminOracle.ReleaseChecksumModel
             HoiminOracle.WheelValidationModel
@@ -490,6 +498,9 @@ jobs:
             HoiminOracle.ReleaseStagedAssemblyModel
             HoiminOracle.ReleaseVersionWriteModel
             ReleaseTagPushAuditMain
+            ReleaseTagTimeoutAuditMain
+            ReleaseTagSnapshotAuditMain
+            ReleaseAncestryAuditMain
             BuildAttestationStagingAuditMain
             PyPIIndexVerificationAuditMain
             PyPIPropagationAuditMain
@@ -498,6 +509,7 @@ jobs:
             PyPIArtifactHandoffAuditMain
             PyPIArtifactProducerAuditMain
             GitHubReleasePublicationAuditMain
+            ReleaseArtifactHandoffAuditMain
             ReleaseDispatchAuditMain
             ReleaseChecksumAuditMain
             WheelValidationAuditMain
@@ -1033,6 +1045,9 @@ jobs:
             'generate_report_archive_byte|corpus/report-archive-byte.jsonl|sensitivity'
             'generate_report_archive_stored|corpus/report-archive-stored.jsonl|sensitivity'
             'generate_release_tag_push|corpus/release-tag-push.jsonl|sensitivity'
+            'generate_release_tag_timeout|corpus/release-tag-timeout.jsonl|sensitivity'
+            'generate_release_tag_snapshot|corpus/release-tag-snapshot.jsonl|sensitivity'
+            'generate_release_ancestry|corpus/release-ancestry.jsonl|sensitivity'
             'generate_build_attestation_staging|corpus/build-attestation-staging.jsonl|sensitivity'
             'generate_pypi_index_verification|corpus/pypi-index-verification.jsonl|sensitivity'
             'generate_pypi_propagation|corpus/pypi-propagation.jsonl|sensitivity'
@@ -1041,6 +1056,7 @@ jobs:
             'generate_pypi_artifact_handoff|corpus/pypi-artifact-handoff.jsonl|sensitivity'
             'generate_pypi_artifact_producer|corpus/pypi-artifact-producer.jsonl|sensitivity'
             'generate_github_release_publication|corpus/github-release-publication.jsonl|sensitivity'
+            'generate_release_artifact_handoff|corpus/release-artifact-handoff.jsonl|sensitivity'
             'generate_release_dispatch|corpus/release-dispatch.jsonl|sensitivity'
             'generate_release_checksum|corpus/release-checksum.jsonl|sensitivity'
             'generate_wheel_validation|corpus/wheel-validation.jsonl|sensitivity'

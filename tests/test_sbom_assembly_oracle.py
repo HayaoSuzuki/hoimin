@@ -2,11 +2,9 @@ from __future__ import annotations
 
 import hashlib
 import json
-import shutil
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import IO, Any, TypedDict
 from unittest.mock import patch
 
@@ -48,8 +46,7 @@ class Fixture(TypedDict):
     id: str
     pairs: list[Pair]
     manifest: str
-    expected: str
-    with_snapshot: str
+    with_bound_digests: str
 
 
 def cases() -> list[object]:
@@ -111,7 +108,6 @@ class PairFiles:
     asset: Path
     checked_report: bytes | None
     checked_asset: bytes | None
-    lock_read: bytes | None
     report_at_probe: bytes | None
     asset_at_probe: bytes | None
     hashed_report: bytes | None
@@ -123,49 +119,25 @@ class AssemblyReplay:
     directory: Path
     pairs: dict[Path, PairFiles]
     claims: dict[str, str]
-    pending: Path | None = None
-    stage: str = "preflight"
     sampled: dict[Path, str] = field(default_factory=dict)
     late_changes: dict[Path, bytes | None] = field(default_factory=dict)
 
-    def run(
-        self, mocks: ExitStack, *, verify: bool, snapshot: Path | None = None
-    ) -> str:
+    def run(self, mocks: ExitStack, *, verify: bool) -> str:
         validate = sbom.validate
-        read_text = Path.read_text
         open_file = Path.open
 
-        def source_path(path: Path) -> Path:
-            if path.parent == snapshot:
-                return self.directory / path.name
-            return path
-
-        def validate_and_replace(path: Path, asset: Path, *identity: str) -> None:
-            assert self.pending is None
-            self.stage = "validation"
-            source = source_path(path)
-            pair = self.pairs[source]
-            assert source_path(asset) == pair.asset
-            if snapshot is None:
-                materialize(path, pair.checked_report)
-                materialize(asset, pair.checked_asset)
-            validate(path, asset, *identity)
-            materialize(source, pair.lock_read)
-            self.pending = path
-            self.stage = "lock_read"
-
-        def sample_and_replace(
-            path: Path, encoding: str | None = None, errors: str | None = None
-        ) -> str:
-            text = read_text(path, encoding=encoding, errors=errors)
-            if path == self.pending:
-                source = source_path(path)
-                self.sampled[source] = text
-                pair = self.pairs[source]
-                materialize(source, pair.report_at_probe)
-                materialize(pair.asset, pair.asset_at_probe)
-                self.pending = None
-            return text
+        def validate_and_replace(
+            path: Path, asset: Path, *identity: str
+        ) -> sbom.ValidatedPair:
+            pair = self.pairs[path]
+            assert asset == pair.asset
+            materialize(path, pair.checked_report)
+            materialize(asset, pair.checked_asset)
+            result = validate(path, asset, *identity)
+            self.sampled[path] = result.lock_digest
+            materialize(path, pair.report_at_probe)
+            materialize(asset, pair.asset_at_probe)
+            return result
 
         def open_after_probe(  # noqa: PLR0913, PLR0917 -- Match Path.open's signature.
             path: Path,
@@ -175,14 +147,12 @@ class AssemblyReplay:
             errors: str | None = None,
             newline: str | None = None,
         ) -> IO[Any]:
-            source = source_path(path)
             if (
                 mode == "rb"
-                and source in self.late_changes
+                and path in self.late_changes
                 and len(self.sampled) == len(self.pairs)
             ):
-                self.stage = "hash_open"
-                materialize(source, self.late_changes.pop(source))
+                materialize(path, self.late_changes.pop(path))
             return open_file(path, mode, buffering, encoding, errors, newline)
 
         mocks.enter_context(
@@ -191,41 +161,29 @@ class AssemblyReplay:
             )
         )
         mocks.enter_context(
-            patch.object(
-                Path, "read_text", autospec=True, side_effect=sample_and_replace
-            )
-        )
-        mocks.enter_context(
             patch.object(Path, "open", autospec=True, side_effect=open_after_probe)
         )
         try:
-            release.checksums(
-                snapshot or self.directory, VERSION, COMMIT, verify=verify
-            )
-        except (ValueError, KeyError, FileNotFoundError) as error:
+            release.checksums(self.directory, VERSION, COMMIT, verify=verify)
+        except (ValueError, FileNotFoundError) as error:
             return self.classify(error)
 
         assert list(self.sampled) == list(self.pairs)
-        observed = {
-            sbom.properties(json.loads(text)["metadata"]["properties"])[LOCK_PROPERTY]
-            for text in self.sampled.values()
-        }
-        assert len(observed) == 1
-        claim = next(iter(observed))
+        (claim,) = set(self.sampled.values())
         return f"accepted:{self.claims[claim]}"
 
-    def classify(self, error: ValueError | KeyError | FileNotFoundError) -> str:
+    def classify(self, error: ValueError | FileNotFoundError) -> str:
         if str(error) == "SBOMs describe different Cargo.lock files":
             return "different_locks"
         if str(error).startswith("empty or non-file release asset:"):
             return "unreadable_hash"
+        if str(error).startswith("release asset changed after validation:"):
+            return "changed_after_validation"
         if str(error) == "SHA256SUMS does not match the validated release assets":
             return "manifest_mismatch"
-        if self.stage == "validation":
+        if len(self.sampled) < len(self.pairs):
             return "invalid_report"
-        if self.stage == "lock_read":
-            return "unreadable_lock_claim"
-        if self.stage == "hash_open" and isinstance(error, FileNotFoundError):
+        if isinstance(error, FileNotFoundError):
             return "unreadable_hash"
         raise error
 
@@ -266,7 +224,6 @@ def arrange(reports: list[Path], fixtures: list[Pair]) -> AssemblyReplay:
             asset,
             document_bytes(pair["checked_report"], source, claims, data),
             data[pair["checked_asset"]],
-            document_bytes(pair["lock_read"], source, claims, data),
             report_at_probe,
             asset_at_probe,
             hashed_report,
@@ -283,53 +240,33 @@ def manifest_bytes(files: dict[Path, bytes | None]) -> bytes:
     return "".join(lines).encode("utf-8")
 
 
-def assert_snapshot_result(
-    replay: AssemblyReplay,
-    fixture: Fixture,
-    checked: dict[Path, bytes | None],
-    later: dict[Path, bytes | None],
-) -> None:
-    for path, content in checked.items():
-        materialize(path, content)
-    original_manifest = replay.directory / "SHA256SUMS"
-    before = original_manifest.read_bytes() if original_manifest.exists() else None
-    with TemporaryDirectory(dir=replay.directory.parent) as temporary:
-        snapshot = Path(temporary)
-        try:
-            for path in checked:
-                shutil.copyfile(path, snapshot / path.name)
-            if before is not None:
-                shutil.copyfile(original_manifest, snapshot / original_manifest.name)
-        except FileNotFoundError:
-            assert fixture["with_snapshot"] == "snapshot_unavailable"
-        else:
-            manifest = snapshot / original_manifest.name
-            verify = fixture["manifest"] != "write"
-            with ExitStack() as mocks:
-                actual = replay.run(mocks, verify=verify, snapshot=snapshot)
-            assert actual == fixture["with_snapshot"]
-            assert {
-                path: (snapshot / path.name).read_bytes() for path in checked
-            } == checked
-            if actual.startswith("accepted:"):
-                assert {
-                    path: path.read_bytes() if path.exists() else None for path in later
-                } == later
-                assert manifest.read_bytes() == manifest_bytes(checked)
-                release.checksums(snapshot, VERSION, COMMIT, verify=True)
-            if verify or not actual.startswith("accepted:"):
-                assert (manifest.read_bytes() if manifest.exists() else None) == before
-    assert not snapshot.exists()
-    assert (
-        original_manifest.read_bytes() if original_manifest.exists() else None
-    ) == before
+def test_asset_replaced_after_validation_keeps_manifest(tmp_path: Path) -> None:
+    assets = release_assets(tmp_path)
+    attach_sboms(assets)
+    validated = sbom.validate
+    manifest = tmp_path / "SHA256SUMS"
+    manifest.write_bytes(ORIGINAL_SUMS)
+
+    def replace_after_validation(
+        path: Path, asset: Path, *identity: str
+    ) -> sbom.ValidatedPair:
+        result = validated(path, asset, *identity)
+        if asset == assets[0]:
+            asset.write_bytes(b"changed after validation")
+        return result
+
+    with (
+        patch.object(
+            sbom, "validate", autospec=True, side_effect=replace_after_validation
+        ),
+        pytest.raises(ValueError, match="release asset changed after validation"),
+    ):
+        release.checksums(tmp_path, VERSION, COMMIT)
+    assert manifest.read_bytes() == ORIGINAL_SUMS
 
 
 @pytest.mark.parametrize("fixture", cases())
-@pytest.mark.parametrize("use_snapshot", [False, True], ids=["current", "snapshot"])
-def test_sbom_assembly_matches_lean(
-    fixture: Fixture, tmp_path: Path, *, use_snapshot: bool
-) -> None:
+def test_sbom_assembly_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
     directory = tmp_path / "dist"
@@ -359,13 +296,10 @@ def test_sbom_assembly_matches_lean(
             assert mode == "write"
             before = ORIGINAL_SUMS
     materialize(manifest, before)
-    if use_snapshot:
-        assert_snapshot_result(replay, fixture, checked, hashed)
-        return
     with ExitStack() as mocks:
         actual = replay.run(mocks, verify=mode != "write")
 
-    assert actual == fixture["expected"]
+    assert actual == fixture["with_bound_digests"]
     if actual.startswith("accepted:"):
         assert {path: path.read_bytes() for path in hashed} == hashed
         assert manifest.read_bytes() == manifest_bytes(hashed)

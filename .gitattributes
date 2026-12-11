@@ -1,3 +1,8 @@
+# Release builds stamp these files before hashing Cargo.lock for the SBOMs.
+/Cargo.toml text eol=lf
+/Cargo.lock text eol=lf
+/pyproject.toml text eol=lf
+/uv.lock text eol=lf
 # The sdist byte-retention test compares this metadata with the checkout.
 crates/hoimin-budget-math/Cargo.toml text eol=lf
 # These documents are compiled into help and generated Web reference text.

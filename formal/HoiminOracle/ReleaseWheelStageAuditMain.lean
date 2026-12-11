@@ -44,6 +44,7 @@ private structure Fixture where
   next : Option NextAttempt := none
   binding : Option ReleaseStagedAssembly.Binding := none
   checkStagedCopy : Option StagedCopyCase := none
+  copyChanges : List (Wheel × List UInt8) := []
 
 private def interrupted : Fixture := {
   id := "copy_error_truncates_prior_wheel_to_new_prefix"
@@ -110,7 +111,7 @@ private def fixtures : List Fixture := [
     id := "retry_binary_preflight_failure_preserves_archive_and_wheels"
     next := some { hasBinary := false } },
   { interrupted with
-    id := "retry_archive_body_failure_replaces_archive_and_preserves_wheels"
+    id := "retry_archive_body_failure_preserves_archive_and_wheels"
     next := some { hasLicense := false } },
   { id := "retry_after_archive_failure_can_stage_wheels", archive := ReleasePackage.withSource platformAttempt .license .missing,
     next := some {} },
@@ -155,7 +156,17 @@ private def fixtures : List Fixture := [
     id := "matching_directory_name_fails_when_reading_wheel_digest"
     order := []
     prior := update stagedForAssembly.prior .alpha .directory
-    next := none }
+    next := none },
+  { id := "successful_short_copy_keeps_the_previous_wheel"
+    order := [.alpha, .gamma, .beta]
+    copyChanges := [(.gamma, "copy".toUTF8.data.toList)]
+    next := some { order := [.gamma] } },
+  { id := "successful_same_size_copy_cannot_create_changed_wheel"
+    archive := { platformAttempt with platform := .windows }
+    order := [.alpha, .gamma, .beta]
+    prior := update old .gamma .absent
+    copyChanges := [(.gamma, "changed data.whl".toUTF8.data.toList)]
+    next := some { order := [.gamma] } }
 ]
 
 private def fileJson : File → Json
@@ -177,6 +188,7 @@ private def archiveJson : ReleasePackage.Output → Json
 private def copyIssue : CopyIssue → String
   | .sourceMissing => "missing_source" | .sourceDirectory => "source_directory"
   | .destinationDirectory => "destination_directory" | .interrupted => "transfer_error"
+  | .contentChanged => "content_changed"
 
 private def observationJson (result : CommandResult) (filename : Wheel → String := name) : Json :=
   let status := match result.archive.outcome with
@@ -191,12 +203,13 @@ private def observationJson (result : CommandResult) (filename : Wheel → Strin
 private def evaluate (fixture : Fixture) : CommandResult :=
   run fixture.archive fixture.order fixture.sources fixture.prior fixture.failAfter
 
+private def Fixture.duringCopy (fixture : Fixture) : Files := fun wheel =>
+  match fixture.copyChanges.find? (·.1 == wheel) with
+  | some (_, data) => .bytes data
+  | none => fixture.sources wheel
+
 private def evaluateStagedCopy (fixture : Fixture) : CommandResult :=
-  let baseline := evaluate fixture
-  match baseline.archive.outcome with
-  | .failed _ => baseline
-  | .packaged => { baseline with
-    wheels := stageWith stagedCopy fixture.sources fixture.failAfter fixture.order fixture.prior }
+  runVerified fixture.archive fixture.order fixture.sources fixture.duringCopy fixture.prior fixture.failAfter
 
 private def retryArchive (fixture : Fixture) (next : NextAttempt) : ReleasePackage.Attempt :=
   let archive := { (ReleasePackage.defaultAttempt fixture.archive.platform) with
@@ -223,9 +236,10 @@ private def assemblyJson : ReleaseStagedAssembly.Result → Json
 
 private def fixtureJson (fixture : Fixture) : Json :=
   let archive := fixture.archive
-  let previous := evaluate fixture
+  let previous := evaluateStagedCopy fixture
   let filename := if fixture.binding.isSome then releaseName else name
-  let retried := fixture.next.map fun next => evaluateRetry fixture previous next
+  let retried := fixture.next.map fun next =>
+    retryStaged previous (retryArchive fixture next) next.order next.sources next.failAfter
   let checks := match fixture.binding with
     | none => []
     | some binding => [("validation", Json.mkObj [("name", .str binding.name),
@@ -251,7 +265,9 @@ private def fixtureJson (fixture : Fixture) : Json :=
     | some next => [("retry", Json.mkObj [("order", toJson (next.order.map filename)),
       ("sources", filesJson next.sources next.order filename), ("fail_after", faultsJson next.order next.failAfter filename),
       ("has_binary", toJson next.hasBinary), ("has_license", toJson next.hasLicense),
-      ("expected", observationJson (retried.getD previous) filename)])]) ++ checks ++ stagedChecks)
+      ("expected", observationJson (retried.getD previous) filename)])]) ++ checks ++ stagedChecks ++
+    (if fixture.copyChanges.isEmpty then [] else [("copy_changes",
+      Json.mkObj (fixture.copyChanges.map fun (wheel, data) => (filename wheel, toJson (data.map UInt8.toNat))))]))
 
 private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
 
@@ -328,6 +344,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missing staged copy witnesses"
       return 2
     IO.println s!"direct_copy_instead_of_staged_copy: {stagedWitnesses} witnesses"
+    for fixture in fixtures.filter (!·.copyChanges.isEmpty) do
+      let accepted := runStaged fixture.archive fixture.order fixture.duringCopy fixture.prior fixture.failAfter
+      if observationJson accepted == observationJson (evaluateStagedCopy fixture) then
+        IO.eprintln s!"missed changed copy: {fixture.id}"
+        return 2
+      IO.println s!"trust_successful_copy: {fixture.id}"
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => observationJson (mutant f) != observationJson (evaluate f)) then
         IO.println s!"{label}: {fixture.id}"

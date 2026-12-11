@@ -38,7 +38,7 @@ inductive ReadError | ioError | prematureEOF
 
 inductive Issue | invalidVersion | unknownPlatform | missingExecutable | emptyExecutable
   | mkdirFailed | openFailed | missingMember (member : Member) | directoryMember (member : Member)
-  | readFailed (member : Member) (error : ReadError) | closeFailed | gzipCloseFailed
+  | readFailed (member : Member) (error : ReadError) | closeFailed | gzipCloseFailed | candidateMismatch
   deriving DecidableEq, Repr
 
 inductive Outcome | packaged | failed (issue : Issue)
@@ -359,6 +359,51 @@ def package (attempt : Attempt) : Observation :=
   match preflight attempt with
   | .error issue => ⟨.failed issue, attempt.output⟩
   | .ok format => finish format (writeMembers format attempt.inputs attempt.layout attempt.readEvents inventory []) attempt.closeOK attempt.gzipCloseOK
+
+/-- The verification result compares member names and fingerprints with the
+    earlier source reads. An error while preparing, writing, closing, checking,
+    or installing the private candidate leaves the published path untouched. -/
+def installCandidate (prior : Output) (candidate : Observation)
+    (verified : Bool) (replacementOK : Bool) : Observation :=
+  match candidate.outcome with
+  | .failed issue => ⟨.failed issue, prior⟩
+  | .packaged =>
+    if !verified then ⟨.failed .candidateMismatch, prior⟩
+    else if !replacementOK then ⟨.failed .openFailed, prior⟩
+    else candidate
+
+theorem install_failure_preserves_output (prior : Output) (candidate : Observation)
+    (verified replacementOK : Bool) (issue : Issue)
+    (failed : (installCandidate prior candidate verified replacementOK).outcome = .failed issue) :
+    (installCandidate prior candidate verified replacementOK).output = prior := by
+  cases status : candidate.outcome <;> cases verified <;> cases replacementOK <;>
+    simp_all [installCandidate]
+
+theorem installed_archive_requires_approval (prior : Output) (candidate : Observation)
+    (verified replacementOK : Bool)
+    (accepted : (installCandidate prior candidate verified replacementOK).outcome = .packaged) :
+    verified = true ∧ replacementOK = true ∧ candidate.outcome = .packaged ∧
+      (installCandidate prior candidate verified replacementOK).output = candidate.output := by
+  cases status : candidate.outcome <;> cases verified <;> cases replacementOK <;>
+    simp_all [installCandidate]
+
+/-- Outcomes calculated for the modeled baseline captured before archive
+    reads. Growth omitted by TAR still matches that baseline. -/
+def matchesBaseline (attempt : Attempt) : Output → Bool
+  | .archive format entries true none =>
+    entries.map Entry.member == inventory &&
+      entries.all (fun entry => match entry.kind with
+        | .shortFile _ | .directory => false
+        | .grownFile _ => format == .tarGz
+        | .link => entry.member != .executable
+        | .emptyFile => entry.member != .executable
+        | _ => true) &&
+      attempt.inputs .executable != .empty
+  | _ => false
+
+def stagedPackage (attempt : Attempt) : Observation :=
+  let candidate := package attempt
+  installCandidate attempt.output candidate (matchesBaseline attempt candidate.output) true
 
 theorem failed_preflight_preserves_output (attempt : Attempt) (issue : Issue)
     (failed : preflight attempt = .error issue) : (package attempt).output = attempt.output := by

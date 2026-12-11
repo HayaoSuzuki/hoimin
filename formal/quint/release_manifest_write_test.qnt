@@ -1,38 +1,47 @@
 module ReleaseManifestWriteTest {
   import ReleaseManifestWrite.* from "./release_manifest_write"
 
-  action commitFile = prepare.then(openWrite(false)).then(transfer).then(close)
-  action interrupted = prepare.then(openWrite(false)).then(transfer)
+  action stageFile = prepare.then(openWrite).then(transfer(false)).then(close)
+  action commitFile = stageFile.then(publish)
+  action interrupted = prepare.then(openWrite).then(transfer(false)).then(discard)
   action recheck = again(Verify(true)).then(prepare).then(read)
 
   run successfulWriteReplacesPreviousBytesTest = init.then(begin(ReplacePrevious)).then(commitFile)
     .expect(s.result == Written and s.file == full and Safety)
 
-  run directoryCannotBeOpenedAsManifestTest = init.then(begin(IsDirectory)).then(prepare).then(openWrite(false))
-    .expect(s.result == OpenFailed and s.file == Directory and Safety)
+  run directoryCannotBeReplacedWithManifestTest = init.then(begin(IsDirectory)).then(commitFile)
+    .expect(s.result == ReplaceFailed and s.file == Directory and Safety)
 
-  run openFailureKeepsPreviousFileTest = init.then(begin(RefusePrevious)).then(prepare).then(openWrite(false))
+  run openFailureKeepsPreviousFileTest = init.then(begin(RefusePrevious)).then(prepare).then(openWrite)
     .expect(s.result == OpenFailed and s.file == Previous and Safety)
 
-  run refusedCreationLeavesPathMissingTest = init.then(begin(RefuseMissing)).then(prepare).then(openWrite(false))
+  run refusedCreationLeavesPathMissingTest = init.then(begin(RefuseMissing)).then(prepare).then(openWrite)
     .expect(s.result == OpenFailed and s.file == Missing and Safety)
 
-  run failureAfterTruncationCanLeaveEmptyFileTest = init.then(begin(ZeroBytes)).then(interrupted)
-    .expect(s.result == TransferFailed and s.file == Prefix(0) and Safety)
+  run failureBeforeFirstBytePreservesPreviousFileTest = init.then(begin(ZeroBytes)).then(interrupted)
+    .expect(s.result == TransferFailed and s.file == Previous and Safety)
 
-  run verifyRejectsInterruptedManifestAndLeavesItIntactTest = init.then(begin(SomeBytes)).then(interrupted).then(recheck)
-    .expect(s.result == Mismatch and s.file == Prefix(128) and s.access == ReadAccess and Safety)
+  run verifyReadsPreviousFileAfterInterruptedTransferTest = init.then(begin(SomeBytes)).then(interrupted).then(recheck)
+    .expect(s.result == Mismatch and s.file == Previous and s.access == ReadAccess and Safety)
 
-  run afterSavingEveryByteTransferCanReportFailureTest = init.then(begin(AllBytesWithTransferError)).then(interrupted)
-    .expect(s.result == TransferFailed and s.file == full and Safety)
+  run transferErrorDiscardsEvenCompleteCandidateTest = init.then(begin(AllBytesWithTransferError)).then(interrupted)
+    .expect(s.result == TransferFailed and s.file == Previous and Safety)
 
-  run lateCloseErrorCanLeaveValidManifestTest = init.then(begin(AllBytesWithCloseError)).then(commitFile)
-    .expect(s.result == CloseFailed and s.file == full and Safety)
+  run lateCloseErrorDiscardsCandidateTest = init.then(begin(AllBytesWithCloseError)).then(stageFile)
+    .expect(s.result == CloseFailed and s.file == Previous and Safety)
 
-  run verifyAcceptsManifestAfterLateCloseErrorTest = init.then(begin(AllBytesWithCloseError)).then(commitFile).then(recheck)
+  run shortWriteKeepsCanonicalManifestVerifiableTest = init.then(begin(ShortWrite)).then(interrupted).then(recheck)
     .expect(s.result == Verified and s.file == full and s.access == ReadAccess and Safety)
 
-  run retryReplacesInterruptedBytesTest = init.then(begin(SomeBytes)).then(interrupted)
+  run retryPublishesAfterInterruptedTransferTest = init.then(begin(SomeBytes)).then(interrupted)
+    .then(again(Replace(Complete))).then(commitFile)
+    .expect(s.result == Written and s.file == full and Safety)
+
+  run closingCandidateDoesNotPublishTest = init.then(begin(ReplacePrevious)).then(stageFile)
+    .expect(s.phase == Publishing and s.candidate == full and s.file == Previous and Safety)
+
+  run retryPublishesAfterRefusedReplacementTest = init.then(begin(RefuseReplacement)).then(commitFile)
+    .expect(s.result == ReplaceFailed and s.file == Previous and Safety)
     .then(again(Replace(Complete))).then(commitFile)
     .expect(s.result == Written and s.file == full and Safety)
 

@@ -26,6 +26,7 @@ QUINT = FORMAL / "node_modules/.bin/quint"
 # Match the verified TLA toolchain pinned in .github/workflows/ci.yml.
 APALACHE_VERSION = "0.62.4"
 APALACHE_SHA256 = "8ac8488422c30d552735bae11b92a2d014d8e02e8608702acc08f9a2d8a9abb2"
+DEFAULT_TIMEOUT_SECONDS = 20
 
 
 @dataclass(frozen=True)
@@ -38,6 +39,7 @@ class Model:
     scenario_steps: int = 12
     # TLC may omit input-history fields that do not affect transitions or Safety.
     verification_step: str = "step"
+    verification_timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS
     simulation_only: bool = False
     simulation_mutant_step: str | None = None
     test_suite: tuple[str, str] | None = None
@@ -2215,6 +2217,15 @@ MODELS = (
         simulation_mutant_step="keepsConsumedHandleStep",
     ),
     Model(
+        "release_ancestry.qnt",
+        "ReleaseAncestry",
+        "release_ancestry",
+        scenarios=("hiddenAncestorStep", "unrelatedCutStep"),
+        scenario_steps=5,
+        simulation_mutant_step="assumesCompleteStep",
+        test_suite=("release_ancestry_test.qnt", "ReleaseAncestryTest"),
+    ),
+    Model(
         "release_tag_reservation.qnt",
         "ReleaseTagReservation",
         "release_tag_reservation",
@@ -2223,8 +2234,11 @@ MODELS = (
             "newerWinsStep",
             "lostAcknowledgementStep",
             "receiveConflictStep",
+            "timeoutThenFinalReadStep",
+            "lateAfterRetryStep",
+            "frontierBeforeTagStep",
         ),
-        scenario_steps=8,
+        scenario_steps=10,
         simulation_mutant_step="overlappingSameCommitStep",
         test_suite=("release_tag_reservation_test.qnt", "ReleaseTagReservationTest"),
     ),
@@ -2237,13 +2251,26 @@ MODELS = (
             "uploadLostReplyStep",
             "createLostReplyStep",
             "publishLostReplyStep",
+            "publishedMismatchStep",
+            "changedAssetThenRetryStep",
+            "unverifiedLocalFileStep",
+            "repairsPartialDraftStep",
         ),
         scenario_steps=20,
-        simulation_mutant_step="trustsStoredAssetsStep",
+        simulation_mutant_step="uploadsDirectoryStep",
         test_suite=(
             "github_release_publication_test.qnt",
             "GitHubReleasePublicationTest",
         ),
+    ),
+    Model(
+        "release_artifact_handoff.qnt",
+        "ReleaseArtifactHandoff",
+        "release_artifact_handoff",
+        scenarios=("partialRerunStep", "expiresSelectedArtifactStep"),
+        scenario_steps=8,
+        simulation_mutant_step="acceptsPartialDownloadsStep",
+        test_suite=("release_artifact_handoff_test.qnt", "ReleaseArtifactHandoffTest"),
     ),
     Model(
         "release_dispatch.qnt",
@@ -2283,9 +2310,11 @@ MODELS = (
             "verifyPartialStep",
             "verifyAfterCloseErrorStep",
             "retryTransferStep",
+            "retryReplaceStep",
+            "verifyAfterShortWriteStep",
         ),
-        scenario_steps=10,
-        simulation_mutant_step="truncateRefusedOpenStep",
+        scenario_steps=13,
+        simulation_mutant_step="publishShortWriteStep",
         test_suite=("release_manifest_write_test.qnt", "ReleaseManifestWriteTest"),
     ),
     Model(
@@ -2381,7 +2410,7 @@ MODELS = (
             "verifyEarlierManifestStep",
         ),
         scenario_steps=23,
-        simulation_mutant_step="usesValidatedClaimStep",
+        simulation_mutant_step="trustsUncheckedAssetStep",
         test_suite=("sbom_assembly_test.qnt", "SbomAssemblyTest"),
     ),
     Model(
@@ -2415,6 +2444,18 @@ MODELS = (
         test_suite=("release_package_test.qnt", "ReleasePackageTest"),
     ),
     Model(
+        "release_archive_installation.qnt",
+        "ReleaseArchiveInstallation",
+        "release_archive_installation",
+        scenarios=("sameSizeEditStep",),
+        scenario_steps=9,
+        simulation_mutant_step="sizeOnlyVerificationStep",
+        test_suite=(
+            "release_archive_installation_test.qnt",
+            "ReleaseArchiveInstallationTest",
+        ),
+    ),
+    Model(
         "release_wheel_stage.qnt",
         "ReleaseWheelStage",
         "release_wheel_stage",
@@ -2424,12 +2465,14 @@ MODELS = (
             "interruptedWheelStep",
             "reorderedWheelsStep",
             "fullWheelWithErrorStep",
+            "shortCopyStep",
+            "changedCopyStep",
             "retryRebuildStep",
             "retryDroppedWheelStep",
             "retryRejectedStep",
         ),
         scenario_steps=11,
-        simulation_mutant_step="stageAfterArchiveErrorStep",
+        simulation_mutant_step="copiesDirectlyStep",
         test_suite=("release_wheel_stage_test.qnt", "ReleaseWheelStageTest"),
     ),
     Model(
@@ -2441,9 +2484,10 @@ MODELS = (
             "invalidOccupiedStep",
             "partialCopyStep",
             "sameDirectoryRetryStep",
+            "changedCopyStep",
         ),
         scenario_steps=10,
-        simulation_mutant_step="reuseExistingOutputStep",
+        simulation_mutant_step="acceptChangedCopyStep",
         test_suite=("pypi_wheel_preparation_test.qnt", "PypiWheelPreparationTest"),
     ),
     Model(
@@ -2479,6 +2523,27 @@ MODELS = (
         test_suite=("release_version_identity_test.qnt", "ReleaseVersionIdentityTest"),
     ),
     Model(
+        "release_version_transaction.qnt",
+        "ReleaseVersionTransaction",
+        "release_version_transaction",
+        scenarios=("retryAfterExitStep", "concurrentStep", "interruptedReclaimStep"),
+        scenario_steps=36,
+        simulation_mutant_step="bypassesLockStep",
+        test_suite=(
+            "release_version_transaction_test.qnt",
+            "ReleaseVersionTransactionTest",
+        ),
+    ),
+    Model(
+        "release_version_text.qnt",
+        "ReleaseVersionText",
+        "release_version_text",
+        scenarios=("mixedLayoutStep", "interruptedStep"),
+        scenario_steps=8,
+        simulation_mutant_step="normalizesCrlfStep",
+        test_suite=("release_version_text_test.qnt", "ReleaseVersionTextTest"),
+    ),
+    Model(
         "pypi_propagation.qnt",
         "PyPIPropagation",
         "pypi_propagation",
@@ -2494,6 +2559,15 @@ MODELS = (
         test_suite=("pypi_propagation_test.qnt", "PyPIPropagationTest"),
     ),
     Model(
+        "pypi_index_verification.qnt",
+        "PyPIIndexVerification",
+        "pypi_index_verification",
+        scenarios=("replaceDuringDownloadStep", "retryAfterReplacementStep"),
+        scenario_steps=8,
+        simulation_mutant_step="rehashesAfterRetryStep",
+        test_suite=("pypi_index_verification_test.qnt", "PyPIIndexVerificationTest"),
+    ),
+    Model(
         "pypi_publication.qnt",
         "PyPIPublication",
         "pypi_publication",
@@ -2504,8 +2578,19 @@ MODELS = (
             "lateAcceptanceStep",
         ),
         scenario_steps=18,
+        verification_step="verifyStep",
+        # The three-dispatch search reached the default limit on hosted CI.
+        verification_timeout_seconds=45,
         simulation_mutant_step="trustsUploadWithoutVerificationStep",
         test_suite=("pypi_publication_test.qnt", "PyPIPublicationTest"),
+    ),
+    Model(
+        "pypi_artifact_inspection.qnt",
+        "PyPIArtifactInspection",
+        "pypi_artifact_inspection",
+        scenarios=("wrongProofStep",),
+        simulation_mutant_step="trustsProofNamesStep",
+        test_suite=("pypi_artifact_inspection_test.qnt", "PyPIArtifactInspectionTest"),
     ),
     Model(
         "build_attestation_staging.qnt",
@@ -2516,7 +2601,7 @@ MODELS = (
             "metadataFailureStep",
             "lostArtifactReplyStep",
             "completedPreparationStep",
-            "sameRunArtifactConflictStep",
+            "rerunAfterLostArtifactReplyStep",
         ),
         scenario_steps=32,
         simulation_mutant_step="trustsCopiedBytesStep",
@@ -2705,7 +2790,13 @@ def install_apalache() -> None:
                 raise
 
 
-def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]:
+def guarded(
+    arguments: list[str],
+    directory: Path,
+    name: str,
+    *,
+    timeout_seconds: int = DEFAULT_TIMEOUT_SECONDS,
+) -> tuple[int, str]:
     env = {
         **os.environ,
         "NO_COLOR": "1",
@@ -2717,7 +2808,7 @@ def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]
             sys.executable,
             str(GUARD),
             "--timeout-seconds",
-            "20",
+            str(timeout_seconds),
             "--rss-limit-mib",
             "2048",
             "--sample-ms",
@@ -2733,7 +2824,7 @@ def guarded(arguments: list[str], directory: Path, name: str) -> tuple[int, str]
         capture_output=True,
         text=True,
         check=False,
-        timeout=25,
+        timeout=timeout_seconds + 5,
     )
     output = result.stdout + result.stderr
     (directory / f"{name}.log").write_text(output, encoding="utf-8")
@@ -2822,6 +2913,7 @@ def verify_model(
                 ],
                 build,
                 module,
+                timeout_seconds=specification.verification_timeout_seconds,
             )
             validate_result(code, output, counterexample=module != specification.main)
     simulate_model(specification, build, update=update)

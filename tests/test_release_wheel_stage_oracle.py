@@ -3,6 +3,7 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
+import os
 import shutil
 import sys
 import tarfile
@@ -11,7 +12,6 @@ from collections.abc import Iterator
 from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
-from tempfile import TemporaryDirectory
 from typing import BinaryIO, NotRequired, TypedDict
 from unittest.mock import patch
 
@@ -54,6 +54,7 @@ class CopyPlan(TypedDict):
     order: list[str]
     sources: dict[str, File]
     fail_after: dict[str, int]
+    copy_changes: NotRequired[dict[str, list[int]]]
 
 
 class Retry(CopyPlan):
@@ -220,9 +221,10 @@ class StageReplay:
         else:
             binary.unlink(missing_ok=True)
 
-    def observe_calls(self, mocks: ExitStack, *, stage_wheels: bool) -> None:
+    def observe_calls(self, mocks: ExitStack) -> None:
         glob = Path.glob
         copy = shutil.copyfile
+        stage = release.stage_wheel
 
         def ordered_glob(path: Path, pattern: str) -> Iterator[Path]:
             assert path == self.wheels
@@ -235,18 +237,20 @@ class StageReplay:
             # The order is a fixture input because the filesystem does not promise one.
             return iter(matched[name] for name in self.plan["order"])
 
-        def copy_wheel(source: Path, target: Path) -> Path:
+        def stage_wheel(source: Path, target: Path) -> None:
             assert self.scanned
             assert source.parent == self.wheels
-            assert target == self.directory / source.name
             self.attempted.append(source.name)
             if self.plan["sources"][source.name]["kind"] == "absent":
                 source.unlink()
-            if stage_wheels:
-                with TemporaryDirectory(dir=target.parent) as directory:
-                    stage = Path(directory) / target.name
-                    copy(source, stage)
-                    return stage.replace(target)
+            stage(source, target)
+
+        def copy_wheel(source: Path, target: Path) -> Path:
+            assert target.name == source.name
+            assert target.parent.parent.resolve() == self.directory.resolve()
+            changes = self.plan.get("copy_changes", {})
+            if source.name in changes:
+                source.write_bytes(bytes(changes[source.name]))
             return copy(source, target)
 
         mocks.enter_context(
@@ -254,6 +258,9 @@ class StageReplay:
         )
         mocks.enter_context(
             patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+        )
+        mocks.enter_context(
+            patch.object(release, "stage_wheel", autospec=True, side_effect=stage_wheel)
         )
 
     def inject_errors(self, mocks: ExitStack) -> None:
@@ -278,7 +285,7 @@ class StageReplay:
         if self.plan["fail_after"]:
             inject_transfer_failures(mocks, self.plan["fail_after"])
 
-    def execute(self, *, stage_wheels: bool = False) -> str:
+    def execute(self) -> str:
         archive = self.fixture["archive"]
         version = VERSION if archive["valid_version"] else "invalid"
         self.attempted.clear()
@@ -305,7 +312,7 @@ class StageReplay:
                     ],
                 )
             )
-            self.observe_calls(mocks, stage_wheels=stage_wheels)
+            self.observe_calls(mocks)
             self.inject_errors(mocks)
             try:
                 release.main()
@@ -334,6 +341,10 @@ class StageReplay:
         source = self.wheels / name
         if isinstance(error, TransferError):
             return f"transfer_error:{name}"
+        if isinstance(error, ValueError) and error.args == (
+            f"wheel content changed during staging: {name}",
+        ):
+            return f"content_changed:{name}"
         if isinstance(error, FileNotFoundError) and error.filename == str(source):
             return f"missing_source:{name}"
         reported = error.__cause__ if isinstance(error, FileNotFoundError) else error
@@ -396,7 +407,7 @@ class StageReplay:
         return self.archive_path.read_bytes() if self.archive_path.is_file() else None
 
     def verify_retry_archive(self, retry: Retry, previous: bytes | None) -> None:
-        if not retry["has_binary"] or not self.fixture["archive"]["valid_version"]:
+        if retry["expected"]["result"] == "archive_failed":
             assert self.archive_bytes() == previous
         elif self.archive_path.suffix == ".zip":
             with zipfile.ZipFile(self.archive_path) as archive:
@@ -434,8 +445,6 @@ def validate_staged_release(
     replay: StageReplay,
     result: str,
     validation: Validation,
-    *,
-    finalized_wheel_report: Path | None = None,
 ) -> dict[str, object]:
     if result != "ok":
         return {"kind": "skipped"}
@@ -451,9 +460,6 @@ def validate_staged_release(
     # exactly as staged, even if no Linux wheel was copied on the last call.
     for asset in [assets[0], assets[2], assets[3], assets[5], *attach_sboms(assets)]:
         destination = replay.directory / asset.name
-        if destination == finalized_wheel_report:
-            assert destination.is_file()
-            continue
         assert not destination.exists()
         shutil.copyfile(asset, destination)
 
@@ -521,7 +527,7 @@ def test_release_cli_wheel_stage_matches_lean(tmp_path: Path, fixture: Fixture) 
         )
 
 
-def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
+def test_failed_transfer_leaves_nothing_for_sbom_finalization_after_empty_retry(
     tmp_path: Path,
 ) -> None:
     fixture = next(
@@ -534,18 +540,15 @@ def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
     source = replay.wheels / name
     write_wheel(source)
     assert wheel_metadata(source).license_expression == "Elastic-2.0"
-    complete = source.read_bytes()
-    fragment = complete[: fixture["fail_after"][name]]
-
     assert replay.execute() == f"transfer_error:{name}"
     wheel = replay.directory / name
-    assert wheel.read_bytes() == fragment
+    assert not wheel.exists()
 
     replay.prepare_retry(fixture["retry"])
     result = replay.execute()
     assert result == "ok"
     assert replay.attempted == []
-    assert wheel.read_bytes() == fragment
+    assert not wheel.exists()
 
     platform = fixture["archive"]["platform"]
     graph_root = tmp_path / "sbom-source"
@@ -571,25 +574,10 @@ def test_new_sbom_accepts_a_retained_wheel_fragment_before_wheel_smoke(
         COMMIT,
         cwd=ROOT,
     )
-    assert finalized.returncode == 0, finalized.stderr
+    assert finalized.returncode != 0
+    assert "expected one wheel in platform artifact directory" in finalized.stderr
     report = replay.directory / sbom.filename(VERSION, platform, "wheel")
-    props = sbom.properties(
-        json.loads(report.read_text(encoding="utf-8"))["metadata"]["properties"]
-    )
-    assert props["hoimin:artifact:sha256"] == hashlib.sha256(fragment).hexdigest()
-
-    validation: Validation = {
-        **fixture["validation"],
-        "payload": list(complete),
-    }
-    accepted = validate_staged_release(
-        replay, result, validation, finalized_wheel_report=report
-    )
-    assert accepted["kind"] == "manifest"
-    release.checksums(replay.directory, VERSION, COMMIT, verify=True)
-
-    with pytest.raises(zipfile.BadZipFile):
-        wheel_metadata(wheel)
+    assert not report.exists()
 
 
 @pytest.mark.parametrize(
@@ -606,7 +594,7 @@ def test_staged_wheel_copy_installs_only_successful_transfers(
     replay = StageReplay(tmp_path, fixture)
     expected = fixture["staged_copy"]
 
-    result = replay.execute(stage_wheels=True)
+    result = replay.execute()
 
     assert replay.observe(result) == expected["expected"]
 
@@ -615,6 +603,24 @@ def test_staged_wheel_copy_installs_only_successful_transfers(
         "sources": fixture["sources"],
         "fail_after": {},
     }
-    result = replay.execute(stage_wheels=True)
+    result = replay.execute()
 
     assert replay.observe(result) == expected["retry_expected"]
+
+
+def test_wheel_staging_rejects_a_pipe_before_fingerprinting(tmp_path: Path) -> None:
+    if not hasattr(os, "mkfifo"):
+        pytest.skip("named pipes require POSIX mkfifo")
+    source = tmp_path / "input.whl"
+    destination = tmp_path / "published.whl"
+    os.mkfifo(source)
+    destination.write_bytes(b"previous wheel")
+
+    with (
+        patch.object(release, "fingerprint_file", autospec=True) as fingerprint,
+        pytest.raises(shutil.SpecialFileError, match="named pipe"),
+    ):
+        release.stage_wheel(source, destination)
+
+    fingerprint.assert_not_called()
+    assert destination.read_bytes() == b"previous wheel"

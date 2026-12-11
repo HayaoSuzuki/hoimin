@@ -103,6 +103,7 @@ private def outcomeName : Except Error Claim → String
   | .error .unreadableHash => "unreadable_hash"
   | .error .manifestMismatch => "manifest_mismatch"
   | .error .snapshotUnavailable => "snapshot_unavailable"
+  | .error .changedAfterValidation => "changed_after_validation"
 
 private def evaluate (fixture : Fixture) (snapshot := false) : Except Error Claim := do
   let pairs ← if snapshot then capture fixture.pairs else .ok fixture.pairs
@@ -112,12 +113,20 @@ private def evaluate (fixture : Fixture) (snapshot := false) : Except Error Clai
   | .verifyHashed => verifyManifest pairs (some (hashedVersions fixture.pairs))
   | .verifyMissing => verifyManifest pairs none
 
+private def evaluateBound (fixture : Fixture) : Except Error Claim :=
+  match fixture.manifest with
+  | .write => assembleBound fixture.pairs
+  | .verifyChecked => verifyBound fixture.pairs (some (checkedVersions fixture.pairs))
+  | .verifyHashed => verifyBound fixture.pairs (some (hashedVersions fixture.pairs))
+  | .verifyMissing => verifyBound fixture.pairs none
+
 private def corpus : String := String.join (fixtures.map fun fixture =>
   (Lean.Json.mkObj [
     ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("pairs", .arr (fixture.pairs.map pairJson).toArray),
     ("manifest", .str (manifestName fixture.manifest)), ("expected", .str (outcomeName (evaluate fixture))),
-    ("with_snapshot", .str (outcomeName (evaluate fixture true)))
+    ("with_snapshot", .str (outcomeName (evaluate fixture true))),
+    ("with_bound_digests", .str (outcomeName (evaluateBound fixture)))
   ]).compress ++ "\n")
 
 private def disagreesBeforeReadFailure (first : Claim) : List Pair → Bool
@@ -175,6 +184,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed snapshot variant: hash_live_paths_after_snapshot_validation"
       return 2
     IO.println s!"hash_live_paths_after_snapshot_validation: {witness.id}"
+    let some witness := fixtures.find? (fun fixture =>
+        match evaluateBound fixture, evaluate fixture with
+        | .error .changedAfterValidation, .ok _ => true
+        | _, _ => false) | do
+      IO.eprintln "missed bound digest variant: accept_unchecked_digest"
+      return 2
+    IO.println s!"accept_unchecked_digest: {witness.id}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_sbom_assembly --output PATH | --check PATH | --sensitivity"

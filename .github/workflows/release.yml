@@ -169,6 +169,8 @@ jobs:
     if: "!cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.version != ''"
     runs-on: windows-latest
     timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -223,7 +225,7 @@ jobs:
           HOIMIN_SMOKE_REPORT: wheel-smoke-315.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-wheel-windows
+          name: smoke-wheel-windows-${{ github.run_attempt }}
           path: wheel-smoke*.json
           if-no-files-found: error
       - name: Package verified binaries and wheels
@@ -249,8 +251,9 @@ jobs:
               --version "$VERSION" --commit "$COMMIT"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
-          name: release-windows-x86_64
+          name: release-windows-x86_64-${{ github.run_attempt }}
           path: dist/*
           if-no-files-found: error
 
@@ -260,6 +263,8 @@ jobs:
     if: "!cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.version != ''"
     runs-on: ubuntu-22.04
     timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -331,7 +336,7 @@ jobs:
           HOIMIN_SMOKE_REPORT: wheel-smoke-315.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-wheel-linux
+          name: smoke-wheel-linux-${{ github.run_attempt }}
           path: wheel-smoke*.json
           if-no-files-found: error
       - name: Package verified binaries and wheels
@@ -355,8 +360,9 @@ jobs:
               --version "$VERSION" --commit "$COMMIT"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
-          name: release-linux-x86_64
+          name: release-linux-x86_64-${{ github.run_attempt }}
           path: dist/*
           if-no-files-found: error
 
@@ -366,6 +372,8 @@ jobs:
     if: "!cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.version != ''"
     runs-on: macos-26
     timeout-minutes: 45
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -420,7 +428,7 @@ jobs:
           HOIMIN_SMOKE_REPORT: wheel-smoke-315.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-wheel-macos
+          name: smoke-wheel-macos-${{ github.run_attempt }}
           path: wheel-smoke*.json
           if-no-files-found: error
       - name: Package verified binaries and wheels
@@ -445,8 +453,9 @@ jobs:
               --version "$VERSION" --commit "$COMMIT"
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
-          name: release-macos-aarch64
+          name: release-macos-aarch64-${{ github.run_attempt }}
           path: dist/*
           if-no-files-found: error
 
@@ -459,6 +468,8 @@ jobs:
       needs.macos-wheel.result == 'success' && needs.prepare.outputs.version != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -467,10 +478,19 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.14'
+      # A single missing ID fails its own step. A combined request can
+      # download a subset successfully, and an empty selector downloads all.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          pattern: release-*
-          merge-multiple: true
+          artifact-ids: ${{ needs.windows-wheel.outputs.artifact-id || 'missing-artifact-id' }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.linux-wheel.outputs.artifact-id || 'missing-artifact-id' }}
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          artifact-ids: ${{ needs.macos-wheel.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
@@ -480,8 +500,9 @@ jobs:
           COMMIT: ${{ needs.prepare.outputs.commit }}
         run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
-          name: verified-release
+          name: verified-release-${{ github.run_attempt }}
           path: dist/*
           if-no-files-found: error
 
@@ -518,7 +539,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: verified-release
+          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
@@ -535,7 +556,7 @@ jobs:
         run: uv run --frozen --no-sync python tests/archive_smoke.py
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: smoke-archive-${{ matrix.platform }}
+          name: smoke-archive-${{ matrix.platform }}-${{ github.run_attempt }}
           path: archive-smoke.json
           if-no-files-found: error
 
@@ -556,7 +577,7 @@ jobs:
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: verified-release
+          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - run: uv sync --frozen --no-install-project
       - name: Verify unchanged release assets
@@ -595,7 +616,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: "${{ !cancelled() }}"
         with:
-          name: smoke-linux-abi
+          name: smoke-linux-abi-${{ github.run_attempt }}
           path: evidence/*
           if-no-files-found: error
 
@@ -622,7 +643,7 @@ jobs:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: verified-release
+          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
@@ -696,7 +717,7 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: "!cancelled() && steps.provenance.outcome == 'success'"
         with:
-          name: provenance-evidence
+          name: provenance-evidence-${{ github.run_attempt }}
           path: provenance/*
           if-no-files-found: error
 
@@ -718,7 +739,7 @@ jobs:
           python-version: '3.14'
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: verified-release
+          artifact-ids: ${{ needs.validate.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - run: uv sync --frozen --no-install-project
@@ -726,27 +747,69 @@ jobs:
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
           COMMIT: ${{ needs.prepare.outputs.commit }}
-        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify
+        run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --print-manifest > verified-release.SHA256SUMS
       - name: Publish complete release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
-          if gh release view "$TAG" --json isDraft > release-state.json 2>/dev/null; then
-            if [[ $(python -c 'import json; print(json.load(open("release-state.json"))["isDraft"])') == False ]]; then
-              echo "Release $TAG is already published; leaving its assets unchanged."
-              exit 0
+          find_release() {
+            gh api --paginate --slurp "repos/$GH_REPO/releases?per_page=100" > release-listing.json || return
+            python tools/release_draft.py release-listing.json --find-release "$TAG"
+          }
+          read_remote_assets() {
+            gh api --paginate --slurp "$1/assets" > release-assets.json
+          }
+          verify_remote_assets() {
+            read_remote_assets "$1"
+            python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
+          }
+          state=$(find_release)
+          if [[ "$state" == missing ]]; then
+            create_status=0
+            gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes || create_status=$?
+            state=$(find_release)
+            if [[ "$state" == missing ]]; then
+              echo "Release $TAG is still missing after the create request." >&2
+              exit 1
             fi
-          else
-            gh release create "$TAG" --verify-tag --draft --title "hoimin $TAG" --generate-notes
+            if [[ "$create_status" != 0 ]]; then
+              echo "Found release $TAG after the create request returned an error."
+            fi
           fi
-          gh release upload "$TAG" dist/* --clobber
-          release_id=$(gh release view "$TAG" --json databaseId --jq .databaseId)
+          read -r release_id is_draft <<< "$state"
+          release_endpoint="repos/$GH_REPO/releases/$release_id"
+          if [[ "$is_draft" == false ]]; then
+            verify_remote_assets "$release_endpoint"
+            echo "Verified the published assets for $TAG."
+            exit 0
+          fi
+          read_remote_assets "$release_endpoint"
+          pending_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-pending release-assets.json)
+          if [[ -n "$pending_names" ]]; then
+            paths=()
+            while IFS= read -r name; do
+              paths+=("dist/$name")
+            done <<< "$pending_names"
+            if ! gh release upload "$TAG" "${paths[@]}" --clobber; then
+              echo "Upload returned an error. Checking the stored assets for $TAG."
+            fi
+            verify_remote_assets "$release_endpoint"
+          fi
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
-          gh api --method PATCH "repos/$GH_REPO/releases/$release_id" \
-            -F draft=false -f make_latest=legacy
+          if gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy; then
+            exit 0
+          else
+            publish_status=$?
+          fi
+          if published=$(gh api "$release_endpoint" --jq '.draft == false') && [[ "$published" == true ]]; then
+            verify_remote_assets "$release_endpoint"
+            echo "Confirmed publication of $TAG after the publish request returned an error."
+          else
+            exit "$publish_status"
+          fi
 
 
   pypi-prepare:
@@ -795,7 +858,7 @@ jobs:
           {
             echo "tag=$tag"
             echo "commit=$commit"
-            echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$commit"
+            echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$commit"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -844,7 +907,7 @@ jobs:
         with:
           name: ${{ needs.pypi-prepare.outputs.artifact }}
           path: dist
-      - name: Inspect existing files and both attestations
+      - name: Inspect index and verify upload inputs
         id: inspect
         env:
           INDEX: testpypi
@@ -873,6 +936,9 @@ jobs:
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
+        # The index may already have committed the files when the action fails.
+        # The dependent verification job determines whether publication is complete.
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/
@@ -926,7 +992,7 @@ jobs:
         with:
           name: ${{ needs.pypi-prepare.outputs.artifact }}
           path: dist
-      - name: Inspect existing files and both attestations
+      - name: Inspect index and verify upload inputs
         id: inspect
         env:
           INDEX: pypi
@@ -955,6 +1021,8 @@ jobs:
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
+        # Reconcile an uncertain upload through the dependent verification job.
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1
         with:
           packages-dir: dist/

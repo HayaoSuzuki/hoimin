@@ -5,30 +5,40 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
-import json
 import re
 import shutil
+import stat
 import subprocess
 import sys
-import tarfile
 import tomllib
-import zipfile
 from pathlib import Path
+from tempfile import TemporaryDirectory, gettempdir
 from typing import TYPE_CHECKING, cast
 
 import deal
+from filelock import FileLock, Timeout
 from returns.result import Failure, Result, Success
 
 if TYPE_CHECKING or bool(__package__):
+    from .release_archive import fingerprint_file, install_archive
     from .release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from .release_staging import owned_stage, staging_entries
+    from .release_version import update_version_files
 else:
+    from release_archive import fingerprint_file, install_archive
     from release_policy import PLATFORM_NAMES, RELEASE_PLATFORMS, SEMVER
+    from release_staging import owned_stage, staging_entries
+    from release_version import update_version_files
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORMS = PLATFORM_NAMES
 TAG_ATTEMPTS = 5
 RELEASE_STATE_REF = "refs/heads/hoimin-release-state"
 VERSION_COMPONENT_COUNT = 3
+EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
+CHECKSUM_NAME = "SHA256SUMS"
+CHECKSUM_STAGE = ".checksums-stage"
+CHECKSUM_STAGE_MARKER = ".hoimin-sha256sums"
 
 type VersionTuple = tuple[int, int, int]
 
@@ -77,7 +87,7 @@ def check_release_version(version: str) -> Result[None, ValueError]:
     return cast("Result[None, ValueError]", Success(None))
 
 
-def version_tuple(version: str) -> tuple[int, ...]:
+def version_tuple(version: str) -> VersionTuple:
     result = parse_stable_version(version)
     if isinstance(result, Failure):
         raise result.failure()
@@ -120,17 +130,38 @@ def remote_tags(root: Path) -> dict[str, str]:
     return remote_release_state(root)[0]
 
 
+def reaches_shallow_boundary(root: Path, commit: str) -> bool:
+    resolved = git(root, "rev-parse", "--path-format=absolute", "--git-path", "shallow")
+    path = Path(resolved.stdout.strip())
+    try:
+        boundaries = set(path.read_text(encoding="ascii").splitlines())
+    except FileNotFoundError:
+        return False
+    roots = git(root, "rev-list", "--max-parents=0", commit, "--").stdout.splitlines()
+    return not boundaries.isdisjoint(roots)
+
+
 def follows_commit(root: Path, commit: str, ancestor: str) -> bool:
     # Another run may have tagged a commit absent from this checkout. Fetch its
-    # history before comparing; shallow boundaries cannot establish ancestry.
+    # history before comparing, and deepen the checkout when possible.
     if git(root, "rev-parse", "--is-shallow-repository").stdout.strip() == "true":
         git(root, "fetch", "--unshallow", "--no-tags", "origin")
     git(root, "fetch", "--no-tags", "origin", ancestor)
     result = git(root, "merge-base", "--is-ancestor", ancestor, commit, check=False)
     if result.returncode == 1:
+        if reaches_shallow_boundary(root, commit):
+            msg = f"cannot verify release ancestry for {commit} with shallow history"
+            raise RuntimeError(msg)
         return False
     result.check_returncode()
     return True
+
+
+def next_release_tag(base: VersionTuple, latest: str | None) -> str:
+    if latest is not None:
+        major, minor, patch = version_tuple(latest[1:])
+        base = max(base, (major, minor, patch + 1))
+    return "v" + ".".join(map(str, base))
 
 
 def reserve_tag(root: Path, commit: str) -> str | None:
@@ -148,31 +179,35 @@ def reserve_tag(root: Path, commit: str) -> str | None:
         if existing:
             return max(existing, key=lambda tag: version_tuple(tag[1:]))
         ancestors = {state} if state else set()
-        if tags:
-            latest = max(tags, key=lambda tag: version_tuple(tag[1:]))
+        latest = max(tags, key=lambda tag: version_tuple(tag[1:]), default=None)
+        if latest is not None:
             ancestors.add(tags[latest])
         if any(not follows_commit(root, commit, ancestor) for ancestor in ancestors):
             return None
-        versions = [version_tuple(tag[1:]) for tag in tags]
-        next_version = base_tuple
-        if versions:
-            major, minor, patch = max(versions)
-            next_version = max(base_tuple, (major, minor, patch + 1))
-        tag = "v" + ".".join(map(str, next_version))
+        if state and state not in tags.values():
+            # A reader can see the state ref before its tag in an atomic push.
+            # Another read is needed before using the tags to choose a version.
+            continue
+        tag = next_release_tag(base_tuple, latest)
         # The state ref lease serializes writes to different commits, even
         # when version floors differ. Git can omit an already-current state
         # ref, so the workflow groups reservations of the same SHA. Atomic
         # push applies the sent updates together and version tags are immutable.
-        pushed = git(
-            root,
-            "push",
-            "--atomic",
-            f"--force-with-lease={RELEASE_STATE_REF}:{state}",
-            "origin",
-            f"{commit}:refs/tags/{tag}",
-            f"{commit}:{RELEASE_STATE_REF}",
-            check=False,
-        )
+        try:
+            pushed = git(
+                root,
+                "push",
+                "--atomic",
+                f"--force-with-lease={RELEASE_STATE_REF}:{state}",
+                "origin",
+                f"{commit}:refs/tags/{tag}",
+                f"{commit}:{RELEASE_STATE_REF}",
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            # The remote may already have applied the push. The next read,
+            # including the final lookup, can recover the installed tag.
+            continue
         if pushed.returncode == 0:
             return tag
         # Re-read remote state, including a successful push whose response was lost.
@@ -186,58 +221,21 @@ def reserve_tag(root: Path, commit: str) -> str | None:
 
 def set_version(root: Path, version: str) -> None:
     validate_version(version)
-    python_version = version.replace("-dev.", ".dev")
-    edits = (
-        ("Cargo.toml", r'(\[workspace\.package\]\nversion = ")[^"]+("\n)', version),
-        (
-            "pyproject.toml",
-            r'(\[project\]\nname = "hoimin"\nversion = ")[^"]+("\n)',
-            python_version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-cli"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-budget-math"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-core"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "Cargo.lock",
-            r'(\[\[package\]\]\nname = "hoimin-python"\nversion = ")[^"]+("\n)',
-            version,
-        ),
-        (
-            "uv.lock",
-            r'(\[\[package\]\]\nname = "hoimin"\nversion = ")[^"]+("\n)',
-            python_version,
-        ),
-    )
-    updated: dict[str, str] = {}
-    for name, pattern, replacement in edits:
-        contents = updated.get(name, (root / name).read_text(encoding="utf-8"))
-        contents, count = re.subn(
-            pattern, lambda m, value=replacement: m[1] + value + m[2], contents
-        )
-        if count != 1:
-            msg = f"expected exactly one package version in {name}"
-            raise ValueError(msg)
-        updated[name] = contents
-    # Validate every edit before changing any file. No dependency resolution needed.
-    for name, contents in updated.items():
-        (root / name).write_text(contents, encoding="utf-8", newline="\n")
+    update_version_files(root, version)
 
 
 def package(
     root: Path, binary: Path, platform: str, version: str, directory: Path
 ) -> None:
+    output, files = standalone_package_inputs(
+        root, binary, platform, version, directory
+    )
+    install_archive(output, files, windows=platform.startswith("windows"))
+
+
+def standalone_package_inputs(
+    root: Path, binary: Path, platform: str, version: str, directory: Path
+) -> tuple[Path, dict[str, Path]]:
     validate_version(version)
     if platform not in PLATFORMS:
         msg = f"unsupported platform: {platform}"
@@ -254,26 +252,44 @@ def package(
         "vendor/ruff_python_parser/LICENSE": root / "vendor/ruff_python_parser/LICENSE",
         "licenses/zstandard.txt": root / "licenses/zstandard.txt",
     }
-    if platform.startswith("windows"):
-        with zipfile.ZipFile(
-            directory / (prefix + ".zip"), "w", zipfile.ZIP_DEFLATED
-        ) as archive:
-            for name, path in files.items():
-                archive.write(path, name)
-    else:
-        with tarfile.open(directory / (prefix + ".tar.gz"), "w:gz") as archive:
-            for name, path in files.items():
-                info = archive.gettarinfo(path, arcname=name)
-                if name == "hoimin":
-                    info.mode = 0o755
-                with path.open("rb") as stream:
-                    archive.addfile(info, stream)
+    suffix = ".zip" if platform.startswith("windows") else ".tar.gz"
+    return directory / (prefix + suffix), files
 
 
 def checksums(
     directory: Path, version: str, commit: str = "", *, verify: bool = False
-) -> None:
+) -> bytes:
     validate_version(version)
+    # Lock the artifact directory's identity from outside the public inventory.
+    identity = directory.stat()
+    lease_name = f"hoimin-checksums-{identity.st_dev:x}-{identity.st_ino:x}.lock"
+    lease = Path(gettempdir()) / lease_name
+    lock = FileLock(lease, mode=0o600, blocking=False, preserve_lock_file=True)
+    try:
+        acquired = lock.acquire()
+    except Timeout as error:
+        msg = f"checksum operation already running in {directory}"
+        raise BlockingIOError(msg) from error
+    with acquired:
+        return checksums_under_lock(directory, version, commit, verify=verify)
+
+
+def checksum_asset_names(directory: Path) -> set[str]:
+    names = {path.name for path in directory.iterdir()} - {CHECKSUM_NAME}
+    if CHECKSUM_STAGE in names:
+        staging_entries(
+            directory / CHECKSUM_STAGE,
+            CHECKSUM_STAGE_MARKER,
+            (CHECKSUM_NAME,),
+            purpose="checksum",
+        )
+        names.remove(CHECKSUM_STAGE)
+    return names
+
+
+def checksums_under_lock(
+    directory: Path, version: str, commit: str, *, verify: bool
+) -> bytes:
     expected = {
         f"hoimin-v{version}-{platform}."
         + ("zip" if platform.startswith("windows") else "tar.gz")
@@ -301,7 +317,7 @@ def checksums(
             raise ValueError(msg)
         expected.update(matches)
         wheels[platform] = matches[0]
-    actual = {path.name for path in directory.iterdir()} - {"SHA256SUMS"}
+    actual = checksum_asset_names(directory)
     if actual != expected:
         msg = (
             f"unexpected release assets: missing={expected - actual}, "
@@ -309,6 +325,7 @@ def checksums(
         )
         raise ValueError(msg)
     lock_digests = set()
+    approved = {}
     for platform in PLATFORMS:
         suffix = "zip" if platform.startswith("windows") else "tar.gz"
         for kind in sbom.KINDS:
@@ -318,35 +335,76 @@ def checksums(
                 if kind == "wheel"
                 else f"hoimin-v{version}-{platform}.{suffix}"
             )
-            sbom.validate(path, asset, platform, kind, version, commit)
-            data = json.loads(path.read_text(encoding="utf-8"))
-            lock_digests.add(
-                sbom.properties(data["metadata"]["properties"])["hoimin:lock:sha256"]
-            )
+            validated = sbom.validate(path, asset, platform, kind, version, commit)
+            lock_digests.add(validated.lock_digest)
+            approved[path.name] = validated.report_digest
+            approved[asset.name] = validated.asset_digest
     if len(lock_digests) != 1:
         msg = "SBOMs describe different Cargo.lock files"
         raise ValueError(msg)
-    lines = []
-    for name in sorted(expected):
-        path = directory / name
-        if not path.is_file() or not path.stat().st_size:
-            msg = f"empty or non-file release asset: {name}"
+    observed = {name: hash_release_asset(directory / name) for name in sorted(approved)}
+    for name, digest in observed.items():
+        if digest != approved[name]:
+            msg = f"release asset changed after validation: {name}"
             raise ValueError(msg)
-        with path.open("rb") as source:
-            digest = hashlib.file_digest(source, "sha256").hexdigest()
-        lines.append(f"{digest}  {name}\n")
-    content = "".join(lines).encode("utf-8")
-    path = directory / "SHA256SUMS"
+    content = "".join(
+        f"{digest}  {name}\n" for name, digest in observed.items()
+    ).encode("utf-8")
+    path = directory / CHECKSUM_NAME
     if verify:
         verify_checksum_file(path, content)
     else:
-        path.write_bytes(content)
+        write_checksum_file(path, content)
+    return content
+
+
+def hash_release_asset(path: Path) -> str:
+    if not path.is_file() or not path.stat().st_size:
+        msg = f"empty or non-file release asset: {path.name}"
+        raise ValueError(msg)
+    with path.open("rb") as source:
+        actual_digest = hashlib.file_digest(source, "sha256").hexdigest()
+    if actual_digest == EMPTY_SHA256:
+        msg = f"empty or non-file release asset: {path.name}"
+        raise ValueError(msg)
+    return actual_digest
+
+
+def write_checksum_file(path: Path, content: bytes) -> None:
+    with owned_stage(
+        path.parent / CHECKSUM_STAGE,
+        CHECKSUM_STAGE_MARKER,
+        (path.name,),
+        purpose="checksum",
+    ) as staging:
+        candidate = staging / path.name
+        if candidate.write_bytes(content) != len(content):
+            msg = "short write while staging SHA256SUMS"
+            raise OSError(msg)
+        if candidate.read_bytes() != content:
+            msg = "staged SHA256SUMS differs from the validated manifest"
+            raise OSError(msg)
+        candidate.replace(path)
 
 
 def verify_checksum_file(path: Path, content: bytes) -> None:
     if not path.is_file() or path.read_bytes() != content:
         msg = "SHA256SUMS does not match the validated release assets"
         raise ValueError(msg)
+
+
+def stage_wheel(source: Path, destination: Path) -> None:
+    if stat.S_ISFIFO(source.stat().st_mode):
+        msg = f"wheel source is a named pipe: {source}"
+        raise shutil.SpecialFileError(msg)
+    expected = fingerprint_file(source)
+    with TemporaryDirectory(prefix=".wheel-", dir=destination.parent) as staging:
+        candidate = Path(staging) / destination.name
+        shutil.copyfile(source, candidate)
+        if fingerprint_file(candidate) != expected:
+            msg = f"wheel content changed during staging: {source.name}"
+            raise ValueError(msg)
+        candidate.replace(destination)
 
 
 def main() -> None:
@@ -367,6 +425,11 @@ def main() -> None:
     sums.add_argument("--version", required=True)
     sums.add_argument("--commit", required=True)
     sums.add_argument("--verify", action="store_true", help="Verify without rewriting")
+    sums.add_argument(
+        "--print-manifest",
+        action="store_true",
+        help="Write verified manifest to stdout",
+    )
     args = parser.parse_args()
     if args.command == "tag":
         tag = reserve_tag(args.root, args.commit)
@@ -382,9 +445,15 @@ def main() -> None:
     elif args.command == "package":
         package(args.root, args.binary, args.platform, args.version, args.directory)
         for wheel in (args.root / "target/wheels").glob("*.whl"):
-            shutil.copyfile(wheel, args.directory / wheel.name)
+            stage_wheel(wheel, args.directory / wheel.name)
     else:
-        checksums(args.directory, args.version, args.commit, verify=args.verify)
+        if args.print_manifest and not args.verify:
+            sums.error("--print-manifest requires --verify")
+        content = checksums(
+            args.directory, args.version, args.commit, verify=args.verify
+        )
+        if args.print_manifest:
+            sys.stdout.buffer.write(content)
 
 
 if __name__ == "__main__":

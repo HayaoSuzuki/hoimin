@@ -15,7 +15,8 @@ inductive Output
 
 inductive Result
   | validationFailed (reason : WheelValidation.BatchOutcome)
-  | outputExists | createFailed | copyFailed (wheel : Wheel) (issue : CopyIssue) | prepared
+  | outputExists | createFailed | copyFailed (wheel : Wheel) (issue : CopyIssue)
+  | copyDigestFailed | prepared
   deriving DecidableEq, Repr
 
 structure Observation where
@@ -53,6 +54,42 @@ theorem accepted_recheck_binds_each_copied_wheel (approved copied : Files) (obse
     copied wheel = approved wheel := by
   simp [passesCopyRecheck, prepared, owned, List.all_eq_true] at accepted
   exact accepted wheel listed
+
+def verifyPreparedCopy (approved : Files) (observed : Observation) : Observation :=
+  if observed.result = .prepared ∧ passesCopyRecheck approved observed = false then
+    { observed with result := .copyDigestFailed, output := .absent }
+  else observed
+
+/-- A reported transfer failure discards the newly claimed destination.
+    Validation and claim failures leave any earlier owner alone. -/
+def discardFailedTransfer (approved : Files) (observed : Observation) : Observation :=
+  match observed.result with
+  | .copyFailed .. => { observed with output := .absent }
+  | _ => verifyPreparedCopy approved observed
+
+theorem failed_transfer_leaves_destination_available (approved : Files) (observed : Observation)
+    (wheel : Wheel) (issue : CopyIssue) (failed : observed.result = .copyFailed wheel issue) :
+    (discardFailedTransfer approved observed).output = .absent := by
+  simp [discardFailedTransfer, failed]
+
+theorem retry_after_failed_transfer_repeats_with_fresh_output
+    (approved : Files) (observed : Observation) (wheel : Wheel) (issue : CopyIssue)
+    (failed : observed.result = .copyFailed wheel issue) (sources : Files) :
+    (prepare .readyToStage (discardFailedTransfer approved observed).output true sources (fun _ => none)).copies =
+      (prepare .readyToStage .absent true sources (fun _ => none)).copies := by
+  rw [failed_transfer_leaves_destination_available _ _ _ _ failed]
+
+theorem verified_preparation_binds_each_copied_wheel (approved copied : Files) (observed : Observation)
+    (prepared : (verifyPreparedCopy approved observed).result = .prepared)
+    (owned : (verifyPreparedCopy approved observed).output = .owned copied)
+    (wheel : Wheel) (listed : wheel ∈ inventory) : copied wheel = approved wheel := by
+  unfold verifyPreparedCopy at prepared owned
+  split at prepared <;> rename_i checked
+  · contradiction
+  · simp [checked] at owned
+    have accepted : passesCopyRecheck approved observed = true := by
+      cases value : passesCopyRecheck approved observed <;> simp_all
+    exact accepted_recheck_binds_each_copied_wheel approved copied observed prepared owned accepted wheel listed
 
 theorem rejected_batch_never_claims_destination (validation : WheelValidation.BatchOutcome)
     (before : Output) (claimOK : Bool) (sources : Files) (failAfter : Wheel → Option Nat)

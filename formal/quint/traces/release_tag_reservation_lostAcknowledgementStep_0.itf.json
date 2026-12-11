@@ -12,6 +12,15 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -141,6 +150,15 @@
       },
       "s": {
         "frontier": {
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
           "#bigint": "0"
         },
         "tags": {
@@ -274,6 +292,15 @@
         "frontier": {
           "#bigint": "1"
         },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -335,7 +362,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -405,6 +432,15 @@
         "frontier": {
           "#bigint": "1"
         },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -466,7 +502,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -536,6 +572,15 @@
         "frontier": {
           "#bigint": "2"
         },
+        "newestTag": {
+          "#bigint": "3"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "1"
+        },
         "tags": {
           "#map": [
             [
@@ -597,7 +642,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -614,7 +659,7 @@
                 },
                 "createTag": false,
                 "lease": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Done",
@@ -666,6 +711,15 @@
       "s": {
         "frontier": {
           "#bigint": "2"
+        },
+        "newestTag": {
+          "#bigint": "3"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "1"
         },
         "tags": {
           "#map": [
@@ -745,7 +799,7 @@
                 },
                 "createTag": false,
                 "lease": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Done",

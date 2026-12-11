@@ -1,0 +1,717 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "1"
+        },
+        "available": {
+          "#set": []
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": []
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": []
+        },
+        "tried": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "1"
+        },
+        "available": {
+          "#set": []
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": []
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": []
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "1"
+        },
+        "available": {
+          "#set": [
+            {
+              "#bigint": "11"
+            }
+          ]
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "11"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "1"
+        },
+        "available": {
+          "#set": []
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "11"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "2"
+        },
+        "available": {
+          "#set": []
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "11"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": []
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "2"
+        },
+        "available": {
+          "#set": [
+            {
+              "#bigint": "21"
+            }
+          ]
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            },
+            {
+              "#bigint": "21"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "2"
+        },
+        "available": {
+          "#set": [
+            {
+              "#bigint": "21"
+            },
+            {
+              "#bigint": "22"
+            }
+          ]
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            },
+            {
+              "#bigint": "21"
+            },
+            {
+              "#bigint": "22"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "2"
+        },
+        "available": {
+          "#set": [
+            {
+              "#bigint": "22"
+            }
+          ]
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            },
+            {
+              "#bigint": "21"
+            },
+            {
+              "#bigint": "22"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "assembled": {
+          "#set": []
+        },
+        "attempt": {
+          "#bigint": "2"
+        },
+        "available": {
+          "#set": []
+        },
+        "collision": false,
+        "downloaded": {
+          "#bigint": "0"
+        },
+        "expectedDownload": {
+          "#bigint": "0"
+        },
+        "expectedInputs": {
+          "#set": []
+        },
+        "names": {
+          "#set": [
+            {
+              "#bigint": "11"
+            },
+            {
+              "#bigint": "21"
+            },
+            {
+              "#bigint": "22"
+            }
+          ]
+        },
+        "receipts": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "succeeded": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "tried": {
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

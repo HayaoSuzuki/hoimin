@@ -9,8 +9,14 @@ from typing import NotRequired, TypedDict
 
 import pytest
 import yaml
-from test_pypi_artifact_handoff_oracle import FILES, SDK_VERSION, inspect_download
+from test_pypi_artifact_handoff_oracle import (
+    FILES,
+    NAMES,
+    SDK_VERSION,
+    inspect_download,
+)
 from test_pypi_index_verification_oracle import CONTENTS
+from test_pypi_provenance import build_attestation_bytes
 from test_release import command
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -65,6 +71,10 @@ def cases() -> list[object]:
 
 
 def content(entry: str) -> bytes:
+    if entry.startswith("attestation:"):
+        return build_attestation_bytes(
+            NAMES[int(entry.removeprefix("attestation:"))], CONTENTS["original"]
+        )
     return CONTENTS["original"] if entry.startswith("wheel:") else b"{}"
 
 

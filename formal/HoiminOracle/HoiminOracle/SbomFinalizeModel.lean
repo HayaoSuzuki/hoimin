@@ -132,6 +132,18 @@ theorem private_step_preserves_binding (state next : State) (event : Event)
       simpa [setAt] using advance_preserves_binding _ _ _ _ (bound event.caller) _ localStep
     · simpa [setAt, same] using bound caller
 
+theorem private_step_preserves_other_candidate (state next : State) (event : Event)
+    (other : Caller) (distinct : other ≠ event.caller)
+    (taken : step .privatePaths state event = some next) :
+    next.candidates other = state.candidates other := by
+  cases localStep : advance event.caller (state.phase event.caller)
+      (state.candidates event.caller) event.operation with
+  | none => simp [step, slot, localStep] at taken
+  | some change =>
+    simp [step, slot, localStep] at taken
+    subst next
+    simp [setAt, distinct]
+
 theorem private_run_preserves_binding (events : List Event) (state final : State)
     (bound : privateBinding state) (ran : run .privatePaths state events = some final) : privateBinding final := by
   induction events generalizing state with

@@ -158,6 +158,20 @@ theorem sent_tag_rejects_any_intervening_creation (current : Remote) (commands :
     receive current commands = none := by
   simp [receive, sent, occupied]
 
+theorem successful_retry_rejects_late_frontier_update (before after : Remote)
+    (original retry : Commands) (applied : receive before retry = some after)
+    (originalSent : original.updateFrontier = true) (retrySent : retry.updateFrontier = true)
+    (sameCommit : retry.request.commit = original.request.commit)
+    (differentLease : original.request.observedFrontier ≠ some original.request.commit) :
+    receive after original = none := by
+  apply sent_frontier_rejects_a_changed_old_value after original originalSent
+  unfold receive at applied
+  split at applied
+  · have installed := Option.some.inj applied
+    subst after
+    simpa [applyCommands, retrySent, sameCommit] using Ne.symm differentLease
+  · contradiction
+
 theorem omitted_frontier_keeps_its_current_value (current result : Remote) (commands : Commands)
     (omitted : commands.updateFrontier = false)
     (accepted : receive current commands = some result) :
@@ -227,5 +241,80 @@ theorem no_interference_agrees_with_atomic_push (remote : Remote) (request : Req
       simpa only [if_pos permitted, Option.some.injEq] using commands_match_install remote request tag
     · rfl
   · rfl
+
+/-- The lookup already selects the highest stable tag for the requested
+commit. A failed lookup supplies no evidence of whether the push applied. -/
+inductive TagLookup where
+  | found (version : Nat) | missing | unavailable
+  deriving DecidableEq, Repr
+
+inductive Recovery where
+  | reserved (version : Nat) | retry | exhausted | readFailed
+  deriving DecidableEq, Repr
+
+def recoverUncertainPush (remaining : Nat) : TagLookup → Recovery
+  | .found version => .reserved version
+  | .missing => if remaining = 0 then .exhausted else .retry
+  | .unavailable => .readFailed
+
+theorem observed_tag_recovers_uncertain_push (remaining version : Nat) :
+    recoverUncertainPush remaining (.found version) = .reserved version := rfl
+
+theorem retry_requires_missing_tag_and_budget (remaining : Nat) (lookup : TagLookup) :
+    recoverUncertainPush remaining lookup = .retry ↔ lookup = .missing ∧ remaining > 0 := by
+  cases lookup <;> cases remaining <;> simp [recoverUncertainPush]
+
+theorem exhausted_budget_only_accepts_observed_tag (lookup : TagLookup) (version : Nat) :
+    recoverUncertainPush 0 lookup = .reserved version ↔ lookup = .found version := by
+  cases lookup <;> simp [recoverUncertainPush]
+
+theorem unavailable_lookup_disallows_retry (remaining : Nat) :
+    recoverUncertainPush remaining .unavailable = .readFailed := rfl
+
+structure Listing where
+  frontier : Option Nat
+  tags : List (Nat × Nat)
+
+def maxTag (tags : List (Nat × Nat)) : Option (Nat × Nat) :=
+  tags.foldl (fun best tag => if (best.map Prod.fst).any (· ≥ tag.1) then best else some tag) none
+
+def frontierIsTagged (listing : Listing) : Bool :=
+  listing.frontier.all fun commit => listing.tags.any (·.2 == commit)
+
+inductive Proposal where
+  | reuse (version : Nat) | superseded | reread | push (version : Nat)
+  deriving DecidableEq, Repr
+
+def propose (listing : Listing) (commit floor : Nat) (checkFrontier := true) : Proposal :=
+  match maxTag (listing.tags.filter (·.2 == commit)) with
+  | some (version, _) => .reuse version
+  | none =>
+    let latest := maxTag listing.tags
+    if listing.frontier.any (· > commit) || latest.any (·.2 > commit) then .superseded
+    else if checkFrontier && !frontierIsTagged listing then .reread
+    else .push ((latest.map (fun tag => max floor (tag.1 + 1))).getD floor)
+
+theorem proposed_version_requires_tagged_frontier (listing : Listing) (commit floor version : Nat)
+    (proposed : propose listing commit floor = .push version) : frontierIsTagged listing = true := by
+  cases tagged : frontierIsTagged listing with
+  | true => rfl
+  | false =>
+    simp [propose, tagged] at proposed
+    split at proposed
+    · contradiction
+    · split at proposed <;> contradiction
+
+theorem proposed_version_exceeds_visible_maximum (listing : Listing) (commit floor version previous owner : Nat)
+    (latest : maxTag listing.tags = some (previous, owner))
+    (proposed : propose listing commit floor = .push version) : previous < version := by
+  simp [propose, latest] at proposed
+  split at proposed
+  · contradiction
+  · split at proposed
+    · contradiction
+    · split at proposed
+      · contradiction
+      · simp at proposed
+        omega
 
 end HoiminOracle.ReleaseTagPush

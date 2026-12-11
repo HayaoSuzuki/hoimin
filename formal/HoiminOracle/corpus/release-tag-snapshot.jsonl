@@ -1,0 +1,5 @@
+{"completes":true,"expected":{"outcome":"reserved","reads":2,"tag":"v2.0.1"},"id":"frontier_only_then_complete","mode":"internal-fixture","prior_tag":false,"schema":1,"target_prior":false}
+{"completes":false,"expected":{"outcome":"exhausted","reads":3,"tag":null},"id":"frontier_only_at_exhaustion","mode":"internal-fixture","prior_tag":false,"schema":1,"target_prior":false}
+{"completes":false,"expected":{"outcome":"exhausted","reads":3,"tag":null},"id":"unrelated_prior_tag_does_not_match_frontier","mode":"internal-fixture","prior_tag":true,"schema":1,"target_prior":false}
+{"completes":false,"expected":{"outcome":"reused","reads":1,"tag":"v1.0.0"},"id":"already_visible_tag_can_be_reused","mode":"internal-fixture","prior_tag":true,"schema":1,"target_prior":true}
+{"completes":false,"expected":{"outcome":"superseded","reads":1,"tag":null},"id":"older_untagged_commit_is_superseded","mode":"internal-fixture","prior_tag":false,"schema":1,"target_prior":true}

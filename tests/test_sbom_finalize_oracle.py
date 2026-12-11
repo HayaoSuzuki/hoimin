@@ -47,7 +47,9 @@ def cases() -> list[object]:
     rows = [
         json.loads(line) for line in corpus.read_text(encoding="utf-8").splitlines()
     ]
-    return [pytest.param(row, id=f"{row['layout']}-{row['id']}") for row in rows]
+    return [
+        pytest.param(row, id=row["id"]) for row in rows if row["layout"] == "private"
+    ]
 
 
 def document_at(path: Path) -> str:
@@ -71,29 +73,16 @@ def document_at(path: Path) -> str:
 class Replay:
     events: list[Event]
     output: Path
-    layout: Literal["shared", "private"]
     caller: ContextVar[str] = field(default_factory=lambda: ContextVar("sbom-caller"))
     changed: Condition = field(default_factory=Condition)
     cursor: int = 0
     checked: dict[str, str] = field(default_factory=dict)
     moved: dict[str, str] = field(default_factory=dict)
+    candidates: dict[str, Path] = field(default_factory=dict)
 
-    def candidate_for(self, who: str) -> Path:
-        if self.layout == "private":
-            return self.output.with_name(f".{self.output.name}.{who}.tmp")
-        return self.output.with_name(self.output.stem + ".tmp")
-
-    def use_private_candidate_paths(self, mocks: ExitStack) -> None:
-        with_suffix = Path.with_suffix
-
-        def choose_path(path: Path, suffix: str) -> Path:
-            if path == self.output and suffix == ".tmp":
-                return self.candidate_for(self.caller.get())
-            return with_suffix(path, suffix)
-
-        mocks.enter_context(
-            patch.object(Path, "with_suffix", autospec=True, side_effect=choose_path)
-        )
+    def candidate_document(self, who: str) -> str:
+        candidate = self.candidates.get(who)
+        return document_at(candidate) if candidate is not None else "absent"
 
     def is_turn(self) -> bool:
         return self.cursor == len(self.events) or (
@@ -124,8 +113,10 @@ class Replay:
         unlink = Path.unlink
 
         def write_candidate(path: Path, data: str, *, encoding: str) -> int:
-            assert path == self.candidate_for(self.caller.get())
+            assert path != self.output
+            assert path.parent == self.output.parent
             with self.operation("write") as action:
+                self.candidates[self.caller.get()] = path
                 match action:
                     case "write_refused":
                         msg = "write_failed"
@@ -143,13 +134,13 @@ class Replay:
                         return write(path, data, encoding=encoding)
 
         def validate_candidate(path: Path, asset: Path, *identity: str) -> None:
-            assert path == self.candidate_for(self.caller.get())
+            assert path == self.candidates[self.caller.get()]
             with self.operation("validate"):
                 validate(path, asset, *identity)
                 self.checked[self.caller.get()] = document_at(path)
 
         def replace_candidate(path: Path, target: Path) -> Path:
-            assert path == self.candidate_for(self.caller.get())
+            assert path == self.candidates[self.caller.get()]
             assert target == self.output
             with self.operation("replace") as action:
                 if action == "replace_refused":
@@ -160,7 +151,7 @@ class Replay:
                 return published
 
         def unlink_candidate(path: Path, *, missing_ok: bool = False) -> None:
-            assert path == self.candidate_for(self.caller.get())
+            assert path == self.candidates[self.caller.get()]
             with self.operation("unlink") as action:
                 if action == "unlink_refused":
                     msg = "cleanup_failed"
@@ -183,7 +174,7 @@ class Replay:
         )
 
     def classify(self, error: OSError | ValueError) -> str:
-        candidate = self.candidate_for(self.caller.get())
+        candidate = self.candidates[self.caller.get()]
         if isinstance(error, FinalizeIOError):
             return str(error)
         if isinstance(error, FileNotFoundError) and error.filename == str(candidate):
@@ -218,6 +209,7 @@ class Replay:
 def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> None:
     assert fixture["schema"] == 1
     assert fixture["mode"] == "internal-fixture"
+    assert fixture["layout"] == "private"
     root = tmp_path.resolve()
     source_tree(root)
     raw = capture_file(root, TARGET)
@@ -227,10 +219,8 @@ def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> Non
     for caller, asset in assets.items():
         asset.write_bytes(f"artifact {caller}".encode())
 
-    replay = Replay(fixture["events"], output, fixture["layout"])
+    replay = Replay(fixture["events"], output)
     with ExitStack() as mocks, ThreadPoolExecutor(max_workers=2) as pool:
-        if replay.layout == "private":
-            replay.use_private_candidate_paths(mocks)
         replay.instrument(mocks)
         started = {event["caller"] for event in fixture["events"]}
         calls = {
@@ -244,10 +234,9 @@ def test_finalize_schedule_matches_lean(fixture: Fixture, tmp_path: Path) -> Non
         }
     assert replay.cursor == len(fixture["events"])
     results |= {
-        "candidate_a": document_at(replay.candidate_for("a")),
-        "candidate_b": document_at(replay.candidate_for("b"))
-        if replay.layout == "private"
-        else "absent",
+        "candidate_a": replay.candidate_document("a"),
+        "candidate_b": replay.candidate_document("b"),
         "published": document_at(output),
     }
     assert results == fixture["expected"]
+    assert len(set(replay.candidates.values())) == len(started)

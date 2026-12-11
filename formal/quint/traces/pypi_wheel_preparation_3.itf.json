@@ -263,7 +263,7 @@
         },
         "retried": false,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -283,6 +283,279 @@
           }
         },
         "claimAttempted": false,
+        "completed": [],
+        "directory": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Creating",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "EmptyFirst",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "attempted": [],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
+        "completed": [],
+        "directory": {
+          "tag": "Claimed",
+          "value": {
+            "#tup": []
+          }
+        },
+        "files": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "phase": {
+          "tag": "Copying",
+          "value": {
+            "#tup": []
+          }
+        },
+        "priorFiles": {
+          "#map": [
+            [
+              {
+                "tag": "Macos",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Manylinux",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "tag": "Windows",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Missing",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retried": false,
+        "scenario": {
+          "tag": "EmptyFirst",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "attempted": [
+          {
+            "tag": "Macos",
+            "value": {
+              "#tup": []
+            }
+          }
+        ],
+        "before": {
+          "tag": "Absent",
+          "value": {
+            "#tup": []
+          }
+        },
+        "claimAttempted": true,
         "completed": [],
         "directory": {
           "tag": "Absent",
@@ -389,14 +662,14 @@
           ]
         },
         "result": {
-          "tag": "MetadataFailed",
+          "tag": "CopyFailed",
           "value": {
             "#tup": []
           }
         },
         "retried": false,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -405,7 +678,7 @@
     },
     {
       "#meta": {
-        "index": 3
+        "index": 5
       },
       "s": {
         "attempted": [],
@@ -529,7 +802,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -538,7 +811,7 @@
     },
     {
       "#meta": {
-        "index": 4
+        "index": 6
       },
       "s": {
         "attempted": [],
@@ -662,7 +935,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -671,7 +944,7 @@
     },
     {
       "#meta": {
-        "index": 5
+        "index": 7
       },
       "s": {
         "attempted": [],
@@ -795,313 +1068,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 6
-      },
-      "s": {
-        "attempted": [
-          {
-            "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "before": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "claimAttempted": true,
-        "completed": [
-          {
-            "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "directory": {
-          "tag": "Claimed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "files": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Complete",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Copying",
-          "value": {
-            "#tup": []
-          }
-        },
-        "priorFiles": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": true,
-        "scenario": {
-          "tag": "InvalidMetadata",
-          "value": {
-            "#tup": []
-          }
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 7
-      },
-      "s": {
-        "attempted": [
-          {
-            "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Manylinux",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "before": {
-          "tag": "Absent",
-          "value": {
-            "#tup": []
-          }
-        },
-        "claimAttempted": true,
-        "completed": [
-          {
-            "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Manylinux",
-            "value": {
-              "#tup": []
-            }
-          }
-        ],
-        "directory": {
-          "tag": "Claimed",
-          "value": {
-            "#tup": []
-          }
-        },
-        "files": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Complete",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Complete",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "phase": {
-          "tag": "Copying",
-          "value": {
-            "#tup": []
-          }
-        },
-        "priorFiles": {
-          "#map": [
-            [
-              {
-                "tag": "Macos",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Manylinux",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "tag": "Windows",
-                "value": {
-                  "#tup": []
-                }
-              },
-              {
-                "tag": "Missing",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "result": {
-          "tag": "Pending",
-          "value": {
-            "#tup": []
-          }
-        },
-        "retried": true,
-        "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -1119,18 +1086,6 @@
             "value": {
               "#tup": []
             }
-          },
-          {
-            "tag": "Manylinux",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Windows",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "before": {
@@ -1143,18 +1098,6 @@
         "completed": [
           {
             "tag": "Macos",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Manylinux",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Windows",
             "value": {
               "#tup": []
             }
@@ -1190,7 +1133,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1204,7 +1147,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1213,7 +1156,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -1265,14 +1208,14 @@
           ]
         },
         "result": {
-          "tag": "Prepared",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -1296,12 +1239,6 @@
             "value": {
               "#tup": []
             }
-          },
-          {
-            "tag": "Windows",
-            "value": {
-              "#tup": []
-            }
           }
         ],
         "before": {
@@ -1320,12 +1257,6 @@
           },
           {
             "tag": "Manylinux",
-            "value": {
-              "#tup": []
-            }
-          },
-          {
-            "tag": "Windows",
             "value": {
               "#tup": []
             }
@@ -1375,7 +1306,7 @@
                 }
               },
               {
-                "tag": "Complete",
+                "tag": "Missing",
                 "value": {
                   "#tup": []
                 }
@@ -1384,7 +1315,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Copying",
           "value": {
             "#tup": []
           }
@@ -1436,14 +1367,14 @@
           ]
         },
         "result": {
-          "tag": "Prepared",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -1555,7 +1486,7 @@
           ]
         },
         "phase": {
-          "tag": "Done",
+          "tag": "Checking",
           "value": {
             "#tup": []
           }
@@ -1607,14 +1538,14 @@
           ]
         },
         "result": {
-          "tag": "Prepared",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -1785,7 +1716,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -1956,7 +1887,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2127,7 +2058,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2298,7 +2229,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2469,7 +2400,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2640,7 +2571,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2811,7 +2742,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -2982,7 +2913,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -3153,7 +3084,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -3324,7 +3255,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -3495,7 +3426,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -3666,7 +3597,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -3837,7 +3768,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }
@@ -4008,7 +3939,7 @@
         },
         "retried": true,
         "scenario": {
-          "tag": "InvalidMetadata",
+          "tag": "EmptyFirst",
           "value": {
             "#tup": []
           }

@@ -12,6 +12,15 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -143,6 +152,15 @@
         "frontier": {
           "#bigint": "0"
         },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
         "tags": {
           "#map": [
             [
@@ -187,33 +205,6 @@
               },
               {
                 "attempts": {
-                  "#bigint": "0"
-                },
-                "commit": {
-                  "#bigint": "0"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Idle",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "0"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
                   "#bigint": "1"
                 },
                 "commit": {
@@ -232,6 +223,33 @@
                 "updateFrontier": false,
                 "version": {
                   "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
                 }
               }
             ],
@@ -274,135 +292,13 @@
         "frontier": {
           "#bigint": "0"
         },
-        "tags": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "#bigint": "0"
-              }
-            ],
-            [
-              {
-                "#bigint": "4"
-              },
-              {
-                "#bigint": "0"
-              }
-            ]
-          ]
+        "newestTag": {
+          "#bigint": "0"
         },
-        "workers": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "attempts": {
-                  "#bigint": "1"
-                },
-                "commit": {
-                  "#bigint": "1"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Staged",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "1"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Staged",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "1"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "attempts": {
-                  "#bigint": "0"
-                },
-                "commit": {
-                  "#bigint": "0"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Idle",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "0"
-                }
-              }
-            ]
-          ]
-        }
-      }
-    },
-    {
-      "#meta": {
-        "index": 3
-      },
-      "s": {
-        "frontier": {
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
           "#bigint": "0"
         },
         "tags": {
@@ -452,7 +348,7 @@
                   "#bigint": "1"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "createTag": true,
                 "lease": {
@@ -466,13 +362,126 @@
                 },
                 "updateFrontier": true,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "1"
                 }
               }
             ],
             [
               {
                 "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
               },
               {
                 "attempts": {
@@ -486,14 +495,41 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Staged",
+                  "tag": "Retry",
                   "value": {
                     "#tup": []
                   }
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "1"
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
                 }
               }
             ],
@@ -534,7 +570,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -551,7 +596,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -580,34 +625,7 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
-                },
-                "commit": {
-                  "#bigint": "1"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Retry",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
                   "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "1"
                 },
                 "commit": {
                   "#bigint": "2"
@@ -625,6 +643,33 @@
                 "updateFrontier": false,
                 "version": {
                   "#bigint": "1"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "0"
+                },
+                "commit": {
+                  "#bigint": "0"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Idle",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
                 }
               }
             ],
@@ -665,7 +710,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -682,7 +736,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -711,24 +765,24 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
-                "createTag": false,
+                "createTag": true,
                 "lease": {
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Done",
+                  "tag": "Advertised",
                   "value": {
                     "#tup": []
                   }
                 },
-                "updateFrontier": false,
+                "updateFrontier": true,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -738,24 +792,24 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "commit": {
-                  "#bigint": "2"
+                  "#bigint": "0"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Staged",
+                  "tag": "Idle",
                   "value": {
                     "#tup": []
                   }
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 }
               }
             ],
@@ -796,7 +850,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -813,7 +876,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -842,24 +905,24 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
-                "createTag": false,
+                "createTag": true,
                 "lease": {
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Done",
+                  "tag": "Advertised",
                   "value": {
                     "#tup": []
                   }
                 },
-                "updateFrontier": false,
+                "updateFrontier": true,
                 "version": {
-                  "#bigint": "2"
+                  "#bigint": "1"
                 }
               }
             ],
@@ -872,21 +935,21 @@
                   "#bigint": "1"
                 },
                 "commit": {
-                  "#bigint": "2"
+                  "#bigint": "1"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Retry",
+                  "tag": "Staged",
                   "value": {
                     "#tup": []
                   }
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -927,7 +990,30 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": [
+            {
+              "commit": {
+                "#bigint": "2"
+              },
+              "createTag": true,
+              "lease": {
+                "#bigint": "0"
+              },
+              "updateFrontier": true,
+              "version": {
+                "#bigint": "1"
+              }
+            }
+          ]
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -944,7 +1030,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -973,6 +1059,33 @@
               },
               {
                 "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Retry",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
                   "#bigint": "1"
                 },
                 "commit": {
@@ -983,33 +1096,6 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Done",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
-                },
-                "phase": {
                   "tag": "Staged",
                   "value": {
                     "#tup": []
@@ -1017,7 +1103,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1058,7 +1144,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1075,7 +1170,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1104,6 +1199,33 @@
               },
               {
                 "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Retry",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
                   "#bigint": "1"
                 },
                 "commit": {
@@ -1114,7 +1236,7 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Done",
+                  "tag": "Staged",
                   "value": {
                     "#tup": []
                   }
@@ -1122,33 +1244,6 @@
                 "updateFrontier": false,
                 "version": {
                   "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": true,
-                "lease": {
-                  "#bigint": "1"
-                },
-                "phase": {
-                  "tag": "Advertised",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": true,
-                "version": {
-                  "#bigint": "3"
                 }
               }
             ],
@@ -1189,7 +1284,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1206,7 +1310,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1235,6 +1339,33 @@
               },
               {
                 "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
                   "#bigint": "1"
                 },
                 "commit": {
@@ -1245,7 +1376,7 @@
                   "#bigint": "0"
                 },
                 "phase": {
-                  "tag": "Done",
+                  "tag": "Staged",
                   "value": {
                     "#tup": []
                   }
@@ -1253,33 +1384,6 @@
                 "updateFrontier": false,
                 "version": {
                   "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
-                },
-                "phase": {
-                  "tag": "Retry",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "3"
                 }
               }
             ],
@@ -1320,7 +1424,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1337,7 +1450,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1366,41 +1479,14 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Done",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
                 },
                 "phase": {
                   "tag": "Failed",
@@ -1410,7 +1496,34 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1451,7 +1564,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1468,7 +1590,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1497,41 +1619,14 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Done",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
                 },
                 "phase": {
                   "tag": "Failed",
@@ -1541,7 +1636,34 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1558,7 +1680,7 @@
                 },
                 "createTag": false,
                 "lease": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Staged",
@@ -1568,7 +1690,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1582,7 +1704,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "1"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1599,7 +1730,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1628,41 +1759,14 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Done",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
                 },
                 "phase": {
                   "tag": "Failed",
@@ -1672,7 +1776,34 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1689,7 +1820,7 @@
                 },
                 "createTag": true,
                 "lease": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Advertised",
@@ -1699,7 +1830,7 @@
                 },
                 "updateFrontier": true,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "1"
                 }
               }
             ]
@@ -1713,7 +1844,16 @@
       },
       "s": {
         "frontier": {
-          "#bigint": "2"
+          "#bigint": "0"
+        },
+        "newestTag": {
+          "#bigint": "0"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1730,7 +1870,7 @@
                 "#bigint": "2"
               },
               {
-                "#bigint": "1"
+                "#bigint": "0"
               }
             ],
             [
@@ -1738,7 +1878,7 @@
                 "#bigint": "3"
               },
               {
-                "#bigint": "2"
+                "#bigint": "0"
               }
             ],
             [
@@ -1759,41 +1899,14 @@
               },
               {
                 "attempts": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "commit": {
-                  "#bigint": "1"
+                  "#bigint": "2"
                 },
                 "createTag": false,
                 "lease": {
                   "#bigint": "0"
-                },
-                "phase": {
-                  "tag": "Done",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "2"
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
                 },
                 "phase": {
                   "tag": "Failed",
@@ -1803,7 +1916,34 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": true,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Advertised",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": true,
+                "version": {
+                  "#bigint": "2"
                 }
               }
             ],
@@ -1820,7 +1960,7 @@
                 },
                 "createTag": false,
                 "lease": {
-                  "#bigint": "1"
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Retry",
@@ -1830,7 +1970,7 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "0"
                 }
               }
             ]
@@ -1844,7 +1984,16 @@
       },
       "s": {
         "frontier": {
+          "#bigint": "1"
+        },
+        "newestTag": {
           "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
         },
         "tags": {
           "#map": [
@@ -1869,7 +2018,7 @@
                 "#bigint": "3"
               },
               {
-                "#bigint": "2"
+                "#bigint": "0"
               }
             ],
             [
@@ -1887,6 +2036,33 @@
             [
               {
                 "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
               },
               {
                 "attempts": {
@@ -1913,33 +2089,6 @@
             ],
             [
               {
-                "#bigint": "2"
-              },
-              {
-                "attempts": {
-                  "#bigint": "2"
-                },
-                "commit": {
-                  "#bigint": "2"
-                },
-                "createTag": false,
-                "lease": {
-                  "#bigint": "1"
-                },
-                "phase": {
-                  "tag": "Failed",
-                  "value": {
-                    "#tup": []
-                  }
-                },
-                "updateFrontier": false,
-                "version": {
-                  "#bigint": "3"
-                }
-              }
-            ],
-            [
-              {
                 "#bigint": "3"
               },
               {
@@ -1951,7 +2100,120 @@
                 },
                 "createTag": false,
                 "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Retry",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 15
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
                   "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
                 },
                 "phase": {
                   "tag": "Done",
@@ -1961,7 +2223,174 @@
                 },
                 "updateFrontier": false,
                 "version": {
-                  "#bigint": "3"
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Retry",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ]
+          ]
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 16
+      },
+      "s": {
+        "frontier": {
+          "#bigint": "1"
+        },
+        "newestTag": {
+          "#bigint": "2"
+        },
+        "pending": {
+          "#set": []
+        },
+        "priorFrontier": {
+          "#bigint": "0"
+        },
+        "tags": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "#bigint": "1"
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "#bigint": "0"
+              }
+            ],
+            [
+              {
+                "#bigint": "4"
+              },
+              {
+                "#bigint": "0"
+              }
+            ]
+          ]
+        },
+        "workers": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "attempts": {
+                  "#bigint": "1"
+                },
+                "commit": {
+                  "#bigint": "1"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Done",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "2"
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "attempts": {
+                  "#bigint": "2"
+                },
+                "commit": {
+                  "#bigint": "2"
+                },
+                "createTag": false,
+                "lease": {
+                  "#bigint": "0"
+                },
+                "phase": {
+                  "tag": "Failed",
+                  "value": {
+                    "#tup": []
+                  }
+                },
+                "updateFrontier": false,
+                "version": {
+                  "#bigint": "0"
                 }
               }
             ]

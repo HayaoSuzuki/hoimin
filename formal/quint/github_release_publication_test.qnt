@@ -1,36 +1,113 @@
 module GitHubReleasePublicationTest {
   import GitHubReleasePublication.* from "./github_release_publication"
 
-  action createForUpload = inspect.then(create(Acknowledged))
+  action planDraft = plan(true)
+  action createForUpload = inspect.then(create(Acknowledged)).then(confirmCreation(true)).then(planDraft)
   action uploadAll = transfer(2, Uploaded).then(transfer(1, Uploaded))
     .then(transfer(3, Uploaded)).then(finishUpload)
+  action repairAsset(name: int): bool = transfer(name, Uploaded).then(finishUpload)
+  action check = checkDraftAssets(true, false)
 
   run createCanSucceedWithoutItsReplyTest = init.then(inspect).then(create(AppliedWithoutReply))
-    .expect(s.release == Draft and s.phase == Failed and Safety)
-    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .expect(s.release == Draft and s.phase == ConfirmingCreation and Safety)
+    .then(confirmCreation(true)).then(planDraft).then(uploadAll).then(check).then(publish(Acknowledged))
     .expect(s.release == Published and s.phase == Succeeded and Safety)
 
-  run clobberCanRemoveAnAssetAndStillFailTest = initDraft.then(inspect)
+  run unavailableInitialListingBlocksCreationTest = init.then(inspectUnavailable)
+    .expect(s.release == Missing and s.phase == Failed and Safety)
+    .then(create(Acknowledged).fail())
+
+  run assumingAbsenceOnFailedListingViolatesSafetyTest = init
+    .then(assumesMissingOnErrorStep).expect(not(Safety))
+
+  run creationAcknowledgementRequiresConfirmationTest = init.then(inspect)
+    .then(create(Acknowledged)).then(bypassesCreateConfirmationStep).expect(not(Safety))
+
+  run rejectedCreateLeavesNoDraftAfterConfirmationTest = init.then(inspect)
+    .then(create(Rejected)).then(confirmCreation(true))
+    .expect(s.release == Missing and s.phase == Failed and Safety)
+
+  run clobberCanRemoveAnUnverifiedAssetAndStillFailTest = initDraft.then(inspect).then(planDraft)
     .then(transfer(1, RemovedThenFailed)).then(transfer(2, Unchanged)).then(transfer(3, Uploaded))
-    .then(finishUpload)
+    .then(finishUpload).then(check)
     .expect(s.release == Draft and s.phase == Failed and s.assets.get(1) == Absent
       and s.assets.get(2) == Starter and s.assets.get(3) == Verified and Safety)
-    .then(inspect).then(uploadAll).then(lookupId(true)).then(publish(Acknowledged))
+    .then(inspect).then(planDraft).then(transfer(1, Uploaded)).then(repairAsset(2))
+    .then(check).then(publish(Acknowledged))
     .expect(complete and s.extraAsset and s.release == Published and Safety)
 
-  run storedAssetWithLostResponseBlocksPublishTest = init.then(createForUpload)
+  run storedAssetWithLostResponseCanPublishAfterVerificationTest = init.then(createForUpload)
     .then(transfer(1, StoredWithoutReply)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
-    .then(finishUpload)
-    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
-    .then(lookupId(true).fail())
+    .then(finishUpload).then(check).then(publish(Acknowledged))
+    .expect(complete and s.release == Published and s.phase == Succeeded and Safety)
 
-  run idLookupFailureLeavesDraftTest = init.then(createForUpload).then(uploadAll)
-    .then(lookupId(false)).expect(complete and s.release == Draft and s.phase == Failed and Safety)
+  run unavailableConfirmationLeavesDraftTest = init.then(inspect).then(create(Acknowledged))
+    .then(confirmCreation(false)).expect(s.release == Draft and s.phase == Failed and Safety)
     .then(publish(Acknowledged).fail())
 
   run lostPublishResponseReusesPublishedReleaseTest = init.then(createForUpload).then(uploadAll)
-    .then(lookupId(true)).then(publish(AppliedWithoutReply))
-    .expect(complete and s.release == Published and s.phase == Failed and Safety)
-    .then(inspect).expect(s.release == Published and s.phase == Succeeded and Safety)
+    .then(check).then(publish(AppliedWithoutReply))
+    .expect(s.release == Published and s.phase == ConfirmingPublication and Safety)
+    .then(confirmPublication(true)).then(checkPublishedAssets(true))
+    .expect(s.release == Published and s.phase == Succeeded and Safety)
     .then(transfer(1, RemovedThenFailed).fail())
+
+  run lostResponseWithUnavailableConfirmationCanRetryTest = init.then(createForUpload).then(uploadAll)
+    .then(check).then(publish(AppliedWithoutReply)).then(confirmPublication(false))
+    .expect(s.release == Published and s.phase == Failed and Safety)
+    .then(inspect).then(checkPublishedAssets(true))
+    .expect(s.phase == Succeeded and s.selected == Set() and Safety)
+
+  run lostResponseWithBadListingFailsTest = init.then(createForUpload).then(uploadAll)
+    .then(check).then(publish(AppliedWithoutReply)).then(confirmPublication(true))
+    .then(checkPublishedAssets(false)).expect(s.release == Published and s.phase == Failed and Safety)
+
+  run rejectedPublicationRemainsDraftTest = init.then(createForUpload).then(uploadAll)
+    .then(check).then(publish(Rejected)).then(confirmPublication(true))
+    .expect(s.release == Draft and s.phase == Failed and Safety)
+
+  run preexistingPublicationWithDifferentAssetFailsTest = init.then(loadPublished(Previous))
+    .then(inspect).then(checkPublishedAssets(true))
+    .expect(s.release == Published and s.assets.get(1) == Previous and s.phase == Failed and Safety)
+
+  run trustingPublishedStateViolatesSafetyTest = init
+    .then(trustsPublishedStateStep).then(trustsPublishedStateStep)
+    .expect(s.phase == Succeeded and not(Safety))
+
+  run unavailableAssetListingLeavesDraftTest = init.then(createForUpload).then(uploadAll)
+    .then(checkDraftAssets(false, false))
+    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
+    .then(publish(Acknowledged).fail())
+
+  run changedUploadRemainsDraftUntilCorrectedTest = init.then(createForUpload)
+    .then(transfer(1, UploadedChanged)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(finishUpload).then(check)
+    .expect(s.release == Draft and s.assets.get(1) == Changed and s.phase == Failed and Safety)
+    .then(inspect).then(planDraft).then(repairAsset(1)).then(check).then(publish(Acknowledged))
+    .expect(complete and s.release == Published and Safety)
+
+  run completeDraftRetryOmitsUploadTest = init.then(createForUpload).then(uploadAll)
+    .then(checkDraftAssets(false, false)).then(inspect).then(planDraft)
+    .expect(s.phase == Publishing and s.selected == Set() and Safety)
+    .then(publish(Acknowledged)).expect(s.release == Published and Safety)
+
+  run failedRepairPreservesVerifiedAssetsTest = init.then(loadPartiallyVerifiedDraft)
+    .then(inspect).then(planDraft)
+    .then(transfer(2, RemovedThenFailed)).then(repairAsset(3)).then(check)
+    .expect(s.phase == Failed and s.assets.get(1) == Verified and Safety)
+
+  run unavailablePreflightPreventsUploadTest = initDraft.then(inspect)
+    .then(plan(false)).expect(s.phase == Failed and s.assets.get(1) == Previous and Safety)
+    .then(transfer(1, RemovedThenFailed).fail())
+
+  run clobberingVerifiedAssetsViolatesSafetyTest = init.then(loadPartiallyVerifiedDraft)
+    .then(inspect).then(clobbersVerifiedAssetsStep).expect(not(Safety))
+
+  run bypassingDraftDigestComparisonViolatesSafetyTest = init.then(createForUpload)
+    .then(transfer(1, UploadedChanged)).then(transfer(2, Uploaded)).then(transfer(3, Uploaded))
+    .then(finishUpload).then(bypassesAssetCheckStep).expect(not(Safety))
+
+  run newUnverifiedLocalAssetIsNeverUploadedTest = init.then(createForUpload)
+    .then(addUnverifiedLocalAsset).then(uploadAll).then(check).then(publish(Acknowledged))
+    .expect(s.localExtra and not(s.extraAsset) and s.release == Published and Safety)
 }

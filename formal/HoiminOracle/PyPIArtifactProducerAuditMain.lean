@@ -39,6 +39,7 @@ private def callName : UploadCall → String
 private def inspectionName : Inspection → String
   | .blocked => "blocked" | .absent => "absent" | .verified => "verified" | .stagedWheelCount => "staged_wheel_count"
   | .invalidUploadLayout => "invalid_upload_layout"
+  | .invalidBuildAttestation => "invalid_build_attestation"
 
 private def outputJson (upload : Upload) (visible : Bool) : Json :=
   let inspection := inspectUploaded upload visible

@@ -32,7 +32,8 @@ if arguments["competing"]:
     ).splitlines()
     env = {key: value for key, value in os.environ.items() if key not in repo_env}
     env["HOIMIN_COMPETING_PUSH"] = "1"
-    subprocess.run(arguments["competing"], env=env, check=True, timeout=10)
+    for command in arguments["competing"]:
+        subprocess.run(command, env=env, check=True, timeout=10)
     Path(arguments["completed"]).touch()
 """
 
@@ -64,7 +65,7 @@ class Fixture(TypedDict):
     id: str
     advertised: Refs
     request: Request
-    intervening: Request | None
+    intervening: list[Request]
     sent: list[RefUpdate]
     expected: Expected
 
@@ -142,7 +143,7 @@ def wire_updates(lines: str, ids: dict[str, int]) -> list[RefUpdate]:
 def test_atomic_push_matches_lean_commands_and_refs(
     tmp_path: Path, mocker: MockerFixture, case: Fixture
 ) -> None:
-    assert case["schema"] == 1
+    assert case["schema"] == 2
     assert case["mode"] == "internal-fixture"
     mocker.patch.dict(
         os.environ, GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, LC_ALL="C"
@@ -155,20 +156,16 @@ def test_atomic_push_matches_lean_commands_and_refs(
     completed = tmp_path / "completed"
     arguments = tmp_path / "hook.json"
     helper = tmp_path / "hook.py"
-    competitor = case["intervening"]
+    competitors = case["intervening"]
     arguments.write_text(
         json.dumps(
             {
                 "commands": str(sent),
                 "completed": str(completed),
                 "competing": [
-                    "git",
-                    "-C",
-                    str(checkout),
-                    *push_arguments(competitor, commits),
-                ]
-                if competitor is not None
-                else [],
+                    ["git", "-C", str(checkout), *push_arguments(competitor, commits)]
+                    for competitor in competitors
+                ],
             }
         ),
         encoding="utf-8",
@@ -185,7 +182,7 @@ def test_atomic_push_matches_lean_commands_and_refs(
 
     pushed = git(checkout, *push_arguments(case["request"], commits), check=False)
 
-    if competitor is not None:
+    if competitors:
         assert completed.is_file(), pushed.stderr
     lines = sent.read_text(encoding="utf-8") if sent.exists() else ""
     assert wire_updates(lines, ids) == sorted(

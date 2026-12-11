@@ -59,7 +59,9 @@ ln -s ../../formal/quint/skills/shrink-contract-trace .claude/skills/shrink-cont
 ```
 
 Logs and resource statistics go to `_build/`. The POSIX process-tree guard limits
-each command to 20 seconds and 2048 MiB RSS. Java heap is 1 GiB; TLC uses one worker.
+commands to 20 seconds by default and 2048 MiB RSS. The `PyPIPublication` TLC
+search has a 45-second limit to complete the three-dispatch model on CI. Java
+heap is 1 GiB and TLC uses one worker.
 The models run sequentially. Timeout, memory exhaustion, syntax errors and missing
 Java never count as successful negative-control detection. If the guard
 cannot inspect the command's process tree, it reports the failure on stderr
@@ -95,20 +97,25 @@ section gives the cases, assumptions and proofs behind its observation.
 
 | Surface | Trigger and observed result | Evidence and limits |
 | --- | --- | --- |
-| PyPI artifact inspection | Extract a ZIP with two of the three wheels. A metadata 404 makes inspection emit `published=false`. Twine sends the two wheels and completes whether or not the missing wheel's build attestation remains in the ZIP. After the simulated index retains the wheels, verification fails, and fresh inspection with all three wheels rejects the partial index release. | `internal-fixture`. The inspection CLI and pinned Twine run locally. The fixture supplies publish attestations and index replies. The proposed inventory check was exercised in tests. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
-| PyPI build attestation | Supply all three wheels and a publish attestation for each, with one original build attestation missing. Twine completes the batch. Inspection of the simulated index rejects the wheel that lacks the required build predicate. | `internal-fixture`. The replay captures the multipart bodies and runs Hoimin's verifier with a simulated index response. [Upload replay](#preparing-and-retrying-wheel-uploads) |
-| PyPI wheel identity | Replace a source wheel between SHA-256 validation and copying. The direct copy stages bytes that differ from the manifest entry. With a matching build bundle for the copied bytes that passes the commit policy, the outer staging command also succeeds. With only the original bundle available, it rejects the wheel. | `internal-fixture`. Real wheel bytes and subject digests are compared. The fixture supplies successful external signature checks for the replacement. [Wheel preparation](#pypi-wheel-preparation-directory) |
-| SBOM finalization | Let the first call validate its temporary file, then let a second call write at the same path before the first renames it. The first can publish another document or malformed bytes and return success. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the overwrite and rename boundaries. [SBOM finalization](#sbom-finalization) |
-| SBOM manifest assembly | Replace the companion asset after the SBOM's digest binding passes. Assembly can write a manifest for the replacement bytes. A matching manifest of the changed inventory can also pass `--verify` in the same schedule. | `internal-fixture`. The replay changes files between real validation and hashing operations. The stability premise and its proof are in the model section. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
-| GitHub Release asset handoff | Change a standalone archive after `checksums --verify` succeeds. The next step passes the changed archive and original manifest to `gh release upload`, then asks to publish the draft. A later run sees the published release and leaves its files alone. | `internal-fixture`. The real verification command and workflow shell run locally. The test double reads the supplied files and acknowledges the upload and publication. [GitHub Release publication](#github-release-draft-publication) |
-| Release version writes | Hard-link `Cargo.toml` and `uv.lock` in a working tree, then run `set_version`. The final write through `uv.lock` can restore the previous Cargo version visible through `Cargo.toml`. The call reports success and a retry repeats the result. | `internal-fixture`. The replay exercises the real writer in a temporary tree with shared file identities. [Version writes](#release-version-writes) |
-| Version fields in TOML examples | Put a comment before the actual version fields in `Cargo.toml` and `pyproject.toml`, with examples in multiline strings. The CLI updates the examples and the lockfiles and reports success. The parsed manifest versions stay at their previous values. | Local CLI replay with valid TOML based on the actual manifests. Locked Cargo rejects the resulting version mismatch. [Version writes](#release-version-writes) |
-| Overlapping version updates | Pause the first call after it writes `Cargo.toml`. Run a second call for another version to completion, then resume the first. Both succeed. `Cargo.toml` retains the second version and the other three files retain the first. | `internal-fixture`. The replay uses actual writes and replacement operations in one temporary checkout. Locked Cargo rejects the resulting mismatch. [Version writes](#release-version-writes) |
-| Release version retry | Interrupt the `Cargo.lock` write after the project version records but before `zstd-sys`. Retrying succeeds with a parseable lockfile that still lacks the dependency. `cargo metadata --locked` rejects it. | `internal-fixture`. The replay uses copies of the repository's manifests and lockfiles. The locked Cargo check runs offline in a temporary copy of the workspace. [Version writes](#release-version-writes) |
-| Standalone Windows package | Shorten `LICENSE` after ZIP samples its size. Packaging can finish with a partial or empty `LICENSE`. The generated SBOM and manifest bind that ZIP, and checksum verification and executable extraction accept it. | `internal-fixture`. The replay uses ordinary reads from the shortened file and runs local checksum and extraction checks against the resulting ZIP. [Archive reads](#standalone-release-packaging) |
-| Wheel staging retry | A transfer failure leaves a wheel fragment. Retrying with no matching sources can succeed and retain that fragment. SBOM generation and checksum verification accept the retained file, and the wheel smoke metadata reader rejects it. | `internal-fixture`. The replay starts with a readable wheel, injects a transfer error, and uses local SBOM generation, checksum verification and wheel parsing. [Wheel staging](#wheel-staging-after-standalone-packaging) |
-| Checksum manifest write | Opening an existing `SHA256SUMS` for a write that fails before the first byte can leave an empty manifest. | `internal-fixture`. The writer receives a transfer fault and the replay inspects the resulting on-disk bytes. [Manifest writes](#writing-and-verifying-sha256sums) |
-| Sequential PyPI dispatches | After the first dispatch completes, return a metadata 404 to the second. It attempts to upload and gets a duplicate response on the first wheel. All three original wheels remain stored. | `internal-fixture`. The CLI and Twine run locally. Whether a hosted index can supply the second 404 after completion was left unmeasured. [Publication replay](#concurrent-pypi-publication) |
+| PyPI artifact inspection | With the previous inspection, a ZIP containing two wheels and a metadata 404 authorized upload. Twine accepted the two wheels and left a partial index release. The inspection CLI now checks the full staged inventory before authorizing upload. | `internal-fixture`. The replay supplies local index replies and checks the real CLI's output. The historical transport result is reproduced by running Twine directly. [Artifact handoff](#downloading-the-pypi-publication-artifact) · [Upload replay](#preparing-and-retrying-wheel-uploads) |
+| PyPI build attestation | A correctly named but malformed or unrelated build proof previously passed the check on an absent release. Inspection now verifies every staged proof against its wheel, its original build workflow, and the release commit before allowing upload. | The local replay covers corrupt bytes, a different wheel or digest, a different predicate, and signature or source-commit rejection. [Artifact inspection](#downloading-the-pypi-publication-artifact) |
+| GitHub Release publication retry | A lost publish response previously failed the job after the release became public. A rerun could also succeed for a published release with missing or different assets. The job now verifies the published state and asset digests on recovery. | The replay runs the workflow script against a local GitHub CLI double, with controls for rejected writes and unavailable reads. [Publication replay](#github-release-draft-publication) |
+| GitHub Release draft repair | Reuploading every file could delete a verified draft asset, and a failed upload could leave all files stored without letting the job proceed. The job now retains matching files and checks the complete remote inventory after an upload. | Replays cover missing assets, `starter` assets, changed bytes, rejected listings, and a response lost after storage. [Draft repair replay](#github-release-draft-publication) |
+| GitHub Release draft creation | A failed initial lookup could trigger draft creation, and losing the create response could fail the job after the draft was saved. Creation now requires a complete inventory with no match for the reserved tag. A fresh inventory read can recover a saved draft. | Replays reject a duplicate tag across pages, a malformed release ID, and an incomplete response even when the partial output contains valid JSON. [Draft creation replay](#github-release-draft-publication) |
+| Release artifact handoff | Fixed artifact names could conflict with retained uploads when a job ran again. The release workflow now names uploads by producing attempt and downloads the exact IDs emitted by its dependencies. | Lean and the pinned download action cover earlier outputs retained across partial reruns, missing IDs, and expired archives. [Artifact handoff replay](#release-artifact-handoff) |
+| PyPI wheel identity | Previously, changing a wheel after SHA-256 validation could stage bytes that differed from the approved manifest, even through the outer attestation staging command. Preparation now verifies the copies against the original manifest and checks their metadata before releasing them to attestation. | `internal-fixture`. Replays change real wheel bytes, with and without replacing the source manifest, and inspect the result before attestation. [Wheel preparation](#pypi-wheel-preparation-directory) |
+| SBOM finalization | With a shared temporary pathname, the first call could publish bytes written by the second call after the first had validated its own document. The finalizer now allocates one temporary file per call. | `internal-fixture`. Two calls share a version, platform, kind and output directory. The replay orders real validation and file operations at the write and rename boundaries. [SBOM finalization](#sbom-finalization) |
+| SBOM manifest assembly | Replacing an SBOM or companion asset after validation could add unchecked bytes to the manifest. Assembly now rehashes the files and requires the digests from validation. | `internal-fixture`. The replay replaces and truncates files between validation and hashing. [SBOM assembly](#sbom-assembly-and-manifest-verification) |
+| GitHub Release asset handoff | A file changed after local verification could be uploaded and published. The job now compares the required assets on the draft with the verified digests before publication. | `internal-fixture`. The local replay changes an archive or the manifest after the actual verifier runs and returns uploaded digests through a GitHub CLI fixture. [GitHub Release publication](#github-release-draft-publication) |
+| Release version writes | Previously, writing through hard-linked `Cargo.toml` and `uv.lock` could restore the old Cargo version. The updater now installs independent drafts by pathname. | A replay starts with a valid TOML document shared by the two paths and verifies both outputs after update and retry. [Version writes](#release-version-writes) |
+| Version fields in TOML examples | The former text substitutions could update examples and leave the manifest versions unchanged. The updater now edits the TOML fields identified by the parser. | A CLI replay checks the fields, both lockfiles, and the preserved multiline examples. [Version writes](#release-version-writes) |
+| Overlapping version updates | Two simultaneous updates previously could report success with mixed versions. A checkout lock now rejects a competing invocation during preparation and installation. | A subprocess replay pauses after the first replacement and checks the competing call and its retry against Lean. [Version writes](#release-version-writes) |
+| Release version retry | An interrupted direct write previously removed dependencies from a parseable `Cargo.lock`. A failed staged transfer now preserves all four originals. | Replays inject truncated writes and faults around replacement, then compare the retry with an uninterrupted update. [Version writes](#release-version-writes) |
+| Standalone package | A ZIP writer can close successfully after a short notice read. The release command now verifies member names and uncompressed fingerprints in a private candidate before replacement. | Production replays cover shrinkage, growth, equal-size edits in ZIP and TAR, and reported close or replacement failure. [Archive reads](#standalone-release-packaging) |
+| Wheel staging retry | Previously, a transfer failure could leave a wheel fragment that survived a retry with no matching sources. The CLI now replaces a wheel only after the full transfer succeeds. | `internal-fixture`. The retry replay starts with a readable wheel source and checks the platform SBOM command after the failed transfer and empty retry. [Wheel staging](#wheel-staging-after-standalone-packaging) |
+| Checksum manifest write | A transfer fault before the first byte emptied an existing `SHA256SUMS` in the direct writer. The command now stages the bytes before replacing the manifest. | `internal-fixture`. The replay injects the same transfer fault into the command and inspects the preserved manifest. [Manifest writes](#writing-and-verifying-sha256sums) |
+| PyPI staging retry | A copy exception previously left a fragment at the destination and blocked retry. Both staging commands now remove their own output after a failed copy. | Replays cover a failure before and after writing data, a competing owner, and refusal to remove the partial output. [Wheel preparation](#pypi-wheel-preparation-directory) · [Attestation staging](#staging-verified-wheels-for-pypi) |
+| Sequential PyPI dispatches | If the second inspection sees a stale 404, Twine stops on the first duplicate. The verification job now checks whether all original wheels and both attestations can be reused in that same dispatch. | `internal-fixture`. The CLI and pinned Twine run against a local index fixture. Hosted index visibility is an input to the replay. [Publication replay](#concurrent-pypi-publication) |
 
 The filesystem schedules and external responses in this table are fixtures.
 They establish the behavior for those premises. The release models include
@@ -132,6 +139,31 @@ uv run --frozen --no-sync --with 'twine==7.0.0' pytest -q \
 
 ### Release tag reservation
 
+`ReleaseAncestry` models the check that precedes a tag proposal. It explores
+a five-commit graph with a divergent branch and a merge. Fetch can fail or
+leave shallow boundaries. A visible path proves ancestry. A negative
+comparison permits a skip only when the candidate can reach no shallow
+boundary. A cut on another branch has no bearing on that decision. The
+negative control treats a negative comparison as conclusive after a
+successful fetch and skips a real descendant whose parent path is hidden.
+
+The [Lean ancestry model](../HoiminOracle/HoiminOracle/ReleaseAncestryModel.lean)
+proves these path properties for an arbitrary parent relation with omitted
+edges at shallow boundaries. Eight generated cases build the graph in local
+Git and compare the verdict with `follows_commit`. A separate test starts with
+a shallow origin that lacks a parent object and invokes `reserve_tag`.
+[`git fetch --unshallow`](https://git-scm.com/docs/git-fetch) can finish with
+only the history the shallow source has. Git treats listed shallow commits
+as roots during traversal. [Git shallow history](https://git-scm.com/docs/shallow).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_ancestry_test.qnt \
+  --main=ReleaseAncestryTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_ancestry -- --check corpus/release-ancestry.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_ancestry -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release.py -k 'ancestry or shallow'
+```
+
 `ReleaseTagReservation` models three reservation jobs for two commits on
 the same history. It covers the remote read, version proposal, ref
 advertisement, atomic application, lost response, retry, and final tag lookup.
@@ -140,9 +172,14 @@ The normal step uses the
 to serialize jobs for a single main-push SHA. Jobs releasing different commits
 can overlap. The model uses two attempts in place of five, and ordered integers
 in place of stable version tuples. A lost response represents a completed push
-process that returned failure after writing the refs. The retry path excludes
-exceptions such as a subprocess timeout. Artifact publication is outside the
-model.
+process that returned failure after writing the refs. A timeout can leave
+the commands pending on the server while the client reads, retries, or exits.
+Each late receive uses the old values sent with its original commands. The
+reservation listing and push advertisement can see either or both updates
+from the latest two-ref transaction. Earlier tags remain visible. The
+general exploration assigns idle jobs in start order to avoid exploring
+renamings of the same schedule. Git allows a concurrent reader to see only
+part of a ref transaction. [Git ref transactions](https://git-scm.com/docs/git-update-ref).
 
 The [Lean push model](../HoiminOracle/HoiminOracle/ReleaseTagPushModel.lean)
 proves that changing the state ref to a different commit requires a matching
@@ -154,14 +191,43 @@ transition retains the commands selected at advertisement. If a competing
 push changes the expected old value of any sent command, the whole receive is
 rejected. An omitted state ref retains its current value, including an advance
 after advertisement. With no intervening change, Lean proves that the split
-transition agrees with the single push step.
+transition agrees with the single push step. It also proves that a successful
+retry moving the frontier to the requested commit invalidates a delayed
+frontier update sent with an earlier lease for that same commit.
 
-The Lean-generated corpus checks twelve cases against local bare Git
+The Lean-generated corpus checks fourteen cases against local bare Git
 repositories. A [pre-receive hook](https://git-scm.com/docs/githooks#pre-receive)
-records the old and new values sent by the client and runs a competing push
-before the first transaction applies. The test compares the emitted commands,
-success or failure, and the resulting refs. Fixtures exercise Git directly
-with lightweight tags and model the overlap at the receive boundary.
+records the old and new values sent by the client and runs intervening pushes
+before the first transaction applies. In one case the retry installs the same
+tag. In another, a release of the older commit advances the state and the
+retry installs a higher version while the original proposed tag stays free.
+The test compares the emitted commands, success or failure, and the resulting
+refs. Fixtures exercise Git directly with lightweight tags at the receive
+boundary.
+
+After a push times out, `reserve_tag` reads the remote again before another
+push. That read also runs when the last push attempt times out. Lean proves
+that observing the requested commit's tag recovers the reservation at any
+remaining budget, and that retry requires both observed absence and budget.
+Six Lean-generated cases replay the ordering in local repositories with a
+timeout injected at the client boundary. A failed recovery read propagates
+the error and prevents another push. The tests shorten the attempt limit and
+do not wait for the subprocess deadline.
+
+When a listing shows a release state ref but lacks a stable tag for that
+commit, `reserve_tag` spends one attempt on the observation and reads again
+before choosing a new version. A visible tag for the requested commit can
+still be reused. A listing with only legacy tags can still be used when the
+release state ref is absent. Lean proves that a proposed version requires a
+tag for the observed state ref, if present, and exceeds the greatest listed
+version. Five Lean-generated cases replay the production CLI helper against
+local bare Git. They separate the older update into two Git operations to
+control which refs `ls-remote` sees.
+
+The `assumesFrontierCompleteStep` negative control proposes a lower version
+after the older state ref becomes visible and before its higher tag appears
+in the listing. The later push has a valid lease and would advance the state
+ref while leaving the greatest version on the older commit.
 
 The `overlappingSameCommitStep` negative control removes SHA serialization.
 One clean checkout prepares a low tag for the newer commit. A second job
@@ -174,66 +240,123 @@ commit. The workflow's same-SHA concurrency group excludes this schedule
 from the normal model. The model also retains the separate witness with
 different local manifest floors.
 
+The `reselectsLateCommandsStep` negative control drops the transmitted state
+update when a late receive sees that the retry has reached the same commit.
+This would create the original lower tag after the retry created a higher
+tag. The correct receive rejects the stale lease in the original commands.
+
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_tag_reservation_test.qnt \
   --main=ReleaseTagReservationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
   --main=ReleaseTagReservation --step=overlappingSameCommitStep --invariant=Safety \
   --backend=typescript --seed=1172 --max-steps=8 --max-samples=1
+formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
+  --main=ReleaseTagReservation --step=reselectsLateCommandsStep --invariant=Safety \
+  --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
+formal/quint/node_modules/.bin/quint run formal/quint/release_tag_reservation.qnt \
+  --main=ReleaseTagReservation --step=assumesFrontierCompleteStep --invariant=Safety \
+  --backend=typescript --seed=1172 --max-steps=10 --max-samples=1
 (cd formal/HoiminOracle && lake build +HoiminOracle.ReleaseTagPushModel:o)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --check corpus/release-tag-push.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_tag_push -- --sensitivity)
+(cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --check corpus/release-tag-timeout.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_tag_timeout -- --sensitivity)
+(cd formal/HoiminOracle && lake exe generate_release_tag_snapshot -- --check corpus/release-tag-snapshot.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_tag_snapshot -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_tag_push_oracle.py
+uv run --frozen --no-sync pytest tests/test_release.py -k 'tag_push_timeout or partial_ref_listings'
 ```
+
+### Release artifact handoff
+
+The three platform build jobs and the validation job give uploads names
+scoped to the producing attempt and expose the returned artifact IDs.
+Validation downloads one ID per platform step. The smoke, attestation,
+and publication jobs each use the ID from validation. A partial rerun
+keeps the job outputs of dependencies that are outside that rerun.
+[Release workflow](../../.github/workflows/release.yml) ·
+[GitHub rerun behavior](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
+
+The pinned downloader warns when a request for several IDs finds only a
+subset and proceeds with the available artifacts. Each required platform uses
+a separate download step, so an unavailable ID fails that step. The workflow
+passes an invalid ID when a successful producer supplies an empty output,
+which fails before the action can select any archives.
+[Pinned downloader](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts).
+
+Lean proves that rerunning one producer preserves other outputs, every
+successful download uses its producer's recorded ID, and a sequence of
+successful downloads covers all required producers. Ten generated replays
+exercise the workflow's download inputs and upload names with scripted
+job outcomes. The optional upstream replay runs the pinned action against
+those inputs and a local artifact inventory. Quint explores two representative
+builders and detects a variant that accepts a partial batch.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseArtifactHandoffModel.lean) ·
+[Workflow replay](../../tests/test_release_artifact_handoff_oracle.py).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/release_artifact_handoff_test.qnt \
+  --main=ReleaseArtifactHandoffTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --check corpus/release-artifact-handoff.jsonl)
+(cd formal/HoiminOracle && lake exe generate_release_artifact_handoff -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_release_artifact_handoff_oracle.py
+```
+
+For the optional upstream selector replay, use the same Node 24 installation
+and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
+[PyPI downloader replay](#downloading-the-pypi-publication-artifact).
 
 ### GitHub Release draft publication
 
-`GitHubReleasePublication` follows a reserved tag from inspection through draft
-creation, asset upload, release ID lookup, and the publish request. It models
-serial publishing for the tag, reliable identification of its release and no
-external edits. Two or more asset workers can finish in either order. Each
-transfer represents the final remote effect and command outcome after any
-transport retries. Quint uses three representative assets and Lean accepts an
-arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+`GitHubReleasePublication` follows a reserved tag through release lookup,
+draft creation and confirmation, transfer planning, uploads, remote digest
+verification, and the publish request. The model assumes serial
+publishing for the tag and that the draft
+listing reflects the uploaded assets through the publish request. Two or
+more upload workers can finish in either order. Quint uses three representative
+assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
 
-An upload with `--clobber` can delete the previous asset and fail before the
-replacement arrives. A server error can leave a `starter` asset. A lost reply
-can also leave a verified asset on the server while the command fails. The
-workflow leaves the release as a draft in all three cases, and a later job can
-replace the files and publish. If the publish request succeeds at the server
-and its reply is lost, a later successful inspection sees a published release
-and exits before uploading anything. [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload), [GitHub release asset API](https://docs.github.com/en/rest/releases/assets#upload-a-release-asset).
+The job reads all pages of the GitHub release inventory. A single record for
+the exact tag supplies both the release ID and its draft status. An
+unavailable or ambiguous inventory stops the job before any write. A
+successful inventory without that tag permits one create request. The
+job reads the inventory again after the request, including after errors.
+An observed draft can proceed even if the create response was lost.
+[GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
 
-The [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean)
-proves that newly published releases contain the acknowledged upload bytes.
-Those bytes match the verified assets when the local inputs remain stable
-through upload. The workflow verifies the manifest in one step and later
-passes the directory paths to `gh release upload`. One replay changes a
-standalone archive between those steps. The command double reads the new
-bytes alongside the unchanged manifest, and the workflow requests that the
-draft become public. The same verifier would reject the changed archive if
-run again. The retry leaves the already published release untouched. This
-case supplies the local file change and successful remote replies through the
-test fixture.
+The job keeps the exact manifest produced by local verification outside the
+upload directory. It compares the draft's asset listing with that manifest,
+including the manifest's own digest, before selecting uploads. Only missing
+files and files with an incomplete state or a different digest are selected.
+Files outside the manifest stay outside the upload list. An invalid or
+unavailable listing blocks all uploads. A matching draft proceeds to the
+publish request directly. [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
+[Draft check](../../tools/release_draft.py).
 
-The twelve generated cases run the real verification CLI and the workflow shell
-against a local `gh` double. The replay compares command order, exit status,
-and release state projected onto two standalone archives and `SHA256SUMS`. The
-upload arguments cover the entire validated inventory. Quint assumes stable
-inputs while modeling the order of individual asset transfers. The publish
-request uses `make_latest=legacy`. GitHub selects `Latest` across tags.
-[GitHub release update API](https://docs.github.com/en/rest/releases/releases#update-a-release).
+For selected names, `--clobber` can delete an existing asset before a failed
+replacement. An error can leave a `starter` asset, and a lost reply can leave
+a complete asset. Following any upload attempt, the job checks the entire
+draft listing. Each required name must appear once in the uploaded state with
+the expected SHA-256 digest. A failed upload can still lead to publication if
+that check confirms all files. If the publish command fails, the job reads the release by ID and
+requires an explicit published status and matching assets before succeeding.
+A rerun that finds an already published release also checks the assets and
+leaves them untouched. The request retains
+`make_latest=legacy`, so GitHub selects Latest across tags.
+[GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
+[GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
 
-The proposed check captures the digests from the bytes that the verifier
-actually accepted, including the digest of `SHA256SUMS` itself. After the
-upload it compares the required assets with the draft's listed digests before
-requesting publication. The replay inserts the check only in a local copy of
-the workflow script. A changed archive, a changed manifest, or an unavailable
-asset listing leaves the release as a draft. A fresh run can upload the
-original files, check the listing, and publish. The check retains unrelated
-assets on an existing draft. The model assumes the listing reports the uploaded
-bytes and that no other job edits the draft between the listing and publication.
-[GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) · [Draft check replay](../../tests/github_release_draft_guard.py).
+Lean proves that an identified release uses one matching row, success requires
+a published release with all required assets verified, and draft repair
+preserves matching files. Quint detects mutations that assume absence after
+a failed lookup, bypass draft creation confirmation, overwrite verified
+draft assets, or bypass the digest checks. The twenty-nine generated cases run the
+actual verification CLI and publish shell against a local `gh` double.
+They compare command order, exit status, and server state, including lost
+replies, a published release with a different manifest, and unavailable
+confirmation reads. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
+[Workflow replay](../../tests/test_release.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \
@@ -311,127 +434,91 @@ uv run --frozen --no-sync pytest tests/test_sbom_graph_oracle.py
 
 ### Release version writes
 
-`ReleaseVersionWrite` models seven text edits across four files. Each edit
-reads its path, including later edits to `Cargo.lock` that use the cached
-document. A read, decoding, or match-count error aborts the edit plan before
-the first write. The write order is `Cargo.toml`, `pyproject.toml`,
-`Cargo.lock`, and `uv.lock`. Cargo retains the development suffix `-dev.N`,
-Python uses `.devN`, and written files use LF. [Version update implementation](../../tools/release.py#L187).
+`set-version` acquires a checkout lock before reading the two manifests and
+two lockfiles. It uses the parsed TOML to update seven version fields. Cargo
+uses `-dev.N` and Python uses `.devN` for development releases. All four
+files are staged on the checkout filesystem and checked byte-for-byte before
+installation. The updater replaces `Cargo.toml`, `pyproject.toml`,
+`Cargo.lock`, and `uv.lock` in that order. The pathname used for locking is
+separate from those files. A single staging directory is reserved for the
+checkout. After validating the TOML and while holding the lock, a retry
+discards the earlier drafts from the marked directory and stages fresh copies.
+An empty directory left before marking or after removing the marker can be
+claimed again. The updater refuses an occupied directory without an ownership
+marker, unexpected entries, and linked drafts. [Implementation](../../tools/release_version.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
-proves that a rejected plan leaves the files intact, attempted writes form
-a prefix of the four-file order, and file objects that receive no write
-attempt keep their bytes. The model represents the text recognized by the
-regular expressions. An intervening comment or an
-empty quoted version can prevent a match. A matching block inside a
-multiline string can be edited even if the actual TOML version field is
-unchanged.
+`ReleaseVersionTransaction` checks admission, metadata rejection, staging
+failure, prefix installation, and retry with one or two requests. It covers
+exit while claiming, writing, installing, and clearing the staging directory.
+One negative control lets a competing writer bypass the lock and alter a pathname
+owned by the first request. A second negative control skips removing the
+staging directory on success. The [Lean model](../HoiminOracle/HoiminOracle/ReleaseVersionWriteModel.lean)
+proves that semantic edits preserve examples and are idempotent, that
+retrying any prefix recovers the complete update when each file edit is
+idempotent, and that a competing request cannot change a locked prefix. The
+namespace model requires an empty owned stage after a partial cleanup retry.
 
-The CLI replay adds a comment before each manifest's actual version and a
-matching multiline documentation example, using copies of the repository
-files. `set-version` exits `0`. Parsing the files shows the new version in
-both examples and both lockfiles and the old version in both manifest fields.
-In a temporary checkout, locked Cargo accepts the initial lock with those
-manifests and rejects the updated lock with exit `101`. In a separate
-one-package Python fixture without dependencies, `uv lock --check --offline`
-reports the version mismatch with exit `1`. Checking the full Python
-dependency resolution offline requires cached packages that were unavailable
-in the local replay.
+The production replay checks failure immediately before or after each
+replacement and process exit before installation or after each replacement.
+It compares the resulting files and retries with Lean-generated expectations.
+A second exit during the removal of stale drafts leaves the installed prefix
+intact. The next invocation can use a different version and removes the
+staging directory on success.
+A cross-process replay stops the first call after it replaces `Cargo.toml`,
+checks that a second request reports contention, and retries the second
+request after the first completes. Additional replays check malformed or
+ambiguous TOML, a truncated staged `Cargo.lock`, multiline examples, and
+initially hard-linked paths.
 
-`ReleaseVersionIdentity` models the write phase when two or more names
-resolve to the same file. The complete edit plan contains a separate draft
-for each name. A write changes the bytes visible through every name for its
-file. With `Cargo.toml` and `uv.lock` hard-linked together, the last write
-leaves the `uv.lock` draft visible through both names. The `Cargo.toml`
-field can retain its old version even when the call reports success. A
-retry repeats the same result. Lean proves that shared views remain equal
-and that each file's final bytes follow its ordered write history. The
-model treats the mapping from names to file objects as stable during the call.
+`ReleaseVersionText` checks line endings at the read, staging, and replacement
+boundaries for one file across two requests. The model varies LF and CRLF by
+line and permits an unterminated final line. Its negative control translates
+CRLF during the read. The production reader passes UTF-8 text to the parser
+with its terminators intact. The Lean text model takes the selected version
+tokens as input and proves that an edit preserves terminators and unbound
+lines, and that a second edit with the same request preserves the serialized
+result. Three generated cases compare all four installed files byte-for-byte.
+They cover version-looking text inside multiline literals, comments and
+unrelated lock entries, including an interruption after two replacements.
 
-The 31 generated single-call and retry cases exercise `set_version` using
-temporary files. They compare the read and write order and the exact file
-bytes. The write faults cover refusal before writing, truncation, a partial
-write, and an error reported after the full write. A retry can finish after a
-refused write, reject an incomplete version record, or succeed with existing
-trailing data still missing.
+Each replacement installs a complete file. Readers may observe a prefix of
+the new versions after an interrupted invocation or during installation.
+The model assumes cooperating writers, regular version files, and a
+filesystem that supports native locks and atomic replacement. It covers
+process exit and reported write errors with stable inputs between attempts.
+An already corrupted lockfile that remains valid TOML can still require
+separate dependency resolution.
 
-The repository replay cuts the `Cargo.lock` write just before `zstd-sys`.
-A clean retry reports success and completes the other files, while the
-parseable Cargo lock still has a reference from `zstd-safe` to the missing
-package. In a temporary copy of the workspace, `cargo metadata --locked
---offline --format-version=1 --no-default-features` exits `101` with the
-retried lock and `0` with the uninterrupted one. Cargo metadata without
-`--locked` restores the missing package offline and produces the same lock
-bytes as the uninterrupted update with the local dependency cache.
-
-A test-only update stages all four files on the destination filesystem and
-parses the two manifest versions and five lockfile versions before any
-replacement. The Cargo and Python documentation examples each cause a
-rejection with all four originals intact. An interrupted write to the
-staged `Cargo.lock` also preserves every original. Retrying after that
-write fault installs the same bytes as an uninterrupted update.
-
-Replacement itself is sequential. Eight replays inject a reported error
-immediately before or after each of the four replacement operations. The
-completed prefix has the new bytes, and the remaining files have their old
-bytes. The temporary stage is removed. An error after the last replacement
-can therefore be reported with all four new files already present. In every
-case, retrying the staged update with the same requested version produces
-the exact bytes of an uninterrupted update. The replays assume distinct
-regular files and stable inputs between attempts.
-
-The overlap replay stops the first call immediately after it installs
-`Cargo.toml` and lets the second call finish all four files. The first then
-finishes `pyproject.toml`, `Cargo.lock`, and `uv.lock`. With different requested
-versions, the final bytes come from the last writer for each path, and both
-calls succeed. This occurs with the direct writer and with the test-only
-validated stage. The same-version controls produce the bytes of a single
-complete call. Locked Cargo accepts both complete reference updates and
-rejects the mixed output with exit `101`. The replay shares one temporary
-checkout between calls. The Lean model reuses the first call's prepared edits
-across the intervening call. It proves the mixed output for the exercised
-schedule and generates the expected source call for each final file. The
-sensitivity check detects replacing that schedule with serial execution.
-
-The POSIX lock replay opens a stable checkout directory or the `Cargo.toml`
-file and holds an exclusive `flock` through staged preparation and all four
-replacements. It pauses after the first replacement and starts a second
-process. When the lock is on `Cargo.toml`, that process opens the newly
-installed file and acquires its lock while the first process still holds
-the old file's lock. The resulting versions mix as in the overlap replay.
-With the directory lock, the second process reports that the checkout is
-busy. Retrying after the first update completes installs the exact bytes of
-the second version. The proposal assumes that both writers acquire the same
-directory lock and that the directory keeps its identity during the update.
-
-The process-exit replay stops a child with `os._exit` before the first
-replacement and after each of the four replacements.
-The kernel releases the directory lock, and a fresh subprocess can retry the
-same version. Each retry produces the exact bytes of the complete reference
-update. The earlier temporary directory persists with the files that had
-yet to be installed, or as an empty directory when all were installed. The
-retry removes its own staging directory and leaves the interrupted one in
-place. The replay covers process exit on the local filesystem. Lean
-generates the expected source of each visible file and the abandoned file
-names for all five exit boundaries. The same model generates the eight
-replacement error outcomes and checks the result of retry. For the modeled
-regular files, Lean proves that retrying after any completed prefix recovers
-the full update. The sensitivity check detects discarding a replacement that
-completed before reporting an error.
+`ReleaseVersionWrite` and `ReleaseVersionIdentity` retain the historical
+direct writer as negative evidence. Their separate model and sensitivity
+checks preserve the counterexamples for regex matching, shared file
+identities, truncated writes, and overlapping calls.
 
 ```sh
-formal/quint/node_modules/.bin/quint test formal/quint/release_version_write_test.qnt \
-  --main=ReleaseVersionWriteTest --backend=typescript --seed=1172
-formal/quint/node_modules/.bin/quint test formal/quint/release_version_identity_test.qnt \
-  --main=ReleaseVersionIdentityTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_transaction_test.qnt \
+  --main=ReleaseVersionTransactionTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_version_text_test.qnt \
+  --main=ReleaseVersionTextTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --check corpus/release-version-write.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_version_write -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py
-uv run --frozen --no-sync pytest tests/test_release_version_write_oracle.py \
-  -k 'overlapping_version_updates or lock_tracks_the_checkout or abrupt_exit'
 ```
 
 ### Standalone release packaging
+
+`package` reads the size and SHA-256 of each input, then writes a private
+candidate on the destination filesystem. It checks the member names in order
+and matches each uncompressed fingerprint before replacing the output. The
+TAR check also reads through the gzip trailer and requires a regular
+executable with mode `0755`. [Implementation](../../tools/release_archive.py).
+
+`ReleaseArchiveInstallation` checks write, verification, replacement, and
+retry. A size-only negative control accepts an equal-size edit and violates
+the invariant that an installed candidate carries the approved bytes. Lean
+proves that publication requires approval and successful replacement and
+that a reported preparation, verification, or replacement failure leaves
+the previous archive intact. The model treats digests as observations of
+the bytes read, with a baseline obtained one input at a time.
 
 `ReleasePackage` models the checks before opening the archive, the five
 members written in order, and the close outcome. The [Lean model](../HoiminOracle/HoiminOracle/ReleasePackageModel.lean)
@@ -477,7 +564,7 @@ size. Lean proves the two byte counts, including when the sampled size is
 zero. A TAR hard link still refers to the data already written under the
 earlier name, even if the file grows when the packager opens the later name.
 
-The 71 generated cases exercise the real packager and decode its outputs.
+The 71 generated cases exercise the archive writer used for the private candidate and decode its outputs.
 They compare member order, payloads, modes, TAR end blocks, retry results,
 and the bytes left after failures. Read errors before EOF are injected at
 chunk boundaries. The premature-EOF and growth fixtures check the sampled size
@@ -491,118 +578,66 @@ or closing the gzip stream.
 Shared identities represent distinct hard-linked paths with a stable device,
 a nonzero inode, and a link count greater than one during an attempt.
 
-Two of the ZIP cases carry the resulting Windows archive through local release
-validation. The replay supplies the companion fixture assets and finalizes
-their SBOMs, including the SBOM for the real ZIP. Both `checksums` and
-`checksums --verify` succeed with the shortened or empty `LICENSE`. The
-manifest records the digest of the packaged ZIP. The smoke script's extraction
-function checks the expected names and file types and extracts the unchanged
-executable. The replay ends at extraction before the platform executable runs.
+The historical checksum replay sends two archives straight from the writer
+to checksum assembly. Those ZIPs contain a shortened or empty notice.
+The manifest binds the resulting archive bytes, and extracting the
+unchanged executable succeeds. The production packager rejects those
+candidates before creating or replacing the release archive.
 
-A test-only packager records the expected member sizes, calls the real ZIP
-writer in a temporary directory on the destination filesystem, and compares
-the member names and sizes after a successful close. It replaces the earlier
-archive only after that comparison succeeds. The two shrink fixtures, the two
-growth fixtures, and the late close error leave an earlier valid ZIP byte for
-byte intact and remove the temporary directory. Restoring the inputs and
-retrying installs a ZIP containing the full new payloads.
-
-A second replay rewrites `LICENSE` after the checker's baseline reads and
-before the ZIP writer reads the notice. Both versions have the same size.
-The size-only check installs a ZIP containing the edited notice. The digest
-check reads the source files before packaging and compares their SHA-256
-digests with the uncompressed ZIP members. It rejects the changed notice,
-keeps the previous ZIP, and removes staging. A clean retry reads the edited
-notice as the new baseline and installs a complete ZIP. The baseline reads
-each input in sequence. The replay covers an edit after the baseline read
-and normal process-level replacement.
+The production replays cover short and growing ZIP members and late ZIP,
+TAR, and gzip close errors. Each error preserves the prior archive and
+removes the private candidate. The same-size edit replays replace the
+notice between the baseline and archive read, and both formats reject the
+changed candidate. A clean retry reads the current sources and installs a
+complete archive. The TAR growth case can retain the previously sampled
+prefix because those are the bytes in the baseline. Replacement checks
+assume an ordinary process-level filesystem rename.
 
 ```sh
-formal/quint/node_modules/.bin/quint test formal/quint/release_package_test.qnt \
-  --main=ReleasePackageTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_archive_installation_test.qnt \
+  --main=ReleaseArchiveInstallationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_release_package -- --check corpus/release-package.jsonl)
 (cd formal/HoiminOracle && lake exe generate_release_package -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_release_package_oracle.py
-uv run --frozen --no-sync pytest tests/test_release_package_oracle.py \
-  -k 'size_checked_zip or same_size_notice_edit'
 ```
 
 ### Wheel staging after standalone packaging
 
-The release workflow runs the `package` CLI. After the archive call returns
-successfully, the CLI copies each direct `target/wheels/*.whl` match into
-`dist` in the order the filesystem yields. A late archive close error skips
-wheel enumeration even if the archive contains every member. After a wheel
-copy fails, earlier outputs remain and later matches are untouched. A source
-open error preserves the existing destination. A transfer error after opening
-the destination leaves the new bytes written so far, including zero bytes or
-the entire payload. [CLI implementation](../../tools/release.py#L382).
+After the standalone archive returns successfully, the `package` CLI copies
+each direct `target/wheels/*.whl` match into a private directory on the
+destination filesystem. It records the source length and SHA-256 before the
+copy and compares them with the staged file before replacing the wheel in
+`dist`. A transfer error, a content mismatch, or a replacement error
+preserves the prior destination and stops the command. Earlier completed
+copies remain visible.
+[CLI implementation](../../tools/release.py).
 
-The Lean model composes with `ReleasePackage`. It proves that a failed
-archive leaves wheel outputs intact, a successful wheel stage copies every
-match in order, and unattempted wheel destinations retain their prior state.
-Quint models the archive result, the ordered copy transitions, and the
-resulting byte counts. [Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
+Lean proves that each completed wheel contains the source bytes observed
+before the copy and that every other destination retains its prior contents.
+Its retry theorem
+also covers an archive failure before wheel staging, which preserves the
+previous archive and all wheel destinations. The caller assembles
+the archive again and scans the current wheel inputs from the start. Files
+whose names are absent from that scan retain their previous bytes.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseWheelStageModel.lean).
 
-On retry the CLI builds the archive again and enumerates the current wheel
-inputs from the start. A successful copy replaces the complete destination
-with the current source bytes. A wheel left over from an earlier attempt can
-remain in `dist` if its name is absent from the new enumeration, even when
-the CLI exits successfully. Lean proves preservation for names absent from
-the retry list and for every output when retry preflight fails.
+Quint tracks copy order, interruption before the first byte and after the
+last byte, and reuse or rejection on retry. The negative controls copy
+directly or trust a successful transfer of different bytes. The 38 generated cases
+exercise the real `package` CLI and compare archive states, destination
+bytes, and retries. The replay fixes glob order and injects errors into
+real file transfers. In two cases it changes the source immediately before
+the copy, first to a shorter sequence and then to different bytes of the same
+length. The model treats wheel contents as opaque bytes, with digest equality
+representing byte equality, and assumes separate source, archive, and wheel
+destinations. [Replay](../../tests/test_release_wheel_stage_oracle.py).
 
-The 36 fixtures run the actual CLI entry point against local files. They
-hold the order of real glob matches fixed for reproducibility, inject transfer
-errors after the real destination opens, and compare destination bytes.
-Retry cases repeat the CLI against the same destination with updated sources
-and verify both rebuilt archive contents and preservation on preflight failure.
-The model assumes that archive and wheel paths refer to distinct files and
-treats wheel contents as opaque bytes for copying.
-
-Eleven cases pass the staging outcome to checksum assembly, with complete
-Windows and macOS outputs and stable SBOM fixtures. The workflow normally
-checks for one local wheel when creating the SBOM before this assembly step.
-A second compatible Linux filename fails the assembly's one-wheel check.
-A leftover filename from another version fails its exact inventory check.
-A sole partial wheel passes name selection and fails binding to a report
-that describes the complete wheel. A directory with a
-matching name fails when assembly reads the wheel. An empty file fails
-the size check even when the report describes it. A retained nonempty wheel
-with a matching report can be selected and hashed. The replay builds real
-SBOM fixtures and checks that rejection leaves the earlier manifest intact.
+An end-to-end fixture interrupts the transfer of a valid wheel and then
+retries with an empty selection. The platform SBOM command finds no wheel
+and refuses to write its report. Other fixtures pass staged outputs and
+companion reports to checksum assembly. They cover duplicate and stale
+wheel names, an occupied wheel directory, and successful repair.
 [Lean composition](../HoiminOracle/HoiminOracle/ReleaseStagedAssemblyModel.lean).
-
-The retry replay starts with a readable fixture wheel and fails its copy after
-four bytes. An empty retry rebuilds the standalone archive and keeps those four
-bytes under the original wheel name. The real `tools.sbom` CLI selects that
-sole wheel in the platform output and records its digest. Release checksum
-generation and `--verify` succeed with that fresh report and the companion
-fixture assets. The metadata reader used by the Linux wheel smoke script then
-rejects the staged file as an invalid ZIP. The replay exercises this parser
-locally before installation or executable tests.
-
-The per-wheel staging proposal copies into a temporary directory on the
-destination filesystem and replaces the destination after the copy returns
-successfully. Lean proves that for any copy order, each completed wheel has
-its source bytes and every other destination has its initial contents. The
-model takes the observed source and transfer outcome for each listed wheel.
-The generator computes complete output observations for CLI replays of errors
-before the first byte, after four bytes, and after the last byte. With staging,
-an occupied destination retains its exact previous bytes and a vacant
-destination stays vacant. Earlier successful copies remain visible, and each
-temporary directory is removed. A retry with the sources available installs
-every complete wheel. The CLI still builds the standalone archive before
-scanning the wheels.
-
-Two replays reserve a final wheel path with a directory. After a complete
-transfer to staging, the real replacement operation rejects that directory.
-When the transfer also fails, direct copy reports the occupied destination
-first and staged copy reports the transfer error first. Retrying after only
-the transfer recovers reports the occupied destination in both replays. The
-directory survives, the staged file is removed, and copying stops before the
-next wheel. The sensitivity check detects substituting direct copy in four
-cases and verifies matching observations for a directory conflict with a
-successful staged transfer.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_wheel_stage_test.qnt \
@@ -645,41 +680,27 @@ uv run --frozen --no-sync pytest tests/test_sbom_capture_oracle.py
 
 ### SBOM finalization
 
-`sbom.finalize` uses a temporary pathname derived from the final SBOM name.
-Two calls for different artifacts in the same directory can share both paths
-when their version, platform, and kind agree. In a controlled replay, call A
-validated its document and paused immediately before `Path.replace`. Call B
-wrote and validated its own document at the same temporary path, then paused
-at its `Path.replace`. A resumed and returned success, moving B's document
-into the final path. B resumed and raised `FileNotFoundError`. Validation
-of the final file succeeded against B's artifact and failed against A's
-artifact. [SBOM finalization](../../tools/sbom.py#L212).
+`sbom.finalize` allocates a temporary file in the output directory for each
+call, validates that file, and moves it to the final SBOM pathname. Calls for
+the same version, platform, and kind can both succeed. The last successful
+replacement determines which document remains at the final pathname. In the
+former shared-path implementation, a controlled overlap let A validate A's
+document and move B's document. B then failed with `FileNotFoundError`.
+[SBOM finalization](../../tools/sbom.py).
 
-`SbomFinalize` tracks the document read by validation and the document moved
-by replacement. The driver also exercises a caller publishing malformed
-content written after its validation and unlinking another caller's pending
-candidate. The [Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean)
-proves that per-call temporary paths preserve the binding from validation to
-replacement for any schedule of the two modeled calls. Both calls still use
-the same final pathname. The model starts after capture verification and
-assumes each file operation is scheduled as one step. A failed write can
-retain the earlier document or leave a prefix.
+Quint tracks the document each caller validates and moves under both layouts.
+Lean proves that for private paths, every operation preserves the other
+caller's candidate and every successful caller moves the document it validated.
+The finite model covers two callers after capture verification. Each operation
+is a scheduler step, and each private path remains under its caller's control.
+[Lean model](../HoiminOracle/HoiminOracle/SbomFinalizeModel.lean).
 
-The driver replays 15 schedules against the shared path and 13 against a
-proposed layout with one temporary path per caller. Eleven schedules run in
-both layouts. Two more follow the private-path execution after a cleanup would
-have removed the other caller's file in the shared layout. The test changes
-only the temporary path selection for the proposed layout. Both layouts run
-the real finalizer, schema validation, and filesystem operations. The replay
-compares the document validated, the document renamed, the caller's result,
-and the bytes left at both candidate paths and the final path.
-
-With separate paths, both valid callers can succeed and the last rename
-determines the final SBOM. An invalid or interrupted write by B leaves A's
-validated document available for publication. Cleanup by a successful or
-failed call can no longer remove the other caller's candidate. The model
-assumes the temporary paths are unique and each remains under its caller's
-control during the operation. [Replay](../../tests/test_sbom_finalize_oracle.py).
+The Python replay runs 15 private-path schedules through the actual finalizer.
+It observes the document validated and moved, each caller's result, and the
+bytes remaining at the candidate and final paths. The new schedules cover a
+refused replacement while the other caller holds a validated candidate and a
+cleanup failure after the other caller has already published. The corpus also
+retains the historical shared-path schedules. [Replay](../../tests/test_sbom_finalize_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_finalize_test.qnt \
@@ -691,45 +712,26 @@ uv run --frozen --no-sync pytest tests/test_sbom_finalize_oracle.py
 
 ### SBOM assembly and manifest verification
 
-`SbomAssembly` models three observations after inventory admission. Validation
-reads the SBOM and checks the companion artifact digest. Assembly reopens the
-SBOM to collect its reported Cargo.lock digest, then hashes the inventory and
-writes or verifies `SHA256SUMS`. Digest agreement compares the strings from
-those second reads. The normal workflow finalizes the SBOMs against the local
-lock file before assembly. Assembly itself has no checkout digest input.
-[Assembly implementation](../../tools/release.py#L273).
+During SBOM validation, assembly records the raw report digest, the companion
+asset digest, and the lock claim from the validated report. It requires the
+lock claims to agree and rehashes the admitted files. A changed, missing, or
+empty file aborts before the command writes or accepts `SHA256SUMS`. The
+workflow finalizes each SBOM against the local lock file. Checksum assembly
+checks agreement among the validated SBOMs. [Assembly implementation](../../tools/release.py).
 
-The [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean) proves
-that when files remain stable between observations, an accepted manifest
-covers SBOMs that bind their companion artifacts and report the same lock
-digest. It also proves that manifest verification compares the canonical
-manifest of the hashed byte versions. The replay demonstrates that a changed
-SBOM or artifact can be hashed after validation succeeded on earlier bytes,
-and that a matching manifest of changed bytes passes `--verify`. Uniform
-malformed strings on the second read pass the agreement check. Distinct
-malformed strings disagree.
+Quint checks that every accepted manifest covers the SBOMs and companion
+bytes that passed validation. The negative control accepts a changed
+companion asset and violates the binding invariant. Lean proves the binding
+for an arbitrary list of pairs, with digest equality represented as byte
+identity. Each read observes one path. A later writer may change a path
+after its final hash. [Lean model](../HoiminOracle/HoiminOracle/SbomAssemblyModel.lean).
 
-The size probe and hash read are also separate observations. Truncating a
-regular file after its positive size probe can produce a manifest row for an
-empty file. Removing it after that probe fails when the hash read opens it.
-
-The 26 generated cases run the real schema validator, lock collection, hashing,
-and manifest writer or verifier with the current directory and with a private
-snapshot. The snapshot replay copies the input files before validation. The
-same replacement and truncation operations then affect the original paths,
-while validation, lock reads, and hashing use the copied files. A file that
-disappears before it can be copied aborts snapshot creation. The replay checks
-the snapshot manifest against the copied bytes and verifies successful
-outputs again after removing the hooks. If a manifest describes the replacing
-graph, snapshot verification rejects it. A manifest of the captured graph
-passes even when the source changes during validation.
-
-Lean proves that an accepted snapshot binds every hashed SBOM to its captured
-artifact and the agreed lock digest. The copy is per file. The claim covers
-the captured inputs and does not require an atomic observation of the source
-directory. Publication would need to consume the same snapshot whose files
-were verified. This replay exercises the checksum command with a private
-snapshot in the test. [Snapshot replay](../../tests/test_sbom_assembly_oracle.py).
+The 26 generated cases exercise the real verifier and manifest writer.
+They schedule file changes after validation or after a positive size probe
+and check that rejection preserves the existing manifest. The corpus also
+retains the historical observations and the private-copy model. The new
+replay drives assembly directly and checks that the lock claim comes from
+the validation read. [Filesystem replay](../../tests/test_sbom_assembly_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/sbom_assembly_test.qnt \
@@ -780,33 +782,34 @@ uv run --frozen --no-sync pytest tests/test_release_checksum_oracle.py
 
 ### Writing and verifying `SHA256SUMS`
 
-After assembly prepares the canonical bytes, `checksums` opens `SHA256SUMS`
-for writing and replaces its contents. A write open refused before mutation
-preserves the old file. A transfer error after opening can leave a prefix, including a
-zero-length file. A late error can leave every byte in the file. A subsequent
-`--verify` reads the result and compares it byte for byte. It rejects an
-incomplete prefix and can accept a complete manifest left by a call that
-returned an error. [Writer and verifier](../../tools/release.py#L339).
+After validating the assets and computing the canonical bytes, `checksums`
+writes a private candidate on the destination filesystem. It checks the
+transfer length and the bytes read back after closing the stream, then
+replaces `SHA256SUMS`. Checksum calls sharing the same host temporary
+directory use a lock keyed by the artifact directory's device and inode.
+The inventory check recognizes the fixed staging directory only when its
+contents pass the ownership check. Verification reads the public manifest
+without reclaiming the stage. A write retry discards a recognized draft
+before writing a fresh one. [Writer and verifier](../../tools/release.py).
 
-The Lean model composes SBOM assembly with canonical rendering and proves
-that validation failure opens no manifest stream, verification preserves
-its bytes, and a successful retry replaces an interrupted prefix. Quint
-models the open, transfer, close, and read transitions. The 20 Python cases
-use real files, observe the manifest's `Path.open` calls, inject errors at
-the file I/O boundaries, and compare bytes after write, verification, and
-retry. The close fault is reported after the stream has closed successfully.
-The assets stay stable during each sequence. [Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
+Quint models open, transfer, close, replacement, and verification, followed by
+at most one retry or verification. The negative control publishes a short
+candidate and violates manifest preservation. Lean proves that any finite
+sequence of failed write attempts preserves the public file and that a
+successful write publishes the canonical bytes. The model assumes stable
+input assets during each sequence and successful candidate cleanup. It covers
+file visibility at the command boundary. Crash durability is outside the model.
+[Lean model](../HoiminOracle/HoiminOracle/ReleaseManifestWriteModel.lean).
 
-The replay also runs each case with a proposed writer that saves the canonical
-bytes in a temporary file on the destination filesystem. It requires the full
-write and a successful close before replacing `SHA256SUMS`. The existing
-manifest survives open, transfer, close, and replace failures under the
-modeled I/O outcomes. An injected short return from the stream makes the
-current writer report success with incomplete bytes. The proposed writer
-rejects that return and leaves the old manifest verifiable. The replay uses
-real file operations and cleans each temporary directory. The model covers
-file visibility at the command boundary and leaves crash durability unmeasured.
-[Write replay](../../tests/test_release_manifest_write_oracle.py).
+The 22 Lean-generated Python cases run the actual `checksums` command
+function. They inject faults at the file I/O boundaries, exercise replacement
+of a directory, and compare the manifest after writes, verification, and
+retries. The close fault is reported after the stream closes successfully.
+The historical direct-write expectations remain in the corpus to show the
+original failure. [Write replay](../../tests/test_release_manifest_write_oracle.py).
+Separate process-exit tests stop immediately before or after replacement,
+then run a fresh write to the same inventory. Other tests reject an occupied
+unmarked stage and a same-length candidate with changed bytes.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_manifest_write_test.qnt \
@@ -899,28 +902,32 @@ uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_p
 
 ### PyPI index wheel observations
 
-The verifier first hashes all local wheels and compares them with the index
-inventory. It then downloads one wheel at a time and hashes the local file
-again to compare with that download. Reading that wheel's provenance precedes
-a third local hash, which supplies the expected attestation subject digest.
-The distribution check in `Attestation.verify` also compares the subject
-digest with the downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
+When release metadata first becomes available, the verifier hashes all staged
+wheels. The index inventory, downloaded bytes and attestation subjects must
+all match those digests. A retry checks the index again against the same
+snapshot. `Attestation.verify` also checks the subject digest against the
+downloaded bytes. [Index verification](../../tools/pypi_provenance.py#L205).
 
-Lean proves that a successful wheel check binds the statements to the download
-and that the index metadata digest matches the downloaded bytes when the local
-wheel is stable through the download comparison. One replay reports the first
-version in the index metadata, then switches the local file, download and
-provenance to a second version. The verifier succeeds. A later local update
-that only agrees with the statements is rejected when the statement digest
-differs from the bytes already downloaded.
+Lean proves that successful verification binds the metadata, download and
+attestation subject to the same digest for every wheel, even if the staged
+files change during verification. The model retains the historical
+counterexample in which rereading the staged file allowed a replacement
+download and attestation to pass against the original metadata. Quint
+checks the digest invariant for a representative wheel and detects a
+variant that accepts a replacement by rehashing after a retry.
+[Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean) ·
+[Quint model](pypi_index_verification.qnt).
 
-The ten fixtures use real local and downloaded bytes and compare the order of
-hashes, downloads and provenance checks. They supply a complete, well-formed
-index response and substitute the external signature and build verification
-services. The digest checks inside `Attestation.verify` run normally. The
-fixtures schedule whole-file updates between reads. [Lean model](../HoiminOracle/HoiminOracle/PyPIIndexVerificationModel.lean).
+The replays compare the order of hashes, downloads and provenance checks
+across three wheels. They use real bytes and the distribution digest checks
+in `Attestation.verify`, with substitutes for external signature and build
+verification services. A separate replay replaces a wheel and its index
+metadata after a provenance 404 and asserts that the next attempt rejects
+the replacement before downloading it. [Replays](../../tests/test_pypi_index_verification_oracle.py).
 
 ```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_index_verification_test.qnt \
+  --main=PyPIIndexVerificationTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --check corpus/pypi-index-verification.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_index_verification -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_index_verification_oracle.py
@@ -947,36 +954,37 @@ TestPyPI verification before its dispatch can progress to PyPI.
 [Pinned upload action](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/action.yml),
 [PyPI file immutability](https://docs.pypi.org/publishing/troubleshooting/).
 
+Only the pinned upload action uses `continue-on-error`. The dependent verifier
+runs after normal upload completion, a skipped upload based on verified reuse,
+or an uploader error. It still checks the exact inventory, downloaded bytes and
+both attestations. A failed artifact download, cancelled job, or failed
+inspection blocks the relevant dependent job.
+[GitHub Actions step outcomes](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context).
+
 The [Lean model](../HoiminOracle/HoiminOracle/PyPIPublicationModel.lean)
-proves how the running and pending slots change, that a batch preserves
-previously accepted files, and that stale absence fails on a duplicate even
-when its digest matches. A dispatch can enter production only after its own
-successful TestPyPI verification. The workflow tests check both index groups, the
-stored inspection guard, and the TestPyPI dependency. The verifier test
-replays a visible partial inventory through the real inspection path. The
-interleavings model the runner and index locally. It takes the outcomes of
-authentication and cryptographic verification as inputs.
+proves how the running and pending slots change and how a batch preserves
+previously accepted files. It distinguishes a failed publisher job from an
+upload action that returns an error. A dispatch can enter production only
+after its own successful TestPyPI verification. The model takes authentication
+and cryptographic verification outcomes as inputs.
+For TLC, the three dispatch IDs are assigned in order of entry because the
+transitions use them only for identity. TLC omits the upload result field
+used in trace assertions. The upload reply still determines whether the
+batch continues, which bytes persist, and when verification can start.
 
-Twelve generated workflow cases exercise the actual `inspect` and `verify`
-CLI with the arguments from each index's workflow steps. The cases compare
-the inspection output, upload-step eligibility, and job dependencies with
-the Lean publication state machine. A successful publish job with skipped
-upload steps still leads to verification. A failed, cancelled or skipped
-publish job blocks verification. A failed inspection output write also
-blocks upload, even after an absent response. The cases include a successful
-TestPyPI inspection followed by failed verification, and a successful
-TestPyPI verification without the production opt-in. The replay checks the
-workflow conditions and supplies publish job results locally.
-[GitHub Actions job dependencies](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-jobs).
+Sixteen generated workflow cases run the actual inspection and verification
+commands. They check the upload step outcome and the resulting job dependencies
+against Lean. A lost reply after the final wheel can be reconciled in the same
+dispatch. A partial TestPyPI result fails verification and blocks production.
+The cases also cover an inspection output write failure, a failed artifact
+download, and the production opt-in.
 
-A second dispatch can receive a metadata 404 even in a schedule where the
-first dispatch has already uploaded and verified every wheel. The local replay
-uses the actual inspection CLI and the pinned Twine version against a shared
-simulated index. A 404 makes the second dispatch eligible to publish and Twine
-stops on the duplicate response to its first upload. All three original wheels
-remain stored. When the second inspection sees the release, it skips upload
-and its own verification succeeds. This schedule supplies metadata visibility
-locally and leaves the behavior of the hosted index unmeasured.
+The transport replays use a shared simulated index and pinned Twine. After the
+first dispatch stores every wheel, an injected stale 404 makes the second
+dispatch start uploading. Twine stops at the duplicate. The verification
+command then reuses the complete index release. The visible control skips
+the upload. A lost response for the first dispatch's last wheel also leaves
+the stored release available for verification.
 [Quint schedule](pypi_publication_test.qnt) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
 
 ```sh
@@ -1017,14 +1025,14 @@ publish attestation for the last wheel, Hoimin's fresh inspection rejects it.
 The replay supplies publish attestation files at the point where the action
 would write them. [Publisher attestation generation](https://github.com/pypa/gh-action-pypi-publish/blob/7245906fb61fa33a13554f9d5fb856fe61758086/attestations.py#L83) · [Index inspection](../../tools/pypi_provenance.py#L55).
 
-An archive with only two wheels can pass the first inspection when the index
-returns 404. Twine's metadata check and upload then complete for those two
-wheels, whether or not the third wheel's build attestation was in the archive.
-The signer is represented by publish attestation files for the wheels that
-exist. After the simulated index accepts the two uploads, verification with
-the same archive fails the local wheel count. A later inspection with all
-three local wheels rejects the index's partial inventory and leaves the upload
-step ineligible. [Twine input grouping](https://github.com/pypa/twine/blob/7.0.0/twine/commands/__init__.py#L61) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
+Inspection now refuses an archive with only two wheels when the index returns
+404. The transport replay invokes Twine directly to reproduce the former
+result. Twine completes for those two wheels, whether or not the third wheel's
+build attestation was in the archive. The signer is represented by publish
+attestation files for the wheels that exist. After the simulated index accepts
+the two uploads, verification with the same archive fails the local wheel
+count. A later inspection with all three local wheels rejects the index's
+partial inventory. [Twine input grouping](https://github.com/pypa/twine/blob/7.0.0/twine/commands/__init__.py#L61) · [Replay](../../tests/test_pypi_upload_transport_oracle.py).
 
 Eighteen fixtures compare request order, multipart wheel bytes and parsed attestations,
 command outcome, and the retained inventory against Twine with its HTTP
@@ -1096,52 +1104,30 @@ uv run --frozen --no-sync pytest tests/test_wheel_validation_oracle.py
 ### PyPI wheel preparation directory
 
 `prepare_wheels` checks the entire batch before attempting to create its
-output directory. It then copies the wheels in filename order. A failed copy
-leaves completed files and any bytes written to the current file. An error
-can also be reported after the final wheel's full payload has been written.
-Repeating the direct call against that same directory validates the inputs
-again and refuses the existing destination. A call with a fresh destination
-copies the whole batch. [Wheel preparation](../../tools/pypi_release.py#L74).
+output directory. It then copies the wheels in filename order and verifies
+their digests and metadata against the approved batch. If a transfer or
+verification raises, preparation removes the directory it claimed. After
+successful removal, a retry can copy the batch to the same path.
+[Wheel preparation](../../tools/pypi_release.py).
 
 The Lean model composes batch validation with the release wheel copy model.
-It proves that a rejected batch never attempts directory creation, the
-attempted copies form a prefix after a copy failure, and a retry preserves
-files in an already claimed directory. The 15 fixtures use real wheel ZIPs,
-checksums, metadata checks, and destination files. The model covers the
-output leaf and assumes exclusive access to it once created. [Lean model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+It proves that a rejected batch never attempts directory creation, a failed
+transfer attempts an ordered prefix of the copies, and a completed cleanup
+allows a fresh preparation at the same path. It also proves that each
+accepted copy matches the approved input. The fixtures use real wheel ZIPs,
+checksums, metadata checks and destination files. The model assumes exclusive
+access after directory creation and successful removal on transfer failure.
+Quint's negative controls retain a partial output and accept a changed copy.
+[PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
 
-Validation and copying read the source files separately. Lean proves that
-each staged wheel matches the bytes checked earlier if its source bytes stay
-the same through the copy. One fixture updates the ZIP comment after
-validation, preserving the wheel's length and valid metadata. The direct
-call stages the updated bytes successfully. A retry into a fresh directory
-fails the digest check against the unchanged manifest before creating the
-directory.
-
-The release workflow calls `pypi_provenance.stage`, which runs this preparation
-inside a temporary directory. A separate replay verifies that a failed
-private copy is cleaned up before attestation starts or the public output
-directory is created. Another replay provides attestations for the original
-wheel bytes and updates a source before the private copy. Staging rejects the
-changed wheel because its copied digest has no matching attestation, and the
-public output remains absent. When the attestation service supplies a bundle
-for the copied bytes that passes the same release-commit policy, the same
-schedule can stage the changed wheel while `SHA256SUMS` still lists the digest
-of the original. The replay changes an actual wheel ZIP between validation
-and copying and checks the resulting wheel and attestation bytes. Signature
-authentication is supplied by the local fixture. Lean proves the subject
-selection for the two digest identities given successful authentication.
-[Outer staging implementation](../../tools/pypi_provenance.py#L138) · [Attestation selection model](../HoiminOracle/HoiminOracle/BuildAttestationChoiceModel.lean) · [Replay](../../tests/test_pypi_provenance.py).
-
-The proposed copy recheck compares each private wheel with the digest from
-the manifest that preparation actually validated. In the replay, the check
-rejects a changed wheel before attestation retrieval and leaves the public
-directory absent. It also rejects the change when the source manifest has
-been rewritten to match the new wheel. Unchanged inputs still reach
-attestation and publication staging. Lean treats digest identities as byte
-identities and proves that each accepted copy matches the approved version.
-The replay adds the check only in the test and assumes its private staging
-files remain under the same caller's control. [PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean) · [Recheck replay](../../tests/test_pypi_provenance.py).
+The release workflow calls `pypi_provenance.stage`, which prepares the wheel
+copies in a private directory before requesting attestations. The replays
+change an actual wheel ZIP between initial validation and copying. They
+verify rejection before attestation retrieval, including when the source
+manifest has already been rewritten to match the new wheel. Another fixture
+uses different metadata at the initial validation and copies the approved
+bytes with invalid metadata. The second metadata check rejects those bytes
+and removes the output. [Outer staging implementation](../../tools/pypi_provenance.py) · [Replay](../../tests/test_pypi_provenance.py) · [Metadata replay](../../tests/test_pypi_wheel_preparation_oracle.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_wheel_preparation_test.qnt \
@@ -1173,23 +1159,22 @@ bundle conversion with signature services substituted locally.
 ### Staging verified wheels for PyPI
 
 `BuildAttestationStaging` follows verification of the three wheel and
-attestation pairs, claiming `dist`, copying files, cleaning the private
-directory, writing job outputs, and uploading the artifact. A pre-existing
-destination or a competing creator can block the claim. The model treats the
-six staged files as regular files and assumes exclusive access to a destination
-once staging creates it. If verification fails after another process creates
-the destination, that process keeps its files.
+attestation pairs, exclusive creation of `dist`, copying files, cleaning
+the private directory, writing job outputs, and uploading the artifact.
+A contender can claim the destination during verification and retains its
+files. When a copy or its metadata update raises, staging removes the output
+it created so the command can retry the same path.
 
 The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
-proves that successful staging requires verification, all six complete files
-and successful cleanup. A file copy can fail before writing bytes, leave a
-prefix or fail after writing the complete contents. Python's copy loop can
-finish the sibling copies before reporting the error. A directory metadata
-error or a cleanup error can also leave all six files in place. The generated
-corpus replays twelve cases through the Python staging entry point with
-filesystem faults injected locally. The cleanup fault is raised after the
-test removes the private directory, so this case observes `dist` and the
-propagated error. [CPython copy implementation](https://github.com/python/cpython/blob/3.14/Lib/shutil.py).
+proves that a reported copy failure with successful removal leaves the output
+absent. Successful staging requires verification, six complete files, and
+successful private-directory cleanup. The tests inject a prefix transfer
+failure, metadata errors, and a refusal to remove the newly created output.
+When removal is refused, any remaining output blocks retry until it has
+been inspected and removed. If the copy succeeded and only the private
+directory cleanup failed, all six output files remain. The tests also check
+that a clean retry produces the required six-file inventory.
+[CPython copy implementation](https://github.com/python/cpython/blob/3.14/Lib/shutil.py).
 
 The workflow proceeds to TestPyPI inspection after `pypi-prepare` succeeds.
 That job requires the staging command, output writing and artifact upload to
@@ -1207,12 +1192,15 @@ already reached before the first append, the Linux replay retains zero new bytes
 and the macOS replay retains the first line. Both report failure. The upload
 gate is checked against the workflow's default success condition.
 
-The artifact name includes `GITHUB_RUN_ID` and the release commit. A rerun of
-the failed job still uses that name. If the original artifact was stored and
-is still retained, the upload reports a name conflict because replacement is
-disabled. A separate dispatch has a new run ID and can upload into its own
-namespace. Quint and Lean model both retries from a fresh workspace.
-[GitHub Actions run variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables), [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml).
+The artifact name includes `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, and the
+release commit. When an artifact is stored but its upload reports failure,
+rerunning preparation selects a new name while the previous artifact remains
+retained. Dependent jobs use the name emitted by the preparation job, which
+also lets a downstream-only rerun retrieve the earlier successful artifact.
+The Bash replay checks the names for two attempts of the same run. Lean and
+Quint check the conflict that would result from reusing the prior attempt's
+name with replacement disabled.
+[GitHub Actions run variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables) · [Pinned upload action](https://github.com/actions/upload-artifact/blob/cf430e030ddbb5b0abf93d22962f4752f3646cd9/action.yml).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging_test.qnt \
@@ -1236,8 +1224,8 @@ Nine generated cases compare selected entries, the resulting archive, and
 Hoimin's inspection. The upstream replay runs the pinned Action and SDK on
 local files, removes a file at the specified boundary, and captures the real
 ZIP bytes in place of blob storage. It compares the digest sent to simulated
-finalization with the archive's digest. A finalized ZIP with two wheels still
-meets the upload condition when the index reports the release absent.
+finalization with the archive's digest. A finalized ZIP with two wheels fails
+the local inventory check before authorizing an upload to an absent release.
 [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
 
 ```sh
@@ -1270,34 +1258,34 @@ in `dist` even though inspection is blocked. A matching digest identifies the
 stored archive bytes. The download can succeed with fewer than three wheels
 or with a missing local build attestation. [Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
 
-With a visible release, inspection requires three local wheel files. A metadata
-404 takes the absent-release path before that count is checked. The replay
-exercises a digest-matching ZIP with two wheels and an absent release. Inspection
-reports absence, which satisfies the workflow's upload condition. With a visible
-release, the same files fail the count check. When the wheel inventory is complete,
-the verification uses attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py#L205) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
+On a metadata 404, inspection requires the three expected wheels and their
+three original build attestations as regular files. It checks each
+attestation's predicate, single wheel subject, digest, signature, and
+original build identity before writing `published=false`. The build policy
+binds the repository, workflow, source and signer commit, and GitHub-hosted
+runner. A visible release uses three-wheel index verification and reads
+attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
 
-Eleven Lean-generated cases cover named artifact lookup, ZIP extraction,
-digest outcomes, and the release workflow's inspection CLI. The local replay
-uses the command and environment inputs from each index's inspection job,
-then compares the value written to `GITHUB_OUTPUT` with the publisher's step
-conditions. For production, this checks the upload condition once the
-production inspection runs. The optional upstream
-replay uses the pinned action and SDK with local lookup and ZIP responses. It
-compares their output or failure report and the extracted bytes before running
-Hoimin's inspection. [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean).
+Eighteen Lean-generated cases cover named artifact lookup, ZIP extraction,
+digest outcomes, and the inspection CLI. The replays compare the value
+written to `GITHUB_OUTPUT` with the publisher's step conditions. They use
+fixture proofs whose signature and commit checks are supplied locally. For
+both indexes the real CLI parses the staged attestations and checks the
+wheel subjects and digests. A separate unit check exercises a directory
+and a symbolic link at a required attestation pathname. The optional
+upstream replay runs the pinned action and SDK against local ZIP responses
+before passing the extracted files to the same inspector.
+[Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean) · [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
 
-The proposed check requires exactly the wheel and build attestation filenames
-for the three release platforms before writing `published=false`. The replay
-adds that check at the inspection boundary in the test. It rejects a missing
-wheel, a missing build attestation, a wheel for an unexpected platform, and an
-extra source distribution. A complete archive can still publish on a 404.
-An existing release can still be verified from the index when only a local
-attestation is missing. The check covers staged filenames and file types.
-Cryptographic validation remains the separate responsibility of staging and
-index verification. [Candidate replay](../../tests/test_pypi_artifact_handoff_oracle.py).
+Quint explores archive delivery, index lookup, and inspection. Its negative
+controls accept a missing wheel or trust proof filenames alone. Lean proves
+that allowing an upload requires an absent release, the exact required
+inventory, and valid original build evidence for each platform. The model
+treats cryptographic verification as an observation.
 
 ```sh
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_artifact_inspection_test.qnt \
+  --main=PyPIArtifactInspectionTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --check corpus/pypi-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py

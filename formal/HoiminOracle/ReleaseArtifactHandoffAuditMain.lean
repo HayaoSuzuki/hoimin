@@ -1,0 +1,129 @@
+import HoiminOracle.ReleaseArtifactHandoffModel
+import Lean.Data.Json
+
+open HoiminOracle.ReleaseArtifactHandoff
+open Lean (Json toJson)
+
+private inductive Consumer | validate | archiveSmoke | linuxAbi | attest | publish
+
+private def Consumer.jobName : Consumer → String
+  | .validate => "validate" | .archiveSmoke => "archive-smoke" | .linuxAbi => "linux-abi"
+  | .attest => "attest" | .publish => "publish"
+
+private def Consumer.producers : Consumer → List Producer
+  | .validate => [.windows, .linux, .macos]
+  | _ => [.validate]
+
+private def jobName : Producer → String
+  | .windows => "windows-wheel" | .linux => "linux-wheel" | .macos => "macos-wheel"
+  | .validate => "validate"
+
+private inductive Event
+  | upload (producer : Producer) (attempt : Nat) (reply : Reply := .acknowledged)
+  | expire (producer : Producer) (attempt : Nat)
+  | read (consumer : Consumer) (attempt : Nat := 1)
+
+private def firstBuild : List Event := [.upload .windows 1, .upload .linux 1, .upload .macos 1]
+
+private def allConsumers (attempt : Nat := 1) : List Event :=
+  [.read .archiveSmoke attempt, .read .linuxAbi attempt, .read .attest attempt, .read .publish attempt]
+
+private def fixtures : List (String × List Event) := [
+  ("initial_release", firstBuild ++ [.read .validate, .upload .validate 1] ++ allConsumers),
+  ("full_rerun_keeps_previous_archives", firstBuild ++ [.read .validate, .upload .validate 1,
+    .upload .windows 2, .upload .linux 2, .upload .macos 2, .read .validate 2,
+    .upload .validate 2] ++ allConsumers 2),
+  ("rerun_one_failed_build_retains_two_earlier_receipts", [.upload .windows 1,
+    .upload .linux 1 .storedWithoutReply, .upload .macos 1, .read .validate,
+    .upload .linux 2, .read .validate 2, .upload .validate 2] ++ allConsumers 2),
+  ("validate_retry_ignores_archive_with_lost_upload_reply", firstBuild ++ [
+    .read .validate, .upload .validate 1 .storedWithoutReply, .read .archiveSmoke,
+    .read .validate 2, .upload .validate 2] ++ allConsumers 2),
+  ("downstream_retry_keeps_original_validated_id", firstBuild ++ [
+    .read .validate, .upload .validate 1] ++ allConsumers ++ [.read .publish 2]),
+  ("missing_output_fails_individual_download", [.upload .windows 1,
+    .upload .linux 1 .missingOutput, .upload .macos 1, .read .validate]),
+  ("missing_platform_archive_cannot_be_replaced_by_an_older_attempt", firstBuild ++ [
+    .upload .linux 2, .expire .linux 2, .read .validate 2]),
+  ("missing_validated_archive_cannot_be_replaced_by_an_older_attempt", firstBuild ++ [
+    .read .validate, .upload .validate 1, .read .validate 2, .upload .validate 2,
+    .expire .validate 2] ++ allConsumers 2),
+  ("failed_validation_does_not_expose_previous_successful_output", firstBuild ++ [
+    .read .validate, .upload .validate 1, .read .validate 2, .upload .validate 2 .refused,
+    .read .publish 2]),
+  ("missing_validated_output_cannot_download_all_archives", firstBuild ++ [
+    .read .validate, .upload .validate 1 .missingOutput] ++ allConsumers)
+]
+
+private def replyName : Reply → String
+  | .acknowledged => "acknowledged" | .storedWithoutReply => "stored_without_reply"
+  | .missingOutput => "missing_output" | .refused => "refused"
+
+private def uploadResultName : UploadResult → String
+  | .acknowledged => "acknowledged" | .storedWithoutReply => "stored_without_reply"
+  | .missingOutput => "missing_output" | .refused => "refused" | .conflict => "conflict"
+
+private def eventJson : Event → Json
+  | .upload job attempt reply =>
+    Json.mkObj [("event", .str "upload"), ("job", .str (jobName job)), ("attempt", toJson attempt),
+      ("reply", .str (replyName reply))]
+  | .expire job attempt =>
+    Json.mkObj [("event", .str "expire"), ("id", toJson (artifactId job attempt))]
+  | .read job attempt =>
+    Json.mkObj [("event", .str "download"), ("job", .str job.jobName), ("attempt", toJson attempt)]
+
+private def downloadJson : Download → Json
+  | .missingOutput => .arr #[.str "missing_output", .null]
+  | .notFound id => .arr #[.str "not_found", toJson id]
+  | .downloaded id => .arr #[.str "downloaded", toJson id]
+
+private def replay (fixed useCurrentAttempt : Bool) (state : State) : List Event → List Json
+  | [] => []
+  | .upload producer attempt reply :: rest =>
+    let (updated, result) := upload state producer attempt reply fixed
+    let observation := Json.mkObj [("artifact", .str (artifactName producer attempt fixed)),
+      ("result", .str (uploadResultName result))]
+    observation :: replay fixed useCurrentAttempt updated rest
+  | .expire producer attempt :: rest =>
+    .null :: replay fixed useCurrentAttempt (expire state (artifactId producer attempt)) rest
+  | .read consumer attempt :: rest =>
+    let inputs := if useCurrentAttempt then
+      { state with output := fun producer =>
+        { state.output producer with artifactId := some (artifactId producer attempt) } }
+      else state
+    let observation := match consume inputs consumer.producers with
+      | none => .null
+      | some results => .arr (results.map downloadJson).toArray
+    observation :: replay fixed useCurrentAttempt state rest
+
+private def corpus : String := String.join <| fixtures.map fun (id, events) =>
+  (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str id),
+    ("events", .arr (events.map eventJson).toArray),
+    ("expected", .arr (replay false false {} events).toArray)]).compress ++ "\n"
+
+def main (args : List String) : IO UInt32 := do
+  let args := match args with | "--" :: rest => rest | _ => args
+  match args with
+  | ["--output", path] =>
+    IO.FS.writeFile path corpus
+    return 0
+  | ["--check", path] =>
+    if (← IO.FS.readFile path) == corpus then return 0
+    IO.eprintln s!"stale release artifact handoff corpus: {path}"
+    return 1
+  | ["--sensitivity"] =>
+    let some (id, _) := fixtures.find? (fun (_, events) =>
+        (replay true false {} events).any (fun row => (row.getObjValAs? String "result").toOption == some "conflict") &&
+          !(replay false false {} events).any (fun row => (row.getObjValAs? String "result").toOption == some "conflict")) | do
+      IO.eprintln "missed release artifact handoff variant: reuse_artifact_names"
+      return 2
+    IO.println s!"reuse_artifact_names: {id}"
+    let some (id, _) := fixtures.find? (fun (_, events) =>
+        replay false true {} events != replay false false {} events) | do
+      IO.eprintln "missed release artifact handoff variant: select_by_consumer_attempt"
+      return 2
+    IO.println s!"select_by_consumer_attempt: {id}"
+    return 0
+  | _ =>
+    IO.eprintln "usage: generate_release_artifact_handoff --output PATH | --check PATH | --sensitivity"
+    return 2

@@ -10,7 +10,7 @@ inductive Wheel | alpha | beta | gamma | spare
 inductive File | absent | directory | bytes (data : List UInt8)
   deriving DecidableEq, Repr
 
-inductive CopyIssue | sourceMissing | sourceDirectory | destinationDirectory | interrupted
+inductive CopyIssue | sourceMissing | sourceDirectory | destinationDirectory | interrupted | contentChanged
   deriving DecidableEq, Repr
 
 structure CopyResult where
@@ -29,16 +29,24 @@ def copy (source destination : File) (failAfter : Option Nat) : CopyResult :=
     | none => ⟨.bytes data, none⟩
     | some written => ⟨.bytes (data.take written), some .interrupted⟩
 
-/-- Transfer goes to a fresh path. Only a successful transfer can replace the
-    previous output. A directory occupying the final path rejects replacement. -/
-def stagedCopy (source destination : File) (failAfter : Option Nat) : CopyResult :=
-  let transferred := copy source .absent failAfter
-  match transferred.issue, destination with
-  | some issue, _ => ⟨destination, some issue⟩
-  | none, .directory => ⟨.directory, some .destinationDirectory⟩
-  | none, _ => transferred
+/-- The completed draft must equal the observation made before copying.
+    A copy receipt alone carries no evidence of byte equality. -/
+def verifyCopy (approved destination : File) (transferred : CopyResult) : CopyResult :=
+  match transferred.issue with
+  | some issue => ⟨destination, some issue⟩
+  | none =>
+    if transferred.file ≠ approved then ⟨destination, some .contentChanged⟩
+    else if destination = .directory then ⟨destination, some .destinationDirectory⟩
+    else transferred
 
 abbrev Files := Wheel → File
+
+def verifyTransfer (duringCopy : Files) (wheel : Wheel) (approved destination : File)
+    (failAfter : Option Nat) : CopyResult :=
+  match approved with
+  | .absent => ⟨destination, some .sourceMissing⟩
+  | .directory => ⟨destination, some .sourceDirectory⟩
+  | .bytes _ => verifyCopy approved destination (copy (duringCopy wheel) .absent failAfter)
 
 structure Stage where
   files : Files
@@ -50,11 +58,11 @@ def update (files : Files) (wheel : Wheel) (value : File) : Files :=
 
 /-- The list is the order yielded by the one-level wheel glob. Sources are
     observed at copy time, so a path in the list may already have disappeared. -/
-def stageWith (copyFile : File → File → Option Nat → CopyResult)
+def stageWith (copyFile : Wheel → File → File → Option Nat → CopyResult)
     (sources : Files) (failAfter : Wheel → Option Nat) : List Wheel → Files → Stage
   | [], prior => { files := prior }
   | wheel :: rest, prior =>
-    let result := copyFile (sources wheel) (prior wheel) (failAfter wheel)
+    let result := copyFile wheel (sources wheel) (prior wheel) (failAfter wheel)
     let next := update prior wheel result.file
     match result.issue with
     | some issue => { files := next, issue := some (wheel, issue) }
@@ -62,7 +70,7 @@ def stageWith (copyFile : File → File → Option Nat → CopyResult)
       let tail := stageWith copyFile sources failAfter rest next
       { tail with completed := wheel :: tail.completed }
 
-abbrev stage := stageWith copy
+abbrev stage := stageWith (fun _ => copy)
 
 def Stage.attempted (stage : Stage) : List Wheel :=
   stage.completed ++ (stage.issue.map (fun failure => [failure.1])).getD []
@@ -78,17 +86,41 @@ def run (archive : Attempt) (order : List Wheel) (sources prior : Files)
   | .failed _ => ⟨packaged, { files := prior }⟩
   | .packaged => ⟨packaged, stage sources failAfter order prior⟩
 
+def runVerified (archive : Attempt) (order : List Wheel) (sources duringCopy prior : Files)
+    (failAfter : Wheel → Option Nat) : CommandResult :=
+  let packaged := ReleasePackage.stagedPackage archive
+  match packaged.outcome with
+  | .failed _ => ⟨packaged, { files := prior }⟩
+  | .packaged => ⟨packaged, stageWith (verifyTransfer duringCopy) sources failAfter order prior⟩
+
+def runStaged (archive : Attempt) (order : List Wheel) (sources prior : Files)
+    (failAfter : Wheel → Option Nat) : CommandResult :=
+  runVerified archive order sources sources prior failAfter
+
 /-- A repeat of the CLI starts with the bytes left by the prior call and an
     independently enumerated input list. There is no cursor to resume. -/
 def retry (previous : CommandResult) (archive : Attempt) (order : List Wheel) (sources : Files)
     (failAfter : Wheel → Option Nat) : CommandResult :=
   run { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
 
+def retryStaged (previous : CommandResult) (archive : Attempt) (order : List Wheel)
+    (sources : Files) (failAfter : Wheel → Option Nat) : CommandResult :=
+  runStaged { archive with output := previous.archive.output } order sources previous.wheels.files failAfter
+
 theorem archive_failure_leaves_wheels (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
     (failed : (ReleasePackage.package archive).outcome = .failed issue) :
     (run archive order sources prior failAfter).wheels = { files := prior } := by
   simp [run, failed]
+
+theorem staged_archive_failure_preserves_outputs (archive : Attempt) (order : List Wheel)
+    (sources prior : Files) (failAfter : Wheel → Option Nat) (issue : ReleasePackage.Issue)
+    (failed : (ReleasePackage.stagedPackage archive).outcome = .failed issue) :
+    (runStaged archive order sources prior failAfter).archive.output = archive.output ∧
+      (runStaged archive order sources prior failAfter).wheels = { files := prior } := by
+  have preserved : (ReleasePackage.stagedPackage archive).output = archive.output :=
+    ReleasePackage.install_failure_preserves_output _ _ _ _ issue failed
+  simp [runStaged, runVerified, failed, preserved]
 
 theorem staging_preserves_archive_observation (archive : Attempt) (order : List Wheel) (sources prior : Files)
     (failAfter : Wheel → Option Nat) :
@@ -144,20 +176,43 @@ theorem copied_file_equals_source (source prior : File) (failAfter : Option Nat)
     (success : (copy source prior failAfter).issue = none) : (copy source prior failAfter).file = source := by
   cases source <;> cases prior <;> cases failAfter <;> simp_all [copy]
 
-theorem staged_copy_file (source prior : File) (failAfter : Option Nat) :
-    let result := stagedCopy source prior failAfter
-    result.file = if result.issue.isNone then source else prior := by
-  cases source <;> cases prior <;> cases failAfter <;> rfl
+theorem verified_copy_publishes_approved_bytes_or_keeps_prior
+    (approved prior : File) (transferred : CopyResult) :
+    let result := verifyCopy approved prior transferred
+    result.file = if result.issue.isNone then approved else prior := by
+  cases transferred with
+  | mk contents issue =>
+    cases issue with
+    | some error => rfl
+    | none =>
+      by_cases same : contents = approved <;> by_cases directory : prior = .directory <;>
+        simp [verifyCopy, same, directory]
 
-theorem staged_files_equal_completed_sources (sources prior : Files) (failAfter : Wheel → Option Nat)
+theorem successful_transfer_with_changed_bytes_keeps_prior
+    (approved prior candidate : File) (changed : candidate ≠ approved) :
+    verifyCopy approved prior ⟨candidate, none⟩ = ⟨prior, some .contentChanged⟩ := by
+  simp [verifyCopy, changed]
+
+theorem verified_transfer_file (duringCopy : Files) (wheel : Wheel) (approved prior : File)
+    (failAfter : Option Nat) :
+    let result := verifyTransfer duringCopy wheel approved prior failAfter
+    result.file = if result.issue.isNone then approved else prior := by
+  cases approved with
+  | absent => rfl
+  | directory => rfl
+  | bytes data =>
+    exact verified_copy_publishes_approved_bytes_or_keeps_prior
+      (.bytes data) prior (copy (duringCopy wheel) .absent failAfter)
+
+theorem staged_files_equal_completed_sources (sources duringCopy prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (wheel : Wheel) :
-    let result := stageWith stagedCopy sources failAfter order prior
+    let result := stageWith (verifyTransfer duringCopy) sources failAfter order prior
     result.files wheel = if wheel ∈ result.completed then sources wheel else prior wheel := by
   induction order generalizing prior with
   | nil => simp [stageWith]
   | cons first rest ih =>
-    have file := staged_copy_file (sources first) (prior first) (failAfter first)
-    cases status : (stagedCopy (sources first) (prior first) (failAfter first)).issue with
+    have file := verified_transfer_file duringCopy first (sources first) (prior first) (failAfter first)
+    cases status : (verifyTransfer duringCopy first (sources first) (prior first) (failAfter first)).issue with
     | some issue =>
       simp [status] at file
       by_cases same : wheel = first <;> simp [stageWith, status, file, update, same]
@@ -168,6 +223,16 @@ theorem staged_files_equal_completed_sources (sources prior : Files) (failAfter 
       · subst first
         simp [stageWith, status, file, tail, update]
       · simpa [stageWith, status, file, update, same] using tail
+
+theorem staged_retry_preserves_every_uncompleted_wheel (previous : CommandResult) (archive : Attempt)
+    (order : List Wheel) (sources : Files) (failAfter : Wheel → Option Nat) (wheel : Wheel)
+    (incomplete : wheel ∉ (retryStaged previous archive order sources failAfter).wheels.completed) :
+    (retryStaged previous archive order sources failAfter).wheels.files wheel = previous.wheels.files wheel := by
+  cases status : (ReleasePackage.stagedPackage { archive with output := previous.archive.output }).outcome with
+  | failed error => simp [retryStaged, runStaged, runVerified, status]
+  | packaged =>
+    simp [retryStaged, runStaged, runVerified, status] at incomplete ⊢
+    simpa [incomplete] using staged_files_equal_completed_sources sources sources previous.wheels.files failAfter order wheel
 
 theorem successful_stage_uses_current_source (sources prior : Files) (failAfter : Wheel → Option Nat)
     (order : List Wheel) (wheel : Wheel) (listed : wheel ∈ order)

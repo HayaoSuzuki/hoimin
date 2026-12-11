@@ -40,7 +40,7 @@ sources:
 # Attested files and publication gates
 
 GitHub Release provenance covers 13 files: three archives, three wheels, six SBOMs, and one SHA256SUMS file.
-Attestation and publication jobs download the same immutable `verified-release` artifact produced by validation in the same run.
+Attestation and publication jobs download the same immutable verified artifact by the ID emitted by validation.
 Both jobs revalidate the complete inventory, artifact digests and commits in SBOMs, and checksum-list bytes without repairing or regenerating inputs.[^workflow][^validator]
 
 The attestation job pins the official Action by full SHA and uses only contents read, id-token write, and attestations write permissions.

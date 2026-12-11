@@ -1,0 +1,417 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Metadata",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "0"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Metadata",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "1"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Metadata",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "body": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Download",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "body": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Provenance",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "body": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Provenance",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Pending",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Unobserved",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "body": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "expected": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "firstRead": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "phase": {
+          "tag": "Finished",
+          "value": {
+            "#tup": []
+          }
+        },
+        "reported": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        },
+        "result": {
+          "tag": "Verified",
+          "value": {
+            "#tup": []
+          }
+        },
+        "retries": {
+          "#bigint": "2"
+        },
+        "staged": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "subject": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

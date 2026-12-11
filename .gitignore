@@ -2,6 +2,7 @@
 .superpowers/
 /target/
 /site/
+/node_modules/
 /.agents/skills/
 /.claude/skills/
 __pycache__/
@@ -23,3 +24,5 @@ coverage.xml
 /.venv/
 .ruff_cache/
 .mypy_cache/
+/.hoimin-release-version.lock
+/.release-versions-*/

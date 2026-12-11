@@ -5,9 +5,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from tempfile import mkstemp
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote
 
@@ -28,6 +31,13 @@ REPOSITORY = "https://github.com/HayaoSuzuki/hoimin"
 PARSER = "ruff_python_parser"
 RUFF_VERSION = "0.0.23"
 UPSTREAM = "a7ba68b4919e56b6af949a42b2da38fe4eec67a9"
+
+
+@dataclass(frozen=True)
+class ValidatedPair:
+    report_digest: str
+    asset_digest: str
+    lock_digest: str
 
 
 def digest(path: Path) -> str:
@@ -162,12 +172,14 @@ def validate_vendor(component: dict[str, Any], commit: str) -> None:
 
 def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
     path: Path, asset: Path, platform: str, kind: str, version: str, commit: str
-) -> None:
+) -> ValidatedPair:
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
+        content = path.read_bytes()
+        data = json.loads(content.decode("utf-8"))
         schema_validator().validate(data)
         require(data["specVersion"] == "1.5", "wrong CycloneDX version")
         props = properties(data["metadata"]["properties"])
+        asset_digest = digest(asset)
         expected = {
             "hoimin:commit": commit,
             "hoimin:platform": platform,
@@ -177,7 +189,7 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             "hoimin:build-environment": environment(platform, kind),
             "cdx:rustc:sbom:target:triple": TARGETS[platform],
             "hoimin:artifact:name": asset.name,
-            "hoimin:artifact:sha256": digest(asset),
+            "hoimin:artifact:sha256": asset_digest,
         }
         require(re.fullmatch(r"[0-9a-f]{40}", commit) is not None, "invalid commit")
         require(
@@ -198,6 +210,11 @@ def validate(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
             "wrong generator",
         )
         validate_graph(data, version, commit)
+        return ValidatedPair(
+            report_digest=hashlib.sha256(content).hexdigest(),
+            asset_digest=asset_digest,
+            lock_digest=props["hoimin:lock:sha256"],
+        )
     except (
         KeyError,
         TypeError,
@@ -285,8 +302,10 @@ def finalize(  # noqa: PLR0913, PLR0917 -- Explicit release identity.
                 }
             )
     output = asset.parent / filename(version, platform, kind)
-    temporary = output.with_suffix(".tmp")
+    descriptor, name = mkstemp(prefix=".sbom-", suffix=".tmp", dir=output.parent)
+    temporary = Path(name)
     try:
+        os.close(descriptor)
         temporary.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
         validate(temporary, asset, platform, kind, version, commit)
         temporary.replace(output)

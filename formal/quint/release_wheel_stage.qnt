@@ -1,10 +1,11 @@
 // The CLI stages wheels only after the standalone packager returns successfully.
-// A failed copy can leave a truncated destination and does not roll back the prefix.
+// A failed transfer or installation preserves that wheel's previous bytes.
 module ReleaseWheelStage {
   type Wheel = Alpha | Beta | Gamma | Spare
-  type File = Absent | Directory | Previous(int) | Copied(int)
-  type Fault = NoFault | MissingSource | SourceDirectory | EmptySource | TransferAfter(int)
-  type Issue = SourceMissing | SourceIsDirectory | DestinationIsDirectory | TransferError
+  type File = Absent | Directory | Previous(int) | Copied(int) | Changed(int)
+  type Fault = NoFault | MissingSource | SourceDirectory | EmptySource | TransferAfter(int) |
+    ShortCopy(int) | SameSizeChange
+  type Issue = SourceMissing | SourceIsDirectory | DestinationIsDirectory | TransferError | ContentChanged
   type Failure = { wheel: Wheel, issue: Issue }
   type Result = Pending | Staged | ArchiveFailed | WheelFailed(Failure)
   type Validation = ValidationSkipped | WrongWheelCount | ExtraAsset | UnreadableWheel | ReportMismatch | EmptyAsset | ManifestReady
@@ -12,7 +13,7 @@ module ReleaseWheelStage {
   type Phase = Idle | BuildingArchive | Copying | Done
   type Scenario = Empty | All | UnchangedArchive | FailedBody | FailedClose | DisappearingSource |
     SourceDirectoryCase | DestinationDirectoryCase | EmptySourceCase | Interrupted | Reordered | ZeroWritten | FullWritten |
-    Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive |
+    ShortCopyCase | SameSizeChangeCase | Rebuilt | DroppedFailedWheel | NoMatchesOnRetry | InterruptedAgain | GoneOnRetry | RejectedRetry | IncompleteRetryArchive |
     OnlyPartialWheel | OnlyEmptyWheel | OnlyFullWheelWithError | OnlyMatchingDirectory | ReplacementOnRetry | RepairOnRetry
   type Config = { archive: Archive, order: List[Wheel], faultWheel: Wheel, fault: Fault, directory: bool, rebuilt: bool,
     clean: bool }
@@ -41,6 +42,8 @@ module ReleaseWheelStage {
     | Reordered => { ...normal, order: [Beta, Gamma, Alpha], fault: TransferAfter(4) }
     | ZeroWritten => { ...normal, faultWheel: Alpha, fault: TransferAfter(0) }
     | FullWritten => { ...normal, order: [Alpha, Beta], faultWheel: Beta, fault: TransferAfter(128) }
+    | ShortCopyCase => { ...normal, order: [Alpha, Gamma, Beta], fault: ShortCopy(4) }
+    | SameSizeChangeCase => { ...normal, order: [Alpha, Gamma, Beta], fault: SameSizeChange }
     | Rebuilt => rebuild
     | DroppedFailedWheel => { ...rebuild, order: [Spare, Beta] }
     | NoMatchesOnRetry => { ...rebuild, order: [] }
@@ -49,7 +52,7 @@ module ReleaseWheelStage {
     | RejectedRetry => { ...rebuild, archive: RetainedPrior }
     | IncompleteRetryArchive => { ...rebuild, archive: PartialArchive }
     | OnlyPartialWheel => { ...linuxOnly, fault: TransferAfter(4) }
-    | OnlyEmptyWheel => { ...linuxOnly, fault: TransferAfter(0) }
+    | OnlyEmptyWheel => { ...linuxOnly, fault: EmptySource }
     | OnlyFullWheelWithError => { ...linuxOnly, fault: TransferAfter(128) }
     | OnlyMatchingDirectory => { ...normal, clean: true, order: [], directory: true }
     | ReplacementOnRetry => { ...rebuild, order: [Alpha] }
@@ -75,8 +78,19 @@ module ReleaseWheelStage {
     else match fault {
       | TransferAfter(count) => { file: Copied(if (count < payload) count else payload),
           result: WheelFailed({ wheel: wheel, issue: TransferError }) }
+      | ShortCopy(count) => { file: Copied(count), result: Pending }
+      | SameSizeChange => { file: Changed(payload), result: Pending }
       | _ => { file: Copied(payload), result: Pending }
     }
+  }
+
+  pure def stage(i: Config, wheel: Wheel, before: File): Copy = {
+    val candidate = copy(i, wheel, Absent)
+    if (candidate.result != Pending) { ...candidate, file: before }
+    else if (candidate.file != Copied(payloadSize(i, wheel)))
+      { file: before, result: WheelFailed({ wheel: wheel, issue: ContentChanged }) }
+    else if (before == Directory) { file: before, result: WheelFailed({ wheel: wheel, issue: DestinationIsDirectory }) }
+    else candidate
   }
 
   val spec = config(s.scenario)
@@ -111,7 +125,7 @@ module ReleaseWheelStage {
 
   action buildArchive(ignoreError: bool): bool = all {
     s.phase == BuildingArchive,
-    val output = if (spec.archive == RetainedPrior) s.archive else spec.archive
+    val output = if (spec.archive == ArchiveReady) ArchiveReady else s.archive
     val built = { ...s, archive: output, archiveResult: spec.archive }
     s' = if (spec.archive != ArchiveReady and not(ignoreError))
       { ...built, phase: Done, result: ArchiveFailed }
@@ -119,17 +133,20 @@ module ReleaseWheelStage {
     else { ...built, phase: Copying, scanned: true },
   }
 
-  action copyNext = all {
+  action copyNextWith(staged: bool): bool = all {
     s.phase == Copying,
     val index = s.completed.length()
     val wheel = spec.order.nth(index)
-    val copied = copy(spec, wheel, s.files.get(wheel))
+    val before = s.files.get(wheel)
+    val copied = if (staged) stage(spec, wheel, before) else copy(spec, wheel, before)
     val files = s.files.put(wheel, copied.file)
     s' = if (copied.result != Pending) { ...s, phase: Done, files: files, result: copied.result }
     else if (index + 1 == spec.order.length())
       { ...s, phase: Done, files: files, completed: s.completed.append(wheel), result: Staged }
     else { ...s, files: files, completed: s.completed.append(wheel) },
   }
+
+  action copyNext = copyNextWith(true)
 
   action advance(ignoreError: bool): bool = match s.phase {
     | BuildingArchive => buildArchive(ignoreError)
@@ -138,7 +155,8 @@ module ReleaseWheelStage {
   }
 
   pure val cases = Set(Empty, All, UnchangedArchive, FailedBody, FailedClose, DisappearingSource,
-    SourceDirectoryCase, DestinationDirectoryCase, EmptySourceCase, Interrupted, Reordered, ZeroWritten, FullWritten)
+    SourceDirectoryCase, DestinationDirectoryCase, EmptySourceCase, Interrupted, Reordered, ZeroWritten, FullWritten,
+    ShortCopyCase, SameSizeChangeCase)
   pure val retries = Set(Rebuilt, DroppedFailedWheel, NoMatchesOnRetry, InterruptedAgain, GoneOnRetry,
     RejectedRetry, IncompleteRetryArchive)
 
@@ -165,6 +183,8 @@ module ReleaseWheelStage {
   action interruptedWheelStep = scenarioStep(Interrupted)
   action reorderedWheelsStep = scenarioStep(Reordered)
   action fullWheelWithErrorStep = scenarioStep(FullWritten)
+  action shortCopyStep = scenarioStep(ShortCopyCase)
+  action changedCopyStep = scenarioStep(SameSizeChangeCase)
   action retryStep(initial: Scenario, rebuilt: Scenario): bool =
     if (s.phase == Idle) begin(initial)
     else if (canRetry) restart(rebuilt)
@@ -173,12 +193,14 @@ module ReleaseWheelStage {
   action retryDroppedWheelStep = retryStep(Interrupted, DroppedFailedWheel)
   action retryRejectedStep = retryStep(Interrupted, RejectedRetry)
   action stageAfterArchiveErrorStep = if (s.phase == Idle) begin(FailedClose) else advance(true)
+  action copiesDirectlyStep = if (s.phase == Copying) copyNextWith(false) else interruptedWheelStep
+  action trustsChangedCopyStep = if (s.phase == Copying) copyNextWith(false) else changedCopyStep
 
   val Safety = all {
     (s.phase == Done) iff s.result != Pending,
     s.scanned iff s.archiveResult == ArchiveReady,
-    if (s.archiveResult.in(Set(ArchivePending, RetainedPrior))) s.archive == s.priorArchive
-    else s.archive == s.archiveResult,
+    if (s.archiveResult == ArchiveReady) s.archive == ArchiveReady
+    else s.archive == s.priorArchive,
     attempted.length() <= spec.order.length(),
     attempted == spec.order.slice(0, attempted.length()),
     not(s.scanned) implies (attempted == [] and s.files == s.priorFiles),
@@ -191,8 +213,9 @@ module ReleaseWheelStage {
       implies s.files.get(wheel) == s.priorFiles.get(wheel)),
     match s.result {
       | WheelFailed(failure) => {
-        val expected = copy(spec, failure.wheel, s.priorFiles.get(failure.wheel))
-        s.result == expected.result and s.files.get(failure.wheel) == expected.file
+        val before = s.priorFiles.get(failure.wheel)
+        val expected = stage(spec, failure.wheel, before)
+        s.result == expected.result and s.files.get(failure.wheel) == before
       }
       | _ => true
     },

@@ -1,0 +1,16 @@
+{
+  "name": "hoimin-development",
+  "private": true,
+  "scripts": {
+    "check:ts": "npm run lint:ts && npm run format:ts:check",
+    "format:ts": "oxfmt --write \"tests/fixtures/**/*.{ts,tsx,mts,cts}\"",
+    "format:ts:check": "oxfmt --check \"tests/fixtures/**/*.{ts,tsx,mts,cts}\"",
+    "lint:ts": "oxlint --deny-warnings tests/fixtures"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009"
+  }
+}

@@ -67,6 +67,13 @@ private def operations : Response → List (Operation × Nat)
   | .downloadMissing => through (.download, 1)
   | .provenanceMissing => through (.provenance, 1)
 
+private def attemptOperations (fixture : Fixture) (index : Nat) (response : Response) :
+    List (Operation × Nat) :=
+  let hadInventory := (fixture.attempts.take index).any fun attempt =>
+    attempt.response != .metadataMissing && attempt.response != .unavailable
+  if hadInventory then (operations response).filter (fun (op, _) => op != .localDigest)
+  else operations response
+
 private def operationName : Operation → String
   | .releaseMetadata => "release_metadata" | .localDigest => "local_digest"
   | .download => "download" | .downloadedDigest => "downloaded_digest"
@@ -109,7 +116,7 @@ private def replay (cfg : Config) (classify : Response → Reply)
     pure { tail with starts := startTime :: tail.starts, events := attemptEvents index attempt.response ++ tail.events }
 
 private def evaluate (fixture : Fixture) : Except String Observation :=
-  replay production reply (fun _ => operations) (initial fixture.mode) fixture.attempts
+  replay production reply (attemptOperations fixture) (initial fixture.mode) fixture.attempts
 
 private def attemptJson (attempt : Attempt) : Json := Json.mkObj [
   ("response", .str (responseName attempt.response)), ("duration", toJson attempt.duration),
@@ -134,23 +141,24 @@ private def variants : List (String × (Fixture → Except String Observation)) 
     let classify := fun response => match response with
       | .downloadMissing | .provenanceMissing => Reply.failed .releaseMissing
       | other => reply other
-    replay production classify (fun _ => operations) (initial fixture.mode) fixture.attempts),
+    replay production classify (attemptOperations fixture) (initial fixture.mode) fixture.attempts),
   ("retry_after_exact_deadline", fun fixture =>
-    replay { production with deadline := production.deadline + 1 } reply (fun _ => operations)
+    replay { production with deadline := production.deadline + 1 } reply (attemptOperations fixture)
       (initial fixture.mode) fixture.attempts),
   ("retry_incomplete_inventory", fun fixture =>
     let classify := fun response => match response with
       | .incompleteInventory => Reply.failed .releaseMissing
       | other => reply other
-    replay production classify (fun _ => operations) (initial fixture.mode) fixture.attempts),
+    replay production classify (attemptOperations fixture) (initial fixture.mode) fixture.attempts),
+  ("rehash_local_wheels_after_retry", fun fixture =>
+    replay production reply (fun _ => operations) (initial fixture.mode) fixture.attempts),
   ("reuse_first_wheel_after_retry", fun fixture =>
     let earlierVerified := fixture.attempts.head?.any fun attempt =>
       attempt.response == .downloadMissing || attempt.response == .provenanceMissing
-    let inventorySize := (through (.localDigest, 2)).length
     let events := fun index response =>
-      let observed := operations response
+      let observed := attemptOperations fixture index response
       if index = 0 || !earlierVerified then observed
-      else observed.take inventorySize ++ (observed.drop inventorySize).filter (fun (_, wheel) => wheel != 0)
+      else observed.filter (fun (op, wheel) => op == .releaseMetadata || op == .localDigest || wheel != 0)
     replay production reply events (initial fixture.mode) fixture.attempts)
 ]
 

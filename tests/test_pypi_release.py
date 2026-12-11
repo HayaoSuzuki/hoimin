@@ -373,7 +373,9 @@ def test_staging_and_artifact_upload_must_succeed_before_index_inspection() -> N
     assert script.index("set -euo pipefail") < script.index(
         "tools.pypi_provenance stage"
     )
-    artifact_output = 'echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$commit"'
+    artifact_output = (
+        'echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$commit"'
+    )
     assert script.index("--output dist") < script.index(artifact_output)
     assert script.index(artifact_output) < script.index('>> "$GITHUB_OUTPUT"')
     assert upload_step["uses"].startswith("actions/upload-artifact@")
@@ -411,11 +413,16 @@ def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None
         step["if"] == f"needs.{inspect_name}.outputs.published == 'false'"
         for step in publish["steps"]
     )
-    upload = publish["steps"][-1]
+    download, upload = publish["steps"]
+    assert download["with"] == {
+        "name": "${{ needs.pypi-prepare.outputs.artifact }}",
+        "path": "dist",
+    }
     assert upload["with"].get("skip-existing", False) is False
     assert upload["with"].get("skip_existing", False) is False
     assert "continue-on-error" not in publish
-    assert "continue-on-error" not in upload
+    assert "continue-on-error" not in download
+    assert upload["continue-on-error"] is True
     verify = jobs[index]
     assert verify["needs"] == ["pypi-prepare", inspect_name, publish_name]
     assert "if" not in verify
