@@ -671,24 +671,23 @@ uv run --frozen --no-sync pytest tests/test_release_wheel_stage_oracle.py \
 
 ### SBOM capture
 
-`SbomCapture` models removal of stale workspace documents, command outcomes,
-lock comparison and restoration, ordered sidecar cleanup, and the final
-capture write. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
-proves that a successful capture to an output file that aliases neither the
-lock nor a sidecar leaves the original lock and removes the sidecars. It also
-proves that a command or parse error remains
-the result when cleanup succeeds, including when the lock had to be restored.
-An inspection, restoration, or unlink error within cleanup becomes the reported
-error. An unlink error leaves later sidecars unvisited. The output write can
-leave a prefix or the entire document even if it raises an error. The models
-begin with a readable original lock and treat command side effects and I/O
-errors as inputs. [Capture implementation](../../tools/capture_sbom.py).
+`SbomCapture` models output admission, removal of stale workspace documents,
+command outcomes, lock comparison and restoration, ordered sidecar cleanup,
+and publication by replacement. The [Lean model](../HoiminOracle/HoiminOracle/SbomCaptureModel.lean)
+proves that aliases of managed files are refused before cleanup and that a
+successful capture keeps the original lock and removes the sidecars. It also
+proves that a command or parse error remains the result when cleanup succeeds,
+including when the lock had to be restored. An inspection, restoration, or
+unlink error during cleanup becomes the reported error.
 
-The 22 Lean cases exercise the actual capture function with temporary files
-and scripted Cargo and rustc replies. The alias cases overwrite `Cargo.lock`
-directly and through a hard link, or recreate the removed CLI sidecar.
-Release jobs supply `target/sbom` paths. The replay checks the digest
-against the original lock bytes when the full capture is present.
+Release jobs supply `target/sbom` paths. Capture writes and checks a draft in
+a marked directory beside the output. An error or process exit before
+replacement preserves the previous output or its absence. An exit after
+replacement leaves the complete capture installed. The next capture can clear
+the recognized draft and publish fresh output. Six Lean-generated replays
+terminate the real capture subprocess with both absent and previous outputs.
+The models assume a running host and ordinary filesystem replacement.
+[Capture implementation](../../tools/capture_sbom.py).
 
 The [checkout lease model](sbom_checkout_lease.qnt) checks coordination
 between captures and release version updates. A capture holds the checkout's

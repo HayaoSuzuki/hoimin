@@ -127,6 +127,7 @@ extend-exclude = [
 # SBOM capture also runs with the build container's stdlib Python.
 "tools/capture_sbom.py" = "py39"
 "tools/directory_lock.py" = "py39"
+"tools/release_staging.py" = "py39"
 # The proof runner executes in the pinned Python 3.12 tool image.
 "tools/verify_creusot.py" = "py312"
 

@@ -32,7 +32,11 @@ def staging_entries(
     directory: Path, marker: str, filenames: tuple[str, ...], *, purpose: str
 ) -> set[Path]:
     info = directory.lstat()
-    if not stat.S_ISDIR(info.st_mode) or directory.is_junction():
+    if not stat.S_ISDIR(info.st_mode) or (
+        hasattr(info, "st_reparse_tag")
+        and hasattr(stat, "IO_REPARSE_TAG_MOUNT_POINT")
+        and info.st_reparse_tag == stat.IO_REPARSE_TAG_MOUNT_POINT
+    ):
         msg = f"expected a regular staging directory at {directory}"
         raise ValueError(msg)
     entries = set(directory.iterdir())

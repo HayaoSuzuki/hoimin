@@ -34,7 +34,7 @@ inductive Body | complete | wrongVersion | cargoFailure | missingBom | badBom | 
   deriving DecidableEq, Repr
 
 inductive Outcome
-  | precleanFailed | inspectFailed | restoreFailed | cleanupFailed
+  | aliasRejected | precleanFailed | inspectFailed | restoreFailed | cleanupFailed
   | bodyFailed (failure : Body) | changedLock | mkdirFailed | writeFailed | success
   deriving DecidableEq, Repr
 
@@ -42,7 +42,9 @@ inductive Outcome
 inductive Destination | separate | lock | sidecar (index : Nat)
   deriving DecidableEq, Repr
 
-inductive Write | mkdirFailed | failed | truncated | prefixWritten | writtenWithoutSuccess | written
+inductive Write
+  | mkdirFailed | failed | truncated | prefixWritten | stagedWithoutSuccess
+  | replaceFailed | writtenWithoutSuccess | written
   deriving DecidableEq, Repr
 
 inductive Output | previous | prefix | capture
@@ -62,29 +64,24 @@ structure Observation where
   result : Outcome
   lock : Lock
   sidecars : List Sidecar
-  /-- What was written to the output pathname. Before a write, an alias can
-      still change through the earlier lock and sidecar operations. -/
+  /-- The public output after the attempt, relative to its previous contents. -/
   output : Output
   deriving DecidableEq, Repr
 
-def finish (files : List Sidecar) (destination : Destination) (write : Write) : Observation :=
+def finish (files : List Sidecar) (write : Write) : Observation :=
   let (result, output) := match write with
     | .mkdirFailed => (Outcome.mkdirFailed, Output.previous)
-    | .failed => (.writeFailed, .previous)
-    | .truncated | .prefixWritten => (.writeFailed, .prefix)
     | .writtenWithoutSuccess => (.writeFailed, .capture)
     | .written => (.success, .capture)
+    | _ => (.writeFailed, .previous)
+  ⟨result, .original, files, output⟩
+
+/-- Negative control for publishing directly to a managed file. -/
+def uncheckedFinish (files : List Sidecar) (destination : Destination) : Observation :=
   match destination with
-  | .separate => ⟨result, .original, files, output⟩
-  | .lock =>
-    let lock := match output with | .previous => Lock.original | .prefix => .prefix | .capture => .capture
-    ⟨result, lock, files, output⟩
-  | .sidecar index =>
-    let files := match output with
-      | .previous => files
-      | .prefix => files.set index .prefix
-      | .capture => files.set index .capture
-    ⟨result, .original, files, output⟩
+  | .lock => ⟨.success, .capture, files, .capture⟩
+  | .sidecar i => ⟨.success, .original, files.set i .capture, .capture⟩
+  | .separate => finish files .written
 
 def afterBody (attempt : Attempt) : Observation :=
   if !attempt.inspectOK then ⟨.inspectFailed, attempt.lock, attempt.generated, .previous⟩
@@ -95,14 +92,17 @@ def afterBody (attempt : Attempt) : Observation :=
     if !cleaned.ok then ⟨.cleanupFailed, .original, cleaned.files, .previous⟩
     else if attempt.body != .complete then ⟨.bodyFailed attempt.body, .original, cleaned.files, .previous⟩
     else if attempt.lock != .original then ⟨.changedLock, .original, cleaned.files, .previous⟩
-    else finish cleaned.files attempt.destination attempt.write
+    else finish cleaned.files attempt.write
 
 def capture (attempt : Attempt) : Observation :=
-  let cleaned := clean attempt.stale
-  if !cleaned.ok then ⟨.precleanFailed, .original, cleaned.files, .previous⟩
-  else afterBody attempt
+  if attempt.destination != .separate then ⟨.aliasRejected, .original, attempt.stale, .previous⟩
+  else
+    let cleaned := clean attempt.stale
+    if !cleaned.ok then ⟨.precleanFailed, .original, cleaned.files, .previous⟩
+    else afterBody attempt
 
 theorem cargo_failure_survives_successful_cleanup (attempt : Attempt)
+    (separate : attempt.destination = .separate)
     (started : (clean attempt.stale).ok = true)
     (inspected : attempt.inspectOK = true)
     (restored : attempt.restoreFailedWith = none)
@@ -110,35 +110,104 @@ theorem cargo_failure_survives_successful_cleanup (attempt : Attempt)
     (failed : attempt.body ≠ .complete) :
     capture attempt = ⟨.bodyFailed attempt.body, .original,
       List.replicate attempt.generated.length .missing, .previous⟩ := by
-  simp [capture, afterBody, started, inspected, restored, cleaned, failed, clean_success _ cleaned]
+  simp [capture, afterBody, separate, started, inspected, restored, cleaned, failed, clean_success _ cleaned]
 
 theorem success_separate_keeps_lock_and_clears_sidecars (attempt : Attempt)
     (separate : attempt.destination = .separate) (success : (capture attempt).result = .success) :
     capture attempt = ⟨.success, .original, List.replicate attempt.generated.length .missing, .capture⟩ := by
+  simp [capture, separate] at success ⊢
   have cleanGenerated : (clean attempt.generated).ok = true := by
-    unfold capture afterBody at success
+    unfold afterBody at success
     by_cases cleaned : (clean attempt.generated).ok
     · exact cleaned
     · simp [cleaned] at success
       repeat (first | contradiction | split at success)
-  unfold capture afterBody at success ⊢
+  unfold afterBody at success ⊢
   simp only [cleanGenerated, Bool.not_true, Bool.false_eq_true, if_false] at success ⊢
   repeat (first | contradiction | split at success)
   all_goals
     cases written : attempt.write <;>
       simp_all [finish, clean_success _ cleanGenerated]
 
-/-- The CLI accepts a caller-supplied output path after cleanup. These are
-    witnesses for two direct aliases; release workflows use separate paths. -/
 def aliasAttempt (destination : Destination) : Attempt :=
   { stale := List.replicate 4 .file, generated := List.replicate 4 .file, destination := destination }
 
-theorem output_can_overwrite_lock :
-    capture (aliasAttempt .lock) = ⟨.success, .capture, List.replicate 4 .missing, .capture⟩ := by decide
+theorem managed_destination_rejected_before_preclean (attempt : Attempt)
+    (managed : attempt.destination ≠ .separate) :
+    capture attempt = ⟨.aliasRejected, .original, attempt.stale, .previous⟩ := by
+  simp [capture, managed]
 
-theorem output_can_recreate_sidecar :
-    capture (aliasAttempt (.sidecar 0)) =
+theorem prefix_draft_preserves_output (files : List Sidecar) :
+    finish files .prefixWritten = ⟨.writeFailed, .original, files, .previous⟩ := by rfl
+
+theorem failed_replacement_preserves_output (files : List Sidecar) :
+    finish files .replaceFailed = ⟨.writeFailed, .original, files, .previous⟩ := by rfl
+
+theorem unchecked_output_can_overwrite_lock :
+    uncheckedFinish (List.replicate 4 .missing) .lock =
+      ⟨.success, .capture, List.replicate 4 .missing, .capture⟩ := by decide
+
+theorem unchecked_output_can_recreate_sidecar :
+    uncheckedFinish (List.replicate 4 .missing) (.sidecar 0) =
       ⟨.success, .original, [.capture, .missing, .missing, .missing], .capture⟩ := by decide
+
+namespace Recovery
+
+inductive Published | absent | previous | complete
+  deriving DecidableEq, Repr
+
+inductive Draft | absent | marked | prefix | complete | foreign
+  deriving DecidableEq, Repr
+
+inductive Cut | duringWrite | beforeReplace | afterReplace
+  deriving DecidableEq, Repr
+
+structure State where
+  publicOutput : Published
+  draft : Draft
+  deriving DecidableEq, Repr
+
+def claim (state : State) : Option State :=
+  if state.draft = .foreign then none else some { state with draft := .marked }
+
+def write (state : State) (complete : Bool) : State :=
+  { state with draft := if complete then .complete else .prefix }
+
+def replace (state : State) : Option State :=
+  if state.draft = .complete then some { state with publicOutput := .complete, draft := .marked }
+  else none
+
+def interrupted (before : Published) (cut : Cut) : State :=
+  let started : State := ⟨before, .marked⟩
+  match cut with
+  | .duringWrite => write started false
+  | .beforeReplace => write started true
+  | .afterReplace => (replace (write started true)).getD started
+
+def retry (state : State) : Option State := do
+  let stage ← claim state
+  let published ← replace (write stage true)
+  return { published with draft := .absent }
+
+theorem before_replacement_keeps_previous_output (before : Published) :
+    (interrupted before .duringWrite).publicOutput = before ∧
+    (interrupted before .beforeReplace).publicOutput = before := by
+  exact ⟨rfl, rfl⟩
+
+theorem after_replacement_keeps_complete_output (before : Published) :
+    (interrupted before .afterReplace).publicOutput = .complete := by rfl
+
+theorem prefix_draft_cannot_replace (before : Published) :
+    replace ⟨before, .prefix⟩ = none := by rfl
+
+theorem retry_cleans_interrupted_stage (before : Published) (cut : Cut) :
+    retry (interrupted before cut) = some ⟨.complete, .absent⟩ := by
+  cases cut <;> rfl
+
+theorem refuse_foreign_stage (before : Published) :
+    retry ⟨before, .foreign⟩ = none := by rfl
+
+end Recovery
 
 namespace Checkout
 

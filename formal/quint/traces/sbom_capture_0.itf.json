@@ -77,7 +77,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -95,19 +95,29 @@
           }
         },
         "phase": {
-          "tag": "RunningCommands",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -117,20 +127,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Changed",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -142,13 +152,13 @@
           }
         },
         "phase": {
-          "tag": "InspectingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -174,20 +184,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Changed",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -199,13 +209,13 @@
           }
         },
         "phase": {
-          "tag": "RestoringLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -231,20 +241,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -262,7 +272,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -288,20 +298,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -319,7 +329,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -345,20 +355,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -376,7 +386,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -402,20 +412,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -433,7 +443,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -459,20 +469,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -490,7 +500,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -516,20 +526,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -547,7 +557,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -573,20 +583,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -604,7 +614,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -630,20 +640,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -661,7 +671,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -687,20 +697,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -718,7 +728,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -744,20 +754,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -775,7 +785,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -801,20 +811,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -832,7 +842,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -858,20 +868,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -889,7 +899,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -915,20 +925,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -946,7 +956,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -972,20 +982,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1003,7 +1013,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1029,20 +1039,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1060,7 +1070,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1086,20 +1096,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1117,7 +1127,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1143,20 +1153,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1174,7 +1184,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1200,20 +1210,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1231,7 +1241,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1257,20 +1267,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1288,7 +1298,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1314,20 +1324,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1345,7 +1355,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }
@@ -1371,20 +1381,20 @@
       },
       "s": {
         "body": {
-          "tag": "MissingBom",
+          "tag": "Complete",
           "value": {
             "#tup": []
           }
         },
-        "changed": true,
+        "changed": false,
         "destination": {
-          "tag": "FirstSidecar",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "LockPrefix",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
@@ -1402,7 +1412,7 @@
           }
         },
         "result": {
-          "tag": "RestoreFailed",
+          "tag": "PrecleanFailed",
           "value": {
             "#tup": []
           }

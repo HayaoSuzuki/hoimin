@@ -2,14 +2,15 @@
 // Index 1 is the representative unlink failure. The first sidecar is at index 0.
 module SbomCapture {
   type Phase = Starting | RunningCommands | InspectingLock | RestoringLock |
-    CleaningSidecars | CheckingResult | WritingOutput | Done
+    CleaningSidecars | CheckingResult | WritingOutput | ReadyToReplace | Done
   type Lock = Original | Changed | Missing | LockPrefix | LockCapture
   type Body = Complete | WrongVersion | CargoError | MissingBom | InvalidBom | RustcError
   type Destination = Separate | LockPath | FirstSidecar
   type Transfer = ParentError | FailedBeforeBytes | WrotePrefix | WroteAllBeforeError | Written
+  type Replacement = Replaced | RenameError | ReplacedBeforeError
   type Output = Previous | Prefix | Capture
-  type Outcome = Pending | PrecleanFailed | InspectFailed | RestoreFailed | CleanupFailed |
-    BodyFailed | LockChanged | MkdirFailed | WriteFailed | Succeeded
+  type Outcome = Pending | AliasRejected | PrecleanFailed | InspectFailed | RestoreFailed | CleanupFailed |
+    BodyFailed | LockChanged | MkdirFailed | WriteFailed | Interrupted | Succeeded
   type State = { phase: Phase, destination: Destination, body: Body, lock: Lock,
     changed: bool, sidecars: Set[int], output: Output, result: Outcome }
 
@@ -29,11 +30,15 @@ module SbomCapture {
     | _ => Set(Set(0), members)
   }
 
-  action preclean(destination: Destination, blocked: bool): bool = all {
+  action preclean(destination: Destination, blocked: bool, allowAlias: bool): bool = all {
     s.phase == Starting,
-    s' = { ...s, destination: destination, sidecars: afterUnlink(s.sidecars, blocked),
-      phase: if (blocked) Done else RunningCommands,
-      result: if (blocked) PrecleanFailed else Pending },
+    s' = if (destination != Separate and not(allowAlias)) {
+        ...s, destination: destination, phase: Done, result: AliasRejected,
+      } else {
+        ...s, destination: destination, sidecars: afterUnlink(s.sidecars, blocked),
+        phase: if (blocked) Done else RunningCommands,
+        result: if (blocked) PrecleanFailed else Pending,
+      },
   }
 
   action runCommands(body: Body, lock: Lock, generated: Set[int]): bool = all {
@@ -70,22 +75,29 @@ module SbomCapture {
       else { ...s, phase: WritingOutput },
   }
 
-  action writeOutput(transfer: Transfer): bool = all {
+  action stageOutput(transfer: Transfer, exposePrefix: bool): bool = all {
     s.phase == WritingOutput,
-    val output = if (transfer == WrotePrefix) Prefix
-      else if (Set(Written, WroteAllBeforeError).contains(transfer)) Capture else Previous
-    val result = if (transfer == Written) Succeeded
-      else if (transfer == ParentError) MkdirFailed else WriteFailed
-    s' = { ...s, phase: Done, output: output, result: result,
-      lock: if (s.destination != LockPath or output == Previous) s.lock
-        else if (output == Prefix) LockPrefix else LockCapture,
-      sidecars: if (s.destination == FirstSidecar and output != Previous) Set(0) else s.sidecars },
+    s' = if (transfer == Written) { ...s, phase: ReadyToReplace } else {
+        ...s, phase: Done, result: if (transfer == ParentError) MkdirFailed else WriteFailed,
+        output: if (transfer == WrotePrefix and exposePrefix) Prefix else Previous,
+      },
+  }
+
+  action installOutput(replacement: Replacement): bool = all {
+    s.phase == ReadyToReplace,
+    s' = { ...s, phase: Done, result: if (replacement == Replaced) Succeeded else WriteFailed,
+      output: if (replacement == RenameError) Previous else Capture },
+  }
+
+  action stopBeforeReplace: bool = all {
+    s.phase.in(Set(WritingOutput, ReadyToReplace)),
+    s' = { ...s, phase: Done, result: Interrupted },
   }
 
   action chooseDestination = {
     nondet destination = Set(Separate, LockPath, FirstSidecar).oneOf()
     nondet blocked = Set(false, true).oneOf()
-    preclean(destination, blocked)
+    preclean(destination, blocked, false)
   }
 
   action chooseBody = {
@@ -97,11 +109,12 @@ module SbomCapture {
 
   action chooseWrite = {
     nondet transfer = Set(ParentError, FailedBeforeBytes, WrotePrefix, WroteAllBeforeError, Written).oneOf()
-    writeOutput(transfer)
+    stageOutput(transfer, false)
   }
 
   action step = {
     nondet ok = Set(false, true).oneOf()
+    nondet replacement = Set(Replaced, RenameError, ReplacedBeforeError).oneOf()
     match s.phase {
       | Starting => chooseDestination
       | RunningCommands => chooseBody
@@ -109,20 +122,22 @@ module SbomCapture {
       | RestoringLock => restoreLock(ok)
       | CleaningSidecars => cleanSidecars(not(ok))
       | CheckingResult => checkResult(false)
-      | WritingOutput => chooseWrite
+      | WritingOutput => any { chooseWrite, stopBeforeReplace }
+      | ReadyToReplace => any { installOutput(replacement), stopBeforeReplace }
       | Done => s' = s
     }
   }
 
   action scenario(destination: Destination, lock: Lock, body: Body, blocked: bool,
       transfer: Transfer, allowChanged: bool): bool = match s.phase {
-    | Starting => preclean(destination, false)
+    | Starting => preclean(destination, false, false)
     | RunningCommands => runCommands(body, lock, members)
     | InspectingLock => inspectLock(true)
     | RestoringLock => restoreLock(true)
     | CleaningSidecars => cleanSidecars(blocked)
     | CheckingResult => checkResult(allowChanged)
-    | WritingOutput => writeOutput(transfer)
+    | WritingOutput => stageOutput(transfer, false)
+    | ReadyToReplace => installOutput(Replaced)
     | Done => s' = s
   }
 
@@ -134,11 +149,21 @@ module SbomCapture {
   action partialWriteStep = scenario(Separate, Original, Complete, false, WrotePrefix, false)
   action acceptsChangedLockStep = scenario(Separate, Changed, Complete, false, Written, true)
 
+  action exposeDraftPrefixStep = if (s.phase == WritingOutput)
+    stageOutput(WrotePrefix, true) else partialWriteStep
+
+  action allowManagedOutputStep = if (s.phase == Starting)
+    preclean(LockPath, false, true) else s' = s
+
   val Safety = all {
+    s.output != Prefix,
+    (s.phase != Starting and s.destination != Separate) implies
+      (s.result == AliasRejected and s.lock == Original and s.sidecars == members and s.output == Previous),
+    (s.result == Interrupted or s.phase == ReadyToReplace) implies s.output == Previous,
     s.sidecars.subseteq(members),
     s.phase == Done iff s.result != Pending,
     (s.phase == CheckingResult) implies (s.lock == Original and s.sidecars == Set()),
-    (s.phase == WritingOutput or s.output != Previous) implies (s.body == Complete and not(s.changed)),
+    (s.phase.in(Set(WritingOutput, ReadyToReplace)) or s.output != Previous) implies (s.body == Complete and not(s.changed)),
     s.result.in(Set(LockChanged, BodyFailed)) implies
       (s.lock == Original and s.sidecars == Set() and s.output == Previous),
     (s.result == CleanupFailed) implies (s.lock == Original and s.sidecars.contains(1)

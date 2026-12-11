@@ -5,16 +5,23 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
+import stat
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING or bool(__package__):
-    from .directory_lock import directory_lock
+    from .directory_lock import directory_lock, stage_lock
+    from .release_staging import owned_stage
 else:
-    from directory_lock import directory_lock
+    from directory_lock import directory_lock, stage_lock
+    from release_staging import owned_stage
 
 GENERATOR_VERSION = "0.5.7"
+CAPTURE_MARKER = ".hoimin-sbom-capture"
+CAPTURE_DRAFT = "capture.json"
 
 
 def run(root: Path, *args: str) -> str:
@@ -30,9 +37,60 @@ def capture(root: Path, target: str, output: Path) -> None:
         _capture(root, target, output)
 
 
+def _stat_if_present(path: Path) -> os.stat_result | None:
+    with suppress(FileNotFoundError, NotADirectoryError):
+        return path.stat()
+    return None
+
+
+def _check_destination(output: Path, managed: list[Path]) -> None:
+    output_info = _stat_if_present(output)
+    # Reserve these names even before the generator creates its member files.
+    output_paths = {
+        (path.parent, path.name.casefold()) for path in (output, *output.parents)
+    }
+    for path in managed:
+        canonical = path.resolve()
+        info = _stat_if_present(canonical)
+        if (
+            (path.parent, path.name.casefold()) in output_paths
+            or (canonical.parent, canonical.name.casefold()) in output_paths
+            or (
+                output_info is not None
+                and info is not None
+                and os.path.samestat(output_info, info)
+            )
+        ):
+            msg = f"capture output conflicts with managed workspace path: {path}"
+            raise ValueError(msg)
+
+
+def _write_capture(output: Path, contents: str) -> None:
+    output.parent.mkdir(parents=True, exist_ok=True)
+    key = hashlib.sha256(os.fsencode(output.name.casefold())).hexdigest()
+    directory = output.parent / f".release-sbom-capture-{key}"
+    with (
+        stage_lock(directory),
+        owned_stage(
+            directory, CAPTURE_MARKER, (CAPTURE_DRAFT,), purpose="SBOM capture"
+        ),
+    ):
+        existing = _stat_if_present(output)
+        if existing is not None and not stat.S_ISREG(existing.st_mode):
+            msg = f"expected a regular SBOM capture output at {output}"
+            raise ValueError(msg)
+        draft = directory / CAPTURE_DRAFT
+        draft.write_text(contents, encoding="utf-8")
+        if draft.read_text(encoding="utf-8") != contents:
+            msg = f"incomplete staged SBOM capture: {draft}"
+            raise OSError(msg)
+        if existing is not None:
+            draft.chmod(stat.S_IMODE(existing.st_mode))
+        draft.replace(output)
+
+
 def _capture(root: Path, target: str, output: Path) -> None:
     lock = root / "Cargo.lock"
-    before = lock.read_bytes()
     # The generator emits one document per workspace member even with a manifest.
     generated = [
         root / "crates" / member / "hoimin-release-sbom.json"
@@ -43,6 +101,10 @@ def _capture(root: Path, target: str, output: Path) -> None:
             "hoimin-budget-math",
         )
     ]
+    output = output.resolve()
+    managed = [lock, *generated]
+    _check_destination(output, managed)
+    before = lock.read_bytes()
     for path in generated:
         path.unlink(missing_ok=True)
     try:
@@ -82,6 +144,7 @@ def _capture(root: Path, target: str, output: Path) -> None:
             "lock_sha256": hashlib.sha256(before).hexdigest(),
             "rustc": run(root, "rustc", "-vV"),
         }
+        _check_destination(output, managed)
     finally:
         changed = not lock.exists() or lock.read_bytes() != before
         if changed:
@@ -93,8 +156,7 @@ def _capture(root: Path, target: str, output: Path) -> None:
             "SBOM generation changed Cargo.lock; restored original and rejected output"
         )
         raise ValueError(msg)
-    output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(json.dumps(result) + "\n", encoding="utf-8")
+    _write_capture(output, json.dumps(result) + "\n")
 
 
 def main() -> None:

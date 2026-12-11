@@ -4,6 +4,7 @@ import Lean.Data.Json
 open HoiminOracle.SbomCapture
 
 deriving instance Lean.ToJson for Lock, Sidecar, Body, Write, Output
+deriving instance Lean.ToJson for Recovery.Published, Recovery.Draft
 
 private def regular : Attempt := {
   stale := List.replicate 4 .file
@@ -28,12 +29,14 @@ private def directFixtures : List (String × Attempt) := [
     lock := .changed, generated := [.file, .blocked, .file, .file] }),
   ("output_parent_is_file", { regular with write := .mkdirFailed }),
   ("output_write_before_bytes", { regular with write := .failed }),
-  ("output_truncated_before_bytes", { regular with write := .truncated }),
-  ("output_write_leaves_prefix", { regular with write := .prefixWritten }),
-  ("written_output_followed_by_exception", { regular with write := .writtenWithoutSuccess }),
-  ("output_overwrites_cargo_lock", aliasAttempt .lock),
-  ("output_recreates_cli_sidecar", aliasAttempt (.sidecar 0)),
-  ("output_never_overwrites_lock_after_body_error", { (aliasAttempt .lock) with lock := .changed, body := .cargoFailure })
+  ("empty_draft_keeps_output", { regular with write := .truncated }),
+  ("draft_prefix_keeps_output", { regular with write := .prefixWritten }),
+  ("complete_draft_followed_by_exception", { regular with write := .stagedWithoutSuccess }),
+  ("replacement_failure_keeps_output", { regular with write := .replaceFailed }),
+  ("completed_replacement_followed_by_exception", { regular with write := .writtenWithoutSuccess }),
+  ("reject_cargo_lock_output", aliasAttempt .lock),
+  ("reject_sidecar_output", aliasAttempt (.sidecar 0)),
+  ("reject_alias_before_cargo_failure", { (aliasAttempt .lock) with lock := .changed, body := .cargoFailure })
 ]
 
 private structure Fixture where
@@ -43,7 +46,8 @@ private structure Fixture where
 
 private def fixtures : List Fixture :=
   directFixtures.map (fun (id, attempt) => Fixture.mk id attempt false) ++
-    [{ id := "distinct_output_path_hardlinks_lock", attempt := aliasAttempt .lock, hardlinked := true }]
+    [{ id := "distinct_output_path_hardlinks_lock", attempt := aliasAttempt .lock, hardlinked := true },
+     { id := "distinct_output_path_hardlinks_sidecar", attempt := aliasAttempt (.sidecar 0), hardlinked := true }]
 
 private def bodyName : Body → String
   | .complete => "complete"
@@ -54,6 +58,7 @@ private def bodyName : Body → String
   | .rustcFailure => "rustcFailure"
 
 private def outcomeName : Outcome → String
+  | .aliasRejected => "aliasRejected"
   | .precleanFailed => "precleanFailed"
   | .inspectFailed => "inspectFailed"
   | .restoreFailed => "restoreFailed"
@@ -101,12 +106,29 @@ private def checkoutCorpus : String := String.join (checkoutCases.map fun (conte
     ("version_changed", Lean.toJson (retried.any (fun state => state.version != Checkout.live.version)))
   ]).compress ++ "\n")
 
-private def corpus : String := captureCorpus ++ checkoutCorpus
+private def recoveryJson (state : Recovery.State) : Lean.Json := Lean.Json.mkObj [
+  ("output", Lean.toJson state.publicOutput), ("stage", Lean.toJson state.draft)]
+
+private def recoveryCuts : List (String × Recovery.Cut) :=
+  [("during-write", .duringWrite), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
+
+private def recoveryCorpus : String := String.join (
+  ([("absent", Recovery.Published.absent), ("previous", Recovery.Published.previous)]).flatMap
+    fun (initial, output) => recoveryCuts.map fun (name, cut) =>
+      let afterExit := Recovery.interrupted output cut
+      (Lean.Json.mkObj [
+        ("schema", Lean.toJson (1 : Nat)), ("mode", .str "output-recovery"),
+        ("id", .str (initial ++ "-" ++ name)), ("before", .str initial), ("cut", .str name),
+        ("after_exit", recoveryJson afterExit),
+        ("after_retry", Lean.toJson ((Recovery.retry afterExit).map recoveryJson))
+      ]).compress ++ "\n")
+
+private def corpus : String := captureCorpus ++ checkoutCorpus ++ recoveryCorpus
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("accept_restored_lock", fun a =>
     let result := capture a
-    if result.result = .changedLock then finish result.sidecars a.destination a.write else result),
+    if result.result = .changedLock then finish result.sidecars a.write else result),
   ("report_lock_change_before_command_error", fun a =>
     let result := capture a
     if result.result = .bodyFailed a.body && a.lock != .original then { result with result := .changedLock } else result),
@@ -114,7 +136,12 @@ private def variants : List (String × (Attempt → Observation)) := [
     let result := capture a
     if result.result = .cleanupFailed then { result with sidecars := result.sidecars.map (fun p =>
       if p = .blocked then p else .missing) } else result),
-  ("assume_output_is_separate", fun a => capture { a with destination := .separate })
+  ("accept_aliased_output", fun a =>
+    let result := capture a
+    if result.result = .aliasRejected then uncheckedFinish (clean a.generated).files a.destination else result),
+  ("expose_draft_prefix", fun a =>
+    let result := capture a
+    if result.result = .writeFailed && a.write = .prefixWritten then { result with output := .prefix } else result)
 ]
 
 def main (args : List String) : IO UInt32 := do

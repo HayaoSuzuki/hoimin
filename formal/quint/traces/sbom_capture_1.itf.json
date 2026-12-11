@@ -77,7 +77,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
@@ -95,29 +95,19 @@
           }
         },
         "phase": {
-          "tag": "Done",
+          "tag": "RunningCommands",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": [
-            {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
-            }
-          ]
+          "#set": []
         }
       }
     },
@@ -127,20 +117,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -152,13 +142,13 @@
           }
         },
         "phase": {
-          "tag": "Done",
+          "tag": "InspectingLock",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "Pending",
           "value": {
             "#tup": []
           }
@@ -166,13 +156,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -184,20 +168,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -215,7 +199,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -223,13 +207,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -241,20 +219,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -272,7 +250,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -280,13 +258,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -298,20 +270,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -329,7 +301,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -337,13 +309,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -355,20 +321,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -386,7 +352,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -394,13 +360,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -412,20 +372,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -443,7 +403,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -451,13 +411,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -469,20 +423,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -500,7 +454,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -508,13 +462,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -526,20 +474,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -557,7 +505,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -565,13 +513,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -583,20 +525,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -614,7 +556,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -622,13 +564,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -640,20 +576,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -671,7 +607,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -679,13 +615,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -697,20 +627,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -728,7 +658,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -736,13 +666,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -754,20 +678,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -785,7 +709,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -793,13 +717,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -811,20 +729,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -842,7 +760,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -850,13 +768,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -868,20 +780,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -899,7 +811,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -907,13 +819,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -925,20 +831,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -956,7 +862,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -964,13 +870,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -982,20 +882,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1013,7 +913,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1021,13 +921,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1039,20 +933,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1070,7 +964,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1078,13 +972,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1096,20 +984,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1127,7 +1015,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1135,13 +1023,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1153,20 +1035,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1184,7 +1066,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1192,13 +1074,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1210,20 +1086,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1241,7 +1117,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1249,13 +1125,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1267,20 +1137,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1298,7 +1168,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1306,13 +1176,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1324,20 +1188,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1355,7 +1219,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1363,13 +1227,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }
@@ -1381,20 +1239,20 @@
       },
       "s": {
         "body": {
-          "tag": "Complete",
+          "tag": "InvalidBom",
           "value": {
             "#tup": []
           }
         },
         "changed": false,
         "destination": {
-          "tag": "LockPath",
+          "tag": "Separate",
           "value": {
             "#tup": []
           }
         },
         "lock": {
-          "tag": "Original",
+          "tag": "Missing",
           "value": {
             "#tup": []
           }
@@ -1412,7 +1270,7 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "InspectFailed",
           "value": {
             "#tup": []
           }
@@ -1420,13 +1278,7 @@
         "sidecars": {
           "#set": [
             {
-              "#bigint": "1"
-            },
-            {
-              "#bigint": "2"
-            },
-            {
-              "#bigint": "3"
+              "#bigint": "0"
             }
           ]
         }

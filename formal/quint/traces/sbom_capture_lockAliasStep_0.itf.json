@@ -95,19 +95,32 @@
           }
         },
         "phase": {
-          "tag": "RunningCommands",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -142,13 +155,13 @@
           }
         },
         "phase": {
-          "tag": "InspectingLock",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -202,13 +215,13 @@
           }
         },
         "phase": {
-          "tag": "CleaningSidecars",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
@@ -262,19 +275,32 @@
           }
         },
         "phase": {
-          "tag": "CheckingResult",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -309,19 +335,32 @@
           }
         },
         "phase": {
-          "tag": "WritingOutput",
+          "tag": "Done",
           "value": {
             "#tup": []
           }
         },
         "result": {
-          "tag": "Pending",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -344,13 +383,13 @@
           }
         },
         "lock": {
-          "tag": "LockCapture",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -362,13 +401,26 @@
           }
         },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -391,13 +443,13 @@
           }
         },
         "lock": {
-          "tag": "LockCapture",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -409,13 +461,26 @@
           }
         },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -438,13 +503,13 @@
           }
         },
         "lock": {
-          "tag": "LockCapture",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -456,13 +521,26 @@
           }
         },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     },
@@ -485,13 +563,13 @@
           }
         },
         "lock": {
-          "tag": "LockCapture",
+          "tag": "Original",
           "value": {
             "#tup": []
           }
         },
         "output": {
-          "tag": "Capture",
+          "tag": "Previous",
           "value": {
             "#tup": []
           }
@@ -503,13 +581,26 @@
           }
         },
         "result": {
-          "tag": "Succeeded",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
-          "#set": []
+          "#set": [
+            {
+              "#bigint": "0"
+            },
+            {
+              "#bigint": "1"
+            },
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
         }
       }
     }

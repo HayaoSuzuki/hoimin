@@ -77,7 +77,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -101,13 +101,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -134,7 +137,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -158,13 +161,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -191,7 +197,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -215,13 +221,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -248,7 +257,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -272,13 +281,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -305,7 +317,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -329,13 +341,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -362,7 +377,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -386,13 +401,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -419,7 +437,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -443,13 +461,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -476,7 +497,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -500,13 +521,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -533,7 +557,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -557,13 +581,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -590,7 +617,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -614,13 +641,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -647,7 +677,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -671,13 +701,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -704,7 +737,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -728,13 +761,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -761,7 +797,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -785,13 +821,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -818,7 +857,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -842,13 +881,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -875,7 +917,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -899,13 +941,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -932,7 +977,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -956,13 +1001,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -989,7 +1037,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1013,13 +1061,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1046,7 +1097,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1070,13 +1121,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1103,7 +1157,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1127,13 +1181,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1160,7 +1217,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1184,13 +1241,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1217,7 +1277,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1241,13 +1301,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1274,7 +1337,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1298,13 +1361,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1331,7 +1397,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1355,13 +1421,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
@@ -1388,7 +1457,7 @@
         },
         "changed": false,
         "destination": {
-          "tag": "Separate",
+          "tag": "LockPath",
           "value": {
             "#tup": []
           }
@@ -1412,13 +1481,16 @@
           }
         },
         "result": {
-          "tag": "PrecleanFailed",
+          "tag": "AliasRejected",
           "value": {
             "#tup": []
           }
         },
         "sidecars": {
           "#set": [
+            {
+              "#bigint": "0"
+            },
             {
               "#bigint": "1"
             },
