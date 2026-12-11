@@ -1585,8 +1585,12 @@ uv run --frozen --no-sync pytest tests/test_wheel_validation_oracle.py
 
 `prepare_wheels` checks the entire batch, copies the wheels in filename order
 into a private directory on the output filesystem, and verifies their digests
-and metadata against the approved batch. It publishes the directory in one
-exclusive rename. Linux uses `renameat2` with `RENAME_NOREPLACE`, macOS uses
+and metadata against the approved batch. Inputs and verification reads check
+the opened descriptor. On POSIX a FIFO is refused without waiting for its
+writer. A wheel copy creates its draft exclusively so an existing link
+cannot cause another file to be truncated. The command publishes the
+directory in one exclusive rename. Linux uses `renameat2` with
+`RENAME_NOREPLACE`, macOS uses
 `renamex_np` with `RENAME_EXCL`, and Windows uses `os.rename`. A filesystem
 that refuses exclusive rename fails publication.
 [Wheel preparation](../../tools/pypi_release.py).
@@ -1599,6 +1603,16 @@ cleanup after reported transfer errors. Quint's negative controls retain a
 partial output and accept a changed copy. The fixtures use real wheel ZIPs,
 checksums, metadata checks and destination files.
 [PyPI preparation model](../HoiminOracle/HoiminOracle/PyPIWheelPreparationModel.lean).
+
+The [file access model](pypi_wheel_file_access.qnt) covers FIFO reads,
+exclusive creation, and retries when a foreign draft remains. Before
+publication, every draft entry must be a regular file with a single link,
+and the list of names must match the approved inventory. Its negative
+controls wait for a FIFO, overwrite a linked draft, discard a foreign
+entry, and publish a draft with an extra wheel. Twelve Lean-generated
+cases check the public directory and peer files. Unexpected linked or
+nonregular entries are retained for inspection. Normal reclamation resumes
+after those entries have been removed.
 
 The [publication model](pypi_directory_publication.qnt) checks that an
 interrupted private copy leaves the public path available and that one writer

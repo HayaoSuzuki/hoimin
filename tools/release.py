@@ -26,6 +26,7 @@ if TYPE_CHECKING or bool(__package__):
     from .release_draft import verified_digests
     from .release_file import (
         NonRegularReleaseFileError,
+        copy_release_file,
         digest_release_file,
         open_release_file,
     )
@@ -52,6 +53,7 @@ else:
     from release_draft import verified_digests
     from release_file import (
         NonRegularReleaseFileError,
+        copy_release_file,
         digest_release_file,
         open_release_file,
     )
@@ -561,8 +563,7 @@ def stage_wheel(source: Path, destination: Path, candidate: Path) -> None:
         msg = f"wheel source is a named pipe: {source}"
         raise shutil.SpecialFileError(msg)
     expected = fingerprint_file(source)
-    with open_release_file(source) as payload, candidate.open("xb") as draft:
-        shutil.copyfileobj(payload, draft)
+    copy_release_file(source, candidate)
     if fingerprint_file(candidate) != expected:
         msg = f"wheel content changed during staging: {source.name}"
         raise ValueError(msg)

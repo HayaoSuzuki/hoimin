@@ -32,10 +32,11 @@ def discard_stage(stage: Path) -> None:
     )
 
 
-def discard_draft(draft: Path) -> None:
+def draft_entries(draft: Path) -> set[str]:
     if not stat.S_ISDIR(draft.lstat().st_mode) or draft.is_junction():
         msg = f"expected a regular PyPI draft directory at {draft}"
         raise ValueError(msg)
+    names = set()
     for entry in draft.iterdir():
         info = entry.lstat()
         if (
@@ -45,6 +46,12 @@ def discard_draft(draft: Path) -> None:
         ):
             msg = f"unexpected PyPI staging entry at {entry}"
             raise ValueError(msg)
+        names.add(entry.name)
+    return names
+
+
+def discard_draft(draft: Path) -> None:
+    draft_entries(draft)
     shutil.rmtree(draft)
 
 

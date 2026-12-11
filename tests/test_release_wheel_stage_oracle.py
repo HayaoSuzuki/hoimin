@@ -10,7 +10,7 @@ import sys
 import tarfile
 import zipfile
 from collections.abc import Iterator
-from contextlib import AbstractContextManager, ExitStack
+from contextlib import ExitStack
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import BinaryIO, Literal, NotRequired, TypedDict, cast
@@ -114,8 +114,7 @@ class TransferError(OSError):
 
 
 def inject_transfer_failures(mocks: ExitStack, fail_after: dict[str, int]) -> None:
-    # Copyfile opens and closes the real files. Use buffered transfers so the
-    # fault has the same position on each host.
+    # Inject faults into the buffered transfer after both files are open.
     transfer = shutil.copyfileobj
 
     def transfer_with_error(
@@ -128,13 +127,6 @@ def inject_transfer_failures(mocks: ExitStack, fail_after: dict[str, int]) -> No
         target.write(source.read(count))
         raise TransferError
 
-    for flag in (
-        "_HAS_FCOPYFILE",
-        "_USE_CP_COPY_FILE_RANGE",
-        "_USE_CP_SENDFILE",
-        "_WINDOWS",
-    ):
-        mocks.enter_context(patch.object(shutil, flag, new=False, create=True))
     mocks.enter_context(
         patch.object(
             shutil, "copyfileobj", autospec=True, side_effect=transfer_with_error
@@ -250,7 +242,7 @@ class StageReplay:
 
     def observe_calls(self, mocks: ExitStack) -> None:
         glob = Path.glob
-        open_source = release.open_release_file
+        copy = release.copy_release_file
         stage = release.stage_wheel
 
         def ordered_glob(path: Path, pattern: str) -> Iterator[Path]:
@@ -272,18 +264,19 @@ class StageReplay:
                 source.unlink()
             stage(source, target, candidate)
 
-        def open_wheel(source: Path) -> AbstractContextManager[BinaryIO]:
+        def copy_wheel(source: Path, target: Path) -> None:
             assert source.parent == self.wheels
+            assert target == self.directory / release.WHEEL_STAGE / release.WHEEL_DRAFT
             changes = self.plan.get("copy_changes", {})
             if source.name in changes:
                 source.write_bytes(bytes(changes[source.name]))
-            return open_source(source)
+            copy(source, target)
 
         mocks.enter_context(
             patch.object(Path, "glob", autospec=True, side_effect=ordered_glob)
         )
         mocks.enter_context(
-            patch.object(release, "open_release_file", side_effect=open_wheel)
+            patch.object(release, "copy_release_file", side_effect=copy_wheel)
         )
         mocks.enter_context(
             patch.object(release, "stage_wheel", autospec=True, side_effect=stage_wheel)

@@ -96,6 +96,98 @@ theorem mismatched_bundle_is_never_published (approved copied : Bundle) (prior :
     (differs : copied ≠ approved) : publishDirectory approved copied prior = prior := by
   simp [publishDirectory, differs]
 
+inductive WheelRead
+  | releaseJson | manifest | wheelDigest | project | wheelMetadata | license
+  | copySource | draftDigest | draftMetadata
+  deriving DecidableEq, Repr
+
+def WheelRead.beforeClaim : WheelRead → Bool
+  | .copySource | .draftDigest | .draftMetadata => false
+  | _ => true
+
+def WheelRead.inDraft : WheelRead → Bool
+  | .draftDigest | .draftMetadata => true
+  | _ => false
+
+inductive WheelOpenFault
+  | fifo (atRead : WheelRead) | occupiedDraft | extraDraft | linkedReadback
+  deriving DecidableEq, Repr
+
+inductive WheelOpenOutcome
+  | nonRegular | foreignStage | outputExists | copyMismatch | inventoryMismatch | prepared | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure WheelOpenObservation where
+  outcome : WheelOpenOutcome
+  published : Option Bundle
+  stage : DraftStage
+  peerChanged : Bool := false
+  deriving DecidableEq, Repr
+
+/-- A FIFO planted in the draft or a linked occupant is foreign to cleanup.
+    A FIFO outside the stage does not prevent cleanup of owned drafts. -/
+def prepareWithFileAccess (fault : Option WheelOpenFault) (approved copied : Bundle)
+    (prior : Option Bundle) (stage : DraftStage) (nonblocking := true) (exclusive := true)
+    (inspectDraft := true) :
+    WheelOpenObservation :=
+  let publish (peerChanged : Bool) : WheelOpenObservation :=
+    if copied = approved then
+      if inspectDraft && fault == some .extraDraft then
+        ⟨.inventoryMismatch, prior, .absent, peerChanged⟩
+      else if inspectDraft && fault == some .linkedReadback then
+        ⟨.foreignStage, prior, .foreign, peerChanged⟩
+      else ⟨.prepared, publishDirectory approved copied prior, .absent, peerChanged⟩
+    else ⟨.copyMismatch, prior, .absent, peerChanged⟩
+  let early := fault.any fun event => match event with
+    | .fifo atRead => atRead.beforeClaim
+    | _ => false
+  if early then
+    ⟨if nonblocking then .nonRegular else .waitingForWriter, prior, stage, false⟩
+  else if stage = .foreign then ⟨.foreignStage, prior, stage, false⟩
+  else if prior.isSome then ⟨.outputExists, prior, .absent, false⟩
+  else match fault with
+  | none => publish false
+  | some (.fifo atRead) =>
+    if !nonblocking then ⟨.waitingForWriter, prior, .payload, false⟩
+    else if atRead.inDraft then ⟨.foreignStage, prior, .foreign, false⟩
+    else ⟨.nonRegular, prior, .absent, false⟩
+  | some .occupiedDraft =>
+    if exclusive then ⟨.foreignStage, prior, .foreign, false⟩ else publish true
+  | some .extraDraft | some .linkedReadback => publish false
+
+theorem guarded_preparation_does_not_wait_or_change_peer (fault : Option WheelOpenFault)
+    (approved copied : Bundle) (prior : Option Bundle) (stage : DraftStage) :
+    let result := prepareWithFileAccess fault approved copied prior stage
+    result.outcome ≠ .waitingForWriter ∧ result.peerChanged = false := by
+  rcases fault with _ | (atRead | _ | _ | _) <;> cases prior <;> cases stage
+  all_goals try cases atRead
+  all_goals
+    simp [prepareWithFileAccess, WheelRead.beforeClaim, WheelRead.inDraft] <;> split <;> simp_all
+
+theorem guarded_preparation_refusal_keeps_publication (fault : Option WheelOpenFault)
+    (approved copied : Bundle) (prior : Option Bundle) (stage : DraftStage)
+    (refused : (prepareWithFileAccess fault approved copied prior stage).outcome ≠ .prepared) :
+    (prepareWithFileAccess fault approved copied prior stage).published = prior := by
+  rcases fault with _ | (atRead | _ | _ | _) <;> cases prior <;> cases stage
+  all_goals try cases atRead
+  all_goals
+    by_cases same : copied = approved <;>
+      simp_all [prepareWithFileAccess, WheelRead.beforeClaim, WheelRead.inDraft]
+
+theorem guarded_preparation_publishes_only_approved_bundle (fault : Option WheelOpenFault)
+    (approved copied : Bundle) (prior : Option Bundle) (stage : DraftStage)
+    (accepted : (prepareWithFileAccess fault approved copied prior stage).outcome = .prepared) :
+    copied = approved ∧ (prepareWithFileAccess fault approved copied prior stage).published = some approved := by
+  rcases fault with _ | (atRead | _ | _ | _) <;> cases prior <;> cases stage
+  all_goals try cases atRead
+  all_goals
+    by_cases same : copied = approved <;>
+      simp_all [prepareWithFileAccess, WheelRead.beforeClaim, WheelRead.inDraft, publishDirectory]
+
+theorem retry_preserves_foreign_draft (approved copied : Bundle) (prior : Option Bundle) :
+    prepareWithFileAccess none approved copied prior .foreign =
+      ⟨.foreignStage, prior, .foreign, false⟩ := rfl
+
 theorem process_exit_before_publication_allows_retry (cut : PublicationCut) (first copied retry : Bundle)
     (beforeCommit : cut ≠ .afterPublish) :
     publishDirectory retry retry (afterProcessExit cut first copied none) = some retry := by

@@ -1,7 +1,10 @@
 from __future__ import annotations
 
 import json
+import os
 import shutil
+import subprocess
+import sys
 import zipfile
 from collections.abc import Generator
 from contextlib import ExitStack, contextmanager
@@ -52,14 +55,24 @@ class Fixture(TypedDict):
     passes_copy_recheck: bool
 
 
+class WheelOpenFixture(TypedDict):
+    schema: int
+    wheel_open: str
+    observed: list[dict[str, object]]
+
+
 class OutputClaimError(OSError):
     """The output directory creation failed before creating the leaf."""
 
 
-def cases() -> list[object]:
+def cases(*, file_access: bool = False) -> list[object]:
     path = ROOT / "formal/HoiminOracle/corpus/pypi-wheel-preparation.jsonl"
     rows = map(json.loads, path.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if ("wheel_open" in row) == file_access
+    ]
 
 
 def make_release_inputs(
@@ -94,6 +107,190 @@ def make_release_inputs(
         release_state,
         {name: (assets / name).read_bytes() for name in WHEELS},
     )
+
+
+@pytest.mark.parametrize("fixture", cases(file_access=True))
+def test_prepare_wheel_file_access_matches_lean(
+    tmp_path: Path, fixture: WheelOpenFixture
+) -> None:
+    assert fixture["schema"] == 1
+    event = fixture["wheel_open"]
+    if event not in {
+        "occupied_draft",
+        "extra_draft",
+        "linked_readback",
+    } and not hasattr(os, "mkfifo"):
+        pytest.skip("named pipes require mkfifo")
+    assets, release_state, _ = make_release_inputs(tmp_path, "valid")
+    checkout = tmp_path / "checkout"
+    for name in ("pyproject.toml", *pypi_release.LICENSE_FILES):
+        path = checkout / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, path)
+    peer = tmp_path / "peer"
+    peer.write_bytes(OWNER)
+    script = """\
+import builtins
+import json
+import os
+import shutil
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+from unittest.mock import patch
+
+from tools import pypi_release, pypi_staging
+from tools.release_file import NonRegularReleaseFileError
+
+assets, state, checkout, peer = map(Path, sys.argv[1:5])
+tag, event = sys.argv[5:]
+output = assets.parent / "dist"
+stage = pypi_staging.stage_path(output)
+wheel = sorted(assets.glob("*.whl"))[0]
+foreign = stage / pypi_staging.DRAFT / wheel.name
+original_peer = peer.read_bytes()
+arguments = tag, state, assets, output
+pypi_release.ROOT = checkout
+inputs = {
+    "release_json": state,
+    "manifest": assets / "SHA256SUMS",
+    "wheel_digest": wheel,
+    "project": checkout / "pyproject.toml",
+    "license": checkout / "LICENSE",
+}
+original = {path: path.read_bytes() for path in inputs.values()}
+open_file = builtins.open
+sha256 = pypi_release.sha256
+claim = pypi_release.new_staging_output
+verify = pypi_release._verify_copied_wheels
+copying = False
+metadata_target = {"wheel_metadata": wheel, "draft_metadata": foreign}.get(event)
+
+def replace_with_fifo(path):
+    path.unlink()
+    os.mkfifo(path)
+
+def hash_then_replace(path):
+    digest = sha256(path)
+    if path == metadata_target:
+        replace_with_fifo(path)
+    return digest
+
+def open_then_replace(file, mode="r", *args, **kwargs):
+    if event == "copy_source" and copying and file == wheel and mode == "rb":
+        replace_with_fifo(wheel)
+    return open_file(file, mode, *args, **kwargs)
+
+@contextmanager
+def claim_then_replace(path):
+    global copying
+    with claim(path) as draft:
+        if event == "occupied_draft":
+            os.link(peer, foreign)
+        copying = True
+        try:
+            yield draft
+        finally:
+            copying = False
+
+def verify_then_replace(path, approved, version):
+    if event == "draft_digest":
+        replace_with_fifo(foreign)
+    elif event == "linked_readback":
+        foreign.unlink()
+        os.link(wheel, foreign)
+    elif event == "extra_draft":
+        shutil.copyfile(foreign, path / "unapproved.whl")
+    verify(path, approved, version)
+
+def observe(result):
+    retained = stage.exists()
+    if retained:
+        assert (stage / pypi_staging.MARKER).read_bytes() == b""
+        if event == "occupied_draft":
+            assert foreign.samefile(peer)
+        elif event == "linked_readback":
+            assert foreign.samefile(wheel)
+        else:
+            assert foreign.is_fifo()
+    if output.exists():
+        assert {item.name: item.read_bytes() for item in output.iterdir()} == {
+            item.name: item.read_bytes() for item in assets.glob("*.whl")
+        }
+    print(json.dumps({
+        "result": result,
+        "published": output.is_dir(),
+        "stage_retained": retained,
+        "peer_changed": peer.read_bytes() != original_peer,
+    }))
+
+if event in inputs:
+    replace_with_fifo(inputs[event])
+with (
+    patch.object(pypi_release, "sha256", hash_then_replace),
+    patch.object(builtins, "open", open_then_replace),
+    patch.object(pypi_release, "new_staging_output", claim_then_replace),
+    patch.object(pypi_release, "_verify_copied_wheels", verify_then_replace),
+):
+    try:
+        pypi_release.prepare_wheels(*arguments)
+    except NonRegularReleaseFileError:
+        observe("nonregular")
+    except ValueError as error:
+        if event == "extra_draft":
+            assert str(error) == (
+                "staged wheel inventory does not match the approved release"
+            )
+            observe("inventory_mismatch")
+        else:
+            assert str(error).startswith("unexpected PyPI staging entry"), str(error)
+            expected = {
+                "occupied_draft": FileExistsError,
+                "linked_readback": ValueError,
+            }.get(event, NonRegularReleaseFileError)
+            assert isinstance(error.__context__, expected), error.__context__
+            observe("foreign_stage")
+    else:
+        observe("prepared")
+
+for path, contents in original.items():
+    if path.is_fifo():
+        path.unlink()
+        path.write_bytes(contents)
+
+if stage.exists():
+    try:
+        pypi_release.prepare_wheels(*arguments)
+    except ValueError as error:
+        assert str(error).startswith("unexpected PyPI staging entry"), str(error)
+        observe("foreign_stage")
+    else:
+        raise AssertionError("retry reused an unrecognized draft")
+    foreign.unlink()
+pypi_release.prepare_wheels(*arguments)
+observe("prepared")
+"""
+    completed = subprocess.run(  # noqa: S603 -- Fixed script and fixture paths.
+        [
+            sys.executable,
+            "-S",
+            "-c",
+            script,
+            str(assets),
+            str(release_state),
+            str(checkout),
+            str(peer),
+            TAG,
+            event,
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=4,
+    )
+    assert completed.returncode == 0, completed.stderr
+    assert list(map(json.loads, completed.stdout.splitlines())) == fixture["observed"]
 
 
 def observe_output(
@@ -150,7 +347,7 @@ class PreparationReplay:
     ) -> None:
         require_unused_output = pypi_release._require_unused_output  # noqa: SLF001 -- Replay destination admission.
         validate = pypi_release.validate_wheel
-        copyfile = shutil.copyfile
+        copyfile = pypi_release.copy_release_file
 
         def validate_wheel(wheel: Path, version: str) -> None:
             validate(wheel, version)
@@ -164,7 +361,7 @@ class PreparationReplay:
                 raise OutputClaimError
             require_unused_output(path)
 
-        def copy_wheel(source: Path, target: Path) -> Path:
+        def copy_wheel(source: Path, target: Path) -> None:
             assert self.claim_attempted
             assert source.parent == self.assets
             assert target.name == source.name
@@ -176,7 +373,7 @@ class PreparationReplay:
                 name, payload = self.replacement
                 if source.name == name:
                     source.write_bytes(payload)
-            return copyfile(source, target)
+            copyfile(source, target)
 
         mocks.enter_context(
             patch.object(
@@ -195,7 +392,7 @@ class PreparationReplay:
             )
         )
         mocks.enter_context(
-            patch.object(shutil, "copyfile", autospec=True, side_effect=copy_wheel)
+            patch.object(pypi_release, "copy_release_file", side_effect=copy_wheel)
         )
 
     def classify(self, error: OSError | ValueError) -> str:

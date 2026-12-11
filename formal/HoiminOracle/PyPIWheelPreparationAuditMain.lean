@@ -124,7 +124,49 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("passes_copy_recheck", toJson (passesCopyRecheck (sources none none) observed))] ++
     transfer ++ change ++ retryJson fixture observed)
 
-private def corpus := String.join (fixtures.map fun fixture => (fixtureJson fixture).compress ++ "\n")
+private def wheelOpenCases : List (String × WheelOpenFault) := [
+  ("release_json", .fifo .releaseJson),
+  ("manifest", .fifo .manifest),
+  ("wheel_digest", .fifo .wheelDigest),
+  ("project", .fifo .project),
+  ("wheel_metadata", .fifo .wheelMetadata),
+  ("license", .fifo .license),
+  ("copy_source", .fifo .copySource),
+  ("occupied_draft", .occupiedDraft),
+  ("draft_digest", .fifo .draftDigest),
+  ("draft_metadata", .fifo .draftMetadata),
+  ("extra_draft", .extraDraft),
+  ("linked_readback", .linkedReadback)
+]
+
+private def wheelOpenObservationJson (observed : WheelOpenObservation) : Json :=
+  let result := match observed.outcome with
+    | .nonRegular => "nonregular"
+    | .foreignStage => "foreign_stage"
+    | .outputExists => "output_exists"
+    | .copyMismatch => "copy_mismatch"
+    | .inventoryMismatch => "inventory_mismatch"
+    | .prepared => "prepared"
+    | .waitingForWriter => "waiting_for_writer"
+  Json.mkObj [("result", .str result), ("published", toJson observed.published.isSome),
+    ("stage_retained", toJson (observed.stage != .absent)), ("peer_changed", toJson observed.peerChanged)]
+
+private def wheelOpenBundle : Bundle := inventory.map fun wheel => (name wheel, [1, 2])
+
+private def wheelOpenFixtureJson (label : String) (fault : WheelOpenFault) : Json :=
+  let first := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+  let blockedRetry := if first.stage = .foreign then
+    some (prepareWithFileAccess none wheelOpenBundle wheelOpenBundle first.published first.stage)
+    else none
+  let recoveredStage := if first.stage = .foreign then .payload else first.stage
+  let cleanRetry := prepareWithFileAccess none wheelOpenBundle wheelOpenBundle first.published recoveredStage
+  let observed := [first] ++ blockedRetry.toList ++ [cleanRetry]
+  Json.mkObj [("schema", toJson (1 : Nat)), ("id", .str s!"pypi_wheel_open_{label}"),
+    ("wheel_open", .str label), ("observed", .arr (observed.map wheelOpenObservationJson).toArray)]
+
+private def corpus := String.join ((fixtures.map fixtureJson ++
+  wheelOpenCases.map (fun (label, event) => wheelOpenFixtureJson label event)).map
+  fun row => Json.compress row ++ "\n")
 
 private def publicationCuts : List (String × PublicationCut) :=
   [("before-marker", .beforeMarker), ("during-copy", .duringCopy), ("before-publish", .beforePublish),
@@ -181,6 +223,14 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale PyPI directory publication corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for (event, fault) in wheelOpenCases do
+      let guarded := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+      let withoutGuards := prepareWithFileAccess (some fault) wheelOpenBundle wheelOpenBundle none .absent
+        (nonblocking := false) (exclusive := false) (inspectDraft := false)
+      if guarded == withoutGuards then
+        IO.eprintln s!"missed unsafe PyPI wheel open variant: {event}"
+        return 2
+      IO.println s!"unsafe_pypi_wheel_open: {event}"
     for (label, mutant) in variants do
       if let some fixture := fixtures.find? (fun f => observedJson (mutant f) != observedJson (evaluate f)) then
         IO.println s!"{label}: {fixture.id}"

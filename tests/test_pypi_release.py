@@ -7,10 +7,10 @@ import subprocess
 import sys
 import zipfile
 from collections.abc import Callable
-from contextlib import ExitStack
+from contextlib import AbstractContextManager, ExitStack
 from operator import delitem, setitem
 from pathlib import Path
-from typing import IO, TypedDict, cast, override
+from typing import IO, TypedDict, override
 
 import pytest
 import yaml
@@ -153,7 +153,7 @@ from tools import pypi_release, pypi_staging
 
 assets = Path(sys.argv[1])
 cut = sys.argv[2]
-copy = shutil.copyfile
+copy = shutil.copyfileobj
 install = pypi_release._install_new_directory
 touch = Path.touch
 discard = shutil.rmtree
@@ -163,11 +163,12 @@ def mark_or_exit(path, *args, **kwargs):
         os._exit(74)
     return touch(path, *args, **kwargs)
 
-def copy_or_exit(source, destination):
+def copy_or_exit(source, destination, length=0):
     if cut == "during-copy":
-        destination.write_bytes(source.read_bytes()[:17])
+        destination.write(source.read(17))
+        destination.flush()
         os._exit(74)
-    return copy(source, destination)
+    copy(source, destination, length)
 
 def install_or_exit(source, output):
     if cut == "during-discard":
@@ -185,7 +186,7 @@ def discard_or_exit(path, *args, **kwargs):
 
 with (
     patch.object(Path, "touch", autospec=True, side_effect=mark_or_exit),
-    patch.object(shutil, "copyfile", autospec=True, side_effect=copy_or_exit),
+    patch.object(shutil, "copyfileobj", autospec=True, side_effect=copy_or_exit),
     patch.object(pypi_release, "_install_new_directory", side_effect=install_or_exit),
     patch.object(shutil, "rmtree", side_effect=discard_or_exit),
 ):
@@ -457,14 +458,14 @@ def test_prepare_reads_manifest_in_chunks_without_changing_error_precedence(
             read_sizes.append(len(data))
             return data
 
-    original_open = cast("Callable[..., IO[bytes]]", Path.open)
+    original_open = pypi_release.open_release_file
 
-    def open_asset(path: Path, *args: object, **kwargs: object) -> IO[bytes]:
+    def open_asset(path: Path) -> AbstractContextManager[IO[bytes]]:
         if path == manifest:
             return BoundedManifest(wire)
-        return original_open(path, *args, **kwargs)
+        return original_open(path)
 
-    monkeypatch.setattr(Path, "open", open_asset)
+    monkeypatch.setattr(pypi_release, "open_release_file", open_asset)
     stage = release_assets.parent / "dist"
     arguments = (
         "v1.2.3",

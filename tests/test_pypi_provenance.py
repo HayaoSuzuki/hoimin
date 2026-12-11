@@ -17,7 +17,6 @@ from contextlib import contextmanager, nullcontext
 from email.message import Message
 from operator import setitem
 from pathlib import Path
-from types import SimpleNamespace
 from typing import Literal
 from unittest.mock import DEFAULT, create_autospec, patch
 
@@ -975,23 +974,19 @@ def test_stage_checks_copied_wheel_against_available_attestation(
     manifest = assets / "SHA256SUMS"
     original_manifest = manifest.read_bytes()
     output = tmp_path / "dist"
-    copyfile = shutil.copyfile
+    copyfile = pypi_release.copy_release_file
 
-    def copy_updated_wheel(source: Path, destination: Path) -> Path:
+    def copy_updated_wheel(source: Path, destination: Path) -> None:
         if source == updated and mutation != "none":
             with zipfile.ZipFile(source, "a") as archive:
                 archive.comment = b"Local copy from a different build"
             if mutation == "wheel_and_manifest":
                 write_checksums(assets)
-        return copyfile(source, destination)
+        copyfile(source, destination)
 
-    copy = SimpleNamespace(
-        copyfile=create_autospec(copyfile, side_effect=copy_updated_wheel),
-        rmtree=shutil.rmtree,
-    )
     changed_source = mutation != "none"
     with (
-        patch.object(pypi_release, "shutil", copy),
+        patch.object(pypi_release, "copy_release_file", side_effect=copy_updated_wheel),
         pytest.raises(ValueError, match=r"^staged wheel checksum mismatch:")
         if changed_source
         else nullcontext(),

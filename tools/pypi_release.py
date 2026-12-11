@@ -7,16 +7,18 @@ import codecs
 import hashlib
 import json
 import re
-import shutil
 import tomllib
 import zipfile
 from collections.abc import Callable, Generator, Iterable, Iterator
 from contextlib import contextmanager
+from io import TextIOWrapper
 from pathlib import Path
 from typing import IO
 
 from tools import pypi_staging
 from tools.directory_lock import directory_lock
+from tools.release_file import copy_release_file, open_release_file
+from tools.release_file import digest_release_file as sha256
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 from tools.release_staging import install_new_directory as _install_new_directory
 from tools.release_staging import require_unused_output as _require_unused_output
@@ -32,11 +34,6 @@ LICENSE_READ_CHUNK = 64 * 1024
 MANIFEST_READ_CHUNK = 64 * 1024
 _MANIFEST_LINE_BREAK = re.compile(r"\r\n|[\n\v\f\r\x1c-\x1e\x85\u2028\u2029]")
 _MANIFEST_ROW = re.compile(r"([0-9a-f]{64})  ([A-Za-z0-9_.-]+)")
-
-
-def sha256(path: Path) -> str:
-    with path.open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
 def release_wheel_names(tag: str) -> set[str]:
@@ -75,11 +72,13 @@ def license_matches(stream: IO[bytes], reference: bytes) -> bool:
 
 
 def validate_wheel(wheel: Path, version: str) -> None:
-    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
-        "project"
-    ]
+    with (
+        open_release_file(ROOT / "pyproject.toml") as project_source,
+        TextIOWrapper(project_source, encoding="utf-8") as document,
+    ):
+        project = tomllib.loads(document.read())["project"]
     prefix = f"hoimin-{version}.dist-info/"
-    with zipfile.ZipFile(wheel) as archive:
+    with open_release_file(wheel) as source, zipfile.ZipFile(source) as archive:
         names = archive.namelist()
         metadata_files = [
             name for name in names if name.endswith(".dist-info/METADATA")
@@ -114,8 +113,11 @@ def validate_wheel(wheel: Path, version: str) -> None:
             raise ValueError(msg)
         for name in LICENSE_FILES:
             # Windows checkouts can package CRLF; compare text without rewriting wheels.
-            with archive.open(prefix + "licenses/" + name) as stream:
-                matching = license_matches(stream, (ROOT / name).read_bytes())
+            with (
+                archive.open(prefix + "licenses/" + name) as stream,
+                open_release_file(ROOT / name) as reference,
+            ):
+                matching = license_matches(stream, reference.read())
             if not matching:
                 msg = f"unexpected license text in {wheel.name}: {name}"
                 raise ValueError(msg)
@@ -228,7 +230,8 @@ def prepare_wheels(
 ) -> dict[str, str]:
     """Stage the verified wheels and return their digests from SHA256SUMS."""
     expected_wheels = release_wheel_names(tag)
-    state = json.loads(release_json.read_text())
+    with open_release_file(release_json) as source, TextIOWrapper(source) as document:
+        state = json.load(document)
     if (
         state.get("tagName") != tag
         or state.get("isDraft") is not False
@@ -241,7 +244,7 @@ def prepare_wheels(
     if {wheel.name for wheel in wheels} != expected_wheels:
         msg = "expected exactly one Windows, manylinux and macOS wheel for the tag"
         raise ValueError(msg)
-    with (assets / "SHA256SUMS").open("rb") as manifest:
+    with open_release_file(assets / "SHA256SUMS") as manifest:
         checksums = read_wheel_checksums(manifest, expected_manifest_sha256)
     if checksums.keys() != expected_wheels:
         msg = "SHA256SUMS wheel entries do not match the downloaded wheels"
@@ -255,7 +258,7 @@ def prepare_wheels(
     # Stage nothing until every wheel passes; reject a reused output directory.
     with new_staging_output(output) as draft:
         for wheel in wheels:
-            shutil.copyfile(wheel, draft / wheel.name)
+            copy_release_file(wheel, draft / wheel.name)
         _verify_copied_wheels(draft, approved, version)
     return approved
 
@@ -267,6 +270,9 @@ def _verify_copied_wheels(output: Path, approved: dict[str, str], version: str) 
             msg = f"staged wheel checksum mismatch: {name}"
             raise ValueError(msg)
         validate_wheel(copied, version)
+    if pypi_staging.draft_entries(output) != approved.keys():
+        msg = "staged wheel inventory does not match the approved release"
+        raise ValueError(msg)
 
 
 def main() -> None:

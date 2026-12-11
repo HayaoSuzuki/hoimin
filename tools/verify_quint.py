@@ -2628,6 +2628,15 @@ MODELS = (
         test_suite=("release_wheel_stage_test.qnt", "ReleaseWheelStageTest"),
     ),
     Model(
+        "pypi_wheel_file_access.qnt",
+        "PyPIWheelFileAccess",
+        "pypi_wheel_file_access",
+        scenarios=("manifestFifoStep", "occupiedDraftStep", "draftFifoStep"),
+        scenario_steps=16,
+        simulation_mutant_step="overwritesLinkedDraftStep",
+        test_suite=("pypi_wheel_file_access_test.qnt", "PyPIWheelFileAccessTest"),
+    ),
+    Model(
         "pypi_wheel_preparation.qnt",
         "PypiWheelPreparation",
         "pypi_wheel_preparation",

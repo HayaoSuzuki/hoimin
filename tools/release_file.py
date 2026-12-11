@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import shutil
 import stat
 from contextlib import contextmanager
 from typing import TYPE_CHECKING
@@ -34,3 +35,8 @@ def open_release_file(path: Path) -> Generator[BufferedReader]:
 def digest_release_file(path: Path) -> str:
     with open_release_file(path) as source:
         return hashlib.file_digest(source, "sha256").hexdigest()
+
+
+def copy_release_file(source: Path, destination: Path) -> None:
+    with open_release_file(source) as payload, destination.open("xb") as draft:
+        shutil.copyfileobj(payload, draft)
