@@ -182,4 +182,60 @@ theorem successful_retry_reclaims_interrupted_stage (payload freshPayload : Byte
 theorem foreign_stage_is_preserved (payload : Bytes) (before : File) :
     retryRecovery payload ⟨before, .foreign⟩ = ⟨before, .foreign⟩ := rfl
 
+inductive ChecksumHandle
+  | regular (data : Bytes)
+  | linkedRegular (data : Bytes)
+  | absent | directory | fifo
+  deriving DecidableEq, Repr
+
+def ChecksumHandle.contents : ChecksumHandle → Option Bytes
+  | .regular data | .linkedRegular data => some data
+  | .absent | .directory | .fifo => none
+
+inductive ChecksumReadback | equal | mismatch | openFailed | waitingForWriter
+  deriving DecidableEq, Repr
+
+structure ChecksumProbe where
+  result : ChecksumReadback
+  requested : Option Nat := none
+  deriving DecidableEq, Repr
+
+def checksumProbe (expected : Bytes) (opened : ChecksumHandle)
+    (nonblocking := true) (bounded := true) : ChecksumProbe :=
+  match opened with
+  | .absent => ⟨.openFailed, none⟩
+  | .directory => ⟨.mismatch, none⟩
+  | .fifo => ⟨if nonblocking then .mismatch else .waitingForWriter, none⟩
+  | .regular data | .linkedRegular data =>
+    let count := if bounded then expected.length + 1 else data.length
+    ⟨if data.take count = expected then .equal else .mismatch, some count⟩
+
+def checksumVerification (expected : Bytes) (before opened : ChecksumHandle) : ChecksumProbe :=
+  if before.contents.isSome then checksumProbe expected opened else ⟨.mismatch, none⟩
+
+theorem exact_length_probe (actual expected : Bytes) :
+    actual.take (expected.length + 1) = expected ↔ actual = expected := by
+  constructor
+  · intro equal
+    have size := congrArg List.length equal
+    rw [List.length_take] at size
+    have within : actual.length ≤ expected.length + 1 := by omega
+    simpa [List.take_of_length_le within] using equal
+  · rintro rfl
+    exact List.take_of_length_le (by omega)
+
+theorem checksum_probe_requires_exact_opened_bytes (expected : Bytes) (opened : ChecksumHandle) :
+    (checksumProbe expected opened).result = .equal ↔ opened.contents = some expected := by
+  cases opened <;> simp [checksumProbe, ChecksumHandle.contents, exact_length_probe]
+
+theorem checksum_verification_does_not_follow_a_replacement_fifo (expected : Bytes)
+    (before : ChecksumHandle) :
+    checksumVerification expected before .fifo = ⟨.mismatch, none⟩ := by
+  simp [checksumVerification, checksumProbe]
+
+theorem checksum_probe_requests_at_most_one_extra_byte (expected : Bytes) (opened : ChecksumHandle)
+    (count : Nat) (requested : (checksumProbe expected opened).requested = some count) :
+    count = expected.length + 1 := by
+  cases opened <;> simp_all [checksumProbe]
+
 end HoiminOracle.ReleaseManifestWrite

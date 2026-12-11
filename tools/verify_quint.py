@@ -2407,6 +2407,18 @@ MODELS = (
         test_suite=("release_checksum_test.qnt", "ReleaseChecksumTest"),
     ),
     Model(
+        "release_checksum_readback.qnt",
+        "ReleaseChecksumReadback",
+        "release_checksum_readback",
+        scenarios=("fifoReplacementStep", "oversizedStep", "replacementAfterOpenStep"),
+        scenario_steps=5,
+        simulation_mutant_step="blockingOpenStep",
+        test_suite=(
+            "release_checksum_readback_test.qnt",
+            "ReleaseChecksumReadbackTest",
+        ),
+    ),
+    Model(
         "release_manifest_write.qnt",
         "ReleaseManifestWrite",
         "release_manifest_write",

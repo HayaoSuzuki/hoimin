@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import importlib
+import os
 import re
 import shutil
 import stat
@@ -513,6 +514,33 @@ def hash_release_asset(path: Path) -> str:
     return actual_digest
 
 
+class _NonRegularChecksumError(ValueError):
+    """The opened manifest is not a regular file."""
+
+
+def _open_checksum_for_readback(path: str, flags: int) -> int:
+    # A path that looked regular may now refer to a FIFO with no writer.
+    descriptor = os.open(path, flags | getattr(os, "O_NONBLOCK", 0))
+    try:
+        regular = stat.S_ISREG(os.fstat(descriptor).st_mode)
+    except BaseException:
+        os.close(descriptor)
+        raise
+    if not regular:
+        os.close(descriptor)
+        raise _NonRegularChecksumError
+    return descriptor
+
+
+def _checksum_file_matches(path: Path, content: bytes) -> bool:
+    try:
+        with open(path, "rb", opener=_open_checksum_for_readback) as stream:
+            # The extra byte distinguishes an exact file from an extended prefix.
+            return stream.read(len(content) + 1) == content
+    except _NonRegularChecksumError:
+        return False
+
+
 def write_checksum_file(path: Path, content: bytes) -> None:
     with owned_stage(
         path.parent / CHECKSUM_STAGE,
@@ -524,14 +552,14 @@ def write_checksum_file(path: Path, content: bytes) -> None:
         if candidate.write_bytes(content) != len(content):
             msg = "short write while staging SHA256SUMS"
             raise OSError(msg)
-        if candidate.read_bytes() != content:
+        if not _checksum_file_matches(candidate, content):
             msg = "staged SHA256SUMS differs from the validated manifest"
             raise OSError(msg)
         candidate.replace(path)
 
 
 def verify_checksum_file(path: Path, content: bytes) -> None:
-    if not path.is_file() or path.read_bytes() != content:
+    if not path.is_file() or not _checksum_file_matches(path, content):
         msg = "SHA256SUMS does not match the validated release assets"
         raise ValueError(msg)
 

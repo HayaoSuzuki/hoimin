@@ -1180,6 +1180,15 @@ contents pass the ownership check. Verification reads the public manifest
 without reclaiming the stage. A write retry discards a recognized draft
 before writing a fresh one. [Writer and verifier](../../tools/release.py).
 
+Both readbacks check that the opened descriptor identifies a regular file
+and request the expected length plus one byte. The extra byte detects an
+otherwise matching prefix with trailing data. On POSIX, the nonblocking
+open prevents a FIFO substituted after the path check from waiting for a
+writer. The checksum readback model exercises path replacement before and
+after opening. Its negative controls cover a blocking open, accepting an
+exact prefix, unbounded reads, and reopening a replaced path.
+[Quint readback model](release_checksum_readback.qnt).
+
 Quint models open, transfer, close, replacement, and verification, followed by
 at most one retry or verification. The negative control publishes a short
 candidate and violates manifest preservation. Lean proves that any finite

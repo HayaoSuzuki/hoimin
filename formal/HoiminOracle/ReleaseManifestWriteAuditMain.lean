@@ -107,7 +107,40 @@ private def fixtureJson (fixture : Fixture) : Json :=
     ("valid", toJson fixture.valid), ("replace_ok", toJson fixture.replaceOK),
     ("expected", observedJson observed), ("atomic_expected", observedJson atomic)] ++ check ++ retry)
 
-private def corpus := String.join (fixtures.map fun f => (fixtureJson f).compress ++ "\n")
+private def handleJson : ChecksumHandle → Json
+  | .regular data => Json.mkObj [("kind", .str "regular"), ("data", toJson (data.map UInt8.toNat))]
+  | .linkedRegular data => Json.mkObj [("kind", .str "linked_regular"), ("data", toJson (data.map UInt8.toNat))]
+  | .absent => Json.mkObj [("kind", .str "absent")]
+  | .directory => Json.mkObj [("kind", .str "directory")]
+  | .fifo => Json.mkObj [("kind", .str "fifo")]
+
+private def readbackName : ChecksumReadback → String
+  | .equal => "equal" | .mismatch => "mismatch"
+  | .openFailed => "open_failed" | .waitingForWriter => "waiting_for_writer"
+
+private def probeCases : List (String × Bytes × ChecksumHandle) := [
+  ("exact_manifest", [4, 3], .regular [4, 3]),
+  ("short_manifest", [4, 3], .regular [4]),
+  ("different_manifest_same_length", [4, 3], .regular [3, 4]),
+  ("extra_byte_after_exact_prefix", [4, 3], .regular [4, 3, 2]),
+  ("several_extra_bytes_after_exact_prefix", [4, 3], .regular [4, 3, 2, 1]),
+  ("exact_empty_manifest", [], .regular []),
+  ("nonempty_manifest_when_empty_expected", [], .regular [4]),
+  ("link_to_exact_manifest", [4, 3], .linkedRegular [4, 3]),
+  ("link_to_extended_manifest", [4, 3], .linkedRegular [4, 3, 2, 1]),
+  ("missing_manifest", [4, 3], .absent),
+  ("manifest_directory", [4, 3], .directory)
+]
+
+private def probeJson (name : String) (expected : Bytes) (file : ChecksumHandle) : Json :=
+  let probe := checksumVerification expected file file
+  Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "readback"), ("id", .str name),
+    ("input", toJson (expected.map UInt8.toNat)), ("file", handleJson file),
+    ("result", .str (readbackName probe.result)), ("requested", toJson probe.requested)]
+
+private def corpus := String.join ((fixtures.map fixtureJson ++
+  probeCases.map (fun (name, expected, file) => probeJson name expected file)).map
+  fun row => Json.compress row ++ "\n")
 
 private def recoveryCuts : List (String × RecoveryCut) :=
   [("after-marker", .afterMarker), ("before-replace", .beforeReplace), ("after-replace", .afterReplace)]
@@ -191,6 +224,24 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed manifest recovery variant: lose_stage_marker"
       return 2
     IO.println s!"lose_stage_marker: {name}"
+    let expected : Bytes := [4, 3]
+    let extended := expected ++ [2]
+    unless extended.take expected.length = expected &&
+        (checksumProbe expected (.regular extended)).result == .mismatch do
+      IO.eprintln "missed manifest readback variant: read_only_expected_length"
+      return 2
+    IO.println "read_only_expected_length: extra_byte_after_exact_prefix"
+    let longer := extended ++ [1]
+    unless (checksumProbe expected (.regular longer) (bounded := false)).requested == some longer.length &&
+        (checksumProbe expected (.regular longer)).requested == some (expected.length + 1) do
+      IO.eprintln "missed manifest readback variant: read_entire_file"
+      return 2
+    IO.println "read_entire_file: several_extra_bytes_after_exact_prefix"
+    unless (checksumProbe expected .fifo false).result == .waitingForWriter &&
+        (checksumVerification expected (.regular expected) .fifo).result == .mismatch do
+      IO.eprintln "missed manifest readback variant: block_opening_replacement_fifo"
+      return 2
+    IO.println "block_opening_replacement_fifo: replaced_after_preflight"
     return 0
   | _ =>
     IO.eprintln "usage: generate_release_manifest_write --output PATH | --check PATH | --output-recovery PATH | --check-recovery PATH | --sensitivity"
