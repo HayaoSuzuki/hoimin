@@ -373,10 +373,11 @@ replacement. An error can leave a `starter` asset, and a lost reply can leave
 a complete asset. Following any upload attempt, the job checks the entire
 draft listing. Each required name must appear once in the uploaded state with
 the expected SHA-256 digest. A failed upload can still lead to publication if
-that check confirms all files. If the publish command fails, the job reads the release by ID and
-requires an explicit published status and matching assets before succeeding.
-A rerun that finds an already published release also checks the assets and
-leaves them untouched. The request retains
+that check confirms all files. After the publish request, the job reads the
+release by ID, checks the returned ID and tag, and requires an explicit
+published status and matching assets. It performs these reads after both
+acknowledged and lost replies. A rerun that finds an already published
+release also checks the assets and leaves them untouched. The request retains
 `make_latest=legacy`, so GitHub selects Latest across tags.
 [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
 [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
@@ -385,11 +386,12 @@ Lean proves that an identified release uses one matching row, success requires
 a published release with all required assets verified, and draft repair
 preserves matching files. Quint detects mutations that assume absence after
 a failed lookup, bypass draft creation confirmation, overwrite verified
-draft assets, or bypass the digest checks. The twenty-nine generated cases run the
-actual verification CLI and publish shell against a local `gh` double.
+draft assets, bypass the digest checks, or trust an acknowledged publish
+request without reading the published assets. The thirty-six generated cases
+run the actual verification CLI and publish shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
-replies, a published release with a different manifest, and unavailable
-confirmation reads. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
+replies, a published release with a different manifest, and unavailable or
+mismatching confirmation reads. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
 [Workflow replay](../../tests/test_release.py).
 
 ```sh

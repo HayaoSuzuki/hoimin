@@ -9,14 +9,14 @@ module GitHubReleasePublication {
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     localExtra: bool, uploadedExtra: bool, selected: Set[int], kept: Set[int], completed: Set[int], attempts: int,
-    initialReadAvailable: bool, matchedRelease: bool, publishedByJob: bool }
+    initialReadAvailable: bool, matchedRelease: bool, publishedByJob: bool, verifiedPublication: bool }
 
   var s: State
   pure val files = 1.to(3)
   pure val initial: State = { release: Missing, phase: Idle, assets: files.mapBy(_ => Absent),
     extraAsset: false, localExtra: false, uploadedExtra: false, selected: Set(),
     kept: Set(), completed: Set(), attempts: 0, initialReadAvailable: false,
-    matchedRelease: false, publishedByJob: false }
+    matchedRelease: false, publishedByJob: false, verifiedPublication: false }
 
   action init = s' = initial
   action initDraft = s' = { ...initial, release: Draft, extraAsset: true,
@@ -36,7 +36,7 @@ module GitHubReleasePublication {
     s.phase.in(Set(Idle, Failed, Succeeded)) and s.attempts < 3,
     s' = { ...s, attempts: s.attempts + 1, localExtra: false,
       selected: Set(), kept: Set(), completed: Set(),
-      initialReadAvailable: available, matchedRelease: available and s.release != Missing,
+      initialReadAvailable: available, matchedRelease: available and s.release != Missing, verifiedPublication: false,
       phase: if (not(available)) (if (assumeMissing) Creating else Failed)
       else match s.release {
         | Missing => Creating
@@ -107,23 +107,24 @@ module GitHubReleasePublication {
     s' = { ...s, phase: if (available and (complete or bypass)) Publishing else Failed },
   }
 
-  action publish(reply: Reply): bool = all {
+  action publishWithPolicy(reply: Reply, trustAcknowledgement: bool): bool = all {
     s.phase == Publishing,
-    s' = match reply {
-      | Rejected => { ...s, phase: ConfirmingPublication }
-      | AppliedWithoutReply => { ...s, release: Published, phase: ConfirmingPublication, publishedByJob: true }
-      | Acknowledged => { ...s, release: Published, phase: Succeeded, publishedByJob: true }
-    },
+    val afterReply = if (reply == Acknowledged and trustAcknowledgement) Succeeded else ConfirmingPublication
+    s' = if (reply == Rejected) { ...s, phase: ConfirmingPublication }
+      else { ...s, release: Published, phase: afterReply, publishedByJob: true },
   }
 
-  action confirmPublication(visible: bool): bool = all {
+  action publish(reply: Reply): bool = publishWithPolicy(reply, false)
+
+  action confirmPublication(identityMatches: bool): bool = all {
     s.phase == ConfirmingPublication,
-    s' = { ...s, phase: if (visible and s.release == Published) InspectingPublishedAssets else Failed },
+    s' = { ...s, phase: if (identityMatches and s.release == Published) InspectingPublishedAssets else Failed },
   }
 
   action checkPublishedAssets(listingMatches: bool): bool = all {
     s.phase == InspectingPublishedAssets,
-    s' = { ...s, phase: if (listingMatches and complete) Succeeded else Failed },
+    val verified = listingMatches and complete
+    s' = { ...s, phase: if (verified) Succeeded else Failed, verifiedPublication: verified },
   }
 
   action step = {
@@ -162,6 +163,12 @@ module GitHubReleasePublication {
   action createLostReplyStep = scenario(Uploaded, AppliedWithoutReply, Acknowledged)
   action publishLostReplyStep = scenario(Uploaded, Acknowledged, AppliedWithoutReply)
   action changedAssetThenRetryStep = scenario(UploadedChanged, Acknowledged, Acknowledged)
+
+  action acknowledgedWithUnverifiedListingStep = match s.phase {
+    | InspectingPublishedAssets => checkPublishedAssets(false)
+    | Failed => s' = s
+    | _ => scenario(Uploaded, Acknowledged, Acknowledged)
+  }
   action unverifiedLocalFileStep =
     if (s.phase == Uploading and not(s.localExtra)) addUnverifiedLocalAsset
     else scenario(Uploaded, Acknowledged, Acknowledged)
@@ -200,6 +207,7 @@ module GitHubReleasePublication {
     s.phase.in(Set(InspectingPublishedAssets, Succeeded)) implies
       s.release == Published and s.matchedRelease,
     (s.phase == Succeeded or s.publishedByJob) implies complete,
+    s.phase == Succeeded implies s.verifiedPublication,
     s.publishedByJob implies s.release == Published,
     s.completed.subseteq(s.selected) and s.selected.subseteq(files),
     s.kept.intersect(s.selected) == Set(),

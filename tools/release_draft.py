@@ -71,6 +71,18 @@ def find_release(tag: str, pages: object) -> tuple[int, bool] | None:
     return selected
 
 
+def is_expected_published_release(document: object, release_id: str, tag: str) -> bool:
+    if not isinstance(document, dict):
+        return False
+    observed_id = document.get("id")
+    return (
+        type(observed_id) is int
+        and str(observed_id) == release_id
+        and document.get("tag_name") == tag
+        and document.get("draft") is False
+    )
+
+
 def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
     seen: set[str] = set()
     matching: set[str] = set()
@@ -101,6 +113,7 @@ def main() -> None:
     parser.add_argument("input_file", type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--find-release", metavar="TAG")
+    action.add_argument("--verify-published", nargs=2, metavar=("ID", "TAG"))
     action.add_argument("--list-names", action="store_true")
     action.add_argument("--list-pending", type=Path)
     action.add_argument("--listing", type=Path)
@@ -115,6 +128,15 @@ def main() -> None:
             "missing" if release is None else f"{release[0]} {json.dumps(release[1])}"
         )
         sys.stdout.write(state + "\n")
+        return
+    if args.verify_published is not None:
+        release_id, tag = args.verify_published
+        try:
+            document: object = json.loads(content)
+        except ValueError:
+            sys.exit("Malformed published release response")
+        if not is_expected_published_release(document, release_id, tag):
+            sys.exit(f"Release {release_id} is not published for tag {tag}")
         return
     expected = verified_digests(content)
     if args.list_names:

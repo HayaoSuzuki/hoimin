@@ -42,6 +42,17 @@ private def fixtures : List Fixture := [
     [{ normal with lookupId := false, createdListing := .unavailable }, normal]⟩,
   ⟨"publish_rejected", .missing, [{ normal with publish := .rejected }, normal]⟩,
   ⟨"publish_reply_lost", .missing, [{ normal with publish := .appliedWithoutReply }, normal]⟩,
+  ⟨"acknowledged_publish_listing_unavailable_then_retry", .missing,
+    [{ normal with publishedListing := .unavailable }, normal]⟩,
+  ⟨"acknowledged_publish_listing_mismatches_then_retry", .missing,
+    [{ normal with publishedListing := .mismatching }, normal]⟩,
+  ⟨"acknowledged_publish_status_unavailable_then_retry", .missing,
+    [{ normal with publishStatusAvailable := false }, normal]⟩,
+  ⟨"acknowledged_publish_wrong_id", .missing, [{ normal with publishedStatus := .wrongId }]⟩,
+  ⟨"acknowledged_publish_wrong_tag", .missing, [{ normal with publishedStatus := .wrongTag }]⟩,
+  ⟨"acknowledged_publish_malformed_status", .missing, [{ normal with publishedStatus := .malformed }]⟩,
+  ⟨"acknowledged_publish_stale_draft_observation", .missing,
+    [{ normal with publishedStatus := .staleDraft }, normal]⟩,
   ⟨"lost_reply_and_publication_lookup_unavailable_then_retry", .missing,
     [{ normal with publish := .appliedWithoutReply, publishStatusAvailable := false }, normal]⟩,
   ⟨"lost_reply_and_listing_mismatch_then_retry", .missing,
@@ -115,6 +126,10 @@ private def listingName : PublishedListing → String
   | .unavailable => "unavailable"
   | .mismatching => "mismatching"
 
+private def publishedStatusName : PublishedStatus → String
+  | .current => "current" | .wrongId => "wrong_id" | .wrongTag => "wrong_tag"
+  | .malformed => "malformed" | .staleDraft => "stale_draft"
+
 private def preflightName : DraftListing → String
   | .current => "current"
   | .unavailable => "unavailable"
@@ -134,6 +149,7 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("asset_listing_available", Lean.toJson job.assetListingAvailable),
   ("unverified_local_asset", Lean.toJson job.unverifiedLocalAsset),
   ("publish_status_available", Lean.toJson job.publishStatusAvailable),
+  ("published_status", .str (publishedStatusName job.publishedStatus)),
   ("published_listing", .str (listingName job.publishedListing)),
   ("preflight_listing", .str (preflightName job.preflightListing)),
   ("initial_listing", .str (releaseListingName job.initialListing)),
@@ -175,7 +191,7 @@ private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Js
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
   ("without_draft_asset_check", .arr (replay (uploadDirectory unchecked) fixture.initial fixture.jobs).toArray),
-  ("expected", .arr (replay reconciled fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+  ("expected", .arr (replay (fun release job => reconciled release job) fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -213,6 +229,13 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale GitHub release publication corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+        job.publish == .acknowledged && job.publishedListing == .mismatching &&
+          (reconciled fixture.initial job false).succeeded &&
+          !(reconciled fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: trust_acknowledgement"
+      return 2
+    IO.println s!"trust_acknowledgement: {ackWitness.id}"
     for (name, variant) in variants do
       if let some witness := fixtures.find? (fun fixture =>
           replay variant fixture.initial fixture.jobs != replay unchecked fixture.initial fixture.jobs) then

@@ -148,8 +148,10 @@ uploads only missing or mismatching files. After an upload attempt, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
 assets against the run's checksum manifest and leaves those assets untouched.
-If the publish request returns an error, the job reads the same release by ID
-and succeeds only after confirming that it is published and its assets match.
+After the publish request, the job reads the release by ID and checks its tag
+and published status. Success also requires a matching asset listing. If the
+request applied before its reply was lost, these reads can still confirm
+publication.
 All three builds and wheel smoke tests must succeed before publication.
 Manually pushing a tag does not trigger this workflow.
 

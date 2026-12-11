@@ -25,6 +25,7 @@ class Job(TypedDict):
     asset_listing_available: bool
     unverified_local_asset: bool
     publish_status_available: bool
+    published_status: str
     published_listing: str
 
 
@@ -135,6 +136,18 @@ def list_releases(release: Release, job: Job) -> tuple[str, bool]:
     ), listing != "unavailable"
 
 
+def emit_published_status(release: Release, status: str) -> None:
+    # A nonzero command may still have written an apparently usable response.
+    observed = {
+        "id": 99 if status == "wrong_id" else 42,
+        "tag_name": "v1.2.33" if status == "wrong_tag" else "v1.2.3",
+        "draft": release["phase"] == "draft" or status == "stale_draft",
+    }
+    if status == "malformed":
+        observed.pop("draft")
+    sys.stdout.write(json.dumps(observed) + "\n")
+
+
 def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
     if arguments == [
         "--paginate",
@@ -145,10 +158,7 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
     if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
         if release["phase"] == "published":
             available = job["published_listing"] != "unavailable"
-            if available:
-                emit_listing(
-                    release, mismatching=job["published_listing"] == "mismatching"
-                )
+            emit_listing(release, mismatching=job["published_listing"] == "mismatching")
             return "inspect_published_assets", available
         assert release["phase"] == "draft"
         calls = Path("calls.jsonl").read_text().splitlines()
@@ -160,9 +170,8 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
         if available:
             emit_listing(release, duplicate=job["preflight_listing"] == "malformed")
         return "plan_draft_upload", available
-    if arguments == ["repos/owner/project/releases/42", "--jq", ".draft == false"]:
-        # A nonzero command may still have written a partial response.
-        sys.stdout.write(json.dumps(release["phase"] == "published") + "\n")
+    if arguments == ["repos/owner/project/releases/42"]:
+        emit_published_status(release, job["published_status"])
         return "confirm_publication", job["publish_status_available"]
     assert release["phase"] == "draft"
     assert arguments == [

@@ -75,7 +75,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -149,7 +150,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -223,7 +225,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -308,7 +311,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -397,7 +401,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -489,7 +494,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -581,7 +587,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -673,12 +680,199 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
       "#meta": {
         "index": 8
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "ConfirmingPublication",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": true,
+        "release": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedPublication": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "1"
+        },
+        "completed": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": [
+            {
+              "#bigint": "1"
+            }
+          ]
+        },
+        "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "InspectingPublishedAssets",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": true,
+        "release": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": [
+            {
+              "#bigint": "2"
+            },
+            {
+              "#bigint": "3"
+            }
+          ]
+        },
+        "uploadedExtra": false,
+        "verifiedPublication": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
       },
       "s": {
         "assets": {
@@ -765,155 +959,8 @@
             }
           ]
         },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 9
-      },
-      "s": {
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "2"
-        },
-        "completed": {
-          "#set": []
-        },
-        "extraAsset": false,
-        "initialReadAvailable": true,
-        "kept": {
-          "#set": []
-        },
-        "localExtra": false,
-        "matchedRelease": true,
-        "phase": {
-          "tag": "InspectingPublishedAssets",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": true,
-        "release": {
-          "tag": "Published",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#set": []
-        },
-        "uploadedExtra": false
-      }
-    },
-    {
-      "#meta": {
-        "index": 10
-      },
-      "s": {
-        "assets": {
-          "#map": [
-            [
-              {
-                "#bigint": "1"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "2"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ],
-            [
-              {
-                "#bigint": "3"
-              },
-              {
-                "tag": "Verified",
-                "value": {
-                  "#tup": []
-                }
-              }
-            ]
-          ]
-        },
-        "attempts": {
-          "#bigint": "2"
-        },
-        "completed": {
-          "#set": []
-        },
-        "extraAsset": false,
-        "initialReadAvailable": true,
-        "kept": {
-          "#set": []
-        },
-        "localExtra": false,
-        "matchedRelease": true,
-        "phase": {
-          "tag": "Succeeded",
-          "value": {
-            "#tup": []
-          }
-        },
-        "publishedByJob": true,
-        "release": {
-          "tag": "Published",
-          "value": {
-            "#tup": []
-          }
-        },
-        "selected": {
-          "#set": []
-        },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": true
       }
     },
     {
@@ -959,6 +1006,156 @@
           ]
         },
         "attempts": {
+          "#bigint": "2"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "InspectingPublishedAssets",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": true,
+        "release": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": []
+        },
+        "uploadedExtra": false,
+        "verifiedPublication": false
+      }
+    },
+    {
+      "#meta": {
+        "index": 12
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
+          "#bigint": "2"
+        },
+        "completed": {
+          "#set": []
+        },
+        "extraAsset": false,
+        "initialReadAvailable": true,
+        "kept": {
+          "#set": []
+        },
+        "localExtra": false,
+        "matchedRelease": true,
+        "phase": {
+          "tag": "Succeeded",
+          "value": {
+            "#tup": []
+          }
+        },
+        "publishedByJob": true,
+        "release": {
+          "tag": "Published",
+          "value": {
+            "#tup": []
+          }
+        },
+        "selected": {
+          "#set": []
+        },
+        "uploadedExtra": false,
+        "verifiedPublication": true
+      }
+    },
+    {
+      "#meta": {
+        "index": 13
+      },
+      "s": {
+        "assets": {
+          "#map": [
+            [
+              {
+                "#bigint": "1"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "2"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ],
+            [
+              {
+                "#bigint": "3"
+              },
+              {
+                "tag": "Verified",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          ]
+        },
+        "attempts": {
           "#bigint": "3"
         },
         "completed": {
@@ -987,12 +1184,13 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
       "#meta": {
-        "index": 12
+        "index": 14
       },
       "s": {
         "assets": {
@@ -1061,7 +1259,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": true
       }
     }
   ],

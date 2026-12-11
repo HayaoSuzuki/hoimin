@@ -837,7 +837,7 @@ jobs:
             gh api --paginate --slurp "$1/assets" > release-assets.json
           }
           verify_remote_assets() {
-            read_remote_assets "$1"
+            read_remote_assets "$1" || return
             python tools/release_draft.py verified-release.SHA256SUMS --listing release-assets.json
           }
           state=$(find_release)
@@ -874,16 +874,16 @@ jobs:
           fi
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
-          if gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy; then
-            exit 0
-          else
-            publish_status=$?
+          publish_status=0
+          gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy > /dev/null || publish_status=$?
+          if ! gh api "$release_endpoint" > published-release.json ||
+             ! python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"; then
+            echo "Could not confirm publication of $TAG." >&2
+            exit "$((publish_status == 0 ? 1 : publish_status))"
           fi
-          if published=$(gh api "$release_endpoint" --jq '.draft == false') && [[ "$published" == true ]]; then
-            verify_remote_assets "$release_endpoint"
+          verify_remote_assets "$release_endpoint"
+          if [[ "$publish_status" != 0 ]]; then
             echo "Confirmed publication of $TAG after the publish request returned an error."
-          else
-            exit "$publish_status"
           fi
 
 

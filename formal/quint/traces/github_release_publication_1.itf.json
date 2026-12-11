@@ -75,7 +75,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -149,7 +150,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -223,7 +225,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -297,7 +300,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -371,7 +375,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -445,7 +450,8 @@
         "selected": {
           "#set": []
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -529,7 +535,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -617,7 +624,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -708,7 +716,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -799,7 +808,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -893,7 +903,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -987,7 +998,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     },
     {
@@ -1081,7 +1093,8 @@
             }
           ]
         },
-        "uploadedExtra": false
+        "uploadedExtra": false,
+        "verifiedPublication": false
       }
     }
   ],

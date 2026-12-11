@@ -1195,7 +1195,15 @@ def publication(
         "if args[:2] == ['release', 'upload']:\n"
         "    if state == 'upload-fails': sys.exit(1)\n"
         "    pathlib.Path('uploaded').touch()\n"
+        "if args[:3] == ['api', '--method', 'PATCH']:\n"
+        "    pathlib.Path('patched').touch()\n"
+        "if args == ['api', 'repos/owner/project/releases/42']:\n"
+        "    draft = not pathlib.Path('patched').exists()\n"
+        "    print(json.dumps({'id': 42, 'tag_name': 'v1.2.3', 'draft': draft}))\n"
         "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
+        "    if state == 'ack-post-listing-fails' "
+        "and pathlib.Path('patched').exists():\n"
+        "        sys.exit(1)\n"
         "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[]')\n"
@@ -1270,6 +1278,20 @@ def test_failed_upload_leaves_release_unpublished(
         "--paginate",
         "upload",
         "--paginate",
+    ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["ack-post-listing-fails"], indirect=True)
+def test_acknowledged_patch_still_requires_published_asset_listing(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+
+    assert result.returncode != 0
+    assert calls[-2:] == [
+        ["api", "repos/owner/project/releases/42"],
+        ["api", "--paginate", "--slurp", "repos/owner/project/releases/42/assets"],
     ]
 
 
@@ -1411,10 +1433,10 @@ def test_publish_script_matches_draft_publication_model(
     [
         (
             "missing",
-            ["api", "create", "api", "api", "upload", "api", "api"],
+            ["api", "create", "api", "api", "upload", "api", "api", "api", "api"],
             [(True, True)],
         ),
-        ("draft", ["api", "api", "upload", "api", "api"], []),
+        ("draft", ["api", "api", "upload", "api", "api", "api", "api"], []),
     ],
     indirect=["publication"],
 )
@@ -1428,7 +1450,7 @@ def test_publishing_resumes_drafts(
 
     assert result.returncode == 0, result.stderr
     assert operations == expected_operations
-    assert calls[-1] == [
+    assert calls[-3] == [
         "api",
         "--method",
         "PATCH",
@@ -1476,6 +1498,10 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "            key=lambda v: tuple(map(int, v[1:].split('.'))))\n"
         "    else: state['latest'] = tag\n"
         "    path.write_text(json.dumps(state))\n"
+        "elif len(args) == 2 and args[0] == 'api':\n"
+        "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
+        "           'draft': tag not in state['published']}\n"
+        "    print(json.dumps(row))\n"
     )
     gh.chmod(0o755)
     mocker.patch.dict(
