@@ -25,4 +25,17 @@ module SmokeReportCaptureTest {
 
   run acceptanceBeforePipeClosureViolatesSafetyTest =
     init.then(acceptsBeforePipesCloseStep).expect(s.phase == Accepted and not(Safety))
+
+  action failedCommand = init.then(readChunk(Stdout, limit, true)).then(readChunk(Stderr, limit, true))
+    .then(closePipe(Stdout)).then(closePipe(Stderr)).then(observeExit(Nonzero, true))
+
+  run failedCommandReportsOmittedOutputTest = failedCommand.then(renderFailure(true)).expect(
+    s.diagnostic == Rendered({ stdout: preview(limit, diagnosticLimit), stderr: preview(limit, diagnosticLimit) })
+      and s.phase == Rejected and Safety)
+
+  run unboundedDiagnosticViolatesSafetyTest = failedCommand.then(renderFailure(false))
+    .expect(s.phase == Rejected and not(Safety))
+
+  run oddBudgetAssignsTheExtraUnitToTheTailTest =
+    init.expect(preview(7, 3) == { head: 1, tail: 2, omitted: 4 })
 }

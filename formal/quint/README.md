@@ -476,8 +476,8 @@ constants, acceptance of numeric values with the wrong JSON type or
 range, keeping the last duplicate field, and partial matching of
 tagged objects, ignoring execution evidence, ignoring the reported
 status or summary counts, ignoring event order or identity, and ignoring
-baseline or resource evidence. The 281 Lean-generated cases exercise
-both the capture budget and report readback with real subprocesses.
+baseline or resource evidence. The 291 Lean-generated cases cover
+capture limits, report readback, and diagnostic previews.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Lean report sequence model](../HoiminOracle/HoiminOracle/ReportSequenceModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
@@ -488,6 +488,14 @@ later chunks leave an overflowed capture unchanged. Quint explores
 interleaved pipe reads, process exit, pipe closure, and timeout.
 Its negative controls retain bytes beyond the limit or accept process
 exit before both pipes close. [Quint capture model](smoke_report_capture.qnt).
+
+Command failures and invalid report fields use diagnostic previews.
+Rendering takes up to 4,096 input bytes or characters, split between the
+beginning and end when the value is longer, and reports the omitted and
+total counts. The runner slices the input before escaping it. A malformed
+JSON object or array in a scalar field is described by its size. Lean
+proves that the preview and omitted counts account for the entire input.
+Quint checks that rendering occurs after rejection and obeys its own budget.
 
 The smoke runner opens the saved report without waiting for a FIFO
 writer on POSIX and requires a regular file on the resulting descriptor.

@@ -60,7 +60,12 @@ def cases(section: str = "wire") -> list[object]:
             if next(
                 (
                     key
-                    for key in ("native_readback", "file_admission", "capture_budget")
+                    for key in (
+                        "native_readback",
+                        "file_admission",
+                        "capture_budget",
+                        "diagnostic_preview",
+                    )
                     if key in row
                 ),
                 "wire",
@@ -84,6 +89,52 @@ class CaptureBudget(TypedDict):
 
 class CaptureFixture(TypedDict):
     capture_budget: CaptureBudget
+
+
+class DiagnosticPreview(TypedDict):
+    format: Literal["text", "quoted", "bytes"]
+    limit: int
+    source: str
+    head: str | list[int]
+    tail: str | list[int]
+    omitted: int
+
+
+class DiagnosticFixture(TypedDict):
+    diagnostic_preview: DiagnosticPreview
+
+
+@pytest.mark.parametrize("fixture", cases("diagnostic_preview"))
+def test_smoke_diagnostic_preview_matches_lean(
+    fixture: DiagnosticFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    plan = fixture["diagnostic_preview"]
+    monkeypatch.setattr(wheel_smoke, "DIAGNOSTIC_PREVIEW_LIMIT", plan["limit"])
+    source: str | bytes = plan["source"]
+    head: str | bytes
+    tail: str | bytes
+    if plan["format"] == "bytes":
+        source = source.encode()
+        assert isinstance(plan["head"], list)
+        assert isinstance(plan["tail"], list)
+        head = bytes(plan["head"])
+        tail = bytes(plan["tail"])
+    else:
+        assert isinstance(plan["head"], str)
+        assert isinstance(plan["tail"], str)
+        head = plan["head"]
+        tail = plan["tail"]
+
+    quoted = plan["format"] == "quoted"
+    render = repr if quoted else str
+    expected = render(head)
+    omitted = plan["omitted"]
+    if omitted:
+        unit = "bytes" if isinstance(source, bytes) else "characters"
+        expected += (
+            f"\n... {omitted} {unit} omitted ({len(source)} total) ...\n{render(tail)}"
+        )
+    assert wheel_smoke.format_diagnostic_preview(source, quote_text=quoted) == expected
 
 
 @pytest.mark.parametrize("fixture", cases("capture_budget"))

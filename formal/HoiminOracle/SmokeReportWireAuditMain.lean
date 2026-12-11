@@ -811,10 +811,48 @@ private def captureFixtureJson (fixture : CaptureFixture) : Json :=
       ("overflow", toJson (result.overflow.map outputChannelName)),
       ("stdout_bytes", toJson result.stdoutBytes), ("stderr_bytes", toJson result.stderrBytes)])]
 
+private inductive DiagnosticFormat | text | quoted | bytes
+  deriving DecidableEq
+
+private structure DiagnosticFixture where
+  id : String
+  format : DiagnosticFormat
+  limit : Nat
+  source : String
+
+private def diagnosticFixtures : List DiagnosticFixture := [
+  ⟨"empty_zero_limit", .text, 0, ""⟩,
+  ⟨"whole_value_omitted_at_zero_limit", .quoted, 0, "ignored"⟩,
+  ⟨"short_text_unchanged", .text, 4, "a\nb"⟩,
+  ⟨"quoted_at_exact_limit", .quoted, 4, "a\nbc"⟩,
+  ⟨"text_odd_budget", .text, 5, "ABCDEFGHI"⟩,
+  ⟨"quoted_control_characters", .quoted, 4, "\u0000\nMIDDLE\r\t"⟩,
+  ⟨"quoted_multibyte_characters", .quoted, 3, "é雪狸水火"⟩,
+  ⟨"byte_at_exact_limit", .bytes, 2, "é"⟩,
+  ⟨"byte_slices_split_utf8", .bytes, 3, "é雪狸"⟩,
+  ⟨"escaped_bytes", .bytes, 4, "\u0000\nMIDDLE\r\t"⟩,
+]
+
+private def diagnosticFixtureJson (fixture : DiagnosticFixture) : Json :=
+  let fields (format : String) (head tail : Json) (omitted : Nat) := Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str s!"diagnostic_{fixture.id}"),
+    ("diagnostic_preview", Json.mkObj [
+      ("format", .str format), ("limit", toJson fixture.limit), ("source", .str fixture.source),
+      ("head", head), ("tail", tail), ("omitted", toJson omitted)])]
+  match fixture.format with
+  | .bytes =>
+    let plan := diagnosticPreview fixture.limit fixture.source.toUTF8.data.toList
+    fields "bytes" (toJson (plan.head.map UInt8.toNat)) (toJson (plan.tail.map UInt8.toNat)) plan.omitted
+  | mode =>
+    let plan := diagnosticPreview fixture.limit fixture.source.toList
+    fields (if mode == .text then "text" else "quoted")
+      (.str (String.ofList plan.head)) (.str (String.ofList plan.tail)) plan.omitted
+
 private def corpus (fields : List Fixture) : String :=
   let rows := (fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
     lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures ++ fileAdmissionFixtures).map fixtureJson
-  String.join ((rows ++ captureFixtures.map captureFixtureJson).map fun row => row.compress ++ "\n")
+  String.join ((rows ++ captureFixtures.map captureFixtureJson ++ diagnosticFixtures.map diagnosticFixtureJson).map
+    fun row => row.compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -835,6 +873,14 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in diagnosticFixtures do
+      let length := if fixture.format == .bytes then fixture.source.utf8ByteSize else fixture.source.length
+      if fixture.limit < length then
+        let unchecked := diagnosticPreview length (List.replicate length ())
+        unless fixture.limit < unchecked.head.length && unchecked.omitted == 0 do
+          IO.eprintln s!"unbounded diagnostic preview did not retain oversized input: {fixture.id}"
+          return 2
+        IO.println s!"unbounded_smoke_diagnostic: {fixture.id}"
     for fixture in captureFixtures.filter (fun fixture =>
         (outputCapture fixture.limit fixture.chunks).overflow.isSome) do
       let collected := outputCapture fixture.limit fixture.chunks false

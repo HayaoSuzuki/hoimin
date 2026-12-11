@@ -2292,7 +2292,11 @@ MODELS = (
         "smoke_report_capture.qnt",
         "SmokeReportCapture",
         "smoke_report_capture",
-        scenarios=("exitBeforePipeClosureStep", "stderrOverflowStep"),
+        scenarios=(
+            "exitBeforePipeClosureStep",
+            "stderrOverflowStep",
+            "previewsFailedCommandStep",
+        ),
         scenario_steps=7,
         simulation_mutant_step="capturesUnboundedStep",
         test_suite=("smoke_report_capture_test.qnt", "SmokeReportCaptureTest"),

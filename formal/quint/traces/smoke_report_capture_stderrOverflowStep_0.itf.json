@@ -12,6 +12,12 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "tag": "Running",
           "value": {
@@ -66,6 +72,12 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "tag": "Running",
           "value": {
@@ -119,6 +131,12 @@
       "s": {
         "closed": {
           "#set": []
+        },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
         },
         "exit": {
           "tag": "Running",
@@ -183,6 +201,12 @@
               }
             }
           ]
+        },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
         },
         "exit": {
           "tag": "Running",
@@ -254,6 +278,12 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "tag": "Running",
           "value": {
@@ -323,6 +353,12 @@
               }
             }
           ]
+        },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
         },
         "exit": {
           "tag": "Nonzero",
@@ -394,6 +430,12 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "tag": "Nonzero",
           "value": {
@@ -463,6 +505,12 @@
               }
             }
           ]
+        },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
         },
         "exit": {
           "tag": "Nonzero",

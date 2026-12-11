@@ -34,6 +34,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 COMMAND_TIMEOUT_SECONDS = 120
 REPORT_BYTE_LIMIT = 256 * 1024 * 1024
 REPORT_CHUNK_BYTES = 64 * 1024
+DIAGNOSTIC_PREVIEW_LIMIT = 4096
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,21 @@ FIXTURE_SOURCE = "def add(left, right):\n    return left + right\n"
 FIXTURE_TEST = (
     "from src.calc import add\n\n\ndef test_add():\n    assert add(2, 1) == 3\n"
 )
+
+
+def format_diagnostic_preview(value: str | bytes, *, quote_text: bool = False) -> str:
+    """Render the selected ends of an output and count the omitted units."""
+    render = repr if quote_text else str
+    total = len(value)
+    limit = DIAGNOSTIC_PREVIEW_LIMIT
+    if total <= limit:
+        return render(value)
+    head_size = limit // 2
+    tail_size = limit - head_size
+    head = render(value[:head_size])
+    tail = render(value[total - tail_size :])
+    unit = "bytes" if isinstance(value, bytes) else "characters"
+    return f"{head}\n... {total - limit} {unit} omitted ({total} total) ...\n{tail}"
 
 
 class _BoundedOutput(asyncio.SubprocessProtocol):
@@ -191,7 +207,8 @@ def run(
         )
     assert completed.returncode == 0, (
         f"command failed ({completed.returncode}): {argv!r}\n"
-        f"stdout:\n{completed.stdout}\nstderr:\n{completed.stderr}"
+        f"stdout:\n{format_diagnostic_preview(completed.stdout)}\n"
+        f"stderr:\n{format_diagnostic_preview(completed.stderr)}"
     )
     # subprocess returns strings in text mode and bytes in binary mode.
     return cast(
@@ -204,11 +221,25 @@ def assert_help_hides_python_option(
     completed: subprocess.CompletedProcess[str],
 ) -> None:
     assert "--python" not in completed.stdout, (
-        f"installed help unexpectedly exposes --python in stdout: {completed.stdout!r}"
+        "installed help unexpectedly exposes --python in stdout: "
+        f"{format_diagnostic_preview(completed.stdout, quote_text=True)}"
     )
     assert "--python" not in completed.stderr, (
-        f"installed help unexpectedly exposes --python in stderr: {completed.stderr!r}"
+        "installed help unexpectedly exposes --python in stderr: "
+        f"{format_diagnostic_preview(completed.stderr, quote_text=True)}"
     )
+
+
+def _report_value_diagnostic(value: object) -> str:
+    if isinstance(value, str):
+        return format_diagnostic_preview(value, quote_text=True)
+    if isinstance(value, dict):
+        return f"JSON object (field count {len(value)})"
+    if isinstance(value, list):
+        return f"JSON array (item count {len(value)})"
+    if isinstance(value, int) and value.bit_length() > DIAGNOSTIC_PREVIEW_LIMIT:
+        return f"integer ({value.bit_length()} bits)"
+    return repr(value)
 
 
 class _ReportObject(dict[str, object]):
@@ -397,7 +428,7 @@ def _assert_summary_counts(
         )
         assert reported == expected, (
             f"smoke report summary counts do not match mutant outcomes for {status}: "
-            f"expected {expected}, got {reported}"
+            f"expected {expected}, got {_report_value_diagnostic(reported)}"
         )
     score = counts["score"]
     invalid_score = "smoke report summary score does not match mutant outcomes"
@@ -474,7 +505,8 @@ def _assert_report_lifecycle(events: list[_ReportObject]) -> None:
         previous_sequence = sequence
         kind = event.get("kind")
         assert kind in _REPORT_EVENT_KINDS, (
-            f"smoke report lifecycle has an unknown event kind: {kind!r}"
+            "smoke report lifecycle has an unknown event kind: "
+            f"{_report_value_diagnostic(kind)}"
         )
         if kind == "run_started":
             assert index == 0, "smoke report lifecycle contains repeated run_started"
@@ -546,14 +578,20 @@ def assert_mutation_result(output: str) -> None:
     )
     _assert_report_lifecycle(events)
     summary.require_unique("complete", "exit_code")
-    assert summary.get("complete") is True, (
-        f"mutation run did not complete successfully: {summary!r}"
+    complete = summary.get("complete")
+    assert complete is True, (
+        "mutation run did not complete successfully: "
+        f"complete={_report_value_diagnostic(complete)}"
     )
     exit_code = summary.get("exit_code")
     assert type(exit_code) is int, (
-        f"mutation run exit_code must be an integer: {exit_code!r}"
+        "mutation run exit_code must be an integer: "
+        f"{_report_value_diagnostic(exit_code)}"
     )
-    assert exit_code == 0, f"mutation run returned an unsuccessful summary: {summary!r}"
+    assert exit_code == 0, (
+        "mutation run returned an unsuccessful summary: "
+        f"exit_code={_report_value_diagnostic(exit_code)}"
+    )
     mutants = [event for event in events if event.get("kind") == "mutant_finished"]
     assert mutants, "mutation run produced no mutants"
     status_counts = dict.fromkeys(_MUTATION_STATUSES, 0)
@@ -564,11 +602,11 @@ def assert_mutation_result(output: str) -> None:
         reported = mutant.get("status")
         assert reported == status, (
             "smoke report mutant status does not match its outcome: "
-            f"expected {status!r}, got {reported!r}"
+            f"expected {status!r}, got {_report_value_diagnostic(reported)}"
         )
         status_counts[status] += 1
     decidable = status_counts["killed"] + status_counts["survived"]
-    assert decidable, f"mutation run had no killed or survived mutant: {mutants!r}"
+    assert decidable, f"mutation run had no killed or survived mutant: {status_counts}"
     _assert_summary_counts(summary, status_counts, decidable)
 
 

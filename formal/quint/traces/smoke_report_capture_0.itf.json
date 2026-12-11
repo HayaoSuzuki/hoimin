@@ -12,6 +12,12 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
           "tag": "Running",
           "value": {
@@ -66,14 +72,20 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
         },
         "failure": {
-          "tag": "NoneSeen",
+          "tag": "Deadline",
           "value": {
             "#tup": []
           }
@@ -105,7 +117,7 @@
           ]
         },
         "phase": {
-          "tag": "Reading",
+          "tag": "Closing",
           "value": {
             "#tup": []
           }
@@ -120,8 +132,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -174,8 +192,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -228,8 +252,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -282,8 +312,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -336,8 +372,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -390,8 +432,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -444,8 +492,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -498,8 +552,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Running",
           "value": {
             "#tup": []
           }
@@ -552,8 +612,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -606,8 +672,14 @@
         "closed": {
           "#set": []
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -658,17 +730,16 @@
       },
       "s": {
         "closed": {
-          "#set": [
-            {
-              "tag": "Stdout",
-              "value": {
-                "#tup": []
-              }
-            }
-          ]
+          "#set": []
+        },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
         },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -725,17 +796,17 @@
               "value": {
                 "#tup": []
               }
-            },
-            {
-              "tag": "Stdout",
-              "value": {
-                "#tup": []
-              }
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -773,7 +844,7 @@
           ]
         },
         "phase": {
-          "tag": "Rejected",
+          "tag": "Closing",
           "value": {
             "#tup": []
           }
@@ -792,17 +863,17 @@
               "value": {
                 "#tup": []
               }
-            },
-            {
-              "tag": "Stdout",
-              "value": {
-                "#tup": []
-              }
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -840,7 +911,7 @@
           ]
         },
         "phase": {
-          "tag": "Rejected",
+          "tag": "Closing",
           "value": {
             "#tup": []
           }
@@ -868,8 +939,14 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -935,8 +1012,14 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1002,8 +1085,14 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1069,8 +1158,14 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Unrendered",
+          "value": {
+            "#tup": []
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1136,8 +1231,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1203,8 +1325,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1270,8 +1419,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1337,8 +1513,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1404,8 +1607,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }
@@ -1471,8 +1701,35 @@
             }
           ]
         },
+        "diagnostic": {
+          "tag": "Rendered",
+          "value": {
+            "stderr": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            },
+            "stdout": {
+              "head": {
+                "#bigint": "0"
+              },
+              "omitted": {
+                "#bigint": "0"
+              },
+              "tail": {
+                "#bigint": "0"
+              }
+            }
+          }
+        },
         "exit": {
-          "tag": "Nonzero",
+          "tag": "Success",
           "value": {
             "#tup": []
           }

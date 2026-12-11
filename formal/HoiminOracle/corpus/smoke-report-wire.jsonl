@@ -279,3 +279,13 @@
 {"capture_budget":{"chunks":[{"bytes":4,"channel":"stderr"},{"bytes":8,"channel":"stdout"},{"bytes":5,"channel":"stderr"}],"limit":8,"overflow":"stderr","stderr_bytes":4,"stdout_bytes":8},"id":"capture_stderr_over_limit_across_chunks","mode":"internal-fixture","schema":1}
 {"capture_budget":{"chunks":[{"bytes":3,"channel":"stdout"},{"bytes":2,"channel":"stderr"},{"bytes":4,"channel":"stdout"},{"bytes":5,"channel":"stderr"}],"limit":8,"overflow":null,"stderr_bytes":7,"stdout_bytes":7},"id":"capture_both_below_limit","mode":"internal-fixture","schema":1}
 {"capture_budget":{"chunks":[{"bytes":9,"channel":"stdout"},{"bytes":6,"channel":"stderr"},{"bytes":4,"channel":"stdout"}],"limit":8,"overflow":"stdout","stderr_bytes":0,"stdout_bytes":0},"id":"capture_stdout_overflow_precedes_later_output","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"text","head":"","limit":0,"omitted":0,"source":"","tail":""},"id":"diagnostic_empty_zero_limit","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"quoted","head":"","limit":0,"omitted":7,"source":"ignored","tail":""},"id":"diagnostic_whole_value_omitted_at_zero_limit","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"text","head":"a\nb","limit":4,"omitted":0,"source":"a\nb","tail":""},"id":"diagnostic_short_text_unchanged","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"quoted","head":"a\nbc","limit":4,"omitted":0,"source":"a\nbc","tail":""},"id":"diagnostic_quoted_at_exact_limit","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"text","head":"AB","limit":5,"omitted":4,"source":"ABCDEFGHI","tail":"GHI"},"id":"diagnostic_text_odd_budget","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"quoted","head":"\u0000\n","limit":4,"omitted":6,"source":"\u0000\nMIDDLE\r\u0009","tail":"\r\u0009"},"id":"diagnostic_quoted_control_characters","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"quoted","head":"é","limit":3,"omitted":2,"source":"é雪狸水火","tail":"水火"},"id":"diagnostic_quoted_multibyte_characters","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"bytes","head":[195,169],"limit":2,"omitted":0,"source":"é","tail":[]},"id":"diagnostic_byte_at_exact_limit","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"bytes","head":[195],"limit":3,"omitted":5,"source":"é雪狸","tail":[139,184]},"id":"diagnostic_byte_slices_split_utf8","mode":"internal-fixture","schema":1}
+{"diagnostic_preview":{"format":"bytes","head":[0,10],"limit":4,"omitted":6,"source":"\u0000\nMIDDLE\r\u0009","tail":[13,9]},"id":"diagnostic_escaped_bytes","mode":"internal-fixture","schema":1}

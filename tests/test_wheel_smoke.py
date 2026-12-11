@@ -1031,6 +1031,73 @@ def test_bounded_command_preserves_failure_diagnostics(tmp_path: Path) -> None:
     assert "stderr detail" in str(error.value)
 
 
+def test_bounded_command_renders_only_failure_previews(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(wheel_smoke, "DIAGNOSTIC_PREVIEW_LIMIT", 64, raising=False)
+    limit = 1024 * 1024
+    program = (
+        "import sys; "
+        f"body = bytes({limit - 8}); "
+        "sys.stdout.buffer.write(b'HEAD' + body + b'TAIL'); "
+        "sys.stderr.buffer.write(b'OPEN' + body + b'STOP'); sys.exit(3)"
+    )
+    with pytest.raises(AssertionError, match=r"command failed \(3\)") as error:
+        run(
+            [sys.executable, "-c", program],
+            cwd=tmp_path,
+            env=isolated_environment(os.environ),
+            text=False,
+            output_limit=limit,
+        )
+    rendered = str(error.value)
+    assert len(rendered) < 1024
+    stdout, stderr = rendered.split("stdout:\n", 1)[1].split("\nstderr:\n", 1)
+    marker = f"{limit - 64} bytes omitted ({limit} total)"
+    assert "HEAD" in stdout
+    assert "TAIL" in stdout
+    assert marker in stdout
+    assert "OPEN" in stderr
+    assert "STOP" in stderr
+    assert marker in stderr
+
+
+@pytest.mark.parametrize(
+    ("invalid_field", "error"),
+    [
+        ("kind", "unknown event kind"),
+        ("status", "mutant status does not match its outcome"),
+        ("complete", "mutation run did not complete successfully"),
+    ],
+)
+def test_smoke_report_failure_diagnostics_are_bounded(
+    invalid_field: str, error: str
+) -> None:
+    payload = "\0" * 128_000
+    records = [
+        json.loads(line)
+        for line in mutation_jsonl_output(
+            [executed_smoke_mutant({"Exit": 1}, "complete")]
+        ).splitlines()
+    ]
+    if invalid_field == "kind":
+        records[1]["kind"] = f"HEAD{payload}TAIL"
+    elif invalid_field == "status":
+        records[-2]["status"] = {"nested": [payload]}
+    else:
+        records[-1].update(complete=False, opaque=payload)
+
+    with pytest.raises(AssertionError, match=error) as failure:
+        assert_mutation_result("\n".join(map(json.dumps, records)))
+
+    diagnostic = str(failure.value)
+    assert len(diagnostic) < 50_000
+    if invalid_field == "kind":
+        assert "HEAD" in diagnostic
+        assert "TAIL" in diagnostic
+        assert "characters omitted" in diagnostic
+
+
 @pytest.mark.parametrize("readback_outcome", ["usable", "unusable", "wrong_source"])
 def test_exercise_cli_checks_the_report_snapshot(
     tmp_path: Path, mocker: MockerFixture, readback_outcome: str

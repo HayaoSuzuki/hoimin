@@ -444,4 +444,41 @@ theorem output_overflow_stops_later_capture (limit : Nat) (before : OutputCaptur
     captureOutputChunk limit before chunk = before := by
   simp [captureOutputChunk, stopped]
 
+structure DiagnosticPreview (α : Type) where
+  head : List α
+  tail : List α
+  omitted : Nat
+
+def diagnosticPreview (limit : Nat) (source : List α) : DiagnosticPreview α :=
+  if source.length ≤ limit then
+    ⟨source, [], 0⟩
+  else
+    let headSize := limit / 2
+    let tailSize := limit - headSize
+    ⟨source.take headSize, source.drop (source.length - tailSize), source.length - limit⟩
+
+theorem diagnostic_preview_preserves_counts (limit : Nat) (source : List α) :
+    let view := diagnosticPreview limit source
+    view.head.length + view.tail.length ≤ limit ∧
+      view.head.length + view.tail.length + view.omitted = source.length := by
+  by_cases fits : source.length ≤ limit
+  · simp [diagnosticPreview, fits]
+  · have headFits : limit / 2 ≤ limit := Nat.div_le_self _ _
+    have headWithinSource : limit / 2 ≤ source.length := by omega
+    simp [diagnosticPreview, fits, List.length_take, List.length_drop,
+      Nat.min_eq_left headWithinSource]
+    omega
+
+theorem diagnostic_preview_keeps_small_values (limit : Nat) (source : List α)
+    (fits : source.length ≤ limit) :
+    diagnosticPreview limit source = ⟨source, [], 0⟩ := by
+  simp [diagnosticPreview, fits]
+
+theorem diagnostic_preview_slices_before_rendering (limit : Nat) (source : List α)
+    (oversized : limit < source.length) :
+    diagnosticPreview limit source =
+      ⟨source.take (limit / 2), source.drop (source.length - (limit - limit / 2)),
+        source.length - limit⟩ := by
+  simp [diagnosticPreview, Nat.not_le_of_gt oversized]
+
 end HoiminOracle.SmokeReportWire
