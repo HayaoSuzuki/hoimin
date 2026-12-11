@@ -71,6 +71,9 @@ Object.assign(globalThis, {
         result.requested.push(id);
         return { digestMismatch: false };
       },
+      getArtifact(name: string) {
+        return { artifact: artifacts.find((item) => item.name === name) };
+      },
       listArtifacts(options: { readonly latest: boolean }) {
         assert.deepEqual(options, { latest: true });
         return { artifacts };

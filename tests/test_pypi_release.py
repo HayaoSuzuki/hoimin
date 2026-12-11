@@ -574,8 +574,12 @@ def test_staging_and_artifact_upload_must_succeed_before_index_inspection() -> N
     assert script.index("--output dist") < script.index(artifact_output)
     assert script.index(artifact_output) < script.index('>> "$GITHUB_OUTPUT"')
     assert upload_step["uses"].startswith("actions/upload-artifact@")
+    assert upload_step["id"] == "upload"
     assert upload_step["with"]["path"] == "dist/*"
-    assert upload_step["with"]["name"] == prepare["outputs"]["artifact"]
+    assert upload_step["with"]["name"] == "${{ steps.prepare.outputs.artifact }}"
+    assert (
+        prepare["outputs"]["artifact-id"] == "${{ steps.upload.outputs.artifact-id }}"
+    )
     assert upload_step["with"]["if-no-files-found"] == "error"
     assert upload_step["with"].get("overwrite", False) is False
     assert "if" not in stage_step
@@ -610,7 +614,9 @@ def test_upload_group_serializes_cached_inspection_decisions(index: str) -> None
     )
     download, upload = publish["steps"]
     assert download["with"] == {
-        "name": "${{ needs.pypi-prepare.outputs.artifact }}",
+        "artifact-ids": (
+            "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
+        ),
         "path": "dist",
     }
     assert upload["with"].get("skip-existing", False) is False

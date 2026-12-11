@@ -1310,8 +1310,8 @@ gate is checked against the workflow's default success condition.
 The artifact name includes `GITHUB_RUN_ID`, `GITHUB_RUN_ATTEMPT`, and the
 release commit. When an artifact is stored but its upload reports failure,
 rerunning preparation selects a new name while the previous artifact remains
-retained. Dependent jobs use the name emitted by the preparation job, which
-also lets a downstream-only rerun retrieve the earlier successful artifact.
+retained. Dependent jobs use the ID emitted by the successful upload step.
+A downstream-only rerun retains that receipt while its artifact is available.
 The Bash replay checks the names for two attempts of the same run. Lean and
 Quint check the conflict that would result from reusing the prior attempt's
 name with replacement disabled.
@@ -1367,11 +1367,21 @@ HOIMIN_ARTIFACT_PRODUCER_REPLAY_ROOT="$replay_root" uv run --frozen --no-sync py
 
 ### Downloading the PyPI publication artifact
 
-The release jobs download a named ZIP with the pinned action's default digest
-policy. A digest mismatch fails the step after extraction, so files can remain
-in `dist` even though inspection is blocked. A matching digest identifies the
-stored archive bytes. The download can succeed with fewer than three wheels
-or with a missing local build attestation. [Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
+The release jobs download the ZIP identified by the preparation job's
+upload receipt, with the pinned action's default digest policy. A digest
+mismatch fails the step after extraction, so files can remain in `dist` even
+though inspection is blocked. The download can succeed with fewer than three
+wheels or with a missing local build attestation.
+[Pinned download action](https://github.com/actions/download-artifact/blob/9000827ccba6bdab643e8b6fd33ac0654aef8333/src/download-artifact.ts#L171).
+
+The [artifact identity model](pypi_artifact_identity.qnt) checks separate
+inspection and publication reads. Both use one artifact ID, and an absent
+receipt or an unavailable ID fails before extraction. A same-name replacement
+can have a valid digest for its own bytes. The name-lookup negative control
+selects it after the old bundle has passed inspection. Lean proves that two
+successful reads of a producer receipt select the same ID. Five generated
+cases replay the selectors for inspection, upload, and verification on both
+indexes, with an optional check against the pinned action.
 
 On a metadata 404, inspection requires the three expected wheels and their
 three original build attestations as regular files. It checks each
@@ -1381,14 +1391,14 @@ binds the repository, workflow, source and signer commit, and GitHub-hosted
 runner. A visible release uses three-wheel index verification and reads
 attestations from the index. [Inspection implementation](../../tools/pypi_provenance.py) · [Workflow upload conditions](../../.github/workflows/release.yml#L855).
 
-Eighteen Lean-generated cases cover named artifact lookup, ZIP extraction,
+Eighteen companion Lean-generated cases cover ZIP extraction,
 digest outcomes, and the inspection CLI. The replays compare the value
 written to `GITHUB_OUTPUT` with the publisher's step conditions. They use
 fixture proofs whose signature and commit checks are supplied locally. For
 both indexes the real CLI parses the staged attestations and checks the
 wheel subjects and digests. A separate unit check exercises a directory
 and a symbolic link at a required attestation pathname. The optional
-upstream replay runs the pinned action and SDK against local ZIP responses
+upstream ZIP replay runs the pinned action and SDK against local archives
 before passing the extracted files to the same inspector.
 [Lean model](../HoiminOracle/HoiminOracle/PyPIArtifactHandoffModel.lean) · [Replay](../../tests/test_pypi_artifact_handoff_oracle.py).
 
@@ -1401,6 +1411,8 @@ treats cryptographic verification as an observation.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/pypi_artifact_inspection_test.qnt \
   --main=PyPIArtifactInspectionTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/pypi_artifact_identity_test.qnt \
+  --main=PyPIArtifactIdentityTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --check corpus/pypi-artifact-handoff.jsonl)
 (cd formal/HoiminOracle && lake exe generate_pypi_artifact_handoff -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_artifact_handoff_oracle.py

@@ -189,4 +189,53 @@ theorem losing_a_wheel_during_zip_can_finalize_an_incomplete_archive :
       inspectUploaded upload false = .invalidUploadLayout ∧
       inspectUploaded upload true = .stagedWheelCount := by decide
 
+namespace Identity
+
+structure Artifact where
+  id : Nat
+  name : String
+  deriving DecidableEq, Repr
+
+inductive Selection | missingReceipt | unavailable | selected (id : Nat)
+  deriving DecidableEq, Repr
+
+def download (receipt : Option Nat) (catalog : List Artifact) : Selection :=
+  match receipt with
+  | none => .missingReceipt
+  | some id =>
+    if catalog.any (fun asset => asset.id == id) then .selected id else .unavailable
+
+def downloadByName (name : String) (catalog : List Artifact) : Selection :=
+  match catalog.find? (fun asset => asset.name == name) with
+  | none => .unavailable
+  | some asset => .selected asset.id
+
+theorem returned_id_is_the_producer_receipt (receipt : Option Nat)
+    (catalog : List Artifact) (id : Nat) (selected : download receipt catalog = .selected id) :
+    receipt = some id := by
+  cases receipt with
+  | none => simp [download] at selected
+  | some produced =>
+    by_cases present : catalog.any (fun asset => asset.id == produced) <;>
+      simp_all [download]
+
+theorem two_successful_reads_use_one_artifact (receipt : Option Nat)
+    (before after : List Artifact) (first second : Nat)
+    (inspected : download receipt before = .selected first)
+    (published : download receipt after = .selected second) : first = second := by
+  have a := returned_id_is_the_producer_receipt receipt before first inspected
+  have b := returned_id_is_the_producer_receipt receipt after second published
+  exact Option.some.inj (a.symm.trans b)
+
+def archiveName := "pypi-wheels-run-attempt-commit"
+def prepared : Artifact := ⟨41, archiveName⟩
+def replacement : Artifact := ⟨42, archiveName⟩
+def unrelated : Artifact := ⟨43, "other-attempt"⟩
+
+theorem same_name_replacement_is_not_a_matching_receipt :
+    download (some prepared.id) [replacement] = .unavailable ∧
+      downloadByName prepared.name [replacement] = .selected replacement.id := by decide
+
+end Identity
+
 end HoiminOracle.PyPIArtifactHandoff

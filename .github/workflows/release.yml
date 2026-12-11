@@ -826,7 +826,7 @@ jobs:
     outputs:
       tag: ${{ steps.prepare.outputs.tag }}
       commit: ${{ steps.prepare.outputs.commit }}
-      artifact: ${{ steps.prepare.outputs.artifact }}
+      artifact-id: ${{ steps.upload.outputs.artifact-id }}
       production: ${{ inputs.pypi_production }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -861,6 +861,7 @@ jobs:
             echo "artifact=pypi-wheels-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$commit"
           } >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
           name: ${{ steps.prepare.outputs.artifact }}
           path: dist/*
@@ -905,7 +906,7 @@ jobs:
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Inspect index and verify upload inputs
         id: inspect
@@ -932,7 +933,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.testpypi-inspect.outputs.published == 'false'
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.testpypi-inspect.outputs.published == 'false'
@@ -962,7 +963,7 @@ jobs:
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Verify all published bytes and both attestations
         env:
@@ -990,7 +991,7 @@ jobs:
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Inspect index and verify upload inputs
         id: inspect
@@ -1017,7 +1018,7 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         if: needs.pypi-inspect.outputs.published == 'false'
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Publish verified wheels and both predicates
         if: needs.pypi-inspect.outputs.published == 'false'
@@ -1046,7 +1047,7 @@ jobs:
       - run: uv sync --frozen --no-install-project --only-group provenance
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
-          name: ${{ needs.pypi-prepare.outputs.artifact }}
+          artifact-ids: ${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}
           path: dist
       - name: Verify all published bytes and both attestations
         env:

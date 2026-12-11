@@ -2820,6 +2820,15 @@ MODELS = (
         simulation_mutant_step="sharedCheckoutStep",
         test_suite=("sbom_workspace_test.qnt", "SbomWorkspaceTest"),
     ),
+    Model(
+        "pypi_artifact_identity.qnt",
+        "PyPIArtifactIdentity",
+        "pypi_artifact_identity",
+        scenarios=("refusesRecreatedStep",),
+        scenario_steps=8,
+        simulation_mutant_step="downloadsByNameStep",
+        test_suite=("pypi_artifact_identity_test.qnt", "PyPIArtifactIdentityTest"),
+    ),
 )
 
 

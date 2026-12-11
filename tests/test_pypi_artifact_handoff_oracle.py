@@ -78,7 +78,11 @@ class Fixture(TypedDict):
 def cases() -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
-    return [pytest.param(row, id=row["id"]) for row in rows]
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == "internal-fixture"
+    ]
 
 
 def build_proof(entry: str, proof: str) -> bytes:
@@ -120,9 +124,16 @@ def write_archive(path: Path, layout: str, proof: str) -> dict[str, bytes]:
     return payload
 
 
-def test_release_pypi_jobs_download_the_named_archive_with_default_validation() -> None:
+def test_release_pypi_jobs_download_the_producer_id_with_default_validation() -> None:
     path = ROOT / ".github/workflows/release.yml"
     jobs = yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"]
+    prepare = jobs["pypi-prepare"]
+    assert (
+        prepare["outputs"]["artifact-id"] == "${{ steps.upload.outputs.artifact-id }}"
+    )
+    upload = next(step for step in prepare["steps"] if step.get("id") == "upload")
+    assert upload["uses"].startswith("actions/upload-artifact@")
+    assert upload["with"]["name"] == "${{ steps.prepare.outputs.artifact }}"
     for index in ("testpypi", "pypi"):
         for job in (index + "-inspect", index + "-publish", index):
             download = next(
@@ -132,7 +143,10 @@ def test_release_pypi_jobs_download_the_named_archive_with_default_validation() 
             )
             assert download["uses"] == f"actions/download-artifact@{ACTION_SHA}"
             assert download["with"] == {
-                "name": "${{ needs.pypi-prepare.outputs.artifact }}",
+                "artifact-ids": (
+                    "${{ needs.pypi-prepare.outputs.artifact-id "
+                    "|| 'missing-artifact-id' }}"
+                ),
                 "path": "dist",
             }
             assert not download.get("continue-on-error", False)

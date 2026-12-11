@@ -229,3 +229,78 @@ def test_pinned_multi_id_download_can_omit_a_required_platform(
         "requested": [11, 13],
         "warnings": ["Could not find the following artifact IDs: 22"],
     }
+
+
+def pypi_receipt_cases() -> list[object]:
+    corpus = ROOT / "formal/HoiminOracle/corpus/pypi-artifact-handoff.jsonl"
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [
+        pytest.param(row, id=row["id"])
+        for row in rows
+        if row["mode"] == "artifact-receipt"
+    ]
+
+
+def pypi_reads(
+    release_jobs: dict[str, Any], case: dict[str, Any]
+) -> list[tuple[dict[str, Any], dict[int, str], dict[str, Any]]]:
+    assert case["schema"] == 1
+    reads = []
+    for index in ("testpypi", "pypi"):
+        for job, available, expected in (
+            (index + "-inspect", "before", "inspection"),
+            (index + "-publish", "after", "publication"),
+            (index, "after", "publication"),
+        ):
+            assert producers(release_jobs[job]) == ["pypi-prepare"]
+            (inputs,) = downloads(release_jobs[job])
+            value = case["receipt"]
+            resolved = {
+                **inputs,
+                "artifact-ids": MISSING if value is None else str(value),
+            }
+            store = {item["id"]: item["name"] for item in case[available]}
+            reads.append((resolved, store, case[expected]))
+    return reads
+
+
+@pytest.mark.parametrize("case", pypi_receipt_cases())
+def test_pypi_artifact_receipts_match_lean(
+    case: dict[str, Any], release_jobs: dict[str, Any]
+) -> None:
+    for inputs, store, expected in pypi_reads(release_jobs, case):
+        status, selected = local_selection(inputs, store)
+        assert {
+            "status": status,
+            "requested": [selected] if status == "downloaded" else [],
+        } == expected
+
+
+def observe_pinned_selection(observed: dict[str, Any]) -> dict[str, Any]:
+    status = "downloaded"
+    if failure := observed.get("failure"):
+        if "Invalid artifact ID" in failure:
+            status = "missing_output"
+        elif "None of the provided artifact IDs" in failure or "not found" in failure:
+            status = "not_found"
+        else:
+            pytest.fail(failure)
+    assert not observed["warnings"]
+    return {"status": status, "requested": observed["requested"]}
+
+
+@pytest.mark.parametrize("case", pypi_receipt_cases())
+def test_pinned_pypi_artifact_receipts_match_lean(
+    case: dict[str, Any],
+    release_jobs: dict[str, Any],
+    action_source: Path,
+    tmp_path: Path,
+) -> None:
+    for inputs, store, expected in pypi_reads(release_jobs, case):
+        observed = pinned_selection(action_source, inputs, store, tmp_path)
+        assert observe_pinned_selection(observed) == expected
+
+    after = {item["id"]: item["name"] for item in case["after"]}
+    by_name = {"name": case["name"], "path": "dist"}
+    observed = pinned_selection(action_source, by_name, after, tmp_path)
+    assert observe_pinned_selection(observed) == case["by_name_after"]

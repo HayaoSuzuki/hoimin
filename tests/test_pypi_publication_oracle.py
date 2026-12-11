@@ -198,7 +198,9 @@ class WorkflowReplay:
         )
         assert "if" not in download
         assert download["with"] == {
-            "name": "${{ needs.pypi-prepare.outputs.artifact }}",
+            "artifact-ids": (
+                "${{ needs.pypi-prepare.outputs.artifact-id || 'missing-artifact-id' }}"
+            ),
             "path": "dist",
         }
         step = steps[-1]

@@ -68,13 +68,43 @@ private def observe (fixture : Fixture) : Json :=
   let actual := receive fixture.digest fixture.layout
   outputJson actual (inspect actual fixture.visible)
 
-private def corpus : String := String.join <| fixtures.map fun fixture =>
+private def deliveryCorpus : String := String.join <| fixtures.map fun fixture =>
   let actual := receive fixture.digest fixture.layout
   (Json.mkObj [("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
     ("digest", .str (digestName fixture.digest)), ("layout", .str (layoutName fixture.layout)),
     ("proof", .str (proofName fixture.proof)),
     ("visible", toJson fixture.visible), ("before_layout_check", observe fixture),
     ("expected", outputJson actual (inspectWithVerifiedBuilds actual fixture.visible (evidence fixture)))]).compress ++ "\n"
+
+private def selectionJson : Identity.Selection → Json
+  | .missingReceipt => Json.mkObj [("status", .str "missing_output"), ("requested", toJson ([] : List Nat))]
+  | .unavailable => Json.mkObj [("status", .str "not_found"), ("requested", toJson ([] : List Nat))]
+  | .selected id => Json.mkObj [("status", .str "downloaded"), ("requested", toJson [id])]
+
+private def artifactJson (asset : Identity.Artifact) : Json :=
+  Json.mkObj [("id", toJson asset.id), ("name", .str asset.name)]
+
+private def identityCases : List (String × Option Nat × List Identity.Artifact × List Identity.Artifact) := [
+  ("same_bundle_in_each_job", some Identity.prepared.id, [Identity.prepared], [Identity.prepared]),
+  ("old_bundle_survives_later_attempt", some Identity.prepared.id,
+    [Identity.prepared], [Identity.unrelated, Identity.prepared]),
+  ("same_name_recreated_after_inspection", some Identity.prepared.id,
+    [Identity.prepared], [Identity.replacement]),
+  ("removed_after_inspection", some Identity.prepared.id, [Identity.prepared], []),
+  ("receipt_missing_with_other_bundle_present", none, [Identity.unrelated], [Identity.replacement])
+]
+
+private def identityCorpus : String := String.join (identityCases.map fun (id, receipt, before, after) =>
+  (Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "artifact-receipt"), ("id", .str id),
+    ("name", .str Identity.archiveName), ("receipt", toJson receipt),
+    ("before", .arr (before.map artifactJson).toArray), ("after", .arr (after.map artifactJson).toArray),
+    ("inspection", selectionJson (Identity.download receipt before)),
+    ("publication", selectionJson (Identity.download receipt after)),
+    ("by_name_after", selectionJson (Identity.downloadByName Identity.archiveName after))
+  ]).compress ++ "\n")
+
+private def corpus : String := deliveryCorpus ++ identityCorpus
 
 private def variants : List (String × (Fixture → Json)) := [
   ("continue_on_digest_mismatch", fun fixture =>
@@ -130,6 +160,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed PyPI upload variant: trusts_proof_filename"
       return 2
     IO.println s!"trusts_proof_filename: {fixture.id}"
+    let some (label, _, _, _) := identityCases.find? (fun (_, receipt, _, after) =>
+        Identity.download receipt after = .unavailable &&
+          Identity.downloadByName Identity.archiveName after = .selected Identity.replacement.id) | do
+      IO.eprintln "missed artifact selection variant: accepts_same_name_replacement"
+      return 2
+    IO.println s!"accepts_same_name_replacement: {label}"
     return 0
   | _ =>
     IO.eprintln "usage: generate_pypi_artifact_handoff --output PATH | --check PATH | --sensitivity"
