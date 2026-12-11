@@ -1620,10 +1620,17 @@ def publication_steps() -> tuple[list[str], str]:
     [
         pytest.param([], id="missing-asset"),
         pytest.param(
-            [{"name": "archive.zip", "state": "uploaded"}], id="missing-digest"
+            [{"id": 1, "name": "archive.zip", "state": "uploaded"}], id="missing-digest"
         ),
         pytest.param(
-            [{"name": "archive.zip", "state": "starter", "digest": "sha256:fixture"}],
+            [
+                {
+                    "id": 1,
+                    "name": "archive.zip",
+                    "state": "starter",
+                    "digest": "sha256:fixture",
+                }
+            ],
             id="incomplete-upload",
         ),
     ],
@@ -1631,6 +1638,48 @@ def publication_steps() -> tuple[list[str], str]:
 def test_draft_asset_check_requires_a_complete_digest(page: object) -> None:
     assert not release_matches_verified_assets(
         {"archive.zip": "sha256:fixture"}, [page]
+    )
+
+
+@pytest.mark.parametrize(
+    "identity",
+    [
+        pytest.param({}, id="missing"),
+        pytest.param({"id": None}, id="null"),
+        pytest.param({"id": True}, id="boolean"),
+        pytest.param({"id": 0}, id="zero"),
+        pytest.param({"id": -1}, id="negative"),
+        pytest.param({"id": 1.0}, id="float"),
+        pytest.param({"id": "1"}, id="string"),
+    ],
+)
+def test_release_asset_verification_requires_a_positive_integer_id(
+    identity: dict[str, object],
+) -> None:
+    expected = {"archive.zip": "sha256:fixture"}
+    asset = {
+        "name": "archive.zip",
+        "state": "uploaded",
+        "digest": expected["archive.zip"],
+    }
+
+    assert release_matches_verified_assets(expected, [[{**asset, "id": 1}]])
+    assert not release_matches_verified_assets(expected, [[{**asset, **identity}]])
+
+
+def test_release_asset_verification_checks_ids_of_unrelated_rows() -> None:
+    expected = {"archive.zip": "sha256:fixture"}
+    asset = {
+        "id": 1,
+        "name": "archive.zip",
+        "state": "uploaded",
+        "digest": expected["archive.zip"],
+    }
+    unrelated = {"id": 2, "name": "older-file.zip", "state": "uploaded"}
+
+    assert release_matches_verified_assets(expected, [[asset], [unrelated]])
+    assert not release_matches_verified_assets(
+        expected, [[asset], [{**unrelated, "id": 1}]]
     )
 
 

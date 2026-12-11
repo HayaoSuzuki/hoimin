@@ -8,7 +8,7 @@ module GitHubReleasePublication {
   type Asset = Absent | Previous | Starter | Verified | Changed
   type Reply = Rejected | AppliedWithoutReply | Acknowledged
   type ReleaseKind = FullRelease | Prerelease | UnknownReleaseKind
-  type AssetSnapshot = VerifiedSnapshot | ChangedSnapshot | IncompleteSnapshot | MalformedSnapshot
+  type AssetSnapshot = VerifiedSnapshot | ChangedSnapshot | IncompleteSnapshot | MalformedSnapshot | DuplicateIdsSnapshot
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     localExtra: bool, uploadedExtra: bool, selected: Set[int], kept: Set[int], completed: Set[int], attempts: int,
@@ -81,7 +81,18 @@ module GitHubReleasePublication {
     | UploadedChanged => Changed
   }
 
-  pure val snapshots = Set(VerifiedSnapshot, ChangedSnapshot, IncompleteSnapshot, MalformedSnapshot)
+  pure val distinctIds = [1, 2, 3]
+  pure val repeatedIds = [1, 2, 1]
+  pure val observedIds = Set(distinctIds, repeatedIds, [1, 0, 3])
+  pure def validAssetIds(ids: List[int]): bool =
+    ids.indices().map(i => ids.nth(i)).size() == ids.length() and
+      ids.foldl(true, (valid, id) => valid and id > 0)
+
+  pure val snapshots = Set(VerifiedSnapshot, ChangedSnapshot, IncompleteSnapshot, MalformedSnapshot, DuplicateIdsSnapshot)
+  pure def matchesAssetSnapshot(snapshot: AssetSnapshot): bool =
+    snapshot.in(Set(VerifiedSnapshot, DuplicateIdsSnapshot)) and
+      validAssetIds(if (snapshot == DuplicateIdsSnapshot) repeatedIds else distinctIds)
+
   val remaining = s.selected.exclude(s.completed)
   val complete = files.forall(name => s.assets.get(name) == Verified)
 
@@ -111,15 +122,19 @@ module GitHubReleasePublication {
 
   action plan(available: bool): bool = planWithPolicy(available, false)
 
-  action checkDraftAssets(available: bool, bypass: bool): bool = all {
+  action checkDraftAssetsWithIds(available: bool, ids: List[int], bypass: bool): bool = all {
     s.phase == InspectingAssets,
-    s' = { ...s, phase: if (available and (complete or bypass)) CheckingDraftSnapshot else Failed },
+    s' = { ...s, phase: if (available and validAssetIds(ids) and (complete or bypass))
+      CheckingDraftSnapshot else Failed },
   }
+
+  action checkDraftAssets(available: bool, bypass: bool): bool =
+    checkDraftAssetsWithIds(available, distinctIds, bypass)
 
   // The release response can disagree with the earlier paginated inventory.
   action checkDraftSnapshot(snapshot: AssetSnapshot, ignoreSnapshot: bool): bool = all {
     s.phase == CheckingDraftSnapshot,
-    val verified = snapshot == VerifiedSnapshot
+    val verified = matchesAssetSnapshot(snapshot)
     s' = { ...s, verifiedDraftSnapshot: verified,
       phase: if (verified or ignoreSnapshot) Publishing else Failed },
   }
@@ -140,7 +155,7 @@ module GitHubReleasePublication {
     s.phase == ConfirmingPublication,
     val published = identityMatches and s.release == Published
     val confirmed = published and kind == FullRelease
-    val verifiedSnapshot = complete and snapshot == VerifiedSnapshot
+    val verifiedSnapshot = complete and matchesAssetSnapshot(snapshot)
     val confirmedRelease = (confirmed or (published and ignoreKind)) and (verifiedSnapshot or ignoreSnapshot)
     s' = { ...s, confirmedIdentity: confirmed, verifiedPublishedSnapshot: verifiedSnapshot,
       phase: if (confirmedRelease) InspectingPublishedAssets else Failed },
@@ -152,11 +167,16 @@ module GitHubReleasePublication {
   action confirmPublication(identityMatches: bool): bool =
     confirmPublicationWithPolicy(identityMatches, FullRelease, false)
 
-  action checkPublishedAssets(listingMatches: bool): bool = all {
+  action checkPublishedAssetsWithIds(listingMatches: bool, ids: List[int], ignoreIds: bool): bool = all {
     s.phase == InspectingPublishedAssets,
-    val verified = listingMatches and complete
-    s' = { ...s, phase: if (verified) Succeeded else Failed, verifiedPublication: verified },
+    val matched = listingMatches and complete
+    val verified = matched and validAssetIds(ids)
+    s' = { ...s, phase: if (verified or (matched and ignoreIds)) Succeeded else Failed,
+      verifiedPublication: verified },
   }
+
+  action checkPublishedAssets(listingMatches: bool): bool =
+    checkPublishedAssetsWithIds(listingMatches, distinctIds, false)
 
   action step = {
     nondet name = files.oneOf()
@@ -169,7 +189,11 @@ module GitHubReleasePublication {
       loadPartiallyVerifiedDraft,
       inspectWith(ok, false, false), create(reply), confirmCreation(ok),
       addUnverifiedLocalAsset, transfer(name, outcome), finishUpload,
-      plan(ok), checkDraftAssets(ok, false),
+      plan(ok),
+      {
+        nondet ids = observedIds.oneOf()
+        checkDraftAssetsWithIds(ok, ids, false)
+      },
       {
         nondet snapshot = snapshots.oneOf()
         checkDraftSnapshot(snapshot, false)
@@ -179,7 +203,10 @@ module GitHubReleasePublication {
         nondet snapshot = snapshots.oneOf()
         confirmPublicationWithSnapshot(ok, kind, snapshot, false, false)
       },
-      checkPublishedAssets(ok),
+      {
+        nondet ids = observedIds.oneOf()
+        checkPublishedAssetsWithIds(ok, ids, false)
+      },
     }
   }
 
@@ -239,6 +266,16 @@ module GitHubReleasePublication {
 
   action changedPublishedSnapshotStep = changedPublishedSnapshotWithPolicy(false)
   action ignoresPublishedSnapshotStep = changedPublishedSnapshotWithPolicy(true)
+
+  action duplicateIdListingWithPolicy(ignoreIds: bool): bool = match s.phase {
+    | Idle => if (s.release == Missing) loadPublished(Verified) else inspect
+    | ConfirmingPublication => confirmPublication(true)
+    | InspectingPublishedAssets => checkPublishedAssetsWithIds(true, repeatedIds, ignoreIds)
+    | _ => s' = s
+  }
+
+  action duplicateIdListingStep = duplicateIdListingWithPolicy(false)
+  action ignoresDuplicateIdListingStep = duplicateIdListingWithPolicy(true)
 
   action skipsExistingIdentityCheck = all {
     s.phase == ConfirmingPublication and s.release == Published and not(s.publishedByJob),

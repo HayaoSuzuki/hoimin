@@ -159,6 +159,31 @@ module GitHubReleasePublicationTest {
     .then(checkDraftSnapshot(ChangedSnapshot, true))
     .expect(complete and s.phase == Publishing and not(Safety))
 
+  run duplicateAssetIdAfterUploadBlocksPublicationTest = init.then(createForUpload)
+    .then(uploadAll).then(checkDraftAssetsWithIds(true, repeatedIds, false))
+    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
+
+  run duplicateAssetIdInFinalDraftResponseBlocksPublicationTest = init.then(createForUpload)
+    .then(uploadAll).then(checkDraftAssets(true, false))
+    .then(checkDraftSnapshot(DuplicateIdsSnapshot, false))
+    .expect(complete and s.release == Draft and s.phase == Failed and Safety)
+
+  run duplicateAssetIdInPublishedResponseBlocksReuseTest = init.then(loadPublished(Verified))
+    .then(inspect)
+    .then(confirmPublicationWithSnapshot(true, FullRelease, DuplicateIdsSnapshot, false, false))
+    .expect(complete and s.release == Published and s.phase == Failed and Safety)
+
+  run duplicateAssetIdInPublishedListingBlocksReceiptTest = init.then(loadPublished(Verified))
+    .then(inspect).then(confirmPublication(true))
+    .then(checkPublishedAssetsWithIds(true, repeatedIds, false))
+    .expect(complete and s.release == Published and s.phase == Failed and Safety)
+    .then(inspect).then(confirmPublication(true)).then(checkPublishedAssets(true))
+    .expect(s.phase == Succeeded and Safety)
+
+  run trustingDuplicateAssetIdsViolatesSafetyTest = init.then(ignoresDuplicateIdListingStep)
+    .then(ignoresDuplicateIdListingStep).then(ignoresDuplicateIdListingStep)
+    .then(ignoresDuplicateIdListingStep).expect(s.phase == Succeeded and not(Safety))
+
   run failedRepairPreservesVerifiedAssetsTest = init.then(loadPartiallyVerifiedDraft)
     .then(inspect).then(planDraft)
     .then(transfer(2, RemovedThenFailed)).then(repairAsset(3)).then(check)

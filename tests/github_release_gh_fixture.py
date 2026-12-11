@@ -162,7 +162,7 @@ def emit_listing(
     if duplicate:
         rows.append(rows[0])
     if duplicate_id:
-        rows[1] = {**rows[1], "id": rows[0]["id"]}
+        rows[-1] = {**rows[-1], "id": rows[0]["id"]}
     if release["extra_asset"]:
         rows.append(
             {"id": 99, "name": "older-extra-file", "state": "uploaded", "digest": ""}
@@ -232,6 +232,8 @@ def emit_release_snapshot(
                 rows.pop(0)
             case "duplicate":
                 rows.append(rows[0])
+            case "duplicate_id":
+                rows[1] = {**rows[1], "id": rows[0]["id"]}
             case "starter":
                 rows[0] = {**rows[0], "state": "starter"}
     if release["extra_asset"]:
@@ -253,7 +255,11 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
     if arguments == ["--paginate", "--slurp", "repos/owner/project/releases/42/assets"]:
         if release["phase"] == "published":
             available = job["published_listing"] != "unavailable"
-            emit_listing(release, mismatching=job["published_listing"] == "mismatching")
+            emit_listing(
+                release,
+                mismatching=job["published_listing"] == "mismatching",
+                duplicate_id=job["published_listing"] == "duplicate_id",
+            )
             return "inspect_published_assets", available
         assert release["phase"] == "draft"
         calls = Path("calls.jsonl").read_text().splitlines()

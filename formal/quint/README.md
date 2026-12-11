@@ -436,8 +436,10 @@ The job keeps the exact manifest produced by local verification outside the
 upload directory. It compares the draft's asset listing with that manifest,
 including the manifest's own digest, before selecting uploads. Only missing
 files and files with an incomplete state or a different digest are selected.
-Files outside the manifest stay outside the upload list. An invalid or
-unavailable listing blocks all uploads. A matching draft skips the uploads.
+Files outside the manifest stay outside the upload list. Each listed row,
+including these files, must carry a positive integer asset ID that appears
+once across all pages. An invalid or unavailable listing blocks all uploads.
+A matching draft skips the uploads.
 [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
 [Draft check](../../tools/release_draft.py).
 
@@ -473,9 +475,11 @@ the expected SHA-256 digest. A failed upload can still lead to publication if
 that check confirms all files. After the publish request, the job reads the
 release by ID and checks the returned ID, tag, `draft: false`,
 `prerelease: false`, and the digest of each required asset in that response.
-It then verifies the paginated asset listing. It performs these reads after
-both acknowledged and lost replies and when a rerun finds an already
-published release. Only successful confirmation and a fresh matching Git tag
+It then verifies the paginated asset listing. Both reads enforce the same
+asset ID rule, so two rows with different names cannot confirm two assets
+through one ID. It performs these reads after both acknowledged and lost
+replies and when a rerun finds an already published release. Only successful
+confirmation and a fresh matching Git tag
 read produce the manifest digest for automatic PyPI publication. The request retains
 `make_latest=legacy`, so GitHub selects Latest across tags.
 [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
@@ -488,8 +492,8 @@ creation and final confirmation of a published release also require a fresh
 matching tag read. In the final draft response, the job checks the
 embedded asset list against the verified manifest. It requires every
 expected asset to appear once, in the uploaded state, with the correct
-SHA-256 digest. An earlier paginated inventory cannot authorize publication
-when the final response lacks the required evidence.
+SHA-256 digest and a distinct asset ID. An earlier paginated inventory cannot
+authorize publication when the final response lacks the required evidence.
 The [draft write model](github_draft_write_guard.qnt) checks transitions
 within and between two assets, plus draft creation and confirmation. It
 allows the draft metadata and Git tag to change independently between
@@ -501,8 +505,10 @@ moving after deletion, before the publish request, or before confirmation.
 
 Lean proves that an identified release uses one matching row, a rerun requires
 a matching published response, success requires all required assets to be
-verified, and draft repair preserves matching files. Quint detects mutations
-that assume absence after a failed lookup, bypass draft creation confirmation,
+verified, and draft repair preserves matching files. The asset-row proof
+requires a verified row for every expected filename and a positive, distinct
+ID for every observed row. Quint detects mutations that assume absence
+after a failed lookup, bypass draft creation confirmation,
 overwrite verified draft assets, bypass the digest checks, or trust an
 acknowledged publish request without reading the published assets. It also
 detects a rerun that accepts matching assets without confirming the release

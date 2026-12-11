@@ -106,7 +106,7 @@ inductive Command
   | confirmPublication | inspectPublishedAssets | planDraftUpload | inspectAfterCreate
   deriving DecidableEq, Repr
 
-inductive PublishedListing | current | unavailable | mismatching
+inductive PublishedListing | current | unavailable | mismatching | duplicateId
   deriving DecidableEq, Repr
 
 inductive PublishedStatus
@@ -117,7 +117,8 @@ inductive PublishedStatus
 inductive DraftListing | current | unavailable | malformed | duplicateId | noPages
   deriving DecidableEq, Repr
 
-inductive AssetSnapshot | current | mismatching | incomplete | missing | malformed | duplicate | starter
+inductive AssetSnapshot
+  | current | mismatching | incomplete | missing | malformed | duplicate | duplicateId | starter
   deriving DecidableEq, Repr
 
 inductive ReleaseListing | current | unavailable | malformed | duplicate
@@ -683,6 +684,34 @@ structure Row where
 def validIds (rows : List Row) : Bool :=
   let ids := rows.filterMap Row.assetId
   ids.length == rows.length && ids.all (fun id => decide (id > 0)) && ids.eraseDups.length == rows.length
+
+def confirmsAssets (required : List String) (rows : List Row) : Bool :=
+  validIds rows && required.all fun name =>
+    match rows.filter (fun row => row.name == name) with
+    | [row] => row.verified
+    | _ => false
+
+theorem confirmation_requires_positive_distinct_asset_ids (required : List String) (rows : List Row)
+    (confirmed : confirmsAssets required rows = true) :
+    let ids := rows.filterMap Row.assetId
+    ids.length = rows.length ∧ (∀ id ∈ ids, id > 0) ∧ ids.eraseDups.length = rows.length := by
+  simp only [confirmsAssets, Bool.and_eq_true] at confirmed
+  have valid := confirmed.1
+  simp only [validIds, Bool.and_eq_true, beq_iff_eq, and_assoc] at valid
+  exact ⟨valid.1, fun id present => of_decide_eq_true (List.all_eq_true.mp valid.2.1 id present),
+    valid.2.2⟩
+
+theorem confirmation_identifies_a_verified_row_for_each_asset (required : List String) (rows : List Row)
+    (confirmed : confirmsAssets required rows = true) (name : String) (needed : name ∈ required) :
+    ∃ row, rows.filter (fun row => row.name == name) = [row] ∧ row.verified = true := by
+  simp only [confirmsAssets, Bool.and_eq_true] at confirmed
+  have matched := List.all_eq_true.mp confirmed.2 name needed
+  cases selected : rows.filter (fun row => row.name == name) with
+  | nil => simp [selected] at matched
+  | cons row rest =>
+    cases rest with
+    | nil => exact ⟨row, rfl, by simpa [selected] using matched⟩
+    | cons other tail => simp [selected] at matched
 
 /-- Only nonmatching required assets are selected. A missing asset requires
     no deletion. A present asset is deleted by the ID in the observed row. -/

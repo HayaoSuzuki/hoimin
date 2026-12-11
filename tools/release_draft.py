@@ -90,11 +90,19 @@ def required_asset_rows(
     expected: dict[str, str], pages: object
 ) -> dict[str, dict[str, object]] | None:
     required: dict[str, dict[str, object]] = {}
+    ids: set[int] = set()
     try:
         for asset in listing_rows(pages):
             name = asset.get("name")
-            if not isinstance(name, str):
+            asset_id = asset.get("id")
+            if (
+                not isinstance(name, str)
+                or type(asset_id) is not int
+                or asset_id <= 0
+                or asset_id in ids
+            ):
                 return None
+            ids.add(asset_id)
             if name not in expected:
                 continue
             state = asset.get("state")
@@ -127,12 +135,6 @@ def draft_uploads(
     required = required_asset_rows(expected, pages)
     if required is None:
         return None
-    ids: set[int] = set()
-    for asset in listing_rows(pages):
-        asset_id = asset.get("id")
-        if type(asset_id) is not int or asset_id <= 0 or asset_id in ids:
-            return None
-        ids.add(asset_id)
     return {
         name: cast("int", required[name]["id"]) if name in required else None
         for name, digest in expected.items()

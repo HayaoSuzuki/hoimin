@@ -93,6 +93,10 @@ private def fixtures : List Fixture := [
     [{ normal with publishedAssets := .malformed }]⟩,
   ⟨"published_response_has_duplicate_asset", publishedRelease,
     [{ normal with publishedAssets := .duplicate }]⟩,
+  ⟨"published_response_reuses_asset_id_then_retry", publishedRelease,
+    [{ normal with publishedAssets := .duplicateId }, normal]⟩,
+  ⟨"published_listing_reuses_asset_id_across_pages_then_retry", publishedRelease,
+    [{ normal with publishedListing := .duplicateId }, normal]⟩,
   ⟨"published_response_has_starter_asset", publishedRelease,
     [{ normal with publishedAssets := .starter }]⟩,
   ⟨"already_published_with_missing_asset", .published
@@ -117,6 +121,8 @@ private def fixtures : List Fixture := [
     [{ normal with finalDraftAssets := .malformed }]⟩,
   ⟨"duplicate_asset_in_final_draft_snapshot", completeDraft,
     [{ normal with finalDraftAssets := .duplicate }]⟩,
+  ⟨"duplicate_asset_id_in_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .duplicateId }, normal]⟩,
   ⟨"starter_asset_in_final_draft_snapshot", completeDraft,
     [{ normal with finalDraftAssets := .starter }]⟩,
   ⟨"unavailable_preflight_blocks_repair", populatedDraft,
@@ -177,6 +183,7 @@ private def listingName : PublishedListing → String
   | .current => "current"
   | .unavailable => "unavailable"
   | .mismatching => "mismatching"
+  | .duplicateId => "duplicate_id"
 
 private def publishedStatusName : PublishedStatus → String
   | .current => "current" | .wrongId => "wrong_id" | .wrongTag => "wrong_tag"
@@ -201,6 +208,7 @@ private def snapshotName : AssetSnapshot → String
   | .current => "current" | .mismatching => "mismatching" | .incomplete => "incomplete"
   | .missing => "missing" | .malformed => "malformed" | .duplicate => "duplicate"
   | .starter => "starter"
+  | .duplicateId => "duplicate_id"
 
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
@@ -566,6 +574,19 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale GitHub release publication corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    let ignoresDuplicateIds := fun release (job : Job assetCount) => reconciled release {
+      job with
+      finalDraftAssets := if job.finalDraftAssets == .duplicateId then .current else job.finalDraftAssets
+      publishedAssets := if job.publishedAssets == .duplicateId then .current else job.publishedAssets
+      publishedListing := if job.publishedListing == .duplicateId then .current else job.publishedListing
+    }
+    for case in fixtures.filter (fun fixture => fixture.jobs.any fun job =>
+        job.finalDraftAssets == .duplicateId || job.publishedAssets == .duplicateId ||
+          job.publishedListing == .duplicateId) do
+      if replay ignoresDuplicateIds case.initial case.jobs == replay reconciled case.initial case.jobs then
+        IO.eprintln s!"missed reused asset ID in {case.id}"
+        return 2
+      IO.println s!"ignores_reused_asset_id: {case.id}"
     if UploadIdentity.transportTarget 42 (some 99) [99] ==
         UploadIdentity.transportTarget 42 (some 99) [99] true then
       IO.eprintln "missed GitHub release publication variant: upload_by_tag"

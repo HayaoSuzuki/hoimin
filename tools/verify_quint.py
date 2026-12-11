@@ -2254,6 +2254,7 @@ MODELS = (
             "acknowledgedWithUnverifiedListingStep",
             "changedFinalDraftSnapshotStep",
             "changedPublishedSnapshotStep",
+            "duplicateIdListingStep",
             "publishedMismatchStep",
             "retaggedOnRetryStep",
             "changedAssetThenRetryStep",
