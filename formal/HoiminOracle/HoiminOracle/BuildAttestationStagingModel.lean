@@ -257,4 +257,97 @@ theorem fresh_attempt_can_acknowledge_after_lost_reply (staged : Observation) (n
     simp at attempt
   simp [retry, prepare, success, different]
 
+inductive FileEntry | vacant | regular | fifo | linked
+  deriving DecidableEq, Repr
+
+inductive FileOperation | read | create | inspectDraft
+  deriving DecidableEq, Repr
+
+inductive FileAccess | advance | refuse | wait | overwrite
+  deriving DecidableEq, Repr
+
+structure FilePolicy where
+  nonblockingRead : Bool := true
+  exclusiveCreate : Bool := true
+  singleLinkDraft : Bool := true
+
+def guardedFiles : FilePolicy := {}
+
+def fileAccess (policy : FilePolicy) : FileOperation → FileEntry → FileAccess
+  | .read, .regular | .read, .linked => .advance
+  | .read, .fifo => if policy.nonblockingRead then .refuse else .wait
+  | .read, .vacant => .refuse
+  | .create, .vacant => .advance
+  | .create, .linked => if policy.exclusiveCreate then .refuse else .overwrite
+  | .create, .fifo => if policy.exclusiveCreate then .refuse else .wait
+  | .create, .regular => if policy.exclusiveCreate then .refuse else .advance
+  | .inspectDraft, .regular => .advance
+  | .inspectDraft, .linked => if policy.singleLinkDraft then .refuse else .advance
+  | .inspectDraft, .vacant | .inspectDraft, .fifo => .refuse
+
+structure FileCheckpoint where
+  operation : FileOperation
+  entry : FileEntry
+  /-- The occupied entry is in the outer draft on the publication filesystem. -/
+  outerDraft : Bool := false
+
+structure FileObservation where
+  accepted : Bool := false
+  published : Bool
+  stageRetained : Bool := false
+  waiting : Bool := false
+  peerChanged : Bool := false
+  deriving DecidableEq, Repr
+
+def foreignDraftEntry (checkpoint : FileCheckpoint) : Bool :=
+  checkpoint.outerDraft && (checkpoint.entry == .fifo || checkpoint.entry == .linked)
+
+/-- The caller reaches publication or upload eligibility after the access
+    sequence and the existing digest, layout and signature checks. A refusal
+    leaves a foreign draft entry in place for explicit recovery. -/
+def observeFiles (policy : FilePolicy) (verificationOnly verified : Bool)
+    (checks : List FileCheckpoint) : FileObservation :=
+  match checks with
+  | [] => { accepted := verified, published := verificationOnly || verified }
+  | check :: rest =>
+    match fileAccess policy check.operation check.entry with
+    | .advance => observeFiles policy verificationOnly verified rest
+    | .refuse => { published := verificationOnly, stageRetained := foreignDraftEntry check }
+    | .wait => { published := verificationOnly, waiting := true }
+    | .overwrite => { observeFiles policy verificationOnly verified rest with peerChanged := true }
+
+theorem guarded_read_rejects_fifo : fileAccess guardedFiles .read .fifo = .refuse := rfl
+
+theorem guarded_create_requires_vacancy (entry : FileEntry) :
+    fileAccess guardedFiles .create entry = .advance ↔ entry = .vacant := by
+  cases entry <;> decide
+
+theorem linked_draft_is_retained (remaining : List FileCheckpoint) (verified : Bool) :
+    observeFiles guardedFiles false verified (⟨.inspectDraft, .linked, true⟩ :: remaining) =
+      { published := false, stageRetained := true } := rfl
+
+def retryFiles (observation : FileObservation) (removedForeignEntry : Bool)
+    (checks : List FileCheckpoint) (verified : Bool) : FileObservation :=
+  if observation.stageRetained && !removedForeignEntry then observation
+  else observeFiles guardedFiles false verified checks
+
+theorem foreign_draft_blocks_retry (observation : FileObservation)
+    (retained : observation.stageRetained = true) (checks : List FileCheckpoint)
+    (verified : Bool) : retryFiles observation false checks verified = observation := by
+  simp [retryFiles, retained]
+
+theorem guarded_files_preserve_peer_and_publication (checks : List FileCheckpoint)
+    (verificationOnly verified : Bool) :
+    let observed := observeFiles guardedFiles verificationOnly verified checks
+    observed.waiting = false ∧ observed.peerChanged = false ∧
+      observed.published = (verificationOnly || observed.accepted) ∧
+      (observed.accepted = true → verified = true) := by
+  induction checks with
+  | nil => simp [observeFiles]
+  | cons checkpoint rest ih =>
+    cases checkpoint with
+    | mk operation entry outerDraft =>
+      cases operation <;> cases entry <;> simp_all [observeFiles, fileAccess, guardedFiles]
+      all_goals exact ih.2.2.2
+
 end HoiminOracle.BuildAttestationStaging

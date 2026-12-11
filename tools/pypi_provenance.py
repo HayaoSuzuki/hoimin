@@ -24,7 +24,8 @@ from sigstore.models import Bundle
 from tools.ci_selection import object_mapping
 from tools.pypi_release import new_staging_output, prepare_wheels, sha256
 from tools.pypi_release_source import download_release_source
-from tools.pypi_staging import reclaim_staging_output
+from tools.pypi_staging import draft_entries, reclaim_staging_output
+from tools.release_file import copy_release_file, open_release_file
 from tools.release_policy import RELEASE_PLATFORMS, SEMVER
 
 REPOSITORY = "HayaoSuzuki/hoimin"
@@ -131,6 +132,61 @@ def verify_build(wheel: Path, bundle: Path, commit: str) -> None:
     )
 
 
+def _copy_attested_file(source: str | Path, destination: str | Path) -> None:
+    copy_release_file(Path(source), Path(destination))
+    shutil.copystat(source, destination)
+
+
+def _select_build_attestation(
+    wheel: Path, wheel_digest: str, commit: str, download: Path
+) -> Attestation:
+    download.mkdir()
+    run_gh(
+        [
+            "attestation",
+            "download",
+            str(wheel.resolve()),
+            "--repo",
+            REPOSITORY,
+            "--predicate-type",
+            SLSA,
+        ],
+        cwd=download,
+    )
+    candidates = list(download.glob("*.jsonl"))
+    if len(candidates) != 1:
+        msg = "Missing GitHub build attestations"
+        raise ValueError(msg)
+    matching: list[Attestation] = []
+    with open_release_file(candidates[0]) as source:
+        lines = source.read().decode("utf-8").splitlines()
+    for number, line in enumerate(lines, start=1):
+        # CLI JSONL contains bare bundles, not GitHub API wrappers.
+        bundle = Bundle.from_json(line)
+        value = Attestation.from_bundle(bundle)
+        statement = statement_of(value.model_dump(mode="json"))
+        if statement.get("subject") != [
+            {"name": wheel.name, "digest": {"sha256": wheel_digest}}
+        ]:
+            continue
+        bundle_path = download / f"selected-bundle-{number}.json"
+        with bundle_path.open("x", encoding="utf-8") as destination:
+            destination.write(line)
+        # A same-subject invalid signature is fatal, not a reason to fall back.
+        verify_build(wheel, bundle_path, commit)
+        value.verify(
+            GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW),
+            Distribution(name=wheel.name, digest=sha256(wheel)),
+        )
+        matching.append(value)
+    if not matching:
+        msg = "Missing original single-wheel build attestation"
+        raise ValueError(msg)
+    # Rerunning the original build may add equivalent valid signatures.
+    # Verify all matching candidates, then choose deterministically.
+    return min(matching, key=lambda value: value.model_dump_json())
+
+
 def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifest
     tag: str,
     commit: str,
@@ -162,57 +218,22 @@ def stage(  # noqa: PLR0913 -- existing staging inputs plus the expected manifes
                 msg = f"prepared wheel differs from SHA256SUMS: {name}"
                 raise ValueError(msg)
             download = root / wheel.name
-            download.mkdir()
-            run_gh(
-                [
-                    "attestation",
-                    "download",
-                    str(wheel.resolve()),
-                    "--repo",
-                    REPOSITORY,
-                    "--predicate-type",
-                    SLSA,
-                ],
-                cwd=download,
-            )
-            candidates = list(download.glob("*.jsonl"))
-            if len(candidates) != 1:
-                msg = "Missing GitHub build attestations"
-                raise ValueError(msg)
-            matching: list[Attestation] = []
-            for line in candidates[0].read_text(encoding="utf-8").splitlines():
-                # CLI JSONL contains bare bundles, not GitHub API wrappers.
-                bundle = Bundle.from_json(line)
-                value = Attestation.from_bundle(bundle)
-                statement = statement_of(value.model_dump(mode="json"))
-                if statement.get("subject") != [
-                    {"name": wheel.name, "digest": {"sha256": wheel_digest}}
-                ]:
-                    continue
-                bundle_path = root / "selected-bundle.json"
-                bundle_path.write_text(line, encoding="utf-8")
-                # A same-subject invalid signature is fatal, not a reason to fall back.
-                verify_build(wheel, bundle_path, commit)
-                value.verify(
-                    GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW),
-                    Distribution.from_file(wheel),
-                )
-                matching.append(value)
-            if not matching:
-                msg = "Missing original single-wheel build attestation"
-                raise ValueError(msg)
-            # Rerunning the original build may add equivalent valid signatures.
-            # Verify all matching candidates, then choose deterministically.
-            selected = min(matching, key=lambda value: value.model_dump_json())
+            selected = _select_build_attestation(wheel, wheel_digest, commit, download)
             attestation = wheel.with_suffix(".whl.slsa.attestation")
             data = selected.model_dump_json().encode("utf-8")
-            attestation.write_bytes(data)
+            with attestation.open("xb") as sidecar:
+                sidecar.write(data)
             approved[attestation.name] = hashlib.sha256(data).hexdigest()
         with new_staging_output(output) as draft:
-            shutil.copytree(staged, draft, dirs_exist_ok=True)
+            shutil.copytree(
+                staged, draft, copy_function=_copy_attested_file, dirs_exist_ok=True
+            )
             check_upload_layout(tag, draft)
             if {path.name: sha256(path) for path in draft.iterdir()} != approved:
                 msg = "staged wheel or attestation differs from the verified bundle"
+                raise ValueError(msg)
+            if draft_entries(draft) != approved.keys():
+                msg = "draft inventory differs from the verified bundle"
                 raise ValueError(msg)
 
 
@@ -401,18 +422,20 @@ def _verify_staged_build(
     wheel: Path, bundle: Path, commit: str, publisher: GitHubPublisher
 ) -> None:
     sidecar = wheel.with_suffix(".whl.slsa.attestation")
-    attestation = Attestation.model_validate_json(sidecar.read_bytes())
+    with open_release_file(sidecar) as source:
+        attestation = Attestation.model_validate_json(source.read())
     statement = statement_of(attestation.model_dump(mode="json"))
     if statement.get("predicateType") != SLSA:
         msg = "Expected an original SLSA build attestation"
         raise ValueError(msg)
-    distribution = Distribution.from_file(wheel)
+    distribution = Distribution(name=wheel.name, digest=sha256(wheel))
     if statement.get("subject") != [
         {"name": wheel.name, "digest": {"sha256": distribution.digest}}
     ]:
         msg = "Expected exactly one matching wheel subject"
         raise ValueError(msg)
-    bundle.write_text(attestation.to_bundle().to_json(), encoding="utf-8")
+    with bundle.open("x", encoding="utf-8") as destination:
+        destination.write(attestation.to_bundle().to_json())
     verify_build(wheel, bundle, commit)
     attestation.verify(publisher, distribution)
 
@@ -421,11 +444,12 @@ def verify_upload_artifact(tag: str, commit: str, directory: Path) -> None:
     wheels = check_upload_layout(tag, directory)
     publisher = GitHubPublisher(repository=REPOSITORY, workflow=WORKFLOW)
     with tempfile.TemporaryDirectory(prefix="hoimin-pypi-upload-check-") as temporary:
-        bundle = Path(temporary) / "original-build.json"
         for wheel in wheels:
+            bundle = Path(temporary) / f"{wheel.name}.json"
             try:
                 _verify_staged_build(wheel, bundle, commit, publisher)
             except (
+                FileExistsError,
                 KeyError,
                 TypeError,
                 ValueError,

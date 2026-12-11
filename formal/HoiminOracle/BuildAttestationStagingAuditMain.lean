@@ -120,7 +120,60 @@ private def Fixture.json (fixture : Fixture) : Lean.Json :=
   Lean.Json.mkObj <| if fixture.workflow.isEmpty then fields
     else fields ++ [("workflow", .arr (fixture.workflow.map (workflowJson observation)).toArray)]
 
-private def corpus : String := String.join (fixtures.map fun fixture => fixture.json.compress ++ "\n")
+private structure FileFixture where
+  id : String
+  verificationOnly : Bool
+  checks : List FileCheckpoint
+
+private def stageChecks (download : FileEntry := .regular) (selected : FileEntry := .vacant)
+    (verifiedWheel : FileEntry := .regular) (sidecar : FileEntry := .vacant)
+    (copySource : FileEntry := .regular) (draftName : FileEntry := .vacant)
+    (draftReadback : FileEntry := .regular) : List FileCheckpoint :=
+  [⟨.read, download, false⟩, ⟨.create, selected, false⟩, ⟨.read, verifiedWheel, false⟩,
+   ⟨.create, sidecar, false⟩, ⟨.read, copySource, false⟩, ⟨.create, draftName, true⟩,
+   ⟨.read, draftReadback, false⟩, ⟨.inspectDraft, draftReadback, true⟩]
+
+private def uploadChecks (sidecar : FileEntry := .regular) (wheel : FileEntry := .regular)
+    (bundle : FileEntry := .vacant) : List FileCheckpoint :=
+  [⟨.read, sidecar, false⟩, ⟨.read, wheel, false⟩, ⟨.create, bundle, false⟩]
+
+private def soundStage : List FileCheckpoint := stageChecks
+
+private def fileFixtures : List FileFixture := [
+  ⟨"stage_clean", false, soundStage⟩,
+  ⟨"downloaded_bundle_fifo", false, stageChecks (download := .fifo)⟩,
+  ⟨"verified_wheel_fifo", false, stageChecks (verifiedWheel := .fifo)⟩,
+  ⟨"copy_source_fifo", false, stageChecks (copySource := .fifo)⟩,
+  ⟨"occupied_selected_bundle", false, stageChecks (selected := .linked)⟩,
+  ⟨"occupied_sidecar", false, stageChecks (sidecar := .linked)⟩,
+  ⟨"occupied_draft", false, stageChecks (draftName := .linked)⟩,
+  ⟨"linked_draft_readback", false, stageChecks (draftReadback := .linked)⟩,
+  ⟨"upload_clean", true, uploadChecks⟩,
+  ⟨"upload_sidecar_fifo", true, uploadChecks (sidecar := .fifo)⟩,
+  ⟨"upload_wheel_fifo", true, uploadChecks (wheel := .fifo)⟩,
+  ⟨"upload_occupied_bundle", true, uploadChecks (bundle := .linked)⟩
+]
+
+private def FileFixture.observe (fixture : FileFixture)
+    (policy : FilePolicy := guardedFiles) : FileObservation :=
+  observeFiles policy fixture.verificationOnly true fixture.checks
+
+private def FileFixture.json (fixture : FileFixture) : Lean.Json :=
+  let observed := fixture.observe
+  let retryNeedsRepair := observed.stageRetained &&
+    !(retryFiles observed false soundStage true).accepted &&
+    (retryFiles observed true soundStage true).accepted
+  Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("id", .str fixture.id), ("file_access", Lean.toJson true),
+    ("expected", Lean.Json.mkObj [
+      ("accepted", Lean.toJson observed.accepted), ("published", Lean.toJson observed.published),
+      ("stage_retained", Lean.toJson observed.stageRetained),
+      ("waiting", Lean.toJson observed.waiting), ("peer_changed", Lean.toJson observed.peerChanged),
+      ("retry_needs_repair", Lean.toJson retryNeedsRepair)])]
+
+private def corpus : String :=
+  String.join ((fixtures.map Fixture.json ++ fileFixtures.map FileFixture.json).map (·.compress ++ "\n"))
 
 private def variants : List (String × (Attempt → Observation)) := [
   ("trust_complete_bytes", fun attempt =>
@@ -136,6 +189,12 @@ private def variants : List (String × (Attempt → Observation)) := [
     let first := attempt.transfers.takeWhile (· == .copied)
     stage fileCount { attempt with transfers := first ++ (attempt.transfers.drop first.length).take 1 }),
   ("ignore_cleanup_failure", fun attempt => stage fileCount { attempt with cleanupOK := true })
+]
+
+private def fileVariants : List (String × FilePolicy) := [
+  ("wait_for_fifo_writer", { nonblockingRead := false }),
+  ("truncate_occupied_file", { exclusiveCreate := false }),
+  ("publish_linked_draft", { singleLinkDraft := false })
 ]
 
 def main (args : List String) : IO UInt32 := do
@@ -165,6 +224,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed variant that reuses an artifact name on rerun"
       return 2
     IO.println "reuse_previous_artifact_name: rerun_appends_distinct_artifact_name"
+    for (name, variant) in fileVariants do
+      if let some witness := fileFixtures.find? (fun fixture => fixture.observe variant != fixture.observe) then
+        IO.println s!"{name}: {witness.id}"
+      else
+        IO.eprintln s!"missed attestation file variant: {name}"
+        return 2
     return 0
   | _ =>
     IO.eprintln "usage: generate_build_attestation_staging --output PATH | --check PATH | --sensitivity"

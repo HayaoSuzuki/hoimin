@@ -1744,6 +1744,17 @@ and attestation against the verified bytes before the exclusive rename to
 `dist`. A contender can claim the destination during verification or copying
 and retains its files.
 
+`BuildAttestationFileAccess` checks the file operations within staging and
+pre-upload inspection. The staging process refuses FIFOs when it opens
+downloaded bundles and wheel payloads. It creates signature bundles, sidecars,
+and copied files exclusively. After checking the copied digests, it checks
+the draft again for hard links. A draft containing a foreign entry is retained
+and retries fail until that entry is removed. The pre-upload check refuses a
+FIFO substituted after the layout check and preserves the staged artifact.
+The Lean corpus drives these cases through the Python entry points with named
+pipes and hard links. Quint's negative tests cover waiting on a FIFO, truncating
+a linked file, publishing a linked draft, and discarding a foreign entry.
+
 The [Lean model](../HoiminOracle/HoiminOracle/BuildAttestationStagingModel.lean)
 proves that a reported copy failure with successful removal leaves the output
 absent. The private-copy model also leaves the output absent when discarding
@@ -1784,6 +1795,8 @@ name with replacement disabled.
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_staging_test.qnt \
   --main=BuildAttestationStagingTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/build_attestation_file_access_test.qnt \
+  --main=BuildAttestationFileAccessTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --check corpus/build-attestation-staging.jsonl)
 (cd formal/HoiminOracle && lake exe generate_build_attestation_staging -- --sensitivity)
 uv run --frozen --no-sync pytest tests/test_pypi_provenance.py tests/test_pypi_release.py tests/test_release_dispatch_oracle.py

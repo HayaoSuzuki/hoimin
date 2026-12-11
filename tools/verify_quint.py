@@ -2785,6 +2785,18 @@ MODELS = (
         ),
     ),
     Model(
+        "build_attestation_file_access.qnt",
+        "BuildAttestationFileAccess",
+        "build_attestation_file_access",
+        scenarios=("linkedReadbackStep", "uploadPipeStep"),
+        scenario_steps=22,
+        simulation_mutant_step="blocksOnPipeStep",
+        test_suite=(
+            "build_attestation_file_access_test.qnt",
+            "BuildAttestationFileAccessTest",
+        ),
+    ),
+    Model(
         "report_archive.qnt",
         "ReportArchive",
         "report_archive",
