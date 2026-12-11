@@ -488,12 +488,12 @@ jobs:
             HoiminOracle.ReleaseTagPushModel
             HoiminOracle.ReleaseAncestryModel
             HoiminOracle.PyPIPropagationModel
+            HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.PyPIIndexVerificationModel
             HoiminOracle.PyPIPublicationModel
             HoiminOracle.PyPIUploadTransportModel
             HoiminOracle.PyPIArtifactHandoffModel
             HoiminOracle.BuildAttestationChoiceModel
-            HoiminOracle.BuildAttestationStagingModel
             HoiminOracle.GitHubReleasePublicationModel
             HoiminOracle.ReleaseArtifactHandoffModel
             HoiminOracle.ReleaseDispatchModel

@@ -74,12 +74,12 @@ import HoiminOracle.ReportPayloadShapeModel
 import HoiminOracle.ReleaseTagPushModel
 import HoiminOracle.ReleaseAncestryModel
 import HoiminOracle.PyPIPropagationModel
+import HoiminOracle.BuildAttestationStagingModel
 import HoiminOracle.PyPIIndexVerificationModel
 import HoiminOracle.PyPIPublicationModel
 import HoiminOracle.PyPIUploadTransportModel
 import HoiminOracle.PyPIArtifactHandoffModel
 import HoiminOracle.BuildAttestationChoiceModel
-import HoiminOracle.BuildAttestationStagingModel
 import HoiminOracle.GitHubReleasePublicationModel
 import HoiminOracle.ReleaseDispatchModel
 import HoiminOracle.ReleaseChecksumModel
