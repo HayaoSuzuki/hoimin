@@ -1212,12 +1212,14 @@ def publication(
         "    pathlib.Path('patched').touch()\n"
         "if args == ['api', 'repos/owner/project/releases/42']:\n"
         "    draft = not pathlib.Path('patched').exists()\n"
-        "    print(json.dumps({'id': 42, 'tag_name': 'v1.2.3', 'draft': draft}))\n"
+        "    tag = 'v1.2.4' if state == 'retagged-before-patch' else 'v1.2.3'\n"
+        "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft}))\n"
         "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
         "    if state == 'ack-post-listing-fails' "
         "and pathlib.Path('patched').exists():\n"
         "        sys.exit(1)\n"
-        "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
+        "    if state in ('published', 'retagged-before-patch') "
+        "or pathlib.Path('uploaded').exists():\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[[]]')\n"
     )
@@ -1292,7 +1294,9 @@ def test_failed_upload_leaves_release_unpublished(
     assert [args[1] for args in calls] == [
         "--paginate",
         "--paginate",
+        "repos/owner/project/releases/42",
         "--method",
+        "repos/owner/project/releases/42",
         "--method",
         "--paginate",
     ]
@@ -1312,10 +1316,64 @@ def test_acknowledged_patch_still_requires_published_asset_listing(
     ]
 
 
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["retagged-before-patch"], indirect=True)
+def test_retagged_draft_cannot_be_published(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+    assert result.returncode != 0
+    assert not any(args[:2] == ["api", "--method"] for args in calls)
+
+
 def publication_cases(mode: str = "internal-fixture") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
     return [pytest.param(row, id=row["id"]) for row in rows if row["mode"] == mode]
+
+
+def stage_publication_gh(directory: Path, fixture: str) -> dict[str, str]:
+    fake_bin = directory / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "python").symlink_to(sys.executable)
+    gh = fake_bin / "gh"
+    launcher = shlex.join([sys.executable, str(ROOT / "tests" / fixture)])
+    gh.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
+    gh.chmod(0o755)
+    return {
+        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+        "TAG": "v1.2.3",
+        "GH_REPO": "owner/project",
+    }
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("case", publication_cases("draft-write-guard"))
+def test_release_draft_guard_matches_lean(tmp_path: Path, case: dict[str, Any]) -> None:
+    stage_publish_script_inputs(tmp_path)
+    environment = stage_publication_gh(
+        tmp_path, "github_release_draft_guard_fixture.py"
+    )
+    (tmp_path / "draft-guard-case.json").write_text(json.dumps(case))
+    log = tmp_path / "calls.jsonl"
+    log.write_text("")
+    _, script = publication_steps()
+    with patch.dict(os.environ, environment):
+        result = command("bash", "-e", "-o", "pipefail", "-c", script, cwd=tmp_path)
+
+    calls = [json.loads(line) for line in log.read_text().splitlines()]
+    writes = [
+        (index, call[2])
+        for index, call in enumerate(calls)
+        if call[:2] == ["api", "--method"]
+    ]
+    assert result.returncode == (0 if case["succeeded"] else 1), result.stderr
+    assert [method for _, method in writes] == case["expected"]
+    draft_read = ["api", "repos/owner/project/releases/42"]
+    assert all(index > 0 and calls[index - 1] == draft_read for index, _ in writes)
+    assert calls.count(draft_read) == len(writes) + 1
+    if not case["succeeded"]:
+        assert calls[-1] == draft_read
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
@@ -1407,20 +1465,7 @@ def test_publish_script_matches_draft_publication_model(
 ) -> None:
     assert case["schema"] == 1
     assert case["mode"] == "internal-fixture"
-    fake_bin = tmp_path / "bin"
-    fake_bin.mkdir()
-    (fake_bin / "python").symlink_to(sys.executable)
-    gh = fake_bin / "gh"
-    launcher = shlex.join(
-        [sys.executable, str(ROOT / "tests/github_release_gh_fixture.py")]
-    )
-    gh.write_text(f'#!/bin/bash\nexec {launcher} "$@"\n')
-    gh.chmod(0o755)
-    environment = {
-        "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
-        "TAG": "v1.2.3",
-        "GH_REPO": "owner/project",
-    }
+    environment = stage_publication_gh(tmp_path, "github_release_gh_fixture.py")
 
     server = tmp_path / "server.json"
     server.write_text(json.dumps(case["initial"]))
@@ -1486,8 +1531,11 @@ def test_publish_script_matches_draft_publication_model(
                 "create",
                 "api",
                 "api",
+                "api",
                 "upload",
+                "api",
                 "upload",
+                "api",
                 "api",
                 "api",
                 "api",
@@ -1495,7 +1543,11 @@ def test_publish_script_matches_draft_publication_model(
             ],
             [(True, True)],
         ),
-        ("draft", ["api", "api", "upload", "upload", "api", "api", "api", "api"], []),
+        (
+            "draft",
+            ["api", "api", "api", "upload", "api", "upload", *["api"] * 5],
+            [],
+        ),
     ],
     indirect=["publication"],
 )

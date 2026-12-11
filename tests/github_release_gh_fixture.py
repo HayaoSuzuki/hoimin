@@ -198,9 +198,6 @@ def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, b
                 duplicate_id=job["preflight_listing"] == "duplicate_id",
             )
         return "plan_draft_upload", available
-    if arguments == ["repos/owner/project/releases/42"]:
-        emit_published_status(release, job["published_status"])
-        return "confirm_publication", job["publish_status_available"]
     assert release["phase"] == "draft"
     assert arguments == [
         "--method",
@@ -255,6 +252,15 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
                 release["phase"] = "draft"
                 STORED.write_text("{}")
             return "create", job["create"] == "acknowledged"
+        case ["api", "repos/owner/project/releases/42"]:
+            if (
+                json.dumps("publish")
+                not in Path("calls.jsonl").read_text().splitlines()
+            ):
+                emit_published_status(release, "current")
+                return "observe_draft", True
+            emit_published_status(release, job["published_status"])
+            return "confirm_publication", job["publish_status_available"]
         case ["api", *parameters]:
             return invoke_api(parameters, release, job)
         case _:
@@ -269,8 +275,11 @@ def main() -> int:
     call, acknowledged = invoke(sys.argv[1:], release, job)
     server.write_text(json.dumps(release))
     log = Path("calls.jsonl")
-    # The model represents a batch of independently attempted asset writes.
-    if call != "upload" or json.dumps("upload") not in log.read_text().splitlines():
+    # This model groups asset writes into one batch. The separate guard replay
+    # checks each draft read and write in order.
+    if call != "observe_draft" and (
+        call != "upload" or json.dumps("upload") not in log.read_text().splitlines()
+    ):
         with log.open("a") as calls:
             calls.write(json.dumps(call) + "\n")
     return 0 if acknowledged else 1

@@ -364,8 +364,8 @@ upload directory. It compares the draft's asset listing with that manifest,
 including the manifest's own digest, before selecting uploads. Only missing
 files and files with an incomplete state or a different digest are selected.
 Files outside the manifest stay outside the upload list. An invalid or
-unavailable listing blocks all uploads. A matching draft proceeds to the
-publish request directly. [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
+unavailable listing blocks all uploads. A matching draft skips the uploads.
+[GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
 [Draft check](../../tools/release_draft.py).
 
 For a selected name that already exists, the workflow deletes the asset ID
@@ -387,6 +387,18 @@ release also checks the assets and leaves them untouched. The request retains
 [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
 [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
 
+Before each deletion, upload, or publish request, the job checks the
+selected release's ID, tag, and draft status in a fresh response. An
+unavailable or mismatching response halts the job before that write.
+The [draft write model](github_draft_write_guard.qnt) checks transitions
+within and between two assets. It also exercises a state change between a
+successful check and its write, which GitHub handles as separate requests.
+Lean proves that a plan of any length sends only the prefix supported by
+matching draft observations. Eleven generated cases replay the workflow
+and compare the sequence of reads and writes, including state changes
+after deleting or uploading an asset.
+[GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
+
 Lean proves that an identified release uses one matching row, success requires
 a published release with all required assets verified, and draft repair
 preserves matching files. Quint detects mutations that assume absence after
@@ -405,9 +417,11 @@ formal/quint/node_modules/.bin/quint test formal/quint/github_release_publicatio
   --main=GitHubReleasePublicationTest --backend=typescript --seed=1172
 formal/quint/node_modules/.bin/quint test formal/quint/release_upload_identity_test.qnt \
   --main=ReleaseUploadIdentityTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/github_draft_write_guard_test.qnt \
+  --main=GitHubDraftWriteGuardTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check'
+uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check or release_draft_guard'
 ```
 
 ### Release and PyPI file admission

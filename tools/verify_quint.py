@@ -2884,6 +2884,15 @@ MODELS = (
         simulation_mutant_step="rereadsTagStep",
         test_suite=("release_upload_identity_test.qnt", "ReleaseUploadIdentityTest"),
     ),
+    Model(
+        "github_draft_write_guard.qnt",
+        "GitHubDraftWriteGuard",
+        "github_draft_write_guard",
+        scenarios=("declinesUploadAfterPublicationStep",),
+        scenario_steps=10,
+        simulation_mutant_step="reusesDraftObservationStep",
+        test_suite=("github_draft_write_guard_test.qnt", "GitHubDraftWriteGuardTest"),
+    ),
 )
 
 

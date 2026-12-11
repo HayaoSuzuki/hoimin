@@ -1,0 +1,120 @@
+"""Local gh double for draft-state races between individual API writes."""
+
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+RELEASE = "repos/owner/project/releases/42"
+READ_DRAFT = ["api", RELEASE]
+INVENTORY = [
+    "api",
+    "--paginate",
+    "--slurp",
+    "repos/owner/project/releases?per_page=100",
+]
+ASSETS = ["api", "--paginate", "--slurp", f"{RELEASE}/assets"]
+PUBLISH = [
+    "api",
+    "--method",
+    "PATCH",
+    RELEASE,
+    "-F",
+    "draft=false",
+    "-f",
+    "make_latest=legacy",
+]
+
+
+def emit(document: object) -> None:
+    sys.stdout.write(json.dumps(document) + "\n")
+
+
+def upload(name: str) -> list[str]:
+    return [
+        "api",
+        "--method",
+        "POST",
+        f"https://uploads.github.com/{RELEASE}/assets?name={name}",
+        "--header",
+        "Content-Type: application/octet-stream",
+        "--input",
+        f"dist/{name}",
+        "--silent",
+    ]
+
+
+def delete(asset_id: int) -> list[str]:
+    return [
+        "api",
+        "--method",
+        "DELETE",
+        f"repos/owner/project/releases/assets/{asset_id}",
+        "--silent",
+    ]
+
+
+def emit_draft(observation: str) -> int:
+    row: dict[str, object] = {"id": 42, "tag_name": "v1.2.3", "draft": True}
+    match observation:
+        case "wrong_id":
+            row["id"] = 99
+        case "wrong_tag":
+            row["tag_name"] = "v1.2.4"
+        case "already_published":
+            row["draft"] = False
+        case "malformed":
+            row["draft"] = 1
+        case "expected" | "unavailable":
+            pass
+        case _:
+            return 2
+    emit(row)
+    return int(observation == "unavailable")
+
+
+def main() -> int:
+    call = sys.argv[1:]
+    case = json.loads(Path("draft-guard-case.json").read_text())
+    log = Path("calls.jsonl")
+    prior = [json.loads(line) for line in log.read_text().splitlines()]
+    with log.open("a") as stream:
+        stream.write(json.dumps(call) + "\n")
+    if call == INVENTORY:
+        emit([[{"id": 42, "tag_name": "v1.2.3", "draft": True}]])
+    elif call == READ_DRAFT:
+        if PUBLISH in prior:
+            emit({"id": 42, "tag_name": "v1.2.3", "draft": False})
+        else:
+            return emit_draft(case["observations"][prior.count(READ_DRAFT)])
+    else:
+        return handle_assets(call, case["plan"], prior)
+    return 0
+
+
+def handle_assets(call: list[str], plan: list[str], prior: list[list[str]]) -> int:
+    (original,) = json.loads(Path("fixture-asset-listing.json").read_text())
+    if call == ASSETS:
+        replacements = [
+            index > 0 and plan[index - 1] == "DELETE"
+            for index, method in enumerate(plan)
+            if method == "POST"
+        ]
+        current = original[len(replacements) :]
+        for row, replace in zip(original, replacements, strict=False):
+            if upload(row["name"]) in prior:
+                current.append(row)
+            elif replace and delete(row["id"]) not in prior:
+                current.append({**row, "state": "starter"})
+        emit([current])
+        return 0
+    if call == PUBLISH or any(
+        call in (delete(row["id"]), upload(row["name"])) for row in original
+    ):
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

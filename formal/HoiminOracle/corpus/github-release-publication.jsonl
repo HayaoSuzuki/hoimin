@@ -40,3 +40,14 @@
 {"by_tag":99,"expected":null,"id":"tag_reassigned","live":[99],"mode":"upload-identity","schema":1,"selected":42,"tag_target":99}
 {"by_tag":99,"expected":42,"id":"tag_reassigned_selected_release_still_exists","live":[42,99],"mode":"upload-identity","schema":1,"selected":42,"tag_target":99}
 {"by_tag":null,"expected":42,"id":"tag_lookup_unavailable","live":[42],"mode":"upload-identity","schema":1,"selected":42,"tag_target":null}
+{"expected":["DELETE","POST","PATCH"],"id":"matching_draft_before_each_replacement_write","mode":"draft-write-guard","observations":["expected","expected","expected"],"plan":["DELETE","POST","PATCH"],"schema":1,"succeeded":true}
+{"expected":[],"id":"retagged_before_publish","mode":"draft-write-guard","observations":["wrong_tag"],"plan":["PATCH"],"schema":1,"succeeded":false}
+{"expected":[],"id":"publication_before_upload","mode":"draft-write-guard","observations":["already_published","expected"],"plan":["POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["DELETE"],"id":"retagged_between_delete_and_upload","mode":"draft-write-guard","observations":["expected","wrong_tag","expected"],"plan":["DELETE","POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["DELETE"],"id":"published_between_delete_and_upload","mode":"draft-write-guard","observations":["expected","already_published","expected"],"plan":["DELETE","POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["POST"],"id":"wrong_identity_between_upload_and_publish","mode":"draft-write-guard","observations":["expected","wrong_id"],"plan":["POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["POST"],"id":"unavailable_observation_after_upload","mode":"draft-write-guard","observations":["expected","unavailable"],"plan":["POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":[],"id":"malformed_draft_before_delete","mode":"draft-write-guard","observations":["malformed","expected","expected"],"plan":["DELETE","POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["POST","DELETE","POST","PATCH"],"id":"matching_draft_across_two_assets","mode":"draft-write-guard","observations":["expected","expected","expected","expected"],"plan":["POST","DELETE","POST","PATCH"],"schema":1,"succeeded":true}
+{"expected":["POST"],"id":"retagged_before_replacing_second_asset","mode":"draft-write-guard","observations":["expected","wrong_tag","expected","expected"],"plan":["POST","DELETE","POST","PATCH"],"schema":1,"succeeded":false}
+{"expected":["POST","DELETE"],"id":"published_after_deleting_second_asset","mode":"draft-write-guard","observations":["expected","expected","already_published","expected"],"plan":["POST","DELETE","POST","PATCH"],"schema":1,"succeeded":false}

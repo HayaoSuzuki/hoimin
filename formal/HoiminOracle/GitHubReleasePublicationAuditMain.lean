@@ -210,7 +210,42 @@ private def uploadIdentityCorpus : String := String.join <|
     ("by_tag", Lean.toJson (UploadIdentity.transportTarget 42 tag live true))
   ]).compress ++ "\n"
 
-private def corpus : String := publicationCorpus ++ uploadIdentityCorpus
+private def observationName : DraftWriteGuard.Observation → String
+  | .expected => "expected" | .wrongTag => "wrong_tag" | .wrongId => "wrong_id"
+  | .alreadyPublished => "already_published" | .unavailable => "unavailable"
+  | .malformed => "malformed"
+
+private def mutationName : DraftWriteGuard.Mutation → String
+  | .delete => "DELETE" | .upload => "POST" | .publish => "PATCH"
+
+private def draftWriteCases : List
+    (String × List DraftWriteGuard.Mutation × List DraftWriteGuard.Observation) := [
+    ("matching_draft_before_each_replacement_write", [.delete, .upload, .publish], [.expected, .expected, .expected]),
+    ("retagged_before_publish", [.publish], [.wrongTag]),
+    ("publication_before_upload", [.upload, .publish], [.alreadyPublished, .expected]),
+    ("retagged_between_delete_and_upload", [.delete, .upload, .publish], [.expected, .wrongTag, .expected]),
+    ("published_between_delete_and_upload", [.delete, .upload, .publish], [.expected, .alreadyPublished, .expected]),
+    ("wrong_identity_between_upload_and_publish", [.upload, .publish], [.expected, .wrongId]),
+    ("unavailable_observation_after_upload", [.upload, .publish], [.expected, .unavailable]),
+    ("malformed_draft_before_delete", [.delete, .upload, .publish], [.malformed, .expected, .expected]),
+    ("matching_draft_across_two_assets", [.upload, .delete, .upload, .publish],
+      [.expected, .expected, .expected, .expected]),
+    ("retagged_before_replacing_second_asset", [.upload, .delete, .upload, .publish],
+      [.expected, .wrongTag, .expected, .expected]),
+    ("published_after_deleting_second_asset", [.upload, .delete, .upload, .publish],
+      [.expected, .expected, .alreadyPublished, .expected])
+  ]
+
+private def draftWriteCorpus : String := String.join <| draftWriteCases.map fun (id, mutations, observations) =>
+  let sent := DraftWriteGuard.approved mutations observations
+  (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "draft-write-guard"), ("id", .str id),
+    ("plan", Lean.toJson (mutations.map mutationName)), ("observations", Lean.toJson (observations.map observationName)),
+    ("expected", Lean.toJson (sent.map mutationName)),
+    ("succeeded", Lean.toJson (sent.length == mutations.length))
+  ]).compress ++ "\n"
+
+private def corpus : String := publicationCorpus ++ uploadIdentityCorpus ++ draftWriteCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -253,6 +288,12 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: upload_by_tag"
       return 2
     IO.println "upload_by_tag: tag_reassigned"
+    let some (staleId, _, _) := draftWriteCases.find? (fun (_, plan, observations) =>
+        observations.head? == some .expected &&
+          (DraftWriteGuard.approved plan observations).length < plan.length) | do
+      IO.eprintln "missed GitHub release publication variant: reuses_previous_draft_check"
+      return 2
+    IO.println s!"reuses_previous_draft_check: {staleId}"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

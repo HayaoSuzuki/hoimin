@@ -149,6 +149,11 @@ deletes the asset ID from that draft's inventory. After an upload attempt, it ve
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
 assets against the run's checksum manifest and leaves those assets untouched.
+Before each asset deletion, upload, or publish request, the job reads the
+release by ID and checks that it still has the reserved tag and is a draft.
+A failed read or a mismatch stops the job. The read and the write are
+separate requests, so the release can still change between them.
+[GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
 After the publish request, the job reads the release by ID and checks its tag
 and published status. Success also requires a matching asset listing. If the
 request applied before its reply was lost, these reads can still confirm

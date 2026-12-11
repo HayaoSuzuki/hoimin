@@ -71,7 +71,9 @@ def find_release(tag: str, pages: object) -> tuple[int, bool] | None:
     return selected
 
 
-def is_expected_published_release(document: object, release_id: str, tag: str) -> bool:
+def is_expected_release(
+    document: object, release_id: str, tag: str, *, draft: bool
+) -> bool:
     if not isinstance(document, dict):
         return False
     observed_id = document.get("id")
@@ -79,7 +81,7 @@ def is_expected_published_release(document: object, release_id: str, tag: str) -
         type(observed_id) is int
         and str(observed_id) == release_id
         and document.get("tag_name") == tag
-        and document.get("draft") is False
+        and document.get("draft") is draft
     )
 
 
@@ -175,11 +177,24 @@ def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
         sys.exit("Remote assets differ from the verified release files")
 
 
+def verify_release_identity(
+    content: bytes, release_id: str, tag: str, *, draft: bool
+) -> None:
+    expected = "a draft" if draft else "published"
+    try:
+        document: object = json.loads(content)
+    except ValueError:
+        sys.exit("Malformed release response")
+    if not is_expected_release(document, release_id, tag, draft=draft):
+        sys.exit(f"Release {release_id} is not {expected} for tag {tag}")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("input_file", type=Path)
     action = parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--find-release", metavar="TAG")
+    action.add_argument("--verify-draft", nargs=2, metavar=("ID", "TAG"))
     action.add_argument("--verify-published", nargs=2, metavar=("ID", "TAG"))
     action.add_argument("--list-names", action="store_true")
     action.add_argument("--list-pending", type=Path)
@@ -197,14 +212,11 @@ def main() -> None:
         )
         sys.stdout.write(state + "\n")
         return
-    if args.verify_published is not None:
-        release_id, tag = args.verify_published
-        try:
-            document: object = json.loads(content)
-        except ValueError:
-            sys.exit("Malformed published release response")
-        if not is_expected_published_release(document, release_id, tag):
-            sys.exit(f"Release {release_id} is not published for tag {tag}")
+    if selector := args.verify_draft or args.verify_published:
+        release_id, tag = selector
+        verify_release_identity(
+            content, release_id, tag, draft=args.verify_draft is not None
+        )
         return
     run_asset_command(content, args)
 

@@ -621,4 +621,36 @@ theorem deletion_is_bound_to_a_nonmatching_listed_asset (name : String) (rows : 
 
 end UploadIdentity
 
+namespace DraftWriteGuard
+
+inductive Mutation | delete | upload | publish
+  deriving DecidableEq, Repr
+
+inductive Observation | expected | wrongTag | wrongId | alreadyPublished | unavailable | malformed
+  deriving DecidableEq, Repr
+
+/-- Each write requires its own successful read of the intended draft.
+    These observations are separate HTTP requests, not server preconditions. -/
+def approved : List Mutation → List Observation → List Mutation
+  | mutation :: remaining, .expected :: observations =>
+    mutation :: approved remaining observations
+  | _, _ => []
+
+theorem approved_writes_stop_at_first_unconfirmed_draft (plan : List Mutation)
+    (observations : List Observation) :
+    approved plan observations = plan.take (observations.takeWhile (· == .expected)).length := by
+  induction plan generalizing observations with
+  | nil => simp [approved]
+  | cons mutation plan ih =>
+    cases observations with
+    | nil => simp [approved]
+    | cons observed rest =>
+      cases observed <;> simp [approved, List.takeWhile, ih] <;> rfl
+
+theorem refuses_upload_after_delete_if_draft_changed :
+    approved [.delete, .upload, .publish] [.expected, .alreadyPublished, .expected] =
+      [.delete] := by decide
+
+end DraftWriteGuard
+
 end HoiminOracle.GitHubReleasePublication
