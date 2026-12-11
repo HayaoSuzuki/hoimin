@@ -13,7 +13,7 @@ import zipfile
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
-from typing import BinaryIO, NotRequired, TypedDict, cast
+from typing import BinaryIO, NotRequired, TypedDict, cast, override
 
 import archive_smoke
 import pytest
@@ -78,6 +78,17 @@ class ArchiveCopyFixture(TypedDict):
     published: list[int] | None
 
 
+class ManifestScan(TypedDict):
+    wire: list[int]
+    row: list[int]
+    chunk_bytes: int
+
+
+class ManifestScanFixture(TypedDict):
+    manifest_scan: ManifestScan
+    listed: bool
+
+
 def cases(section: str = "pipeline") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-artifact.jsonl"
     rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
@@ -85,7 +96,11 @@ def cases(section: str = "pipeline") -> list[object]:
         pytest.param(row, id=row["id"])
         for row in rows
         if next(
-            (key for key in ("files", "startup", "archive_copy") if key in row),
+            (
+                key
+                for key in ("files", "startup", "archive_copy", "manifest_scan")
+                if key in row
+            ),
             "pipeline",
         )
         == section
@@ -115,6 +130,69 @@ def package_bytes(kind: str, executable: bytes) -> bytes:
 
 def sha256(content: bytes) -> str:
     return hashlib.sha256(content).hexdigest()
+
+
+@pytest.mark.parametrize("tail_changed", [False, True])
+def test_snapshot_hashes_all_manifest_chunks_after_a_matching_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, tail_changed: bool
+) -> None:
+    source = tmp_path / "release.zip"
+    source.write_bytes(b"verified artifact")
+    digest = sha256(source.read_bytes())
+    expected_row = f"{digest}  {source.name}".encode()
+    limit = 64 * 1024
+    manifest = b"x" * (limit - 7) + b"\r" + expected_row + b"\r\n" + b"y" * limit
+    delivered = manifest[:-1] + b"z" if tail_changed else manifest
+    sizes: list[int] = []
+
+    class BoundedManifest(io.BytesIO):
+        @override
+        def read(self, size: int | None = -1, /) -> bytes:
+            assert size is not None
+            assert 0 < size <= limit
+            data = super().read(size)
+            sizes.append(len(data))
+            return data
+
+    open_file = cast("Callable[..., BinaryIO]", builtins.open)
+
+    def open_input(path: Path, *args: object, **kwargs: object) -> BinaryIO:
+        if path == tmp_path / "SHA256SUMS":
+            return cast("BinaryIO", BoundedManifest(delivered))
+        return open_file(path, *args, **kwargs)
+
+    monkeypatch.setattr(wheel_smoke, "open", open_input, raising=False)
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    if tail_changed:
+        with pytest.raises(ValueError, match="differs from the validation job"):
+            wheel_smoke.snapshot_artifact(
+                source, snapshot, manifest_sha256=sha256(manifest)
+            )
+    else:
+        captured, observed = wheel_smoke.snapshot_artifact(
+            source, snapshot, manifest_sha256=sha256(manifest)
+        )
+        assert captured.read_bytes() == source.read_bytes()
+        assert observed == digest
+    assert sum(sizes) == len(delivered)
+    assert sizes[-1] == 0
+
+
+@pytest.mark.parametrize("fixture", cases("manifest_scan"))
+def test_manifest_scanner_matches_the_modeled_row_and_hashes_the_full_input(
+    fixture: ManifestScanFixture, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    scan = fixture["manifest_scan"]
+    wire = bytes(scan["wire"])
+    row = bytes(scan["row"])
+    monkeypatch.setattr(wheel_smoke, "_SMOKE_MANIFEST_CHUNK_BYTES", scan["chunk_bytes"])
+    with io.BytesIO(wire) as stream:
+        digest, listed = wheel_smoke.read_smoke_manifest(stream, row)
+
+    assert digest == sha256(wire)
+    assert listed == fixture["listed"]
+    assert listed == (row in wire.splitlines())
 
 
 @pytest.mark.parametrize("fixture", cases("archive_copy"))

@@ -1,4 +1,5 @@
 import HoiminOracle.SmokeArtifactModel
+import HoiminOracle.SmokeManifestModel
 import Lean.Data.Json
 
 open HoiminOracle.SmokeArtifact
@@ -147,8 +148,48 @@ private def archiveCopyFixtures : List Json :=
           ("failure", .str failure), ("after_chunks", toJson after)]),
         ("read_sizes", toJson result.readSizes), ("published", toJson result.published)]
 
+private structure ManifestFixture where
+  name : String
+  source : String
+  extra : Nat := 4
+  row : String := "0123  artifact.zip"
+
+private def manifestFixtures : List ManifestFixture := [
+  { name := "empty", source := "" },
+  { name := "no_delimiter_at_eof", source := "0123  artifact.zip" },
+  { name := "exact_lf", source := "ignored\n0123  artifact.zip\nafter" },
+  { name := "exact_cr", source := "ignored\r0123  artifact.zip\rafter" },
+  { name := "crlf_split_into_single_bytes", source := "ignored\r\n0123  artifact.zip\r\nafter", extra := 0 },
+  { name := "crlf_before_eof", source := "\r\n\r\n0123  artifact.zip\r\n" },
+  { name := "partial_match_at_eof", source := "0123  artifact.zi" },
+  { name := "matching_prefix_with_suffix", source := "0123  artifact.zip.bak\n" },
+  { name := "matching_suffix_with_prefix", source := "!0123  artifact.zip\r" },
+  { name := "matching_row_across_real_delimiter", source := "0123  arti\nfact.zip" },
+  { name := "rematches_after_bad_row", source := "0123  artifact.ziX\r0123  artifact.zip\n" },
+  { name := "repeated_row", source := "0123  artifact.zip\n0123  artifact.zip" },
+  { name := "nul_does_not_end_row", source := "0123  artifact.zip\x00\n" },
+  { name := "vertical_tab_does_not_end_row", source := "0123  artifact.zip\x0b\n" },
+  { name := "unicode_filename_split_inside_codepoint", source := "0123  検証.zip\r\n", extra := 0,
+    row := "0123  検証.zip" },
+  { name := "unicode_line_separator_is_not_a_delimiter", source := "0123  artifact.zip\u2028" },
+  { name := "different_spacing", source := "0123 artifact.zip\n0123   artifact.zip" },
+  { name := "matched_row_with_unrelated_suffix", source := "0123  artifact.zip\ntrailing digest input" },
+]
+
+private def manifestFixtureJson (fixture : ManifestFixture) : Json :=
+  let raw := fixture.source.toUTF8.data.toList
+  let row := fixture.row.toUTF8.data.toList
+  let listed := HoiminOracle.SmokeManifest.containsRow (archiveChunks fixture.extra raw) row
+  Json.mkObj [
+    ("schema", toJson (1 : Nat)), ("mode", .str "internal-fixture"),
+    ("id", .str s!"manifest_{fixture.name}"),
+    ("manifest_scan", Json.mkObj [("wire", toJson (raw.map UInt8.toNat)),
+      ("row", toJson (row.map UInt8.toNat)), ("chunk_bytes", toJson (fixture.extra + 1))]),
+    ("listed", toJson listed)]
+
 private def corpus : String :=
-  let rows := (fixtures ++ openedFixtures).map fixtureJson ++ startupFixtures ++ archiveCopyFixtures
+  let rows := (fixtures ++ openedFixtures).map fixtureJson ++ startupFixtures ++ archiveCopyFixtures ++
+    manifestFixtures.map manifestFixtureJson
   String.join (rows.map fun row => row.compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
@@ -167,6 +208,18 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "full archive read did not break the chunk bound"
       return 2
     IO.println "unbounded_archive_read: multiple_chunks_and_tail"
+    let row := "0123  artifact.zip".toUTF8.data.toList
+    let splitRow := archiveChunks 0 row
+    let rowWithSuffix := archiveChunks (row.length - 1) (row ++ [33])
+    unless HoiminOracle.SmokeManifest.containsRow splitRow row &&
+        !(splitRow.any fun chunk => HoiminOracle.SmokeManifest.containsRow [chunk] row) do
+      IO.eprintln "independent chunk scans did not miss the split manifest row"
+      return 2
+    unless !(HoiminOracle.SmokeManifest.containsRow rowWithSuffix row) &&
+        (rowWithSuffix.any fun chunk => HoiminOracle.SmokeManifest.containsRow [chunk] row) do
+      IO.eprintln "independent chunk scans did not accept a manifest row prefix"
+      return 2
+    IO.println "chunk_boundaries_are_not_record_boundaries: split_row_and_matching_prefix"
     for (entry, name) in startupEntries do
       for (mode, level) in modes.filter (fun pair => pair.1 != .enabled) do
         unless (enterSmoke entry mode).isNone && (enterSmoke entry mode false).isSome do

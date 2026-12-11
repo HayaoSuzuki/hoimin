@@ -35,6 +35,8 @@ COMMAND_TIMEOUT_SECONDS = 120
 REPORT_BYTE_LIMIT = 256 * 1024 * 1024
 REPORT_CHUNK_BYTES = 64 * 1024
 DIAGNOSTIC_PREVIEW_LIMIT = 4096
+_SMOKE_MANIFEST_CHUNK_BYTES = 64 * 1024
+_SMOKE_MANIFEST_DELIMITER = re.compile(rb"[\r\n]")
 
 
 @dataclass(frozen=True)
@@ -807,6 +809,35 @@ def wheel_path(
     )
 
 
+def read_smoke_manifest(stream: BinaryIO, expected_row: bytes) -> tuple[str, bool]:
+    """Hash the entire manifest and match an exact nonempty line."""
+    digest = hashlib.sha256()
+    # A mismatched row stays ineligible until the next delimiter.
+    matched: int | None = 0
+    listed = False
+
+    def advance(piece: bytes) -> int | None:
+        if matched is None or not expected_row.startswith(piece, matched):
+            return None
+        return matched + len(piece)
+
+    while chunk := stream.read(_SMOKE_MANIFEST_CHUNK_BYTES):
+        digest.update(chunk)
+        if listed:
+            continue
+        start = 0
+        # Treating CRLF as two delimiters adds only an empty row.
+        for delimiter in _SMOKE_MANIFEST_DELIMITER.finditer(chunk):
+            if advance(chunk[start : delimiter.start()]) == len(expected_row):
+                listed = True
+                break
+            matched = 0
+            start = delimiter.end()
+        if not listed:
+            matched = advance(chunk[start:])
+    return digest.hexdigest(), listed or matched == len(expected_row)
+
+
 def snapshot_artifact(
     source: Path, private_directory: Path, *, manifest_sha256: str | None
 ) -> tuple[Path, str]:
@@ -822,11 +853,20 @@ def snapshot_artifact(
         with open(
             source.parent / "SHA256SUMS", "rb", opener=_open_regular_smoke_input
         ) as stream:
-            manifest = stream.read()
-        if hashlib.sha256(manifest).hexdigest() != manifest_sha256:
+            try:
+                expected_row = f"{digest}  {artifact.name}".encode()
+            except UnicodeEncodeError:
+                # A bad manifest digest takes precedence over an unencodable filename.
+                manifest_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+                if manifest_digest == manifest_sha256:
+                    raise
+                listed = False
+            else:
+                manifest_digest, listed = read_smoke_manifest(stream, expected_row)
+        if manifest_digest != manifest_sha256:
             msg = "SHA256SUMS differs from the validation job's manifest"
             raise ValueError(msg)
-        if f"{digest}  {artifact.name}".encode() not in manifest.splitlines():
+        if not listed:
             msg = f"smoke artifact differs from the verified manifest: {artifact.name}"
             raise ValueError(msg)
     return artifact, digest

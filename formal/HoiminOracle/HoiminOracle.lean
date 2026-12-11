@@ -87,6 +87,7 @@ import HoiminOracle.WheelValidationModel
 import HoiminOracle.ReleaseAdmissionModel
 import HoiminOracle.ReleaseAttestationModel
 import HoiminOracle.SmokeArtifactModel
+import HoiminOracle.SmokeManifestModel
 import HoiminOracle.SmokeReportWireModel
 import HoiminOracle.SbomGraphModel
 import HoiminOracle.SbomCaptureModel

@@ -2341,6 +2341,15 @@ MODELS = (
         test_suite=("smoke_archive_extract_test.qnt", "SmokeArchiveExtractTest"),
     ),
     Model(
+        "smoke_manifest_scan.qnt",
+        "SmokeManifestScan",
+        "smoke_manifest_scan",
+        scenarios=("splitRowStep", "changedTailStep"),
+        scenario_steps=8,
+        simulation_mutant_step="stopsHashingAfterMatchStep",
+        test_suite=("smoke_manifest_scan_test.qnt", "SmokeManifestScanTest"),
+    ),
+    Model(
         "release_manifest_handoff.qnt",
         "ReleaseManifestHandoff",
         "release_manifest_handoff",
