@@ -8,13 +8,13 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
-from typing import TypedDict
+from typing import NamedTuple, TypedDict
 from unittest.mock import patch
 
 import pytest
 import yaml
 from pytest_mock import MockerFixture
-from release_dispatch_fixture import Child, Server, accept, read_server
+from release_dispatch_fixture import Server, accept, read_server
 from test_release import command
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,6 +30,14 @@ class Action(TypedDict, total=False):
     tag_exists: bool
     branch_exists: bool
     remote_tracking: bool
+    tag_revision: int
+    expected_commit: int | None
+
+
+class PreparationRun(NamedTuple):
+    id: int
+    checkout: int
+    expected_commit: int | None
 
 
 TraceRow = TypedDict(
@@ -130,6 +138,7 @@ def install_local_commands(tmp_path: Path, mocker: MockerFixture) -> None:
             "GH_REPO": "HayaoSuzuki/hoimin",
             "TAG": "v1.2.3",
             "MANUAL_TAG": "v1.2.3",
+            "EXPECTED_COMMIT": "",
         },
     )
 
@@ -143,7 +152,9 @@ def preparation_result(
 ) -> dict[str, str | int]:
     if result.returncode != 0:
         assert not output.exists()
-        assert not (repo / "release-assets").exists()
+        assert not (repo / "dist").exists()
+        if "PyPI tag does not match the requested release commit." in result.stderr:
+            return {"kind": "commit_mismatch"}
         if "+ git merge-base --is-ancestor " in result.stderr:
             return {"kind": "not_reachable"}
         assert "+ git rev-parse " in result.stderr
@@ -165,7 +176,7 @@ def preparation_result(
 def prepare_child(
     parent: Path,
     revisions: dict[int, str],
-    child: Child,
+    child: PreparationRun,
     *,
     action: Action,
     script: str,
@@ -173,23 +184,31 @@ def prepare_child(
     workspace = parent.parent
     repo = Path(tempfile.mkdtemp(prefix="prepare-", dir=workspace))
     git(workspace, "clone", "-q", str(parent), str(repo))
-    git(repo, "checkout", "--detach", revisions[child["checkout"]])
-    if not action["tag_exists"]:
+    git(repo, "checkout", "--detach", revisions[child.checkout])
+    tag_revision = action["tag_revision"]
+    if action.get("tag_exists", True):
+        git(repo, "update-ref", "refs/tags/v1.2.3", revisions[tag_revision])
+    else:
         git(repo, "tag", "-d", "v1.2.3")
-    if action["branch_exists"]:
+    if action.get("branch_exists", False):
         git(repo, "branch", "v1.2.3", revisions[2])
-    if action["remote_tracking"]:
+    if action.get("remote_tracking", False):
         git(repo, "update-ref", "refs/remotes/origin/v1.2.3", revisions[2])
     output = repo / "outputs"
     with patch.dict(
         os.environ,
         GITHUB_OUTPUT=str(output),
-        GITHUB_RUN_ID=str(child["id"]),
+        GITHUB_RUN_ID=str(child.id),
         GITHUB_RUN_ATTEMPT="1",
-        EXPECTED_TAG_COMMIT=revisions[1 if action["tag_exists"] else 2],
+        EXPECTED_TAG_COMMIT=revisions[
+            tag_revision if action.get("tag_exists", True) else 2
+        ],
+        EXPECTED_COMMIT=revisions[child.expected_commit]
+        if child.expected_commit is not None
+        else "",
     ):
         result = command("bash", "-e", "-x", "-c", script, cwd=repo)
-    return preparation_result(repo, output, result, child["id"], revisions)
+    return preparation_result(repo, output, result, child.id, revisions)
 
 
 @pytest.mark.skipif(
@@ -293,6 +312,7 @@ def test_release_dispatch_and_captured_checkout_match_lean(
     jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
     producer = jobs["dispatch-pypi"]["steps"][0]
     assert producer["env"]["TAG"] == "${{ needs.prepare.outputs.tag }}"
+    assert producer["env"]["COMMIT"] == "${{ needs.prepare.outputs.commit }}"
     preparation = jobs["pypi-prepare"]
     checkout = next(
         step
@@ -305,17 +325,23 @@ def test_release_dispatch_and_captured_checkout_match_lean(
         step for step in preparation["steps"] if step.get("id") == "prepare"
     )
     assert consumer["env"]["MANUAL_TAG"] == "${{ inputs.pypi_tag }}"
+    assert consumer["env"]["EXPECTED_COMMIT"] == "${{ inputs.pypi_commit }}"
     assert preparation["outputs"]["production"] == "${{ inputs.pypi_production }}"
     path = parent / "server.json"
     server: Server = {"main": 1, "attempts": 0, "waiting": [], "runs": []}
     path.write_text(json.dumps(server))
+    (parent / "revisions.json").write_text(
+        json.dumps({sha: revision for revision, sha in revisions.items()})
+    )
 
     for row in case["trace"]:
         event = row["from"]
         observed: str | dict[str, str | int] | None = None
         match event["action"]:
             case "send":
-                with patch.dict(os.environ, DISPATCH_REPLY=event["reply"]):
+                with patch.dict(
+                    os.environ, DISPATCH_REPLY=event["reply"], COMMIT=revisions[1]
+                ):
                     result = command("bash", "-e", "-c", producer["run"], cwd=parent)
                 observed = "acknowledged" if result.returncode == 0 else "failed"
                 server = read_server(path)
@@ -328,10 +354,14 @@ def test_release_dispatch_and_captured_checkout_match_lean(
                     revisions[event["revision"]],
                 )
             case "settle":
-                attempt = event["attempt"]
-                server["waiting"].remove(attempt)
+                pending = next(
+                    item
+                    for item in server["waiting"]
+                    if item["attempt"] == event["attempt"]
+                )
+                server["waiting"].remove(pending)
                 if event["accept"]:
-                    accept(server, attempt)
+                    accept(server, pending)
             case "prepare":
                 child = next(
                     child for child in server["runs"] if child["id"] == event["id"]
@@ -339,7 +369,17 @@ def test_release_dispatch_and_captured_checkout_match_lean(
                 observed = prepare_child(
                     parent,
                     revisions,
-                    child,
+                    PreparationRun(
+                        child["id"], child["checkout"], child["release_commit"]
+                    ),
+                    action=event,
+                    script=consumer["run"],
+                )
+            case "prepare_manual":
+                observed = prepare_child(
+                    parent,
+                    revisions,
+                    PreparationRun(123, server["main"], event["expected_commit"]),
                     action=event,
                     script=consumer["run"],
                 )
@@ -348,3 +388,19 @@ def test_release_dispatch_and_captured_checkout_match_lean(
         path.write_text(json.dumps(server))
         assert observed == row["result"]
         assert server == row["state"]
+
+
+@pytest.mark.skipif(
+    os.name != "posix", reason="The workflow executes on Ubuntu with Bash"
+)
+@pytest.mark.parametrize("commit", ["", "1234567"])
+def test_automatic_dispatch_requires_a_full_build_commit(
+    tmp_path: Path, mocker: MockerFixture, commit: str
+) -> None:
+    install_local_commands(tmp_path, mocker)
+    jobs = yaml.safe_load((ROOT / ".github/workflows/release.yml").read_text())["jobs"]
+    dispatch = jobs["dispatch-pypi"]["steps"][0]["run"]
+    with patch.dict(os.environ, COMMIT=commit):
+        result = command("bash", "-e", "-c", dispatch, cwd=tmp_path)
+    assert result.returncode != 0
+    assert not (tmp_path / "dispatch-args.json").exists()

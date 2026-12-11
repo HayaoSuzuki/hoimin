@@ -998,8 +998,9 @@ uv run --frozen --no-sync pytest tests/test_release_manifest_write_oracle.py
 `ReleaseDispatch` keeps the GitHub Release publish job result, the dispatch
 command result, and the child workflow run separate. The automatic dispatch
 requires the publish job's success, an enabled `PYPI_AUTO_PUBLISH` setting,
-and an eligible push on `main`. The command sends the release tag and requests
-production publication through the normal TestPyPI gate. Each accepted
+and an eligible push on `main`. The command sends the release tag and full
+build commit SHA and requests production publication through the normal
+TestPyPI gate. Each accepted
 request in the model creates a distinct run. A retry can create another run
 after a lost response, and an earlier unresolved request can still create its
 run after the retry. These transport outcomes are inputs to the model.
@@ -1007,7 +1008,10 @@ run after the retry. These transport outcomes are inputs to the model.
 
 The child uses the `main` revision captured for its own event. A re-run of that
 child keeps the checkout SHA. Preparation resolves the exact release tag ref
-and checks whether its commit is an ancestor of that checkout.
+and requires its commit to match the dispatched SHA before checking ancestry.
+This check covers tags moved to another reachable commit while a dispatch is
+pending. Manual recovery uses the exact tag and ancestry checks, with an
+optional expected commit.
 A fast-forward of `main` can still admit the original tag, and a new dispatch after a divergent
 rewrite can fail the ancestry check even when an earlier child can stage it.
 [Workflow dispatch event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [GitHub rerun semantics](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs).
@@ -1019,12 +1023,14 @@ provenance verification follow the ancestry check.
 
 [Lean](../HoiminOracle/HoiminOracle/ReleaseDispatchModel.lean) connects the
 automatic dispatch gate to the release publication model, proves that a lost
-reply and accepted retry can create two runs, and proves the captured-checkout
-condition for revision admission. Eight generated histories replay the actual
+reply and accepted retry can create two runs, and proves that automatic
+preparation admits only the dispatched commit reachable from the captured
+checkout. Ten generated histories replay the actual
 dispatch and preparation shell with a local service double and real Git ancestry
 checks. The histories cover refusal, late acceptance, a repeated attempt after a
-branch move, failed revision resolution, and same-name refs. They compare the
-resolved commit and artifact name emitted by the preparation step.
+branch move, failed revision resolution, same-name refs, tag reassignment
+while a request is pending, and manual recovery. They compare the commit
+sent by the producer and the commit and artifact name emitted by preparation.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/release_dispatch_test.qnt \

@@ -2284,6 +2284,7 @@ MODELS = (
             "lateDispatchStep",
             "pinnedCheckoutStep",
             "sameNameBranchStep",
+            "rejectsRetargetedTagStep",
         ),
         scenario_steps=8,
         simulation_mutant_step="trustsPublishedStateStep",

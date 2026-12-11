@@ -21,10 +21,13 @@ The previous `publish-pypi.yml` manual entry point is retired.
    Build Config URI expected for the registered PyPI publisher.
 2. When the repository variable `PYPI_AUTO_PUBLISH` equals `true`, an
    `actions: write` job dispatches a publication-only run of `release.yml` on
-   `main`. It executes no checked-out code. The direct dispatch runs the index
-   uploads under the registered Trusted Publisher and its environments.
-3. The publication run resolves the tag once and downloads the wheels and
-   `SHA256SUMS` by GitHub asset ID. Before staging, it rereads the same release
+   `main`, passing the release tag and the original build commit SHA. The
+   dispatch step uses the GitHub CLI with workflow inputs. The index uploads
+   run under the registered Trusted Publisher and its environments.
+   [GitHub workflow dispatch](https://docs.github.com/en/rest/actions/workflows#create-a-workflow-dispatch-event).
+3. The publication run resolves the tag in its checkout and checks that it
+   still points to the supplied commit before downloading any wheels or
+   `SHA256SUMS`. It downloads them by GitHub asset ID and rereads the same release
    by ID and requires the expected tag, published full-release status, and the
    same required asset IDs. It checks any digests GitHub supplies and resolves
    the current Git tag, including any annotated tag objects, to the same commit
@@ -45,6 +48,8 @@ The previous `publish-pypi.yml` manual entry point is retired.
 
 The automatic publisher dispatch is a separate Actions run. Watch both runs;
 a successful GitHub Release build alone does not mean PyPI publication passed.
+For a manual recovery, `pypi_tag` can be supplied on its own. Pass the full
+`pypi_commit` SHA as well to pin the recovery to a specific build commit.
 An empty `pypi_tag` retains the existing manual build-preview behavior and
 never publishes to either index. PR previews never dispatch PyPI publication.
 

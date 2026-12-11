@@ -12,6 +12,10 @@ on:
         description: Existing release tag for PyPI recovery (empty for build preview)
         type: string
         default: ''
+      pypi_commit:
+        description: Expected full release commit SHA (optional for manual recovery)
+        type: string
+        default: ''
       pypi_production:
         description: Publish to PyPI after TestPyPI verification
         type: boolean
@@ -963,11 +967,16 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           MANUAL_TAG: ${{ inputs.pypi_tag }}
+          EXPECTED_COMMIT: ${{ inputs.pypi_commit }}
         run: |
           set -euo pipefail
           tag="$MANUAL_TAG"
           [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]
           commit=$(git rev-parse "refs/tags/$tag^{commit}")
+          if [[ -n "$EXPECTED_COMMIT" && "$commit" != "$EXPECTED_COMMIT" ]]; then
+            echo 'PyPI tag does not match the requested release commit.' >&2
+            exit 1
+          fi
           git merge-base --is-ancestor "$commit" HEAD
           uv run --frozen --no-sync python -m tools.pypi_provenance stage-release \
             --tag "$tag" --commit "$commit" --output dist
@@ -1001,7 +1010,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           TAG: ${{ needs.prepare.outputs.tag }}
-        run: gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_production=true
+          COMMIT: ${{ needs.prepare.outputs.commit }}
+        run: |
+          set -euo pipefail
+          if [[ ! "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            echo 'Cannot dispatch PyPI publication without the full build commit SHA.' >&2
+            exit 1
+          fi
+          gh workflow run release.yml --ref main -f pypi_tag="$TAG" -f pypi_commit="$COMMIT" -f pypi_production=true
 
   testpypi-inspect:
     needs: [pypi-prepare]

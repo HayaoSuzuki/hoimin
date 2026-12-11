@@ -9,6 +9,7 @@ structure Source where
   cancelled : Bool
   publishOK : Bool
   tag : Nat
+  releaseCommit : Nat
 
 def eligible (source : Source) : Bool :=
   source.repositoryOK && source.mainPush && source.enabled && !source.cancelled && source.publishOK
@@ -22,6 +23,7 @@ inductive JobResult | skipped | failed | acknowledged
 structure Request where
   attempt : Nat
   tag : Nat
+  releaseCommit : Nat
   deriving DecidableEq, Repr
 
 structure Run where
@@ -45,7 +47,7 @@ already created a child run, or can still be processing the request. -/
 def dispatch (state : State) (source : Source) (reply : Reply) : State × JobResult :=
   if eligible source then
     let submitted := { state with attempts := state.attempts + 1 }
-    let request : Request := ⟨submitted.attempts, source.tag⟩
+    let request : Request := ⟨submitted.attempts, source.tag, source.releaseCommit⟩
     match reply with
     | .refused => (submitted, .failed)
     | .accepted => (materialize submitted request, .acknowledged)
@@ -60,15 +62,19 @@ def settle (state : State) (attempt : Nat) (accepted : Bool) : State :=
     let settled := { state with waiting := state.waiting.filter (fun r => r.attempt != attempt) }
     if accepted then materialize settled request else settled
 
-inductive Preparation | unresolvedRevision | notReachable | admitted (commit : Nat)
+inductive Preparation | unresolvedRevision | commitMismatch | notReachable | admitted (commit : Nat)
   deriving DecidableEq, Repr
 
-/-- The checkout's exact tag ref supplies a commit for the ancestry check
-against the captured checkout of the child run. -/
-def prepare (run : Run) (tagCommit : Option Nat) (ancestor : Nat → Nat → Bool) : Preparation :=
+/-- The exact tag ref supplies a commit for the child checkout's ancestry check.
+An automatic dispatch also pins the producer's release commit. -/
+def prepare (checkout : Nat) (tagCommit expectedCommit : Option Nat)
+    (ancestor : Nat → Nat → Bool) : Preparation :=
   match tagCommit with
   | none => .unresolvedRevision
-  | some commit => if ancestor commit run.checkout then .admitted commit else .notReachable
+  | some commit =>
+    if expectedCommit = none ∨ expectedCommit = some commit then
+      if ancestor commit checkout then .admitted commit else .notReachable
+    else .commitMismatch
 
 theorem automatic_dispatch_requires_published_release (release : GitHubReleasePublication.Release count)
     (publication : GitHubReleasePublication.Job count) (source : Source)
@@ -91,8 +97,8 @@ theorem accepted_without_reply_then_retry_creates_two_runs (state : State) (sour
     let retry := dispatch { first with main := head } source .accepted
     (dispatch state source .acceptedWithoutReply).2 = .failed ∧ retry.2 = .acknowledged ∧
     retry.1.runs = state.runs ++ [
-      ⟨state.runs.length + 1, ⟨state.attempts + 1, source.tag⟩, state.main⟩,
-      ⟨state.runs.length + 2, ⟨state.attempts + 2, source.tag⟩, head⟩] := by
+      ⟨state.runs.length + 1, ⟨state.attempts + 1, source.tag, source.releaseCommit⟩, state.main⟩,
+      ⟨state.runs.length + 2, ⟨state.attempts + 2, source.tag, source.releaseCommit⟩, head⟩] := by
   simp [dispatch, materialize, allowed, List.append_assoc, Nat.add_assoc]
 
 theorem settle_does_not_consume_a_later_dispatch (state : State) (source : Source)
@@ -101,8 +107,8 @@ theorem settle_does_not_consume_a_later_dispatch (state : State) (source : Sourc
     let pending := (dispatch state source .unresolved).1
     let retry := (dispatch { pending with main := head } source .accepted).1
     (settle retry (state.attempts + 1) true).runs = state.runs ++ [
-      ⟨state.runs.length + 1, ⟨state.attempts + 2, source.tag⟩, head⟩,
-      ⟨state.runs.length + 2, ⟨state.attempts + 1, source.tag⟩, head⟩] := by
+      ⟨state.runs.length + 1, ⟨state.attempts + 2, source.tag, source.releaseCommit⟩, head⟩,
+      ⟨state.runs.length + 2, ⟨state.attempts + 1, source.tag, source.releaseCommit⟩, head⟩] := by
   have noEarlier : state.waiting.find? (fun request => request.attempt == state.attempts + 1) = none := by
     apply List.find?_eq_none.mpr
     intro request member
@@ -112,20 +118,31 @@ theorem settle_does_not_consume_a_later_dispatch (state : State) (source : Sourc
     omega
   simp [dispatch, settle, materialize, allowed, List.find?_append, noEarlier, List.append_assoc, Nat.add_assoc]
 
-theorem admitted_commit_is_ancestor_of_captured_checkout (run : Run) (tagCommit : Option Nat)
+theorem admitted_commit_matches_tag_and_requested_revision (checkout : Nat) (tagCommit expectedCommit : Option Nat)
     (ancestor : Nat → Nat → Bool) (commit : Nat)
-    (admitted : prepare run tagCommit ancestor = .admitted commit) :
-    tagCommit = some commit ∧ ancestor commit run.checkout = true := by
+    (admitted : prepare checkout tagCommit expectedCommit ancestor = .admitted commit) :
+    tagCommit = some commit ∧ (expectedCommit = none ∨ expectedCommit = some commit) ∧
+      ancestor commit checkout = true := by
   cases tagCommit with
   | none => simp [prepare] at admitted
   | some revision =>
-    by_cases reachable : ancestor revision run.checkout
-    · simp [prepare, reachable] at admitted
-      subst revision
-      simp [reachable]
-    · simp [prepare, reachable] at admitted
+    by_cases matching : expectedCommit = none ∨ expectedCommit = some revision
+    · by_cases reachable : ancestor revision checkout
+      · simp [prepare, matching, reachable] at admitted
+        subst revision
+        simp [matching, reachable]
+      · simp [prepare, matching, reachable] at admitted
+    · simp [prepare, matching] at admitted
 
-theorem preparation_requires_a_tag (run : Run) (ancestor : Nat → Nat → Bool) :
-    prepare run none ancestor = .unresolvedRevision := rfl
+theorem automatic_preparation_matches_dispatch_commit (run : Run) (tagCommit : Option Nat)
+    (ancestor : Nat → Nat → Bool) (commit : Nat)
+    (admitted : prepare run.checkout tagCommit (some run.request.releaseCommit) ancestor = .admitted commit) :
+    commit = run.request.releaseCommit ∧ ancestor commit run.checkout = true := by
+  have evidence := admitted_commit_matches_tag_and_requested_revision _ _ _ _ _ admitted
+  exact ⟨by simpa [eq_comm] using evidence.2.1, evidence.2.2⟩
+
+theorem preparation_requires_a_tag (checkout : Nat) (expectedCommit : Option Nat)
+    (ancestor : Nat → Nat → Bool) :
+    prepare checkout none expectedCommit ancestor = .unresolvedRevision := rfl
 
 end HoiminOracle.ReleaseDispatch

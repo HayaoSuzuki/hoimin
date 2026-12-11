@@ -75,6 +75,7 @@ def run_prepare(tmp_path: Path, case: Scenario) -> subprocess.CompletedProcess[s
         "GIT_CONFIG_GLOBAL": os.devnull,
         "GH_REPO": "HayaoSuzuki/hoimin",
         "MANUAL_TAG": "v1.2.3",
+        "EXPECTED_COMMIT": "",
         "GITHUB_OUTPUT": str(tmp_path / "job-outputs"),
         "GITHUB_RUN_ID": "123",
         "GITHUB_RUN_ATTEMPT": "1",

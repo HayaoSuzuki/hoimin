@@ -570,6 +570,14 @@ def assert_github_release(workflow: str) -> None:
                     "type": "string",
                     "default": "",
                 },
+                "pypi_commit": {
+                    "description": (
+                        "Expected full release commit SHA "
+                        "(optional for manual recovery)"
+                    ),
+                    "type": "string",
+                    "default": "",
+                },
                 "pypi_production": {
                     "description": "Publish to PyPI after TestPyPI verification",
                     "type": "boolean",
@@ -771,9 +779,15 @@ def assert_release_entry_gates(jobs: dict[str, dict[str, object]]) -> None:
         "github.ref == 'refs/heads/main' && github.event_name == 'push' && "
         "needs.publish.result == 'success' && vars.PYPI_AUTO_PUBLISH == 'true'"
     )
-    assert named_step(dispatch, "Dispatch publication on main")["run"] == (
-        'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
-        "-f pypi_production=true"
+    send = named_step(dispatch, "Dispatch publication on main")
+    assert mapping(send["env"])["COMMIT"] == "${{ needs.prepare.outputs.commit }}"
+    assert (
+        string(send["run"])
+        .rstrip()
+        .endswith(
+            'gh workflow run release.yml --ref main -f pypi_tag="$TAG" '
+            '-f pypi_commit="$COMMIT" -f pypi_production=true'
+        )
     )
 
 
