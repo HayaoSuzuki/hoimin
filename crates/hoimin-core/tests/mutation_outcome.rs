@@ -197,6 +197,37 @@ fn executed_wire_with_elapsed(elapsed: &serde_json::Value) -> serde_json::Value 
 }
 
 #[test]
+fn report_payload_shapes_match_lean() {
+    #[derive(serde::Deserialize)]
+    struct Fixture {
+        id: String,
+        site: String,
+        raw: String,
+        accepted: bool,
+    }
+
+    let corpus = include_str!("../../../formal/HoiminOracle/corpus/report-payload-shape.jsonl");
+    assert_ne!(corpus, "");
+    for line in corpus.lines() {
+        let fixture: Fixture = serde_json::from_str(line).unwrap();
+        let accepted = match fixture.site.as_str() {
+            "baseline_output" => {
+                serde_json::from_str::<hoimin_core::OutputEvent>(&fixture.raw).is_ok()
+            }
+            "executed" | "reused" | "mutant_output" | "elapsed" => {
+                serde_json::from_str::<MutationOutcome>(&fixture.raw).is_ok()
+            }
+            site => panic!("unknown report payload site: {site}"),
+        };
+        assert_eq!(
+            accepted, fixture.accepted,
+            "{}: {}",
+            fixture.id, fixture.raw
+        );
+    }
+}
+
+#[test]
 fn executed_elapsed_rejects_sequence_alias() {
     // Arrange
     let encoded = executed_wire_with_elapsed(&serde_json::json!([0, 0]));

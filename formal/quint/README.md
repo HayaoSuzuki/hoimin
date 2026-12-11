@@ -1904,6 +1904,18 @@ validation. A malformed header after decoded bytes can fail the archive read.
 A malformed JSONL line can also stop parsing before the reader inspects a
 later frame.
 
+The report reader requires named JSON fields inside executed and reused
+outcomes, baseline and mutant output references, and elapsed durations.
+The Lean model proves that passing the same values in field order cannot
+substitute for an object. Fifteen generated cases exercise the Rust
+decoder with objects, full positional arrays, and short positional
+arrays. Quint checks that a malformed payload terminates validation even
+after earlier objects have been accepted. Its negative control accepts
+the exact-arity arrays that the previous reader accepted.
+[Lean model](../HoiminOracle/HoiminOracle/ReportPayloadShapeModel.lean) ·
+[Quint model](report_payload_shape.qnt) ·
+[Rust replay](../../crates/hoimin-core/tests/mutation_outcome.rs).
+
 [The Lean frame model](../HoiminOracle/HoiminOracle/ReportArchiveFrameModel.lean)
 proves the frame bound for arbitrary event sequences and the precedence of
 frame exhaustion over header inspection. It also proves that terminal states

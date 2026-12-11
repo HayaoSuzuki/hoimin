@@ -70,6 +70,7 @@ import HoiminOracle.ReportSequenceCases
 import HoiminOracle.ReportArchiveFrameModel
 import HoiminOracle.ReportArchiveByteModel
 import HoiminOracle.ReportArchiveStoredModel
+import HoiminOracle.ReportPayloadShapeModel
 import HoiminOracle.ReleaseTagPushModel
 import HoiminOracle.ReleaseAncestryModel
 import HoiminOracle.PyPIPropagationModel

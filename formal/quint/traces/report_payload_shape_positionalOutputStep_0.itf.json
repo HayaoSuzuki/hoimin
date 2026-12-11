@@ -1,0 +1,732 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "checked": {
+          "#bigint": "0"
+        },
+        "payloads": [],
+        "phase": {
+          "tag": "Selecting",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "checked": {
+          "#bigint": "0"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "checked": {
+          "#bigint": "1"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Checking",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "checked": {
+          "#bigint": "2"
+        },
+        "payloads": [
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "BaselineOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Executed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Positional",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "MutantOutput",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Elapsed",
+              "value": {
+                "#tup": []
+              }
+            }
+          },
+          {
+            "shape": {
+              "tag": "Named",
+              "value": {
+                "#tup": []
+              }
+            },
+            "site": {
+              "tag": "Reused",
+              "value": {
+                "#tup": []
+              }
+            }
+          }
+        ],
+        "phase": {
+          "tag": "Rejected",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

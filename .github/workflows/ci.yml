@@ -472,6 +472,8 @@ jobs:
             HoiminOracle.ReportArchiveByteModel
             HoiminOracle.SnapshotReadModel
             HoiminOracle.ReportArchiveStoredModel
+            HoiminOracle.ReportPayloadShapeModel
+            ReportPayloadShapeAuditMain
             HoiminOracle.ReleaseTagPushModel
             HoiminOracle.ReleaseAncestryModel
             HoiminOracle.PyPIPropagationModel
@@ -1051,6 +1053,7 @@ jobs:
             'generate_report_archive_frame|corpus/report-archive-frame.jsonl|sensitivity'
             'generate_report_archive_byte|corpus/report-archive-byte.jsonl|sensitivity'
             'generate_report_archive_stored|corpus/report-archive-stored.jsonl|sensitivity'
+            'generate_report_payload_shape|corpus/report-payload-shape.jsonl|sensitivity'
             'generate_release_tag_push|corpus/release-tag-push.jsonl|sensitivity'
             'generate_release_tag_timeout|corpus/release-tag-timeout.jsonl|sensitivity'
             'generate_release_tag_snapshot|corpus/release-tag-snapshot.jsonl|sensitivity'

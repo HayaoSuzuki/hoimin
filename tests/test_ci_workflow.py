@@ -110,6 +110,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_report_archive_frame": "corpus/report-archive-frame.jsonl",
     "generate_report_archive_byte": "corpus/report-archive-byte.jsonl",
     "generate_report_archive_stored": "corpus/report-archive-stored.jsonl",
+    "generate_report_payload_shape": "corpus/report-payload-shape.jsonl",
     "generate_release_tag_push": "corpus/release-tag-push.jsonl",
     "generate_release_tag_timeout": "corpus/release-tag-timeout.jsonl",
     "generate_release_tag_snapshot": "corpus/release-tag-snapshot.jsonl",

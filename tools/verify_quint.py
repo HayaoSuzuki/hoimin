@@ -2719,6 +2719,15 @@ MODELS = (
         test_suite=("report_stored_read_test.qnt", "ReportStoredReadTest"),
     ),
     Model(
+        "report_payload_shape.qnt",
+        "ReportPayloadShape",
+        "report_payload_shape",
+        scenarios=("namedReportStep", "positionalOutputStep"),
+        scenario_steps=8,
+        simulation_mutant_step="acceptsPositionalStep",
+        test_suite=("report_payload_shape_test.qnt", "ReportPayloadShapeTest"),
+    ),
+    Model(
         "report_input_budget.qnt",
         "ReportJsonlBudget",
         "report_jsonl_budget",

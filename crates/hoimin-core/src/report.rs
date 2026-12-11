@@ -494,6 +494,7 @@ pub struct BaselineFinished {
     pub termination: ProcessTermination,
     pub elapsed_ms: u64,
     pub resource_mode: ResourceMode,
+    #[serde(deserialize_with = "deserialize_report_object")]
     pub output: OutputSpoolRef,
 }
 
@@ -726,6 +727,28 @@ impl<'de> Deserialize<'de> for OutputEvent {
         }
         .map_err(serde::de::Error::custom)
     }
+}
+
+pub(crate) fn deserialize_report_object<'de, D, T>(deserializer: D) -> Result<T, D::Error>
+where
+    D: serde::Deserializer<'de>,
+    T: Deserialize<'de>,
+{
+    struct ObjectVisitor<T>(std::marker::PhantomData<T>);
+
+    impl<'de, T: Deserialize<'de>> serde::de::Visitor<'de> for ObjectVisitor<T> {
+        type Value = T;
+
+        fn expecting(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+            formatter.write_str("a report object with named fields")
+        }
+
+        fn visit_map<M: serde::de::MapAccess<'de>>(self, map: M) -> Result<T, M::Error> {
+            T::deserialize(serde::de::value::MapAccessDeserializer::new(map))
+        }
+    }
+
+    deserializer.deserialize_map(ObjectVisitor(std::marker::PhantomData))
 }
 
 // Consume only the discriminator while the original JSON parser still owns the

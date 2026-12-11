@@ -4,6 +4,7 @@ use camino::Utf8PathBuf;
 use hoimin_budget_math::MutantTimeout;
 use serde::{Deserialize, Serialize};
 
+use crate::report::deserialize_report_object;
 use crate::{
     CommandArg, FingerprintInputFile, MutationCandidate, MutationProfile, MutationStatus,
     OutputSpoolRef, ProcessOutputState, ProcessTermination, ResourceMode, RunConfig, RunLimits,
@@ -151,14 +152,13 @@ pub struct StoredResult {
 
 /// A completed execution, a reusable conclusive result, or no classified completion.
 /// Diagnostics are independent evidence and never determine this outcome.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, Deserialize)]
-#[serde(rename_all = "snake_case", deny_unknown_fields)]
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MutationOutcome {
     Executed {
         termination: ProcessTermination,
         output_state: ProcessOutputState,
         output: OutputSpoolRef,
-        #[serde(deserialize_with = "deserialize_report_duration")]
         elapsed: Duration,
     },
     Reused {
@@ -166,6 +166,52 @@ pub enum MutationOutcome {
     },
     /// No classified completed result is available; the process may have started.
     NotRun,
+}
+
+impl<'de> Deserialize<'de> for MutationOutcome {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Executed {
+            termination: ProcessTermination,
+            output_state: ProcessOutputState,
+            #[serde(deserialize_with = "deserialize_report_object")]
+            output: OutputSpoolRef,
+            #[serde(deserialize_with = "deserialize_report_duration")]
+            elapsed: Duration,
+        }
+
+        #[derive(Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Reused {
+            status: ReusedMutationStatus,
+        }
+
+        // Struct variants also accept positional fields. Decode each payload as a map.
+        #[derive(Deserialize)]
+        #[serde(rename = "MutationOutcome", rename_all = "snake_case")]
+        enum Wire {
+            Executed(#[serde(deserialize_with = "deserialize_report_object")] Executed),
+            Reused(#[serde(deserialize_with = "deserialize_report_object")] Reused),
+            NotRun,
+        }
+
+        Ok(match Wire::deserialize(deserializer)? {
+            Wire::Executed(Executed {
+                termination,
+                output_state,
+                output,
+                elapsed,
+            }) => Self::Executed {
+                termination,
+                output_state,
+                output,
+                elapsed,
+            },
+            Wire::Reused(Reused { status }) => Self::Reused { status },
+            Wire::NotRun => Self::NotRun,
+        })
+    }
 }
 
 // Keep report durations equal to the public wire schema. Serde's standard Duration
