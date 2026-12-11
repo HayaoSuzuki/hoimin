@@ -866,7 +866,8 @@ jobs:
           }
           verify_publication() {
             gh api "$release_endpoint" > published-release.json || return
-            python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG"
+            python tools/release_draft.py published-release.json --verify-published "$release_id" "$TAG" \
+              --verified-manifest verified-release.SHA256SUMS
           }
           confirm_published_assets() {
             local manifest_sha256

@@ -83,6 +83,18 @@ private def fixtures : List Fixture := [
     [{ normal with publishedStatus := .missingPrerelease }]⟩,
   ⟨"published_release_has_numeric_prerelease_flag", publishedRelease,
     [{ normal with publishedStatus := .malformedPrerelease }]⟩,
+  ⟨"published_response_disagrees_with_matching_asset_listing", publishedRelease,
+    [{ normal with publishedAssets := .mismatching }, normal]⟩,
+  ⟨"acknowledged_publish_response_has_incomplete_assets", completeDraft,
+    [{ normal with publishedAssets := .incomplete }, normal]⟩,
+  ⟨"lost_publish_reply_response_omits_assets", completeDraft,
+    [{ normal with publish := .appliedWithoutReply, publishedAssets := .missing }, normal]⟩,
+  ⟨"published_response_has_malformed_assets", publishedRelease,
+    [{ normal with publishedAssets := .malformed }]⟩,
+  ⟨"published_response_has_duplicate_asset", publishedRelease,
+    [{ normal with publishedAssets := .duplicate }]⟩,
+  ⟨"published_response_has_starter_asset", publishedRelease,
+    [{ normal with publishedAssets := .starter }]⟩,
   ⟨"already_published_with_missing_asset", .published
     ⟨fun name => if name.val = 1 then .missing else .verified, true⟩, [normal]⟩,
   ⟨"already_published_with_different_manifest", .published
@@ -185,7 +197,7 @@ private def releaseListingName : ReleaseListing → String
   | .malformed => "malformed"
   | .duplicate => "duplicate"
 
-private def snapshotName : DraftSnapshot → String
+private def snapshotName : AssetSnapshot → String
   | .current => "current" | .mismatching => "mismatching" | .incomplete => "incomplete"
   | .missing => "missing" | .malformed => "malformed" | .duplicate => "duplicate"
   | .starter => "starter"
@@ -200,6 +212,7 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("publish_status_available", Lean.toJson job.publishStatusAvailable),
   ("published_status", .str (publishedStatusName job.publishedStatus)),
   ("published_listing", .str (listingName job.publishedListing)),
+  ("published_assets", .str (snapshotName job.publishedAssets)),
   ("preflight_listing", .str (preflightName job.preflightListing)),
   ("final_draft_assets", .str (snapshotName job.finalDraftAssets)),
   ("initial_listing", .str (releaseListingName job.initialListing)),
@@ -639,6 +652,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: ignores_final_draft_assets"
       return 2
     IO.println s!"ignores_final_draft_assets: {changedSnapshot.id}"
+    let some publishedSnapshot := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+        job.publishedAssets != .current &&
+          (reconciled fixture.initial { job with publishedAssets := .current }).succeeded &&
+          !(reconciled fixture.initial job).succeeded) | do
+      IO.eprintln "missed GitHub release publication variant: ignores_published_response_assets"
+      return 2
+    IO.println s!"ignores_published_response_assets: {publishedSnapshot.id}"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

@@ -218,7 +218,7 @@ def replacement_action(
     sys.exit(f"Release asset {name} now uses ID {observed_id}, expected {planned_id}")
 
 
-def verify_draft_assets(
+def verify_response_assets(
     release: dict[str, object], manifest: Path, replacement: list[str] | None
 ) -> None:
     expected = verified_digests(manifest.read_bytes())
@@ -227,7 +227,7 @@ def verify_draft_assets(
         name, planned_id = replacement
         sys.stdout.write(replacement_action(expected, pages, name, planned_id) + "\n")
     elif not release_matches_verified_assets(expected, pages):
-        sys.exit("Draft response assets differ from the verified release files")
+        sys.exit("Release response assets differ from the verified release files")
 
 
 def main() -> None:
@@ -247,10 +247,18 @@ def main() -> None:
     args = parser.parse_args()
     if args.print_manifest_sha256 and args.listing is None:
         parser.error("--print-manifest-sha256 requires --listing")
-    if args.verified_manifest is not None and args.verify_draft is None:
-        parser.error("--verified-manifest requires --verify-draft")
-    if args.replacement_target is not None and args.verified_manifest is None:
-        parser.error("--replacement-target requires --verified-manifest")
+    if args.verified_manifest is not None and not (
+        args.verify_draft or args.verify_published
+    ):
+        parser.error(
+            "--verified-manifest requires --verify-draft or --verify-published"
+        )
+    if args.replacement_target is not None and (
+        args.verify_draft is None or args.verified_manifest is None
+    ):
+        parser.error(
+            "--replacement-target requires --verify-draft and --verified-manifest"
+        )
     content = args.input_file.read_bytes()
     if args.find_release is not None:
         try:
@@ -271,7 +279,7 @@ def main() -> None:
             draft=args.verify_draft is not None,
         )
         if args.verified_manifest is not None:
-            verify_draft_assets(
+            verify_response_assets(
                 release, args.verified_manifest, args.replacement_target
             )
         return

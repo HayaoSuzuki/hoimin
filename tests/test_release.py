@@ -1246,7 +1246,8 @@ def publication(
         "    prerelease = state in ('draft-prerelease', 'published-prerelease')\n"
         "    listing = pathlib.Path('fixture-asset-listing.json').read_text()\n"
         "    assets, = json.loads(listing)\n"
-        "    if state == 'changed-before-patch':\n"
+        "    if state == 'changed-before-patch' or (not draft and "
+        "state in ('published-stale-inventory', 'ack-stale-inventory')):\n"
         "        assets[0]['digest'] = 'sha256:' + '0' * 64\n"
         "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft, "
         "'prerelease': prerelease, 'assets': assets}))\n"
@@ -1320,6 +1321,21 @@ def test_retagged_published_release_fails_on_rerun(
         ["api", "--paginate", "--slurp", "repos/owner/project/releases?per_page=100"],
         ["api", "repos/owner/project/releases/42"],
     ]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", ["published-stale-inventory", "ack-stale-inventory"], indirect=True
+)
+def test_published_response_must_match_the_verified_manifest(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+    tmp_path: Path,
+) -> None:
+    result, calls = publication
+
+    assert result.returncode != 0, result.stdout
+    assert calls[-1] == ["api", "repos/owner/project/releases/42"]
+    assert_manifest_receipt(tmp_path, succeeded=False)
 
 
 @pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")

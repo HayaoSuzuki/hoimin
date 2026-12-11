@@ -398,11 +398,12 @@ leave a complete asset. Following any upload attempt, the job checks the entire
 draft listing. Each required name must appear once in the uploaded state with
 the expected SHA-256 digest. A failed upload can still lead to publication if
 that check confirms all files. After the publish request, the job reads the
-release by ID and checks the returned ID, tag, `draft: false`, and
-`prerelease: false` before verifying the assets. It performs these reads after
-both acknowledged and lost replies. A rerun that finds an already published
-release performs the same identity check before verifying its assets and
-leaves them untouched. The request retains
+release by ID and checks the returned ID, tag, `draft: false`,
+`prerelease: false`, and the digest of each required asset in that response.
+It then verifies the paginated asset listing. It performs these reads after
+both acknowledged and lost replies and when a rerun finds an already
+published release. Only successful confirmation and a fresh matching Git tag
+read produce the manifest digest for automatic PyPI publication. The request retains
 `make_latest=legacy`, so GitHub selects Latest across tags.
 [GitHub CLI upload](https://cli.github.com/manual/gh_release_upload) ·
 [GitHub release API](https://docs.github.com/en/rest/releases/releases#get-a-release).
@@ -433,8 +434,10 @@ overwrite verified draft assets, bypass the digest checks, or trust an
 acknowledged publish request without reading the published assets. It also
 detects a rerun that accepts matching assets without confirming the release
 identity, a prerelease accepted in place of a full release, and a publish
-request sent after the final draft response reports a changed digest. The
-fifty-five publication cases run the actual verification CLI and publish
+request sent after the final draft response reports a changed digest. A
+matching paginated listing can hide a changed digest in the published release
+response when the embedded assets are ignored. The sixty-one publication cases
+run the actual verification CLI and publish
 shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable or

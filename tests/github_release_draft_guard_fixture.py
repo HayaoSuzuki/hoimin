@@ -125,7 +125,15 @@ def main() -> int:
         emit_annotated_tag()
     elif call == READ_DRAFT:
         if PUBLISH in prior:
-            emit({"id": 42, "tag_name": "v1.2.3", "draft": False, "prerelease": False})
+            emit(
+                {
+                    "id": 42,
+                    "tag_name": "v1.2.3",
+                    "draft": False,
+                    "prerelease": False,
+                    "assets": observed_assets(case, prior, after_inventory=True),
+                }
+            )
         else:
             return emit_draft(
                 case["observations"][prior.count(READ_DRAFT)],

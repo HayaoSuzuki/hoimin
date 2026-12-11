@@ -78,7 +78,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -155,7 +156,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -232,7 +234,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": false
       }
     },
     {
@@ -309,7 +312,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -386,7 +390,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -463,7 +468,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -540,7 +546,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -617,7 +624,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -694,7 +702,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -771,7 +780,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -848,7 +858,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -925,7 +936,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1002,7 +1014,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1079,7 +1092,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1156,7 +1170,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1233,7 +1248,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1310,7 +1326,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1387,7 +1404,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1464,7 +1482,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1541,7 +1560,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     },
     {
@@ -1618,7 +1638,8 @@
         },
         "uploadedExtra": false,
         "verifiedDraftSnapshot": false,
-        "verifiedPublication": false
+        "verifiedPublication": false,
+        "verifiedPublishedSnapshot": true
       }
     }
   ],

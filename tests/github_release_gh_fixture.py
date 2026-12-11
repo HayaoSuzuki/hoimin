@@ -27,6 +27,7 @@ class Job(TypedDict):
     publish_status_available: bool
     published_status: str
     published_listing: str
+    published_assets: str
     final_draft_assets: str
 
 
@@ -192,7 +193,7 @@ def list_releases(release: Release, job: Job) -> tuple[str, bool]:
     ), listing != "unavailable"
 
 
-def emit_published_status(release: Release, status: str) -> None:
+def emit_published_status(release: Release, status: str, snapshot: str) -> None:
     # A nonzero command may still have written an apparently usable response.
     observed: dict[str, object] = {
         "id": 99 if status == "wrong_id" else 42,
@@ -206,7 +207,7 @@ def emit_published_status(release: Release, status: str) -> None:
         observed.pop("prerelease")
     elif status == "malformed_prerelease":
         observed["prerelease"] = 0
-    sys.stdout.write(json.dumps(observed) + "\n")
+    emit_release_snapshot(observed, release, snapshot)
 
 
 def emit_draft_status(release: Release, snapshot: str) -> None:
@@ -216,6 +217,12 @@ def emit_draft_status(release: Release, snapshot: str) -> None:
         "draft": True,
         "prerelease": False,
     }
+    emit_release_snapshot(record, release, snapshot)
+
+
+def emit_release_snapshot(
+    record: dict[str, object], release: Release, snapshot: str
+) -> None:
     rows = list(stored_assets(release).values())
     if rows:
         match snapshot:
@@ -326,7 +333,9 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
             ):
                 emit_draft_status(release, job["final_draft_assets"])
                 return "observe_draft", True
-            emit_published_status(release, job["published_status"])
+            emit_published_status(
+                release, job["published_status"], job["published_assets"]
+            )
             return "confirm_publication", job["publish_status_available"]
         case ["api", *parameters]:
             return invoke_api(parameters, release, job)

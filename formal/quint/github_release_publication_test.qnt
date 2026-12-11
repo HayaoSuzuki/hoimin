@@ -85,7 +85,7 @@ module GitHubReleasePublicationTest {
     .expect(s.release == Draft and s.phase == Failed and Safety)
 
   run preexistingPublicationWithDifferentAssetFailsTest = init.then(loadPublished(Previous))
-    .then(inspect).then(confirmPublication(true)).then(checkPublishedAssets(true))
+    .then(inspect).then(confirmPublication(true))
     .expect(s.release == Published and s.assets.get(1) == Previous and s.phase == Failed and Safety)
 
   run trustingPublishedStateViolatesSafetyTest = init
@@ -100,6 +100,22 @@ module GitHubReleasePublicationTest {
   run matchingAssetsWithoutFreshIdentityViolateSafetyTest = init.then(loadPublished(Verified))
     .then(inspect).then(skipsExistingIdentityCheck).then(checkPublishedAssets(true))
     .expect(complete and s.phase == Succeeded and not(Safety))
+
+  run stalePublishedResponseBlocksReuseTest = init.then(loadPublished(Verified)).then(inspect)
+    .then(confirmPublicationWithSnapshot(true, FullRelease, ChangedSnapshot, false, false))
+    .expect(complete and s.phase == Failed and Safety)
+    .then(checkPublishedAssets(true).fail())
+
+  run incompletePublishedResponseBlocksAcknowledgedWriteTest = init.then(createForUpload).then(uploadAll)
+    .then(checkReady).then(publish(Acknowledged))
+    .then(confirmPublicationWithSnapshot(true, FullRelease, IncompleteSnapshot, false, false))
+    .expect(complete and s.phase == Failed and Safety)
+    .then(inspect).then(confirmPublication(true)).then(checkPublishedAssets(true))
+    .expect(s.phase == Succeeded and Safety)
+
+  run acceptingSeparateMatchingListingViolatesSafetyTest = init.then(loadPublished(Verified)).then(inspect)
+    .then(confirmPublicationWithSnapshot(true, FullRelease, ChangedSnapshot, false, true))
+    .then(checkPublishedAssets(true)).expect(s.phase == Succeeded and not(Safety))
 
   run acknowledgedPatchConfirmedAsPrereleaseFailsTest = init.then(createForUpload).then(uploadAll)
     .then(checkReady).then(publish(Acknowledged))
