@@ -309,4 +309,40 @@ theorem integer_member_exact_bounds (exclusiveUpper : Nat) (value : Int) :
 theorem negative_zero_is_not_an_unsigned_member (exclusiveUpper : Nat) :
     unsignedMember exclusiveUpper (.number .negativeZero) = false := rfl
 
+inductive ReadbackInput
+  | snapshot | unusable | wrongSource | contradictory | truthy | repeatedSource | missingReason
+  deriving DecidableEq
+
+inductive NativeReadback
+  | commandFailed
+  | invalidJson
+  | invalidInputs
+  | inputs (observed : List ReadbackInput)
+  deriving DecidableEq
+
+def usableSnapshot : NativeReadback := .inputs [.snapshot, .snapshot]
+
+structure ReadbackPlan where
+  captured : NativeReadback := usableSnapshot
+  replacement : Option NativeReadback := none
+
+def validReadback (observed : NativeReadback) : Bool := observed == usableSnapshot
+
+def observeReadback (plan : ReadbackPlan) (reopenProducer := false) : NativeReadback :=
+  if reopenProducer then plan.replacement.getD plan.captured else plan.captured
+
+theorem accepted_readback_requires_two_usable_snapshot_entries (observed : NativeReadback) :
+    validReadback observed = true ↔ observed = .inputs [.snapshot, .snapshot] := by
+  simp [validReadback, usableSnapshot]
+
+theorem native_validation_of_a_snapshot_is_independent_of_producer_replacement
+    (captured : NativeReadback) (before after : Option NativeReadback) :
+    observeReadback ⟨captured, before⟩ = observeReadback ⟨captured, after⟩ := rfl
+
+theorem reopening_can_accept_a_replacement_for_a_rejected_snapshot :
+    let plan : ReadbackPlan := ⟨.commandFailed, some usableSnapshot⟩
+    validReadback (observeReadback plan true) = true ∧
+      validReadback (observeReadback plan) = false := by
+  exact ⟨rfl, rfl⟩
+
 end HoiminOracle.SmokeReportWire

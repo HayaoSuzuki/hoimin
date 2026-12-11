@@ -13,6 +13,16 @@ import wheel_smoke
 ROOT = Path(__file__).resolve().parents[1]
 
 
+class NativeReadback(TypedDict):
+    outcome: str
+    rows: NotRequired[list[str]]
+
+
+class ReadbackPlan(TypedDict):
+    captured: NativeReadback
+    replacement: NotRequired[NativeReadback]
+
+
 class Fixture(TypedDict):
     schema: int
     mode: str
@@ -27,15 +37,20 @@ class Fixture(TypedDict):
     invalid_summary: NotRequired[bool]
     invalid_lifecycle: NotRequired[bool]
     invalid_process_evidence: NotRequired[bool]
+    native_readback: NotRequired[ReadbackPlan]
     jsonl_valid: bool
     expected: bool
 
 
-def cases() -> list[object]:
+def cases(*, native_readback: bool = False) -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/smoke-report-wire.jsonl"
     with corpus.open(encoding="utf-8") as lines:
         rows = map(json.loads, lines)
-        return [pytest.param(row, id=row["id"]) for row in rows]
+        return [
+            pytest.param(row, id=row["id"])
+            for row in rows
+            if ("native_readback" in row) == native_readback
+        ]
 
 
 def exercise_with_report(
@@ -43,19 +58,64 @@ def exercise_with_report(
     monkeypatch: pytest.MonkeyPatch,
     stdout: bytes,
     report: bytes,
+    readback: ReadbackPlan | None = None,
 ) -> None:
     executable = directory / "hoimin.py"
     executable.write_text(
         """\
+import json
 import sys
 from pathlib import Path
 
+source = Path(__file__).parent
 if sys.argv[1] == "--version":
     print("hoimin 1.2.3")
 elif sys.argv[1] == "--help":
     print("Usage: hoimin")
+elif sys.argv[1] == "progress":
+    plan = json.loads((source / "readback.json").read_text(encoding="utf-8"))
+    archive = (source / "saved.zst").read_bytes()
+    first, second = map(Path, sys.argv[2:])
+    assert first == second
+    observed = plan["captured"]
+    if "replacement" in plan:
+        replacement = (source / "replacement.zst").read_bytes()
+        Path("run.jsonl.zst").write_bytes(replacement)
+        if first.read_bytes() == replacement:
+            observed = plan["replacement"]
+        else:
+            assert first.read_bytes() == archive
+    else:
+        assert first.read_bytes() == archive
+
+    if observed["outcome"] == "command_failed":
+        print("fixture native reader rejected the report", file=sys.stderr)
+        sys.exit(2)
+    if observed["outcome"] == "invalid_json":
+        print("not JSON")
+    elif observed["outcome"] == "invalid_inputs":
+        print('{"inputs":{}}')
+    else:
+        entries = []
+        for kind in observed["rows"]:
+            row = {"source": str(first), "usable": True, "reason": None}
+            if kind == "unusable":
+                row.update(usable=False, reason="baseline_failed")
+            elif kind == "wrong_source":
+                row.update(source="unrelated")
+            elif kind == "contradictory":
+                row.update(reason="baseline_failed")
+            elif kind == "truthy":
+                row.update(usable=1)
+            elif kind == "missing_reason":
+                del row["reason"]
+            encoded = json.dumps(row)
+            if kind == "repeated_source":
+                encoded = '{"source":"unrelated",' + encoded[1:]
+            entries.append(encoded)
+        print('{"inputs":[' + ",".join(entries) + "]}")
 else:
-    source = Path(__file__).parent
+    assert sys.argv[1] == "run"
     path = Path(sys.argv[sys.argv.index("--report-out") + 1])
     path.write_bytes((source / "saved.zst").read_bytes())
     sys.stdout.buffer.write((source / "stdout").read_bytes())
@@ -64,6 +124,11 @@ else:
     )
     (directory / "stdout").write_bytes(stdout)
     (directory / "saved.zst").write_bytes(report)
+    if readback is None:
+        readback = {"captured": {"outcome": "inputs", "rows": ["snapshot", "snapshot"]}}
+    (directory / "readback.json").write_text(json.dumps(readback), encoding="utf-8")
+    if "replacement" in readback:
+        (directory / "replacement.zst").write_bytes(zstd.compress(b"replaced"))
     run = wheel_smoke.run
 
     def run_python(
@@ -152,3 +217,24 @@ def test_smoke_checks_the_exact_subprocess_report(
         }[fixture["exit_failure"]]
         with pytest.raises(AssertionError, match=error):
             exercise_with_report(tmp_path, monkeypatch, stdout, report)
+
+
+@pytest.mark.parametrize("fixture", cases(native_readback=True))
+def test_smoke_requires_native_readback(
+    fixture: Fixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    assert fixture["schema"] == 1
+    assert fixture["mode"] == "internal-fixture"
+    assert fixture["encoding"] == "complete"
+    stdout = fixture["stdout"].encode("utf-8")
+    report = zstd.compress(fixture["report"].encode("utf-8"))
+    readback = fixture["native_readback"]
+    if fixture["expected"]:
+        exercise_with_report(tmp_path, monkeypatch, stdout, report, readback)
+    elif readback["captured"]["outcome"] == "invalid_json":
+        with pytest.raises(json.JSONDecodeError):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report, readback)
+    else:
+        error = r"smoke report readback|command failed \(2\)|duplicate field"
+        with pytest.raises(AssertionError, match=error):
+            exercise_with_report(tmp_path, monkeypatch, stdout, report, readback)

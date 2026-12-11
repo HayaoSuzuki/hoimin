@@ -469,14 +469,18 @@ def assert_mutation_result(output: str) -> None:
     _assert_summary_counts(summary, status_counts, decidable)
 
 
-def assert_saved_report(stream: BinaryIO, stdout: bytes) -> None:
-    """Check one frame produced by the CLI against the captured stdout."""
+def assert_saved_report(
+    stream: BinaryIO, stdout: bytes, *, snapshot: BinaryIO | None = None
+) -> None:
+    """Check one frame against stdout and optionally preserve the checked bytes."""
     assert len(stdout) <= REPORT_BYTE_LIMIT, "saved report stdout exceeds the limit"
     decoder = zstd.ZstdDecompressor(
         options={zstd.DecompressionParameter.window_log_max: 23},
     )
     data = stream.read(4)
     assert data == b"\x28\xb5\x2f\xfd", "saved report has no Zstandard frame"
+    if snapshot is not None:
+        snapshot.write(data)
     stored = len(data)
     offset = 0
     while True:
@@ -502,8 +506,31 @@ def assert_saved_report(stream: BinaryIO, stdout: bytes) -> None:
             assert data, "saved report has a truncated frame"
             stored += len(data)
             assert stored <= REPORT_BYTE_LIMIT, "saved report exceeds the stored limit"
+            if snapshot is not None:
+                snapshot.write(data)
         else:
             assert chunk, "saved report decoder did not make progress"
+
+
+def _assert_report_readback(report_paths: list[str], output: bytes) -> None:
+    result = json.loads(
+        output,
+        object_pairs_hook=_ReportObject,
+        parse_constant=_reject_report_constant,
+    )
+    message = "smoke report readback requires two usable inputs from the saved snapshot"
+    assert isinstance(result, _ReportObject), message
+    result.require_unique("inputs")
+    inputs = result.get("inputs")
+    assert isinstance(inputs, list), message
+    assert len(inputs) == len(report_paths), message
+    for expected_path, entry in zip(report_paths, inputs, strict=True):
+        item = _require_report_fields(
+            entry, "readback input", "source", "usable", "reason"
+        )
+        assert item["source"] == expected_path, message
+        assert item["usable"] is True, message
+        assert item["reason"] is None, message
 
 
 def is_compatible_wheel(
@@ -771,9 +798,20 @@ def exercise_cli(
         text=False,
     )
     assert b"--python" not in completed.stdout
-    with report.open("rb") as stream:
-        assert_saved_report(stream, completed.stdout)
-    assert_mutation_result(completed.stdout.decode("utf-8"))
+    with tempfile.TemporaryDirectory(prefix="hoimin-smoke-report-") as directory:
+        snapshot = Path(directory).absolute() / report.name
+        with report.open("rb") as stream, snapshot.open("xb") as copy:
+            assert_saved_report(stream, completed.stdout, snapshot=copy)
+        assert_mutation_result(completed.stdout.decode("utf-8"))
+        # Progress takes two input paths. Its normal reader opens and checks both.
+        report_paths = [str(snapshot), str(snapshot)]
+        progress = run(
+            [str(executable), "progress", *report_paths],
+            cwd=fixture,
+            env=environment,
+            text=False,
+        )
+        _assert_report_readback(report_paths, progress.stdout)
     assert hashlib.sha256(target.read_bytes()).digest() == original
     assert "PYTHONPATH" not in environment
 

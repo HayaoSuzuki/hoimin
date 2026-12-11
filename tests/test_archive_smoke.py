@@ -43,6 +43,16 @@ def run_smoke_commands(
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin", "")
         assert kwargs["text"] is False
+        if argv[1] == "progress":
+            receipt = json.dumps(
+                {
+                    "inputs": [
+                        {"source": path, "usable": True, "reason": None}
+                        for path in argv[2:]
+                    ]
+                }
+            ).encode()
+            return subprocess.CompletedProcess(argv, 0, receipt, b"")
         output = (
             b'{"kind":"run_started","run_id":"fixture","schema_version":10,"sequence":1,'
             b'"resource_control":{"mode":"best_effort","mechanism":"fixture"}}\n'
@@ -200,7 +210,7 @@ def test_venv_interpreter_symlink_keeps_its_environment(
     exercise_cli(Path(sys.executable), python, tmp_path / "fixture", "0.3.0")
 
     assert python.is_symlink()
-    assert command.call_args.args[0][-4] == str(python.absolute())
+    assert command.call_args_list[-2].args[0][-4] == str(python.absolute())
 
 
 @pytest.mark.parametrize(

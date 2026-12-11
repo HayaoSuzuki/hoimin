@@ -461,12 +461,27 @@ constants, acceptance of numeric values with the wrong JSON type or
 range, keeping the last duplicate field, and partial matching of
 tagged objects, ignoring execution evidence, ignoring the reported
 status or summary counts, ignoring event order or identity, and ignoring
-baseline or resource evidence. The 244 Lean-generated cases run an actual
+baseline or resource evidence. The 260 Lean-generated cases run an actual
 subprocess that emits JSONL and saves Zstandard data.
 [Lean model](../HoiminOracle/HoiminOracle/SmokeReportWireModel.lean) ·
 [Lean report sequence model](../HoiminOracle/HoiminOracle/ReportSequenceModel.lean) ·
 [Quint model](smoke_report_wire.qnt) ·
 [Subprocess replay](../../tests/test_smoke_report_wire_oracle.py).
+
+The smoke runner copies the bounded compressed stream into a private
+file as it checks the decoded bytes against stdout. It passes that
+file twice to the installed CLI's `progress` command, which requires two
+inputs. Acceptance requires a successful command and two usable input
+entries for that file. This exercises the native report reader, including
+its stable candidate ID checks.
+
+`SmokeReportReadback` models byte comparison, replacement of the
+producer's path, and the native reader's observed result. Repeating the
+private path preserves the same input for both reads. The Lean fixtures
+check malformed results, unusable entries, and replacement in both
+directions. The Quint negative controls skip native validation or reopen
+the producer's path after byte comparison.
+[Quint model](smoke_report_readback.qnt).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/smoke_report_wire_test.qnt \

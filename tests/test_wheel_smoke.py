@@ -908,13 +908,16 @@ def test_mutation_result_rejects_duplicate_candidate_object() -> None:
 @given(payload=st.binary(max_size=8192))
 def test_saved_report_matches_exact_stdout_bytes(payload: bytes) -> None:
     # Arrange.
-    stream = io.BytesIO(zstd.compress(payload))
+    archived = zstd.compress(payload)
+    stream = io.BytesIO(archived)
+    snapshot = io.BytesIO()
 
     # Act.
-    result = wheel_smoke.assert_saved_report(stream, payload)
+    result = wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
 
     # Assert.
     assert result is None
+    assert snapshot.getvalue() == archived
 
 
 @pytest.mark.parametrize("damage", ["plain", "truncated", "appended", "mismatch"])
@@ -935,14 +938,42 @@ def test_saved_report_requires_the_complete_expected_frame(damage: str) -> None:
         wheel_smoke.assert_saved_report(stream, payload)
 
 
-def test_exercise_cli_uses_default_jsonl_output(
-    tmp_path: Path, mocker: MockerFixture
+@pytest.mark.parametrize("store_within_limit", [True, False])
+def test_saved_report_snapshot_copies_only_bounded_chunks(
+    monkeypatch: pytest.MonkeyPatch, *, store_within_limit: bool
+) -> None:
+    payload = bytes(range(64))
+    archived = zstd.compress(payload)
+    snapshot = io.BytesIO()
+    limit = len(archived) if store_within_limit else len(payload)
+    monkeypatch.setattr(wheel_smoke, "REPORT_BYTE_LIMIT", limit)
+    monkeypatch.setattr(wheel_smoke, "REPORT_CHUNK_BYTES", 7)
+    stream = io.BytesIO(archived)
+
+    if store_within_limit:
+        wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
+        assert snapshot.getvalue() == archived
+    else:
+        with pytest.raises(
+            AssertionError, match="saved report exceeds the stored limit"
+        ):
+            wheel_smoke.assert_saved_report(stream, payload, snapshot=snapshot)
+        assert len(snapshot.getvalue()) <= limit
+
+
+@pytest.mark.parametrize("readback_outcome", ["usable", "unusable", "wrong_source"])
+def test_exercise_cli_checks_the_report_snapshot(
+    tmp_path: Path, mocker: MockerFixture, readback_outcome: str
 ) -> None:
     executable = tmp_path / "hoimin"
     executable.touch()
     output = mutation_jsonl_output([executed_smoke_mutant({"Exit": 1}, "complete")])
+    archived = zstd.compress(output.encode("utf-8"))
+    project = tmp_path / "fixture"
+    report = project / "run.jsonl.zst"
 
     mutation_commands: list[list[str]] = []
+    progress_commands: list[list[str]] = []
 
     def execute(
         argv: list[str], **kwargs: object
@@ -952,17 +983,37 @@ def test_exercise_cli_uses_default_jsonl_output(
         if argv[1] == "--help":
             return subprocess.CompletedProcess(argv, 0, "Usage: hoimin <COMMAND>\n", "")
         assert kwargs["text"] is False
+        if argv[1] == "progress":
+            progress_commands.append(argv)
+            report.write_bytes(b"replacement")
+            snapshot = Path(argv[2])
+            assert argv[2:] == [str(snapshot), str(snapshot)]
+            assert snapshot.read_bytes() == archived
+            item = {"source": str(snapshot), "usable": True, "reason": None}
+            second = item.copy()
+            if readback_outcome == "unusable":
+                second.update(usable=False, reason="baseline_failed")
+            elif readback_outcome == "wrong_source":
+                second.update(source=str(report))
+            receipt = json.dumps({"inputs": [item, second]}).encode()
+            return subprocess.CompletedProcess(argv, 0, receipt, b"")
         mutation_commands.append(argv)
-        report = Path(argv[argv.index("--report-out") + 1])
-        report.write_bytes(zstd.compress(output.encode("utf-8")))
+        assert Path(argv[argv.index("--report-out") + 1]) == report
+        report.write_bytes(archived)
         return subprocess.CompletedProcess(argv, 0, output.encode("utf-8"), b"")
 
     mocker.patch("wheel_smoke.run", side_effect=execute)
 
-    exercise_cli(executable, Path(sys.executable), tmp_path / "fixture", "0.14.0")
+    if readback_outcome == "usable":
+        exercise_cli(executable, Path(sys.executable), project, "0.14.0")
+    else:
+        with pytest.raises(AssertionError, match="smoke report readback"):
+            exercise_cli(executable, Path(sys.executable), project, "0.14.0")
 
     assert len(mutation_commands) == 1
     assert "--format" not in mutation_commands[0]
+    assert len(progress_commands) == 1
+    assert not Path(progress_commands[0][2]).exists()
 
 
 @pytest.mark.parametrize(

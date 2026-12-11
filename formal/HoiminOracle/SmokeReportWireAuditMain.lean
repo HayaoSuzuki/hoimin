@@ -90,6 +90,7 @@ private structure Fixture where
   invalidSummary : Bool := false
   invalidLifecycle : Bool := false
   invalidProcessEvidence : Bool := false
+  readback : Option ReadbackPlan := none
 
 private def reportFixture (id stdout report : String) (encoding : Encoding := .complete)
     (completedRun := true) : Fixture :=
@@ -661,10 +662,33 @@ private def legacyMutantExit : ExitCode → Bool
   | .integer _ | .negativeZero => true
   | _ => false
 
+private def readbackFixtures : List Fixture :=
+  let one (name : String) (captured : NativeReadback) (replacement : Option NativeReadback := none) : Fixture :=
+    { id := s!"native_readback_{name}", stdout := lf, report := lf, readback := some ⟨captured, replacement⟩ }
+  [
+    one "both_usable" usableSnapshot,
+    one "native_rejects" .commandFailed,
+    one "malformed_json" .invalidJson,
+    one "invalid_inputs" .invalidInputs,
+    one "empty_inputs" (.inputs []),
+    one "only_one_input" (.inputs [.snapshot]),
+    one "extra_input" (.inputs [.snapshot, .snapshot, .snapshot]),
+    one "first_unusable" (.inputs [.unusable, .snapshot]),
+    one "second_unusable" (.inputs [.snapshot, .unusable]),
+    one "wrong_source" (.inputs [.snapshot, .wrongSource]),
+    one "contradictory_reason" (.inputs [.snapshot, .contradictory]),
+    one "truthy_usable" (.inputs [.snapshot, .truthy]),
+    one "missing_reason" (.inputs [.snapshot, .missingReason]),
+    one "repeated_source" (.inputs [.snapshot, .repeatedSource]),
+    one "replacement_cannot_repair_rejected_report" .commandFailed (some usableSnapshot),
+    one "replacement_cannot_damage_usable_report" usableSnapshot (some .commandFailed),
+  ]
+
 private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := false)
     (uncheckedExits := false) (unicodeBlank := false) (allowDuplicates := false)
     (allowInvalidVariant := false) (ignoreEvidence := false) (ignoreResult := false)
-    (ignoreLifecycle := false) (ignoreProcessEvidence := false) : Bool :=
+    (ignoreLifecycle := false) (ignoreProcessEvidence := false)
+    (skipReadback := false) (reopenProducer := false) : Bool :=
   let summaryExit := if uncheckedExits then legacySummaryExit else successfulExitCode
   let mutantExit := if uncheckedExits then legacyMutantExit else conclusiveExitCode
   let completed := fixture.completedRun && summaryExit fixture.summaryExit && mutantExit fixture.mutantExit
@@ -675,7 +699,27 @@ private def observe (fixture : Fixture) (textPipe := false) (unicodeLines := fal
     (ignoreEvidence || !fixture.invalidEvidence) &&
     (ignoreResult || (!fixture.invalidStatus && !fixture.invalidSummary)) &&
     (ignoreLifecycle || !fixture.invalidLifecycle) &&
-    (ignoreProcessEvidence || !fixture.invalidProcessEvidence)
+    (ignoreProcessEvidence || !fixture.invalidProcessEvidence) &&
+    (skipReadback || validReadback (observeReadback (fixture.readback.getD {}) reopenProducer))
+
+private def readbackInputJson : ReadbackInput → Json
+  | .snapshot => .str "snapshot"
+  | .unusable => .str "unusable"
+  | .wrongSource => .str "wrong_source"
+  | .contradictory => .str "contradictory"
+  | .truthy => .str "truthy"
+  | .repeatedSource => .str "repeated_source"
+  | .missingReason => .str "missing_reason"
+
+private def nativeReadbackJson : NativeReadback → Json
+  | .commandFailed => Json.mkObj [("outcome", .str "command_failed")]
+  | .invalidJson => Json.mkObj [("outcome", .str "invalid_json")]
+  | .invalidInputs => Json.mkObj [("outcome", .str "invalid_inputs")]
+  | .inputs rows => Json.mkObj [("outcome", .str "inputs"), ("rows", .arr (rows.map readbackInputJson).toArray)]
+
+private def readbackPlanJson (plan : ReadbackPlan) : Json :=
+  Json.mkObj ([("captured", nativeReadbackJson plan.captured)] ++
+    (plan.replacement.toList.map fun result => ("replacement", nativeReadbackJson result)))
 
 private def fixtureJson (fixture : Fixture) : Json :=
   Json.mkObj ([
@@ -691,11 +735,13 @@ private def fixtureJson (fixture : Fixture) : Json :=
     (if fixture.invalidStatus then [("invalid_status", toJson true)] else []) ++
     (if fixture.invalidSummary then [("invalid_summary", toJson true)] else []) ++
     (if fixture.invalidLifecycle then [("invalid_lifecycle", toJson true)] else []) ++
-    (if fixture.invalidProcessEvidence then [("invalid_process_evidence", toJson true)] else []))
+    (if fixture.invalidProcessEvidence then [("invalid_process_evidence", toJson true)] else []) ++
+    (fixture.readback.toList.map fun plan => ("native_readback", readbackPlanJson plan)))
 
 private def corpus (fields : List Fixture) : String :=
   String.join ((fixtures ++ fields ++ evidenceFixtures ++ statusFixtures ++ summaryFixtures ++
-    lifecycleFixtures ++ processEvidenceFixtures).map fun fixture => (fixtureJson fixture).compress ++ "\n")
+    lifecycleFixtures ++ processEvidenceFixtures ++ readbackFixtures).map fun fixture =>
+      (fixtureJson fixture).compress ++ "\n")
 
 def main (args : List String) : IO UInt32 := do
   let .ok fields := fieldFixtures.mapM fieldFixture | do
@@ -716,6 +762,17 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale smoke report wire corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    for fixture in readbackFixtures.filter (fun fixture => !observe fixture) do
+      unless observe fixture (skipReadback := true) do
+        IO.eprintln s!"skipping native readback did not accept an invalid fixture: {fixture.id}"
+        return 2
+      IO.println s!"unchecked_native_readback: {fixture.id}"
+    for fixture in readbackFixtures.filter (fun fixture =>
+        fixture.readback.any (·.replacement.isSome)) do
+      if observe fixture == observe fixture (reopenProducer := true) then
+        IO.eprintln s!"reopening the producer path did not affect acceptance: {fixture.id}"
+        return 2
+      IO.println s!"reopened_report_path: {fixture.id}"
     for fixture in processEvidenceFixtures.filter (·.invalidProcessEvidence) do
       unless observe fixture (ignoreProcessEvidence := true) && !observe fixture do
         IO.eprintln s!"ignoring process evidence did not accept an invalid fixture: {fixture.id}"

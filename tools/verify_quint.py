@@ -2289,6 +2289,15 @@ MODELS = (
         test_suite=("smoke_report_wire_test.qnt", "SmokeReportWireTest"),
     ),
     Model(
+        "smoke_report_readback.qnt",
+        "SmokeReportReadback",
+        "smoke_report_readback",
+        scenarios=("rejectedSnapshotStep", "usableSnapshotStep"),
+        scenario_steps=6,
+        simulation_mutant_step="reopensProducerStep",
+        test_suite=("smoke_report_readback_test.qnt", "SmokeReportReadbackTest"),
+    ),
+    Model(
         "smoke_artifact_snapshot.qnt",
         "SmokeArtifactSnapshot",
         "smoke_artifact_snapshot",
