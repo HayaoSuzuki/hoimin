@@ -850,6 +850,7 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         < publish.index(select_uploads)
         < publish.index(upload)
         < publish.index(verify_remote_assets, publish.index(upload))
+        < publish.index("verify_draft --verified-manifest verified-release.SHA256SUMS")
         < publish.index(publish_draft)
         < publish.index("if ! verify_publication; then")
         < publish.rindex(verify_remote_assets)

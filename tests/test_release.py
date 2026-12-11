@@ -1216,14 +1216,19 @@ def publication(
         "    retagged = state in ('retagged-before-patch', 'published-retagged')\n"
         "    tag = 'v1.2.4' if retagged else 'v1.2.3'\n"
         "    prerelease = state in ('draft-prerelease', 'published-prerelease')\n"
+        "    listing = pathlib.Path('fixture-asset-listing.json').read_text()\n"
+        "    assets, = json.loads(listing)\n"
+        "    if state == 'changed-before-patch':\n"
+        "        assets[0]['digest'] = 'sha256:' + '0' * 64\n"
         "    print(json.dumps({'id': 42, 'tag_name': tag, 'draft': draft, "
-        "'prerelease': prerelease}))\n"
+        "'prerelease': prerelease, 'assets': assets}))\n"
         "if args[:2] == ['api', '--paginate'] and args[-1].endswith('/assets'):\n"
         "    if state == 'ack-post-listing-fails' "
         "and pathlib.Path('patched').exists():\n"
         "        sys.exit(1)\n"
         "    if (already_published "
         "or state in ('retagged-before-patch', 'draft-prerelease') "
+        "or state == 'changed-before-patch' "
         "or pathlib.Path('uploaded').exists()):\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
         "    else: print('[[]]')\n"
@@ -1358,6 +1363,18 @@ def test_retagged_draft_cannot_be_published(
     result, calls = publication
     assert result.returncode != 0
     assert not any(args[:2] == ["api", "--method"] for args in calls)
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize("publication", ["changed-before-patch"], indirect=True)
+def test_draft_asset_change_visible_in_final_read_blocks_publish(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+) -> None:
+    result, calls = publication
+
+    assert not any(args[:2] == ["api", "--method"] for args in calls)
+    assert result.returncode != 0
+    assert calls[-1] == ["api", "repos/owner/project/releases/42"]
 
 
 def publication_cases(mode: str = "internal-fixture") -> list[object]:
@@ -1653,6 +1670,8 @@ def test_publication_uses_server_version_selection_in_both_finish_orders(
         "elif len(args) == 2 and args[0] == 'api':\n"
         "    row = {'id': int(tag.rsplit('.', 1)[1]), 'tag_name': tag,\n"
         "           'draft': tag not in state['published'], 'prerelease': False}\n"
+        "    listing = pathlib.Path('fixture-asset-listing.json').read_text()\n"
+        "    row['assets'], = json.loads(listing)\n"
         "    print(json.dumps(row))\n"
     )
     gh.chmod(0o755)

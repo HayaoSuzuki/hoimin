@@ -842,7 +842,7 @@ jobs:
           }
           verify_draft() {
             gh api "$release_endpoint" > draft-release.json || return
-            python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG"
+            python tools/release_draft.py draft-release.json --verify-draft "$release_id" "$TAG" "$@"
           }
           verify_publication() {
             gh api "$release_endpoint" > published-release.json || return
@@ -894,7 +894,7 @@ jobs:
           fi
           # Let GitHub select Latest by version/date, not this run's finish order.
           # A client-side read/compare followed by --latest=true would race.
-          verify_draft
+          verify_draft --verified-manifest verified-release.SHA256SUMS
           publish_status=0
           gh api --method PATCH "$release_endpoint" -F draft=false -f make_latest=legacy > /dev/null || publish_status=$?
           if ! verify_publication; then

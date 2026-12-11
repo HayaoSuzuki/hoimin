@@ -2252,6 +2252,7 @@ MODELS = (
             "createLostReplyStep",
             "publishLostReplyStep",
             "acknowledgedWithUnverifiedListingStep",
+            "changedFinalDraftSnapshotStep",
             "publishedMismatchStep",
             "retaggedOnRetryStep",
             "changedAssetThenRetryStep",

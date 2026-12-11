@@ -179,7 +179,12 @@ def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
 
 
 def verify_release_identity(
-    content: bytes, release_id: str, tag: str, *, draft: bool
+    content: bytes,
+    release_id: str,
+    tag: str,
+    *,
+    draft: bool,
+    verified_manifest: Path | None,
 ) -> None:
     try:
         document: object = json.loads(content)
@@ -190,6 +195,11 @@ def verify_release_identity(
             f"Expected release {release_id} for tag {tag} "
             f"with draft={json.dumps(draft)} and prerelease=false"
         )
+    if verified_manifest is not None:
+        release = cast("dict[str, object]", document)
+        expected = verified_digests(verified_manifest.read_bytes())
+        if not release_matches_verified_assets(expected, [release.get("assets")]):
+            sys.exit("Draft response assets differ from the verified release files")
 
 
 def main() -> None:
@@ -203,7 +213,10 @@ def main() -> None:
     action.add_argument("--list-pending", type=Path)
     action.add_argument("--plan-upload", type=Path)
     action.add_argument("--listing", type=Path)
+    parser.add_argument("--verified-manifest", type=Path)
     args = parser.parse_args()
+    if args.verified_manifest is not None and args.verify_draft is None:
+        parser.error("--verified-manifest requires --verify-draft")
     content = args.input_file.read_bytes()
     if args.find_release is not None:
         try:
@@ -218,7 +231,11 @@ def main() -> None:
     if selector := args.verify_draft or args.verify_published:
         release_id, tag = selector
         verify_release_identity(
-            content, release_id, tag, draft=args.verify_draft is not None
+            content,
+            release_id,
+            tag,
+            draft=args.verify_draft is not None,
+            verified_manifest=args.verified_manifest,
         )
         return
     run_asset_command(content, args)

@@ -154,8 +154,10 @@ untouched.
 Before each asset deletion, upload, or publish request, the job reads the
 release by ID and checks that it still has the reserved tag and is a draft.
 The draft must also report `prerelease: false` as a JSON boolean. A failed
-read or a mismatch stops the job. The read and the write are separate
-requests, so the release can still change between them.
+read or a mismatch stops the job. The final draft response must also include
+every required asset in the uploaded state, each with the verified SHA-256
+digest. The read and the write are separate requests, so the release can
+still change between them.
 [GitHub REST conditional requests](https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests).
 After the publish request, the job reads the release by ID and checks its tag,
 `draft: false`, and `prerelease: false`. Success also requires a matching asset

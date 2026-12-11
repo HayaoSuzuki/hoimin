@@ -19,6 +19,8 @@ private def populatedDraft : Release assetCount :=
 
 private def publishedRelease : Release assetCount := .published ⟨fun _ => .verified, true⟩
 
+private def completeDraft : Release assetCount := .draft ⟨fun _ => .verified, true⟩
+
 private def fixtures : List Fixture := [
   ⟨"fresh_release", .missing, [normal]⟩,
   ⟨"unverified_local_file_appears_after_verification", .missing,
@@ -89,8 +91,22 @@ private def fixtures : List Fixture := [
     .draft ⟨fun name => ([.verified, .starter, .missing] : List Asset)[name.val]?.getD .missing, true⟩, [
     { normal with upload := fun name =>
       ([.removedThenFailed, .unchanged, .acknowledged] : List Upload)[name.val]?.getD .unchanged }, normal]⟩,
-  ⟨"complete_draft_publishes_without_upload", .draft ⟨fun _ => .verified, true⟩,
+  ⟨"complete_draft_publishes_without_upload", completeDraft,
     [{ normal with upload := fun _ => .removedThenFailed, assetListingAvailable := false }]⟩,
+  ⟨"changed_digest_in_final_draft_snapshot_then_retry", completeDraft,
+    [{ normal with finalDraftAssets := .mismatching }, normal]⟩,
+  ⟨"changed_digest_in_final_snapshot_after_repair", populatedDraft,
+    [{ normal with finalDraftAssets := .mismatching }]⟩,
+  ⟨"missing_asset_in_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .incomplete }]⟩,
+  ⟨"missing_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .missing }]⟩,
+  ⟨"malformed_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .malformed }]⟩,
+  ⟨"duplicate_asset_in_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .duplicate }]⟩,
+  ⟨"starter_asset_in_final_draft_snapshot", completeDraft,
+    [{ normal with finalDraftAssets := .starter }]⟩,
   ⟨"unavailable_preflight_blocks_repair", populatedDraft,
     [{ normal with preflightListing := .unavailable }, normal]⟩,
   ⟨"malformed_preflight_blocks_repair", populatedDraft,
@@ -169,6 +185,11 @@ private def releaseListingName : ReleaseListing → String
   | .malformed => "malformed"
   | .duplicate => "duplicate"
 
+private def snapshotName : DraftSnapshot → String
+  | .current => "current" | .mismatching => "mismatching" | .incomplete => "incomplete"
+  | .missing => "missing" | .malformed => "malformed" | .duplicate => "duplicate"
+  | .starter => "starter"
+
 private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("create", .str (replyName job.create)),
   ("upload", Lean.toJson ((List.finRange assetCount).map (uploadName ∘ job.upload))),
@@ -180,6 +201,7 @@ private def jobJson (job : Job assetCount) : Lean.Json := Lean.Json.mkObj [
   ("published_status", .str (publishedStatusName job.publishedStatus)),
   ("published_listing", .str (listingName job.publishedListing)),
   ("preflight_listing", .str (preflightName job.preflightListing)),
+  ("final_draft_assets", .str (snapshotName job.finalDraftAssets)),
   ("initial_listing", .str (releaseListingName job.initialListing)),
   ("created_listing", .str (releaseListingName job.createdListing))]
 
@@ -337,6 +359,13 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "missed GitHub release publication variant: accept_prerelease_publication"
       return 2
     IO.println s!"accept_prerelease_publication: {conflictingChannel.id}"
+    let some changedSnapshot := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
+        job.finalDraftAssets == .mismatching &&
+          (reconciled fixture.initial { job with finalDraftAssets := .current }).calls.contains .publish &&
+          !(reconciled fixture.initial job).calls.contains .publish) | do
+      IO.eprintln "missed GitHub release publication variant: ignores_final_draft_assets"
+      return 2
+    IO.println s!"ignores_final_draft_assets: {changedSnapshot.id}"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

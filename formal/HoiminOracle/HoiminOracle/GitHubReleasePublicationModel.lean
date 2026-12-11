@@ -117,6 +117,9 @@ inductive PublishedStatus
 inductive DraftListing | current | unavailable | malformed | duplicateId | noPages
   deriving DecidableEq, Repr
 
+inductive DraftSnapshot | current | mismatching | incomplete | missing | malformed | duplicate | starter
+  deriving DecidableEq, Repr
+
 inductive ReleaseListing | current | unavailable | malformed | duplicate
   deriving DecidableEq, Repr
 
@@ -132,6 +135,7 @@ structure Job (count : Nat) where
   publishedStatus : PublishedStatus := .current
   publishedListing : PublishedListing := .current
   preflightListing : DraftListing := .current
+  finalDraftAssets : DraftSnapshot := .current
   initialListing : ReleaseListing := .current
   createdListing : ReleaseListing := .current
 
@@ -208,16 +212,22 @@ def repairTransfer (assets : Assets count) (job : Job count) : Assets count :=
   { assets with required := fun name =>
     if assets.required name = .verified then .verified else (transfer assets job).required name }
 
+private def publishAfterDraftSnapshot (assets : Assets count) (job : Job count)
+    (calls : List Command) (confirmAcknowledged : Bool) : Result count :=
+  if job.finalDraftAssets = .current then issuePublication assets job calls true confirmAcknowledged
+  else ⟨.draft assets, false, calls⟩
+
 private def repairDraft (assets : Assets count) (job : Job count) (calls : List Command)
     (confirmAcknowledged := true) : Result count :=
   let calls := calls ++ [.planDraftUpload]
   if job.preflightListing != .current then ⟨.draft assets, false, calls⟩
-  else if ∀ name, assets.required name = .verified then issuePublication assets job calls true confirmAcknowledged
+  else if ∀ name, assets.required name = .verified then
+    publishAfterDraftSnapshot assets job calls confirmAcknowledged
   else
     let updated := repairTransfer assets job
     let calls := calls ++ [.upload, .inspectDraftAssets]
     if job.assetListingAvailable ∧ ∀ name, updated.required name = .verified then
-      issuePublication updated job calls true confirmAcknowledged
+      publishAfterDraftSnapshot updated job calls confirmAcknowledged
     else ⟨.draft updated, false, calls⟩
 
 def reconciled (release : Release count) (job : Job count) (confirmAcknowledged := true)
@@ -288,19 +298,48 @@ theorem complete_draft_omits_upload (assets : Assets count) (job : Job count)
     (identified : job.initialListing = .current) (listed : job.preflightListing = .current)
     (complete : ∀ name, assets.required name = .verified) :
     reconciled (.draft assets) job =
-      issuePublication assets job [.inspect, .planDraftUpload] true true := by
+      publishAfterDraftSnapshot assets job [.inspect, .planDraftUpload] true := by
   simp [reconciled, repairDraft, identified, listed, complete]
+
+private theorem repair_with_invalid_snapshot_sends_no_publish (assets : Assets count)
+    (job : Job count) (calls : List Command) (invalid : job.finalDraftAssets ≠ .current) :
+    (repairDraft assets job calls).calls.contains .publish = calls.contains .publish := by
+  by_cases listed : job.preflightListing = .current <;>
+    by_cases complete : ∀ name, assets.required name = .verified <;>
+    by_cases observed : job.assetListingAvailable = true ∧
+      ∀ name, (repairTransfer assets job).required name = .verified <;>
+    simp [repairDraft, publishAfterDraftSnapshot, listed, complete, observed, invalid]
+
+theorem invalid_final_draft_snapshot_blocks_publication (release : Release count)
+    (job : Job count) (invalid : job.finalDraftAssets ≠ .current) :
+    (reconciled release job).calls.contains .publish = false := by
+  by_cases initial : job.initialListing = .current
+  · cases release with
+    | published assets =>
+      by_cases confirmed : job.publishStatusAvailable ∧ job.publishedStatus = .current <;>
+        simp [reconciled, initial, confirmPublishedRelease, confirmed, verifyPublished]
+    | draft assets =>
+      simpa [reconciled, initial] using repair_with_invalid_snapshot_sends_no_publish assets job [.inspect] invalid
+    | missing =>
+      by_cases createdListing : job.createdListing = .current <;> cases created : job.create <;>
+        simp [reconciled, initial, createdListing, created]
+      all_goals
+        simpa using repair_with_invalid_snapshot_sends_no_publish (emptyAssets count) job
+          [.inspect, .createDraft, .inspectAfterCreate] invalid
+  · simp [reconciled, initial]
 
 theorem stored_upload_can_publish_after_lost_reply (assets : Assets count) (job : Job count)
     (identified : job.initialListing = .current) (listed : job.preflightListing = .current)
     (pending : ¬ ∀ name, assets.required name = .verified)
     (observed : job.assetListingAvailable = true)
     (complete : ∀ name, (repairTransfer assets job).required name = .verified)
+    (snapshot : job.finalDraftAssets = .current)
     (published : job.publish = .acknowledged) (available : job.publishStatusAvailable = true)
     (identity : job.publishedStatus = .current) (listing : job.publishedListing = .current) :
     (reconciled (.draft assets) job).succeeded = true := by
   simp [reconciled, repairDraft, identified, listed, pending, observed, complete,
-    issuePublication, confirmPublishedRelease, verifyPublished, published, available, identity, listing]
+    publishAfterDraftSnapshot, snapshot, issuePublication, confirmPublishedRelease, verifyPublished,
+    published, available, identity, listing]
 
 private theorem successful_issue_is_published (assets : Assets count) (job : Job count)
     (calls : List Command) (success : (issuePublication assets job calls true true).succeeded = true) :
@@ -323,19 +362,30 @@ private theorem successful_repair_draft_requires_all_verified_assets (assets : A
     (job : Job count) (calls : List Command) (success : (repairDraft assets job calls).succeeded = true) :
     ∃ after, (repairDraft assets job calls).release = .published after ∧
       ∀ name, after.required name = .verified := by
+  have snapshot : job.finalDraftAssets = .current := by
+    by_cases confirmed : job.finalDraftAssets = .current
+    · exact confirmed
+    · by_cases listed : job.preflightListing = .current <;>
+        by_cases complete : ∀ name, assets.required name = .verified <;>
+        by_cases observed : job.assetListingAvailable = true ∧
+          ∀ name, (repairTransfer assets job).required name = .verified <;>
+        simp [repairDraft, publishAfterDraftSnapshot, listed, complete, observed, confirmed] at success
   by_cases listed : job.preflightListing = .current
   · by_cases complete : ∀ name, assets.required name = .verified
     · have issued : (issuePublication assets job (calls ++ [.planDraftUpload]) true true).succeeded = true := by
-        simpa [repairDraft, listed, complete] using success
+        simpa [repairDraft, publishAfterDraftSnapshot, snapshot, listed, complete] using success
       refine ⟨assets, ?_, complete⟩
-      simpa [repairDraft, listed, complete] using successful_issue_is_published assets job _ issued
+      simpa [repairDraft, publishAfterDraftSnapshot, snapshot, listed, complete] using
+        successful_issue_is_published assets job _ issued
     · by_cases observed : job.assetListingAvailable = true ∧
           ∀ name, (repairTransfer assets job).required name = .verified
       · have issued : (issuePublication (repairTransfer assets job) job
             (calls ++ [.planDraftUpload, .upload, .inspectDraftAssets]) true true).succeeded = true := by
-          simpa [repairDraft, listed, complete, observed.1, observed.2, List.append_assoc] using success
+          simpa [repairDraft, publishAfterDraftSnapshot, snapshot, listed, complete, observed.1, observed.2,
+            List.append_assoc] using success
         refine ⟨repairTransfer assets job, ?_, observed.2⟩
-        simpa [repairDraft, listed, complete, observed.1, observed.2, List.append_assoc] using
+        simpa [repairDraft, publishAfterDraftSnapshot, snapshot, listed, complete, observed.1, observed.2,
+          List.append_assoc] using
           successful_issue_is_published (repairTransfer assets job) job _ issued
       · simp [repairDraft, listed, complete, observed] at success
   · simp [repairDraft, listed] at success
@@ -375,7 +425,8 @@ theorem reconciled_preserves_verified_assets (release : Release count) (job : Jo
         by_cases complete : ∀ file, assets.required file = .verified <;>
         by_cases observed : job.assetListingAvailable = true ∧
             ∀ file, (repairTransfer assets job).required file = .verified <;>
-        simp [reconciled, repairDraft, initial, listed, complete, observed,
+        by_cases snapshot : job.finalDraftAssets = .current <;>
+        simp [reconciled, repairDraft, publishAfterDraftSnapshot, snapshot, initial, listed, complete, observed,
           issue_publication_preserves_asset] <;>
         simp [Release.assetAt, verified, repaired]
   · simpa [reconciled, initial] using verified

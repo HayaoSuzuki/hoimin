@@ -27,6 +27,7 @@ class Job(TypedDict):
     publish_status_available: bool
     published_status: str
     published_listing: str
+    final_draft_assets: str
 
 
 class AssetRow(TypedDict):
@@ -175,6 +176,33 @@ def emit_published_status(release: Release, status: str) -> None:
     sys.stdout.write(json.dumps(observed) + "\n")
 
 
+def emit_draft_status(release: Release, snapshot: str) -> None:
+    record: dict[str, object] = {
+        "id": 42,
+        "tag_name": "v1.2.3",
+        "draft": True,
+        "prerelease": False,
+    }
+    rows = list(stored_assets(release).values())
+    if rows:
+        match snapshot:
+            case "mismatching":
+                rows[0] = {**rows[0], "digest": "sha256:" + "0" * 64}
+            case "incomplete":
+                rows.pop(0)
+            case "duplicate":
+                rows.append(rows[0])
+            case "starter":
+                rows[0] = {**rows[0], "state": "starter"}
+    if release["extra_asset"]:
+        rows.append(
+            {"id": 99, "name": "older-extra-file", "state": "uploaded", "digest": ""}
+        )
+    if snapshot != "missing":
+        record["assets"] = {} if snapshot == "malformed" else rows
+    sys.stdout.write(json.dumps(record) + "\n")
+
+
 def invoke_api(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]:
     if arguments == [
         "--paginate",
@@ -263,7 +291,7 @@ def invoke(arguments: list[str], release: Release, job: Job) -> tuple[str, bool]
                 and json.dumps("publish")
                 not in Path("calls.jsonl").read_text().splitlines()
             ):
-                emit_published_status(release, "current")
+                emit_draft_status(release, job["final_draft_assets"])
                 return "observe_draft", True
             emit_published_status(release, job["published_status"])
             return "confirm_publication", job["publish_status_available"]

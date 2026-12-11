@@ -2,23 +2,26 @@
 // complete in any order. A failed command retains completed server writes.
 module GitHubReleasePublication {
   type Release = Missing | Draft | Published
-  type Phase = Idle | Creating | ConfirmingCreation | PlanningDraft | Uploading | InspectingAssets | Publishing
+  type Phase = Idle | Creating | ConfirmingCreation | PlanningDraft | Uploading | InspectingAssets
+    | CheckingDraftSnapshot | Publishing
     | ConfirmingPublication | InspectingPublishedAssets | Succeeded | Failed
   type Asset = Absent | Previous | Starter | Verified | Changed
   type Reply = Rejected | AppliedWithoutReply | Acknowledged
   type ReleaseKind = FullRelease | Prerelease | UnknownReleaseKind
+  type DraftSnapshot = VerifiedSnapshot | ChangedSnapshot | IncompleteSnapshot | MalformedSnapshot
   type Transfer = Unchanged | RemovedThenFailed | LeftStarter | StoredWithoutReply | Uploaded | UploadedChanged
   type State = { release: Release, phase: Phase, assets: int -> Asset, extraAsset: bool,
     localExtra: bool, uploadedExtra: bool, selected: Set[int], kept: Set[int], completed: Set[int], attempts: int,
     initialReadAvailable: bool, matchedRelease: bool, publishedByJob: bool,
-    confirmedIdentity: bool, verifiedPublication: bool }
+    confirmedIdentity: bool, verifiedPublication: bool, verifiedDraftSnapshot: bool }
 
   var s: State
   pure val files = 1.to(3)
   pure val initial: State = { release: Missing, phase: Idle, assets: files.mapBy(_ => Absent),
     extraAsset: false, localExtra: false, uploadedExtra: false, selected: Set(),
     kept: Set(), completed: Set(), attempts: 0, initialReadAvailable: false,
-    matchedRelease: false, publishedByJob: false, confirmedIdentity: false, verifiedPublication: false }
+    matchedRelease: false, publishedByJob: false, confirmedIdentity: false, verifiedPublication: false,
+    verifiedDraftSnapshot: false }
 
   action init = s' = initial
   action initDraft = s' = { ...initial, release: Draft, extraAsset: true,
@@ -39,7 +42,7 @@ module GitHubReleasePublication {
     s' = { ...s, attempts: s.attempts + 1, localExtra: false,
       selected: Set(), kept: Set(), completed: Set(),
       initialReadAvailable: available, matchedRelease: available and s.release != Missing,
-      confirmedIdentity: false, verifiedPublication: false,
+      confirmedIdentity: false, verifiedPublication: false, verifiedDraftSnapshot: false,
       phase: if (not(available)) (if (assumeMissing) Creating else Failed)
       else match s.release {
         | Missing => Creating
@@ -100,14 +103,22 @@ module GitHubReleasePublication {
     val selected = if (clobberVerified) files else files.exclude(kept)
     s' = if (not(available)) { ...s, phase: Failed }
       else { ...s, selected: selected, kept: kept,
-        phase: if (selected == Set()) Publishing else Uploading },
+        phase: if (selected == Set()) CheckingDraftSnapshot else Uploading },
   }
 
   action plan(available: bool): bool = planWithPolicy(available, false)
 
   action checkDraftAssets(available: bool, bypass: bool): bool = all {
     s.phase == InspectingAssets,
-    s' = { ...s, phase: if (available and (complete or bypass)) Publishing else Failed },
+    s' = { ...s, phase: if (available and (complete or bypass)) CheckingDraftSnapshot else Failed },
+  }
+
+  // The release response can disagree with the earlier paginated inventory.
+  action checkDraftSnapshot(snapshot: DraftSnapshot, ignoreSnapshot: bool): bool = all {
+    s.phase == CheckingDraftSnapshot,
+    val verified = snapshot == VerifiedSnapshot
+    s' = { ...s, verifiedDraftSnapshot: verified,
+      phase: if (verified or ignoreSnapshot) Publishing else Failed },
   }
 
   action publishWithPolicy(reply: Reply, trustAcknowledgement: bool): bool = all {
@@ -147,7 +158,12 @@ module GitHubReleasePublication {
       loadPartiallyVerifiedDraft,
       inspectWith(ok, false, false), create(reply), confirmCreation(ok),
       addUnverifiedLocalAsset, transfer(name, outcome), finishUpload,
-      plan(ok), checkDraftAssets(ok, false), publish(reply),
+      plan(ok), checkDraftAssets(ok, false),
+      {
+        nondet snapshot = Set(VerifiedSnapshot, ChangedSnapshot, IncompleteSnapshot, MalformedSnapshot).oneOf()
+        checkDraftSnapshot(snapshot, false)
+      },
+      publish(reply),
       confirmPublicationWithPolicy(ok, kind, false), checkPublishedAssets(ok),
     }
   }
@@ -163,6 +179,7 @@ module GitHubReleasePublication {
     | ConfirmingCreation => confirmCreation(true)
     | PlanningDraft => plan(true)
     | InspectingAssets => checkDraftAssets(true, false)
+    | CheckingDraftSnapshot => checkDraftSnapshot(VerifiedSnapshot, false)
     | Publishing => publish(if (s.attempts == 1) patchReply else Acknowledged)
     | ConfirmingPublication => confirmPublication(true)
     | InspectingPublishedAssets => checkPublishedAssets(true)
@@ -177,6 +194,11 @@ module GitHubReleasePublication {
 
   action acknowledgedWithUnverifiedListingStep = match s.phase {
     | InspectingPublishedAssets => checkPublishedAssets(false)
+    | Failed => s' = s
+    | _ => scenario(Uploaded, Acknowledged, Acknowledged)
+  }
+  action changedFinalDraftSnapshotStep = match s.phase {
+    | CheckingDraftSnapshot => checkDraftSnapshot(ChangedSnapshot, false)
     | Failed => s' = s
     | _ => scenario(Uploaded, Acknowledged, Acknowledged)
   }
@@ -224,7 +246,7 @@ module GitHubReleasePublication {
   val Safety = all {
     not(s.uploadedExtra),
     (s.phase == Creating) implies s.release == Missing and s.initialReadAvailable,
-    s.phase.in(Set(Uploading, PlanningDraft, InspectingAssets, Publishing)) implies
+    s.phase.in(Set(Uploading, PlanningDraft, InspectingAssets, CheckingDraftSnapshot, Publishing)) implies
       s.release == Draft and s.matchedRelease,
     s.phase.in(Set(InspectingPublishedAssets, Succeeded)) implies
       s.release == Published and s.matchedRelease and s.confirmedIdentity,
@@ -234,7 +256,8 @@ module GitHubReleasePublication {
     s.completed.subseteq(s.selected) and s.selected.subseteq(files),
     s.kept.intersect(s.selected) == Set(),
     s.kept.forall(name => s.assets.get(name) == Verified),
-    s.phase.in(Set(InspectingAssets, Publishing)) implies s.completed == s.selected,
-    (s.phase == Publishing) implies complete,
+    s.phase.in(Set(InspectingAssets, CheckingDraftSnapshot, Publishing)) implies s.completed == s.selected,
+    s.phase.in(Set(CheckingDraftSnapshot, Publishing)) implies complete,
+    s.phase == Publishing implies s.verifiedDraftSnapshot,
   }
 }

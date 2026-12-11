@@ -5,6 +5,10 @@ from __future__ import annotations
 import json
 import sys
 from pathlib import Path
+from typing import TYPE_CHECKING, cast
+
+if TYPE_CHECKING:
+    from github_release_gh_fixture import AssetRow
 
 RELEASE = "repos/owner/project/releases/42"
 READ_DRAFT = ["api", RELEASE]
@@ -55,12 +59,13 @@ def delete(asset_id: int) -> list[str]:
     ]
 
 
-def emit_draft(observation: str) -> int:
+def emit_draft(observation: str, assets: list[AssetRow]) -> int:
     row: dict[str, object] = {
         "id": 42,
         "tag_name": "v1.2.3",
         "draft": True,
         "prerelease": False,
+        "assets": assets,
     }
     match observation:
         case "wrong_id":
@@ -98,30 +103,44 @@ def main() -> int:
         if PUBLISH in prior:
             emit({"id": 42, "tag_name": "v1.2.3", "draft": False, "prerelease": False})
         else:
-            return emit_draft(case["observations"][prior.count(READ_DRAFT)])
+            return emit_draft(
+                case["observations"][prior.count(READ_DRAFT)],
+                stored_assets(case["plan"], prior),
+            )
+    elif call == ASSETS:
+        emit([stored_assets(case["plan"], prior)])
     else:
-        return handle_assets(call, case["plan"], prior)
+        return handle_write(call)
     return 0
 
 
-def handle_assets(call: list[str], plan: list[str], prior: list[list[str]]) -> int:
-    (original,) = json.loads(Path("fixture-asset-listing.json").read_text())
-    if call == ASSETS:
-        replacements = [
-            index > 0 and plan[index - 1] == "DELETE"
-            for index, method in enumerate(plan)
-            if method == "POST"
-        ]
-        current = original[len(replacements) :]
-        for row, replace in zip(original, replacements, strict=False):
-            if upload(row["name"]) in prior:
-                current.append(row)
-            elif replace and delete(row["id"]) not in prior:
-                current.append({**row, "state": "starter"})
-        emit([current])
-        return 0
+def fixture_assets() -> list[AssetRow]:
+    (assets,) = cast(
+        "list[list[AssetRow]]",
+        json.loads(Path("fixture-asset-listing.json").read_text()),
+    )
+    return assets
+
+
+def stored_assets(plan: list[str], prior: list[list[str]]) -> list[AssetRow]:
+    original = fixture_assets()
+    replacements = [
+        index > 0 and plan[index - 1] == "DELETE"
+        for index, method in enumerate(plan)
+        if method == "POST"
+    ]
+    current = original[len(replacements) :]
+    for row, replace in zip(original, replacements, strict=False):
+        if upload(row["name"]) in prior:
+            current.append(row)
+        elif replace and delete(row["id"]) not in prior:
+            current.append({**row, "state": "starter"})
+    return current
+
+
+def handle_write(call: list[str]) -> int:
     if call == PUBLISH or any(
-        call in (delete(row["id"]), upload(row["name"])) for row in original
+        call in (delete(row["id"]), upload(row["name"])) for row in fixture_assets()
     ):
         return 0
     return 2

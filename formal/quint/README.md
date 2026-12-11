@@ -345,11 +345,11 @@ and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
 
 `GitHubReleasePublication` follows a reserved tag through release lookup,
 draft creation and confirmation, transfer planning, uploads, remote digest
-verification, and the publish request. The model assumes serial
-publishing for the tag and that the draft
-listing reflects the uploaded assets through the publish request. The model
-allows transfers to finish in any order. Quint uses three representative
-assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
+verification, and the publish request. The model assumes serial publishing
+for the tag and allows transfers to finish in any order. The paginated list
+after transfer and the final draft response are separate observations and
+can disagree. Quint uses three representative assets, while Lean accepts
+an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
 
 The job reads all pages of the GitHub release inventory. A single record for
 the exact tag supplies both the release ID and its draft status. An
@@ -391,7 +391,11 @@ leaves them untouched. The request retains
 Before each deletion, upload, or publish request, the job checks the
 selected release's ID, tag, draft status, and `prerelease: false` in a fresh
 response. A missing or malformed `prerelease` value also halts the job
-before that write.
+before that write. In the final draft response, the job also checks the
+embedded asset list against the verified manifest. It requires every
+expected asset to appear once, in the uploaded state, with the correct
+SHA-256 digest. An earlier paginated inventory cannot authorize publication
+when the final response lacks the required evidence.
 The [draft write model](github_draft_write_guard.qnt) checks transitions
 within and between two assets. It also exercises a state change between a
 successful check and its write, which GitHub handles as separate requests.
@@ -408,8 +412,10 @@ that assume absence after a failed lookup, bypass draft creation confirmation,
 overwrite verified draft assets, bypass the digest checks, or trust an
 acknowledged publish request without reading the published assets. It also
 detects a rerun that accepts matching assets without confirming the release
-identity or that accepts a prerelease. The forty-eight publication cases run
-the actual verification CLI and publish shell against a local `gh` double.
+identity, a prerelease accepted in place of a full release, and a publish
+request sent after the final draft response reports a changed digest. The
+fifty-five publication cases run the actual verification CLI and publish
+shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable or
 mismatching confirmation reads. Four more generated cases compare writing
