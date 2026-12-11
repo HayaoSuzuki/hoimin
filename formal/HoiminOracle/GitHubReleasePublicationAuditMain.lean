@@ -75,6 +75,10 @@ private def fixtures : List Fixture := [
     [{ normal with preflightListing := .unavailable }, normal]⟩,
   ⟨"malformed_preflight_blocks_repair", populatedDraft,
     [{ normal with preflightListing := .malformed }, normal]⟩,
+  ⟨"duplicate_asset_id_blocks_repair", populatedDraft,
+    [{ normal with preflightListing := .duplicateId }, normal]⟩,
+  ⟨"empty_preflight_pages_block_repair", populatedDraft,
+    [{ normal with preflightListing := .noPages }, normal]⟩,
   ⟨"lost_upload_reply_and_unavailable_listing_then_retry", .missing,
     [{ normal with upload := fun _ => .storedWithoutReply, assetListingAvailable := false }, normal]⟩,
   ⟨"lost_upload_reply_with_incomplete_inventory", .missing, [
@@ -134,6 +138,8 @@ private def preflightName : DraftListing → String
   | .current => "current"
   | .unavailable => "unavailable"
   | .malformed => "malformed"
+  | .duplicateId => "duplicate_id"
+  | .noPages => "no_pages"
 
 private def releaseListingName : ReleaseListing → String
   | .current => "current"
@@ -187,11 +193,24 @@ private def uploadDirectory (step : Release assetCount → Job assetCount → Re
     { result with release := modified }
   else result
 
-private def corpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
+private def publicationCorpus : String := String.join (fixtures.map fun fixture => (Lean.Json.mkObj [
   ("schema", Lean.toJson (1 : Nat)), ("mode", .str "internal-fixture"), ("id", .str fixture.id),
   ("initial", releaseJson fixture.initial), ("jobs", .arr (fixture.jobs.map jobJson).toArray),
   ("without_draft_asset_check", .arr (replay (uploadDirectory unchecked) fixture.initial fixture.jobs).toArray),
   ("expected", .arr (replay (fun release job => reconciled release job) fixture.initial fixture.jobs).toArray)]).compress ++ "\n")
+
+private def uploadIdentityCorpus : String := String.join <|
+  ([("selected_release_available", some 42, [42]), ("tag_reassigned", some 99, [99]),
+    ("tag_reassigned_selected_release_still_exists", some 99, [42, 99]),
+    ("tag_lookup_unavailable", none, [42])] : List (String × Option Nat × List Nat)).map
+  fun (id, tag, live) => (Lean.Json.mkObj [
+    ("schema", Lean.toJson (1 : Nat)), ("mode", .str "upload-identity"), ("id", .str id),
+    ("selected", Lean.toJson (42 : Nat)), ("tag_target", Lean.toJson tag),
+    ("live", Lean.toJson live), ("expected", Lean.toJson (UploadIdentity.transportTarget 42 tag live)),
+    ("by_tag", Lean.toJson (UploadIdentity.transportTarget 42 tag live true))
+  ]).compress ++ "\n"
+
+private def corpus : String := publicationCorpus ++ uploadIdentityCorpus
 
 private def assetSnapshot (release : Release assetCount) : List Asset :=
   match release with
@@ -229,6 +248,11 @@ def main (args : List String) : IO UInt32 := do
     IO.eprintln s!"stale GitHub release publication corpus: {path}"
     return 1
   | ["--sensitivity"] =>
+    if UploadIdentity.transportTarget 42 (some 99) [99] ==
+        UploadIdentity.transportTarget 42 (some 99) [99] true then
+      IO.eprintln "missed GitHub release publication variant: upload_by_tag"
+      return 2
+    IO.println "upload_by_tag: tag_reassigned"
     let some ackWitness := fixtures.find? (fun fixture => fixture.jobs.head?.any fun job =>
         job.publish == .acknowledged && job.publishedListing == .mismatching &&
           (reconciled fixture.initial job false).succeeded &&

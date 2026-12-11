@@ -861,13 +861,21 @@ jobs:
             exit 0
           fi
           read_remote_assets "$release_endpoint"
-          pending_names=$(python tools/release_draft.py verified-release.SHA256SUMS --list-pending release-assets.json)
-          if [[ -n "$pending_names" ]]; then
-            paths=()
-            while IFS= read -r name; do
-              paths+=("dist/$name")
-            done <<< "$pending_names"
-            if ! gh release upload "$TAG" "${paths[@]}" --clobber; then
+          upload_plan=$(python tools/release_draft.py verified-release.SHA256SUMS --plan-upload release-assets.json)
+          if [[ -n "$upload_plan" ]]; then
+            upload_failed=false
+            while read -r name asset_id; do
+              if [[ "$asset_id" != - ]] &&
+                 ! gh api --method DELETE "repos/$GH_REPO/releases/assets/$asset_id" --silent; then
+                upload_failed=true
+                continue
+              fi
+              if ! gh api --method POST "https://uploads.github.com/$release_endpoint/assets?name=$name" \
+                  --header 'Content-Type: application/octet-stream' --input "dist/$name" --silent; then
+                upload_failed=true
+              fi
+            done <<< "$upload_plan"
+            if [[ "$upload_failed" == true ]]; then
               echo "Upload returned an error. Checking the stored assets for $TAG."
             fi
             verify_remote_assets "$release_endpoint"

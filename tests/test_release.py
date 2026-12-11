@@ -1156,8 +1156,10 @@ def stage_publish_script_inputs(directory: Path) -> None:
     (directory / "verified-release.SHA256SUMS").write_bytes(manifest.encode())
     listing = [
         [
-            {"name": name, "state": "uploaded", "digest": digest}
-            for name, digest in verified_digests(manifest.encode()).items()
+            {"id": asset_id, "name": name, "state": "uploaded", "digest": digest}
+            for asset_id, (name, digest) in enumerate(
+                verified_digests(manifest.encode()).items(), 100
+            )
         ]
     ]
     (directory / "fixture-asset-listing.json").write_text(json.dumps(listing))
@@ -1167,8 +1169,9 @@ def stage_publish_script_inputs(directory: Path) -> None:
 def publication(
     request: pytest.FixtureRequest, tmp_path: Path, mocker: MockerFixture
 ) -> tuple[subprocess.CompletedProcess[str], list[list[str]]]:
-    assert isinstance(request.param, str)
-    state = request.param
+    assert isinstance(request.param, (str, dict))
+    state = request.param if isinstance(request.param, str) else "upload-identity"
+    identity = request.param if isinstance(request.param, dict) else {}
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     (fake_bin / "python").symlink_to(sys.executable)
@@ -1180,6 +1183,12 @@ def publication(
         "with pathlib.Path('calls.jsonl').open('a') as stream:\n"
         "    stream.write(json.dumps(args) + '\\n')\n"
         "state = os.environ['RELEASE_TEST_STATE']\n"
+        "identity = json.loads(os.environ['RELEASE_TEST_IDENTITY'])\n"
+        "def store_upload(destination):\n"
+        "    if identity and destination not in identity['live']: sys.exit(1)\n"
+        "    with pathlib.Path('upload-targets.jsonl').open('a') as out:\n"
+        "        out.write(json.dumps(destination) + '\\n')\n"
+        "    if destination == 42: pathlib.Path('uploaded').touch()\n"
         "if args[-1].endswith('/releases?per_page=100'):\n"
         "    row = {'id': 42, 'tag_name': 'v1.2.3'}\n"
         "    if state != 'missing-status': row['draft'] = state != 'published'\n"
@@ -1194,7 +1203,11 @@ def publication(
         "    pathlib.Path('created').touch()\n"
         "if args[:2] == ['release', 'upload']:\n"
         "    if state == 'upload-fails': sys.exit(1)\n"
-        "    pathlib.Path('uploaded').touch()\n"
+        "    store_upload(identity.get('tag_target', 42))\n"
+        "if args[:3] == ['api', '--method', 'POST']:\n"
+        "    if state == 'upload-fails': sys.exit(1)\n"
+        "    destination = int(args[3].split('/releases/')[1].split('/')[0])\n"
+        "    store_upload(destination)\n"
         "if args[:3] == ['api', '--method', 'PATCH']:\n"
         "    pathlib.Path('patched').touch()\n"
         "if args == ['api', 'repos/owner/project/releases/42']:\n"
@@ -1206,13 +1219,16 @@ def publication(
         "        sys.exit(1)\n"
         "    if state == 'published' or pathlib.Path('uploaded').exists():\n"
         "        print(pathlib.Path('fixture-asset-listing.json').read_text())\n"
-        "    else: print('[]')\n"
+        "    else: print('[[]]')\n"
     )
     gh.chmod(0o755)
     mocker.patch.dict(
         os.environ, {"PATH": str(fake_bin) + os.pathsep + os.environ["PATH"]}
     )
-    mocker.patch.dict(os.environ, {"RELEASE_TEST_STATE": state})
+    mocker.patch.dict(
+        os.environ,
+        {"RELEASE_TEST_STATE": state, "RELEASE_TEST_IDENTITY": json.dumps(identity)},
+    )
     mocker.patch.dict(os.environ, {"TAG": "v1.2.3"})
     mocker.patch.dict(os.environ, {"GH_REPO": "owner/project"})
     stage_publish_script_inputs(tmp_path)
@@ -1276,7 +1292,8 @@ def test_failed_upload_leaves_release_unpublished(
     assert [args[1] for args in calls] == [
         "--paginate",
         "--paginate",
-        "upload",
+        "--method",
+        "--method",
         "--paginate",
     ]
 
@@ -1295,10 +1312,41 @@ def test_acknowledged_patch_still_requires_published_asset_listing(
     ]
 
 
-def publication_cases() -> list[object]:
+def publication_cases(mode: str = "internal-fixture") -> list[object]:
     corpus = ROOT / "formal/HoiminOracle/corpus/github-release-publication.jsonl"
-    cases = [json.loads(line) for line in corpus.read_text().splitlines()]
-    return [pytest.param(case, id=case["id"]) for case in cases]
+    rows = map(json.loads, corpus.read_text(encoding="utf-8").splitlines())
+    return [pytest.param(row, id=row["id"]) for row in rows if row["mode"] == mode]
+
+
+@pytest.mark.skipif(os.name != "posix", reason="GitHub publish job uses Ubuntu bash")
+@pytest.mark.parametrize(
+    "publication", publication_cases("upload-identity"), indirect=True
+)
+def test_release_asset_upload_target_matches_lean(
+    publication: tuple[subprocess.CompletedProcess[str], list[list[str]]],
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+) -> None:
+    case = request.node.callspec.params["publication"]
+    result, calls = publication
+    uploads = [args for args in calls if args[:3] == ["api", "--method", "POST"]]
+    assert uploads
+    assert all(
+        args[3].startswith(
+            f"https://uploads.github.com/repos/owner/project/releases/{case['selected']}/assets?name="
+        )
+        for args in uploads
+    )
+    writes = tmp_path / "upload-targets.jsonl"
+    if case["expected"] is None:
+        assert not writes.exists()
+        assert result.returncode != 0
+        assert not any(args[:3] == ["api", "--method", "PATCH"] for args in calls)
+    else:
+        assert {json.loads(line) for line in writes.read_text().splitlines()} == {
+            case["expected"]
+        }
+        assert result.returncode == 0, result.stderr
 
 
 def publication_steps() -> tuple[list[str], str]:
@@ -1433,10 +1481,21 @@ def test_publish_script_matches_draft_publication_model(
     [
         (
             "missing",
-            ["api", "create", "api", "api", "upload", "api", "api", "api", "api"],
+            [
+                "api",
+                "create",
+                "api",
+                "api",
+                "upload",
+                "upload",
+                "api",
+                "api",
+                "api",
+                "api",
+            ],
             [(True, True)],
         ),
-        ("draft", ["api", "api", "upload", "api", "api", "api", "api"], []),
+        ("draft", ["api", "api", "upload", "upload", "api", "api", "api", "api"], []),
     ],
     indirect=["publication"],
 )
@@ -1446,7 +1505,14 @@ def test_publishing_resumes_drafts(
     expected_create_flags: list[tuple[bool, bool]],
 ) -> None:
     result, calls = publication
-    operations = [{"release": args[1], "api": "api"}[args[0]] for args in calls]
+    operations = [
+        "upload"
+        if args[:3] == ["api", "--method", "POST"]
+        else "create"
+        if args[:2] == ["release", "create"]
+        else "api"
+        for args in calls
+    ]
 
     assert result.returncode == 0, result.stderr
     assert operations == expected_operations

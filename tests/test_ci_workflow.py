@@ -830,9 +830,9 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
     publish = string(named_step(jobs["publish"], "Publish complete release")["run"])
     select_uploads = (
         "python tools/release_draft.py verified-release.SHA256SUMS"
-        " --list-pending release-assets.json"
+        " --plan-upload release-assets.json"
     )
-    upload = 'gh release upload "$TAG" "${paths[@]}" --clobber'
+    upload = 'gh api --method POST "https://uploads.github.com/$release_endpoint/assets?name=$name"'
     list_assets = 'gh api --paginate --slurp "$1/assets"'
     check_remote_assets = (
         "python tools/release_draft.py verified-release.SHA256SUMS"

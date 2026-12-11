@@ -347,8 +347,8 @@ and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
 draft creation and confirmation, transfer planning, uploads, remote digest
 verification, and the publish request. The model assumes serial
 publishing for the tag and that the draft
-listing reflects the uploaded assets through the publish request. Two or
-more upload workers can finish in either order. Quint uses three representative
+listing reflects the uploaded assets through the publish request. The model
+allows transfers to finish in any order. Quint uses three representative
 assets, while Lean accepts an arbitrary number. [Release workflow](../../.github/workflows/release.yml).
 
 The job reads all pages of the GitHub release inventory. A single record for
@@ -368,9 +368,14 @@ unavailable listing blocks all uploads. A matching draft proceeds to the
 publish request directly. [GitHub release asset listing](https://docs.github.com/en/rest/releases/assets#list-release-assets) ·
 [Draft check](../../tools/release_draft.py).
 
-For selected names, `--clobber` can delete an existing asset before a failed
-replacement. An error can leave a `starter` asset, and a lost reply can leave
-a complete asset. Following any upload attempt, the job checks the entire
+For a selected name that already exists, the workflow deletes the asset ID
+from the draft's inventory before uploading a replacement. The upload URL
+contains the same release ID used to read the draft. The
+[upload identity model](release_upload_identity.qnt) checks that a reassigned
+tag cannot redirect those uploads to another release. Lean proves that each
+planned deletion refers to an observed nonmatching asset. A rejected
+replacement can leave a missing or `starter` asset, and a lost reply can
+leave a complete asset. Following any upload attempt, the job checks the entire
 draft listing. Each required name must appear once in the uploaded state with
 the expected SHA-256 digest. A failed upload can still lead to publication if
 that check confirms all files. After the publish request, the job reads the
@@ -387,19 +392,22 @@ a published release with all required assets verified, and draft repair
 preserves matching files. Quint detects mutations that assume absence after
 a failed lookup, bypass draft creation confirmation, overwrite verified
 draft assets, bypass the digest checks, or trust an acknowledged publish
-request without reading the published assets. The thirty-six generated cases
+request without reading the published assets. The thirty-eight publication cases
 run the actual verification CLI and publish shell against a local `gh` double.
 They compare command order, exit status, and server state, including lost
 replies, a published release with a different manifest, and unavailable or
-mismatching confirmation reads. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
+mismatching confirmation reads. Four more generated cases compare writing
+to the originally selected ID with looking up the tag again. [Lean model](../HoiminOracle/HoiminOracle/GitHubReleasePublicationModel.lean) ·
 [Workflow replay](../../tests/test_release.py).
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/github_release_publication_test.qnt \
   --main=GitHubReleasePublicationTest --backend=typescript --seed=1172
+formal/quint/node_modules/.bin/quint test formal/quint/release_upload_identity_test.qnt \
+  --main=ReleaseUploadIdentityTest --backend=typescript --seed=1172
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --check corpus/github-release-publication.jsonl)
 (cd formal/HoiminOracle && lake exe generate_github_release_publication -- --sensitivity)
-uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or draft_asset_check'
+uv run --frozen --no-sync pytest tests/test_release.py -k 'draft_publication_model or release_asset_upload_target or draft_asset_check'
 ```
 
 ### Release and PyPI file admission

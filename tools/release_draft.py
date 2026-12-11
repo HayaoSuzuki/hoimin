@@ -83,9 +83,10 @@ def is_expected_published_release(document: object, release_id: str, tag: str) -
     )
 
 
-def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
-    seen: set[str] = set()
-    matching: set[str] = set()
+def required_asset_rows(
+    expected: dict[str, str], pages: object
+) -> dict[str, dict[str, object]] | None:
+    required: dict[str, dict[str, object]] = {}
     try:
         for asset in listing_rows(pages):
             name = asset.get("name")
@@ -94,18 +95,84 @@ def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | 
             if name not in expected:
                 continue
             state = asset.get("state")
-            if name in seen or state not in ("uploaded", "starter"):
+            if name in required or state not in ("uploaded", "starter"):
                 return None
-            seen.add(name)
-            if state == "uploaded" and asset.get("digest") == expected[name]:
-                matching.add(name)
+            required[name] = asset
     except TypeError:
         return None
-    return matching
+    return required
+
+
+def asset_matches(asset: dict[str, object], digest: str) -> bool:
+    return asset.get("state") == "uploaded" and asset.get("digest") == digest
+
+
+def matching_asset_names(expected: dict[str, str], pages: object) -> set[str] | None:
+    required = required_asset_rows(expected, pages)
+    if required is None:
+        return None
+    return {
+        name for name, asset in required.items() if asset_matches(asset, expected[name])
+    }
+
+
+def draft_uploads(
+    expected: dict[str, str], pages: object
+) -> dict[str, int | None] | None:
+    if pages == []:
+        return None
+    required = required_asset_rows(expected, pages)
+    if required is None:
+        return None
+    ids: set[int] = set()
+    for asset in listing_rows(pages):
+        asset_id = asset.get("id")
+        if type(asset_id) is not int or asset_id <= 0 or asset_id in ids:
+            return None
+        ids.add(asset_id)
+    return {
+        name: cast("int", required[name]["id"]) if name in required else None
+        for name, digest in expected.items()
+        if name not in required or not asset_matches(required[name], digest)
+    }
 
 
 def release_matches_verified_assets(expected: dict[str, str], pages: object) -> bool:
     return matching_asset_names(expected, pages) == expected.keys()
+
+
+def print_draft_uploads(plan: dict[str, int | None] | None) -> None:
+    if plan is None:
+        sys.exit("Malformed release asset listing")
+    sys.stdout.write(
+        "".join(
+            f"{name} {asset_id if asset_id is not None else '-'}\n"
+            for name, asset_id in plan.items()
+        )
+    )
+
+
+def run_asset_command(content: bytes, args: argparse.Namespace) -> None:
+    expected = verified_digests(content)
+    if args.list_names:
+        sys.stdout.write("".join(f"{name}\n" for name in expected))
+    elif args.list_pending:
+        matching = matching_asset_names(
+            expected, json.loads(args.list_pending.read_bytes())
+        )
+        if matching is None:
+            sys.exit("Malformed release asset listing")
+        sys.stdout.write(
+            "".join(f"{name}\n" for name in expected if name not in matching)
+        )
+    elif args.plan_upload:
+        print_draft_uploads(
+            draft_uploads(expected, json.loads(args.plan_upload.read_bytes()))
+        )
+    elif not release_matches_verified_assets(
+        expected, json.loads(args.listing.read_bytes())
+    ):
+        sys.exit("Remote assets differ from the verified release files")
 
 
 def main() -> None:
@@ -116,6 +183,7 @@ def main() -> None:
     action.add_argument("--verify-published", nargs=2, metavar=("ID", "TAG"))
     action.add_argument("--list-names", action="store_true")
     action.add_argument("--list-pending", type=Path)
+    action.add_argument("--plan-upload", type=Path)
     action.add_argument("--listing", type=Path)
     args = parser.parse_args()
     content = args.input_file.read_bytes()
@@ -138,22 +206,7 @@ def main() -> None:
         if not is_expected_published_release(document, release_id, tag):
             sys.exit(f"Release {release_id} is not published for tag {tag}")
         return
-    expected = verified_digests(content)
-    if args.list_names:
-        sys.stdout.write("".join(f"{name}\n" for name in expected))
-    elif args.list_pending:
-        matching = matching_asset_names(
-            expected, json.loads(args.list_pending.read_bytes())
-        )
-        if matching is None:
-            sys.exit("Malformed release asset listing")
-        sys.stdout.write(
-            "".join(f"{name}\n" for name in expected if name not in matching)
-        )
-    elif not release_matches_verified_assets(
-        expected, json.loads(args.listing.read_bytes())
-    ):
-        sys.exit("Remote assets differ from the verified release files")
+    run_asset_command(content, args)
 
 
 if __name__ == "__main__":

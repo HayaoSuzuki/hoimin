@@ -143,8 +143,9 @@ unambiguous result for the reserved tag before creating or resuming a draft.
 After a create request, a fresh inventory read can confirm the draft even if
 the create response was lost. [GitHub release inventory](https://docs.github.com/en/rest/releases/releases#list-releases).
 
-The job checks the draft assets, keeps matching files, and
-uploads only missing or mismatching files. After an upload attempt, it verifies
+The job checks the draft assets, keeps matching files, and uploads only missing
+or mismatching files to the selected release ID. When replacing an asset, it
+deletes the asset ID from that draft's inventory. After an upload attempt, it verifies
 the complete inventory even if the upload command reports an error. For an
 already published release, the job verifies its required
 assets against the run's checksum manifest and leaves those assets untouched.

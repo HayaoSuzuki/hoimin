@@ -112,7 +112,7 @@ inductive PublishedListing | current | unavailable | mismatching
 inductive PublishedStatus | current | wrongId | wrongTag | malformed | staleDraft
   deriving DecidableEq, Repr
 
-inductive DraftListing | current | unavailable | malformed
+inductive DraftListing | current | unavailable | malformed | duplicateId | noPages
   deriving DecidableEq, Repr
 
 inductive ReleaseListing | current | unavailable | malformed | duplicate
@@ -560,5 +560,65 @@ theorem publish_reply_lost_then_retry_preserves_assets (assets : Assets count) (
       run (run (.draft assets) job).release retry =
         ⟨.published (transfer assets job), true, [.inspect]⟩ := by
   simp [run, continueDraft, issuePublication, uploaded, identified, lost]
+
+namespace UploadIdentity
+
+/-- Asset upload addresses the release found in the inventory. A later tag
+    lookup need not identify that same resource. -/
+def transportTarget (selected : Nat) (currentTag : Option Nat) (live : List Nat)
+    (lookupTag : Bool := false) : Option Nat :=
+  let address := if lookupTag then currentTag else some selected
+  address.filter (fun id => live.contains id)
+
+theorem fixed_upload_only_writes_selected_id (selected addressed : Nat)
+    (currentTag : Option Nat) (live : List Nat)
+    (wrote : transportTarget selected currentTag live = some addressed) :
+    addressed = selected := by
+  by_cases available : live.contains selected <;>
+    simp_all [transportTarget, Option.filter]
+
+theorem reassigned_tag_cannot_substitute_for_missing_release :
+    transportTarget 42 (some 99) [99] = none ∧
+      transportTarget 42 (some 99) [99] true = some 99 := by decide
+
+structure Row where
+  name : String
+  assetId : Option Nat
+  verified : Bool
+  deriving DecidableEq, Repr
+
+def validIds (rows : List Row) : Bool :=
+  let ids := rows.filterMap Row.assetId
+  ids.length == rows.length && ids.all (fun id => decide (id > 0)) && ids.eraseDups.length == rows.length
+
+/-- Only nonmatching required assets are selected. A missing asset requires
+    no deletion. A present asset is deleted by the ID in the observed row. -/
+def replacement (name : String) (rows : List Row) : Option (Option Nat) :=
+  if validIds rows then
+    match rows.filter (fun row => row.name == name) with
+    | [] => some none
+    | [row] => if row.verified then none else some row.assetId
+    | _ => none
+  else none
+
+theorem deletion_is_bound_to_a_nonmatching_listed_asset (name : String) (rows : List Row)
+    (assetId : Nat) (plan : replacement name rows = some (some assetId)) :
+    ∃ row ∈ rows, row.name = name ∧ row.assetId = some assetId ∧ row.verified = false := by
+  by_cases valid : validIds rows
+  · cases candidates : rows.filter (fun row => row.name == name) with
+    | nil => simp [replacement, valid, candidates] at plan
+    | cons first rest =>
+      cases rest with
+      | nil =>
+        by_cases matched : first.verified
+        · simp [replacement, valid, candidates, matched] at plan
+        · have member : first ∈ rows.filter (fun row => row.name == name) := by simp [candidates]
+          have observed := List.mem_filter.mp member
+          refine ⟨first, observed.1, by simpa using observed.2, ?_, by simpa using matched⟩
+          simpa [replacement, valid, candidates, matched] using plan
+      | cons second rest => simp [replacement, valid, candidates] at plan
+  · simp [replacement, valid] at plan
+
+end UploadIdentity
 
 end HoiminOracle.GitHubReleasePublication

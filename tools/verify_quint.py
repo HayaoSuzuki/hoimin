@@ -2875,6 +2875,15 @@ MODELS = (
             "ReleaseAssemblyRecoveryTest",
         ),
     ),
+    Model(
+        "release_upload_identity.qnt",
+        "ReleaseUploadIdentity",
+        "release_upload_identity",
+        scenarios=("fixedIdStep",),
+        scenario_steps=8,
+        simulation_mutant_step="rereadsTagStep",
+        test_suite=("release_upload_identity_test.qnt", "ReleaseUploadIdentityTest"),
+    ),
 )
 
 
