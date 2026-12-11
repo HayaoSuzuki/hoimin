@@ -1827,10 +1827,12 @@ TLC checks the finite storage and reader transitions. One negative control
 accepts the decoded prefix before verifying the input end. A simulated negative
 control enters the decoder for a later frame whose requested window exceeds the
 limit. Fixed traces include expansion across multiple frames and refusal of a
-later frame before decoding. The model treats JSONL validation, byte identities,
-and decoder outcomes as inputs. Tests cover both limits and byte identity
-across encodings. The actual decoder's allocations and output buffering
-require implementation tests.
+later frame before decoding. Tests calculate the window admission rule for
+all 256 window descriptors. The model traces `0x68` at the limit and
+`0x69` above it in a later frame. The model treats JSONL validation, byte
+identities, and decoder outcomes as inputs. Tests cover both limits and byte
+identity across encodings. The actual decoder's allocations and output
+buffering require implementation tests.
 
 ```sh
 formal/quint/node_modules/.bin/quint test formal/quint/report_archive_test.qnt \
@@ -1877,17 +1879,25 @@ later frame.
 [The Lean frame model](../HoiminOracle/HoiminOracle/ReportArchiveFrameModel.lean)
 proves the frame bound for arbitrary event sequences and the precedence of
 frame exhaustion over header inspection. It also proves that terminal states
-absorb later events and only EOF can complete an active read. The model
-assumes room in the byte and window budgets and abstracts each successfully
-decoded frame to its output size.
+absorb later events and only EOF can complete an active read. Refusing an
+oversized window preserves the already decoded prefix. The model abstracts
+each successfully decoded frame to its output size.
 
-The generated corpus covers empty and skippable inputs, mixed frame types,
-the production limit, dictionary rejection, and invalid magic after decoded
-bytes. These are internal fixtures. The Rust test supplies compressed bytes
-to the real archive reader and checks the error or EOF, attempted frame count,
-data-frame recognition, bytes delivered, and the next read. Sensitivity checks
-detect acceptance of a decoded prefix, failure to charge a skippable frame,
-and failure to recognize an empty data frame.
+The Lean header model computes the effective window from the descriptor
+or, for single-segment frames, from the declared content size. It proves
+that the ordinary window descriptor fits the 8 MiB limit exactly when it
+is at most `0x68`. It also proves that the fields fit the 18-byte buffer,
+including the magic number. Incomplete fields are rejected before the
+dictionary and window checks. A nonzero dictionary ID is rejected before
+checking the window. [Zstandard frame header](https://www.rfc-editor.org/rfc/rfc8878.html#section-3.1.1.1).
+
+The generated corpus includes 352 header cases and 14 frame sequences. The
+Rust test feeds the cases to the real archive reader and checks header
+admission, the reported error, and the decoded prefix. The accepted ordinary
+window descriptors decode a literal block through the same reader. Other
+header cases exercise field widths, truncation, dictionaries, and the
+single-segment limit. Sensitivity checks detect ignoring the window cap or
+rejecting an exact fit, along with errors in frame counting and EOF handling.
 
 ```sh
 (cd formal/HoiminOracle && lake exe generate_report_archive_frame -- --check corpus/report-archive-frame.jsonl)

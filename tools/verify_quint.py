@@ -2677,6 +2677,8 @@ MODELS = (
             "corruptTailStep",
             "progressExpansionStep",
             "laterLargeWindowStep",
+            "descriptorAtLimitStep",
+            "descriptorPastLimitStep",
         ),
         scenario_steps=8,
         simulation_mutant_step="allowLargeWindowStep",
