@@ -898,12 +898,13 @@ def test_distribution_smoke_uses_the_running_python_without_report(
 
     assert result == 0
     assert not report.exists()
+    snapshot = calls.call_args_list[0].kwargs["cwd"] / wheel.name
     assert calls.call_args_list[0].args[0] == [
         "uvx",
         "--python",
         sys.executable,
         "--from",
-        str(wheel),
+        str(snapshot),
         "hoimin",
         "--help",
     ]
@@ -915,22 +916,26 @@ def test_distribution_smoke_report_binds_wheel_and_running_python(
     wheel, report, calls, _exercise = prepare_distribution_smoke(
         tmp_path, mocker, write_report=True
     )
+    original = wheel.read_bytes()
+    consumed = []
 
+    def install(argv: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        candidate = Path(
+            argv[argv.index("--from") + 1] if argv[0] == "uvx" else argv[-2]
+        )
+        consumed.append(candidate.read_bytes())
+        if argv[0] == "uvx":
+            wheel.write_bytes(b"replacement between installers")
+        return subprocess.CompletedProcess(argv, 0, "", "")
+
+    calls.side_effect = install
     result = main()
     evidence = json.loads(report.read_text(encoding="utf-8"))
 
     assert result == 0
     assert evidence["wheel"] == wheel.name
-    assert evidence["sha256"] == hashlib.sha256(wheel.read_bytes()).hexdigest()
-    assert calls.call_args_list[0].args[0] == [
-        "uvx",
-        "--python",
-        sys.executable,
-        "--from",
-        str(wheel),
-        "hoimin",
-        "--help",
-    ]
+    assert consumed == [original, original]
+    assert evidence["sha256"] == hashlib.sha256(original).hexdigest()
 
 
 @pytest.mark.parametrize(
@@ -974,7 +979,7 @@ def test_distribution_smoke_installs_and_exercises_platform_environment(
         "pip",
         "install",
         "--disable-pip-version-check",
-        str(wheel),
+        str(temporary_root / wheel.name),
         "pytest>=9,<10",
     ]
     exercise.assert_called_once_with(

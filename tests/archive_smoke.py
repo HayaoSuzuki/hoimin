@@ -14,7 +14,7 @@ import tempfile
 import zipfile
 from pathlib import Path
 
-from wheel_smoke import exercise_cli, isolated_environment, run
+from wheel_smoke import exercise_cli, isolated_environment, run, snapshot_artifact
 
 
 def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
@@ -55,17 +55,19 @@ def extract_binary(archive: Path, root: Path, binary_name: str) -> Path:
 
 
 def main() -> int:
-    archive = Path(os.environ["ARCHIVE"]).resolve(strict=True)
+    source = Path(os.environ["ARCHIVE"]).resolve(strict=True)
     version = os.environ["VERSION"]
     with tempfile.TemporaryDirectory(prefix="hoimin-archive-smoke-") as temporary:
         root = Path(temporary)
+        archive, digest = snapshot_artifact(
+            source, root, manifest_sha256=os.environ.get("VALIDATED_MANIFEST_SHA256")
+        )
         binary = extract_binary(
             archive, root / "unpacked", "hoimin.exe" if os.name == "nt" else "hoimin"
         )
-        exercise_cli(binary, Path(sys.executable), root / "project", version)
         evidence = {
             "archive": archive.name,
-            "sha256": hashlib.sha256(archive.read_bytes()).hexdigest(),
+            "sha256": digest,
             "binary_sha256": hashlib.sha256(binary.read_bytes()).hexdigest(),
             "version": version,
             "system": platform.platform(),
@@ -86,6 +88,7 @@ def main() -> int:
             assert symbols, abi
             assert max(symbols) <= (2, 35), abi
             evidence["glibc_symbols"] = sorted(symbols)
+        exercise_cli(binary, Path(sys.executable), root / "project", version)
         Path(os.environ["SMOKE_REPORT"]).write_text(
             json.dumps(evidence, indent=2) + "\n", encoding="utf-8"
         )

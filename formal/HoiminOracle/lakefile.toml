@@ -127,6 +127,10 @@ name = "generate_release_attestation"
 root = "ReleaseAttestationAuditMain"
 
 [[lean_exe]]
+name = "generate_smoke_artifact"
+root = "SmokeArtifactAuditMain"
+
+[[lean_exe]]
 name = "generate_build_attestation_staging"
 root = "BuildAttestationStagingAuditMain"
 

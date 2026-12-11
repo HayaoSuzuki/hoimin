@@ -218,6 +218,10 @@ compare the ZIP with the SHA-256 emitted by validation before extracting it.
 Successful assembly also emits the SHA-256 of the manifest it installed.
 After extraction, each consumer checks the asset inventory, SBOM metadata
 and digests, and exact manifest bytes against that assembly digest.
+The smoke scripts copy the selected package to a private temporary directory
+and check its SHA-256 against the validated manifest before use. Standalone
+archive extraction and the Linux wheel ABI and install checks consume those
+copies. The evidence records the SHA-256 of the package that was exercised.
 The attestation job supplies the action with the names and digests from that
 verified manifest, including a digest of the manifest itself. It uses the
 same values for the aggregate statement and the individual wheel

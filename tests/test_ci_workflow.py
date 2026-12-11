@@ -115,6 +115,7 @@ LEAN_CORPUS_BY_EXECUTABLE = {
     "generate_release_tag_snapshot": "corpus/release-tag-snapshot.jsonl",
     "generate_release_ancestry": "corpus/release-ancestry.jsonl",
     "generate_release_attestation": "corpus/release-attestation.jsonl",
+    "generate_smoke_artifact": "corpus/smoke-artifact.jsonl",
     "generate_build_attestation_staging": "corpus/build-attestation-staging.jsonl",
     "generate_pypi_index_verification": "corpus/pypi-index-verification.jsonl",
     "generate_pypi_propagation": "corpus/pypi-propagation.jsonl",
@@ -900,6 +901,23 @@ def assert_release_provenance(jobs: dict[str, dict[str, object]]) -> None:
         < publish.rindex("confirm_published_assets")
     )
     assert_attestation_subjects(attest)
+
+
+def test_release_smoke_snapshots_require_the_validation_manifest() -> None:
+    jobs = workflow_jobs(
+        workflow_contract(RELEASE_WORKFLOW.read_text(encoding="utf-8"))
+    )
+    archive = named_step(
+        jobs["archive-smoke"], "Run packaged executable outside checkout"
+    )
+    abi = named_step(jobs["linux-abi"], "Check wheel ABI and execute at glibc floor")
+    expected = "${{ needs.validate.outputs.manifest-sha256 }}"
+    assert mapping(archive["env"])["VALIDATED_MANIFEST_SHA256"] == expected
+    assert mapping(abi["env"])["VALIDATED_MANIFEST_SHA256"] == expected
+    command = string(abi["run"])
+    assert '--env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256"' in command
+    assert "--env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt" in command
+    assert "python tests/wheel_smoke.py" in command
 
 
 def assert_attestation_subjects(attest: dict[str, object]) -> None:

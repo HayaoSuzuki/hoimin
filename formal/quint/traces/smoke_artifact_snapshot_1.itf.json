@@ -1,0 +1,624 @@
+{
+  "#meta": {
+    "format": "ITF",
+    "status": "ok"
+  },
+  "states": [
+    {
+      "#meta": {
+        "index": 0
+      },
+      "s": {
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Choosing",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Standalone",
+          "value": {
+            "#tup": []
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 1
+      },
+      "s": {
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 2
+      },
+      "s": {
+        "captured": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Ready",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 3
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 4
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 5
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 6
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 7
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Unseen",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 8
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Extract",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 9
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Extract",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "#tup": [
+              {
+                "tag": "Execute",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "phase": {
+          "tag": "Exercising",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    },
+    {
+      "#meta": {
+        "index": 10
+      },
+      "s": {
+        "captured": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "installed": {
+          "tag": "Replacement",
+          "value": {
+            "#tup": []
+          }
+        },
+        "kind": {
+          "tag": "Archive",
+          "value": {
+            "#tup": []
+          }
+        },
+        "observed": [
+          {
+            "#tup": [
+              {
+                "tag": "Extract",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "#tup": [
+              {
+                "tag": "Execute",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          },
+          {
+            "#tup": [
+              {
+                "tag": "Report",
+                "value": {
+                  "#tup": []
+                }
+              },
+              {
+                "tag": "Replacement",
+                "value": {
+                  "#tup": []
+                }
+              }
+            ]
+          }
+        ],
+        "phase": {
+          "tag": "Done",
+          "value": {
+            "#tup": []
+          }
+        },
+        "receipt": {
+          "tag": "Approved",
+          "value": {
+            "tag": "Replacement",
+            "value": {
+              "#tup": []
+            }
+          }
+        },
+        "source": {
+          "tag": "Original",
+          "value": {
+            "#tup": []
+          }
+        }
+      }
+    }
+  ],
+  "vars": [
+    "s"
+  ]
+}

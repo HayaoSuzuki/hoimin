@@ -2268,6 +2268,15 @@ MODELS = (
         ),
     ),
     Model(
+        "smoke_artifact_snapshot.qnt",
+        "SmokeArtifactSnapshot",
+        "smoke_artifact_snapshot",
+        scenarios=("changedBeforeReportStep", "changedBeforeSecondInstallStep"),
+        scenario_steps=12,
+        simulation_mutant_step="reopensArchiveForReportStep",
+        test_suite=("smoke_artifact_snapshot_test.qnt", "SmokeArtifactSnapshotTest"),
+    ),
+    Model(
         "release_manifest_handoff.qnt",
         "ReleaseManifestHandoff",
         "release_manifest_handoff",

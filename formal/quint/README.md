@@ -353,6 +353,35 @@ For the optional upstream selector replay, use the same Node 24 installation
 and `HOIMIN_ARTIFACT_REPLAY_ROOT` as the
 [PyPI downloader replay](#downloading-the-pypi-publication-artifact).
 
+### Release smoke artifact snapshots
+
+The archive and wheel smoke scripts copy their selected package into a private
+directory. For a release, they verify the manifest against the digest emitted
+by assembly and check the copy against its manifest entry before running any
+smoke commands. Archive extraction, the wheel metadata check, `auditwheel`,
+`uvx`, and `pip` consume the copy for their respective jobs. The reports
+record the digest of that copy.
+[Archive smoke](../../tests/archive_smoke.py) ·
+[Wheel smoke](../../tests/wheel_smoke.py).
+
+Lean proves that every operation in a successful release smoke run is tied
+to the approved bytes. Quint explores file changes before capture and
+between operations. Its negative cases show inconsistent evidence from
+rehashing an archive pathname after execution or reopening the wheel pathname
+between install commands. Ten Lean-generated cases replay the Python
+entry points with real package data and substitutes for external commands.
+[Lean model](../HoiminOracle/HoiminOracle/SmokeArtifactModel.lean) ·
+[Quint model](smoke_artifact_snapshot.qnt) ·
+[Replays](../../tests/test_smoke_artifact_oracle.py).
+
+```sh
+formal/quint/node_modules/.bin/quint test formal/quint/smoke_artifact_snapshot_test.qnt \
+  --main=SmokeArtifactSnapshotTest --backend=typescript --seed=1172
+(cd formal/HoiminOracle && lake exe generate_smoke_artifact -- --check corpus/smoke-artifact.jsonl)
+(cd formal/HoiminOracle && lake exe generate_smoke_artifact -- --sensitivity)
+uv run --frozen --no-sync pytest tests/test_smoke_artifact_oracle.py
+```
+
 ### GitHub Release draft publication
 
 `GitHubReleasePublication` follows a reserved tag through release lookup,

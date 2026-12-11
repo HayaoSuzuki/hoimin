@@ -198,6 +198,7 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
     original_run_spec = archive_smoke.run
     archive = tmp_path / "release.zip"
     write_zip(archive)
+    archive_digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     report = tmp_path / "report.json"
     mocker.patch.dict(os.environ, {"ARCHIVE": str(archive)})
     mocker.patch.dict(os.environ, {"VERSION": "1.2.3"})
@@ -216,6 +217,7 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
 
     def exercise(binary: Path, python: Path, project: Path, version: str) -> None:
         extracted.append((binary, binary.read_bytes(), python, project, version))
+        archive.write_bytes(b"replacement after extracting the original")
 
     mocker.patch.object(
         archive_smoke,
@@ -244,7 +246,7 @@ def test_archive_smoke_report_binds_archive_and_extracted_binary(
     assert evidence["python"] == "3.14.9"
     assert evidence["libc"] == ["glibc", "2.35"]
     assert "" not in evidence
-    assert evidence["sha256"] == hashlib.sha256(archive.read_bytes()).hexdigest()
+    assert evidence["sha256"] == archive_digest
     assert (
         evidence["binary_sha256"]
         == hashlib.sha256(ARCHIVE_MEMBERS["hoimin"]).hexdigest()

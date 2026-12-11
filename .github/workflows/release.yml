@@ -637,6 +637,7 @@ jobs:
         run: uv run --frozen --no-sync python tools/release.py checksums --directory dist --version "$VERSION" --commit "$COMMIT" --verify --expected-manifest-sha256 "$VALIDATED_MANIFEST_SHA256"
       - name: Run packaged executable outside checkout
         env:
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
           VERSION: ${{ needs.prepare.outputs.version }}
           ARCHIVE: dist/hoimin-v${{ needs.prepare.outputs.version }}-${{ matrix.platform }}.${{ matrix.extension }}
           SMOKE_REPORT: archive-smoke.json
@@ -680,6 +681,7 @@ jobs:
         run: uv run --frozen --no-sync python tools/release.py set-version "$VERSION"
       - name: Check wheel ABI and execute at glibc floor
         env:
+          VALIDATED_MANIFEST_SHA256: ${{ needs.validate.outputs.manifest-sha256 }}
           MANYLINUX_IMAGE: quay.io/pypa/manylinux2014_x86_64@sha256:f6a6f153c9cf45470507ebbc27013e5db14ce21331b62fd2c540561f25e5f0a5
         shell: bash
         run: |
@@ -688,6 +690,8 @@ jobs:
           docker run --rm --volume "$PWD:/io:ro" --volume "$PWD/evidence:/evidence" --workdir /io \
             --env PATH=/opt/python/cp314-cp314/bin:/opt/bin:/usr/local/bin:/usr/bin:/bin \
             --env HOIMIN_SMOKE_REPORT=/evidence/wheel-smoke.json \
+            --env HOIMIN_WHEEL_ABI_REPORT=/evidence/wheel-abi.txt \
+            --env VALIDATED_MANIFEST_SHA256="$VALIDATED_MANIFEST_SHA256" \
             --env PYTHONDONTWRITEBYTECODE=1 \
             --entrypoint /bin/bash "$MANYLINUX_IMAGE" -euc '
               set -o pipefail
@@ -695,7 +699,6 @@ jobs:
               python -m pip install --disable-pip-version-check "packaging==26.0"
               wheels=(/io/dist/*manylinux*whl)
               test "${#wheels[@]}" -eq 1
-              auditwheel show "${wheels[0]}" | tee /evidence/wheel-abi.txt
               export HOIMIN_WHEEL="${wheels[0]}"
               python tests/wheel_smoke.py
             '

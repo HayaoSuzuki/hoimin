@@ -4,6 +4,7 @@ import hashlib
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -282,6 +283,24 @@ def wheel_path(
     )
 
 
+def snapshot_artifact(
+    source: Path, private_directory: Path, *, manifest_sha256: str | None
+) -> tuple[Path, str]:
+    artifact = private_directory / source.name
+    shutil.copyfile(source, artifact)
+    with artifact.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    if manifest_sha256 is not None:
+        manifest = (source.parent / "SHA256SUMS").read_bytes()
+        if hashlib.sha256(manifest).hexdigest() != manifest_sha256:
+            msg = "SHA256SUMS differs from the validation job's manifest"
+            raise ValueError(msg)
+        if f"{digest}  {artifact.name}".encode() not in manifest.splitlines():
+            msg = f"smoke artifact differs from the verified manifest: {artifact.name}"
+            raise ValueError(msg)
+    return artifact, digest
+
+
 def wheel_metadata(wheel: Path) -> WheelMetadata:
     with zipfile.ZipFile(wheel) as archive:
         metadata_files = sorted(
@@ -405,20 +424,30 @@ def exercise_cli(
 
 
 def main() -> int:
-    wheel = wheel_path(
+    source = wheel_path(
         environment=os.environ,
         wheel_directory=REPOSITORY_ROOT / "target" / "wheels",
         system=sys.platform,
         machine=platform.machine().lower(),
     )
-    validate_wheel_metadata(wheel_metadata(wheel))
-
     with tempfile.TemporaryDirectory(
         prefix="hoimin-wheel-smoke-"
     ) as temporary_directory:
         temporary_root = Path(temporary_directory)
+        wheel, digest = snapshot_artifact(
+            source,
+            temporary_root,
+            manifest_sha256=os.environ.get("VALIDATED_MANIFEST_SHA256"),
+        )
+        validate_wheel_metadata(wheel_metadata(wheel))
         environment = isolated_environment(os.environ)
         is_windows = os.name == "nt"
+
+        if abi_report := os.environ.get("HOIMIN_WHEEL_ABI_REPORT", ""):
+            abi = run(
+                ["auditwheel", "show", str(wheel)], cwd=temporary_root, env=environment
+            )
+            Path(abi_report).write_text(abi.stdout, encoding="utf-8")
 
         distribution_help = run(
             [
@@ -452,16 +481,15 @@ def main() -> int:
             env=environment,
         )
         executable = environment_hoimin(environment_root, is_windows=is_windows)
-        exercise_cli(
-            executable, python, temporary_root / "project", str(project_identity()[1])
-        )
+        version = str(project_identity()[1])
+        exercise_cli(executable, python, temporary_root / "project", version)
         if bool(report := os.environ.get("HOIMIN_SMOKE_REPORT")):
             Path(report).write_text(
                 json.dumps(
                     {
                         "wheel": wheel.name,
-                        "sha256": hashlib.sha256(wheel.read_bytes()).hexdigest(),
-                        "version": str(project_identity()[1]),
+                        "sha256": digest,
+                        "version": version,
                         "system": platform.platform(),
                         "machine": platform.machine(),
                         "python": platform.python_version(),
