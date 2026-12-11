@@ -149,8 +149,9 @@ def test_quint_model_shards_and_replays_run_independently() -> None:
     )
 
     assert strategy["fail-fast"] is False
-    assert len(shards) == 3
+    assert len(shards) == 4
     assert shards == list(range(1, len(shards) + 1))
+    assert job["name"] == f"Quint and TLC (${{{{ matrix.shard }}}}/{len(shards)})"
     assert "if" not in verify
     assert verify["env"]["QUINT_SHARD_INDEX"] == "${{ matrix.shard }}"
     assert verify["run"] == (
